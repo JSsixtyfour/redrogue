@@ -30,9 +30,10 @@ Suites (all by default, in this order):
     menu_fuzz  random input in Bill's PC, the START menu and the slot machine
     guards     one rotating share of standalone guards, all on Sunday
 
-Seeds (SEED_PLAN): most suites play a few fixed seeds, which the comparisons with
-other nights use, plus fresh ones drawn from the date, so every night plays new
-games and the same night can be replayed. newgame keeps all its seeds: the
+Seeds (SEED_PLAN): most suites play a few fixed seeds plus fresh ones drawn from
+the date, so every night plays new games and the same night can be replayed. The
+champion rate compares all of them with a significance test, since a timing
+change alone makes the fixed seeds play different games. newgame keeps all its seeds: the
 coverage comparison needs the same games.
 
 Each night writes <reports>/<date>_<sha>/ (default ../redrogue_nightly_reports):
@@ -74,7 +75,10 @@ ROOT = Path(__file__).resolve().parents[2]
 SMOKE_DIR = Path("tools/pyboy_smoke")
 ARTIFACTS = SMOKE_DIR / "artifacts"
 FAILURES = ("stalled", "frame_limit", "error", "crashed", "hung")
-CHAMPION_DROP = 0.15  # a champion rate this far below last night's counts as a regression
+# A champion-rate drop counts as a regression at this one-sided z (~2% false alarms per suite
+# a night). On lobby's 36 runs at ~75% that is a drop of about 20 points; 2026-11-28's
+# 78% -> 61% (28/36 -> 22/36) was z 1.5, and a 72-seed A/B showed no change at all.
+CHAMPION_DROP_Z = 2.0
 COVERAGE_NIGHTS = 3
 DAILY_BUDGET = 7200  # 3600 ran out before menu_fuzz (2026-11-25): the suites up to battle_fuzz took 3192 s
 WEEKLY_BUDGET = 10800
@@ -138,8 +142,9 @@ SUITES = {
     "menu_fuzz": (["python3", str(SMOKE_DIR / "menu_fuzz.py"), "--seeds", "1-120", "--jobs", "6",
                    "--timeout", "900"], 2800, ["menu_fuzz.json"]),
     "guards": (["python3", str(SMOKE_DIR / "run_audits.py")], 5400, []),}
-# suite -> (fixed seeds from 1, fresh seeds drawn from the date). Comparisons with other nights
-# use only the fixed ones. newgame is absent: its 16 stay fixed, as the coverage control.
+# suite -> (fixed seeds from 1, fresh seeds drawn from the date). Champion-rate comparisons with
+# other nights pool all of them (see champion_rate). newgame is absent: its 16 stay fixed, as
+# the coverage control.
 SEED_PLAN = {"lobby": (12, 24), "cgb": (2, 4), "cgb_full": (8, 12), "menus": (8, 12), "room_menu": (2, 4),
              "discovery": (0, 32), "builds": (4, 8), "sram": (2, 4), "battle_fuzz": (0, 3000), "menu_fuzz": (0, 240)}
 # --quick: a few seeds per suite, to check the runner itself.
@@ -417,14 +422,24 @@ def autoplay_findings(name: str, worktree: Path, night: Path, command=None,
 
 
 def champion_rate(name: str, rows: list[dict], balance: dict) -> dict[str, object]:
-    """The rate the next night compares with: over the fixed seeds only, when a suite has both."""
-    fixed = SEED_PLAN.get(name, (0, 0))[0]
-    kept = [row for row in rows if row["seed"] <= fixed]
-    runs = [run for row in kept for run in row.get("run_records") or []]
-    if not fixed or not runs:
-        return {"champion_rate": balance.get("champion_rate"), "champion_seeds": None}
-    return {"champion_rate": round(sum(run["outcome"] == "champion" for run in runs) / len(runs), 3),
-            "champion_seeds": sorted(row["seed"] for row in kept)}
+    """The rate the next night compares with, over every run of every seed. Fixed seeds are no
+    better a control than fresh ones: VBlank draws a random number each frame, so any change in
+    timing makes every seed play a different game. Measured 2026-11-28: seeds 1-12 went 10/12 ->
+    4/12 between two commits with no rule change, while 72 seeds each went 52/72 -> 52/72."""
+    runs = [run for row in rows for run in row.get("run_records") or []]
+    if not runs:
+        return {"champion_rate": balance.get("champion_rate"), "champion_runs": None}
+    wins = sum(run["outcome"] == "champion" for run in runs)
+    return {"champion_rate": round(wins / len(runs), 3), "champion_runs": [wins, len(runs)]}
+
+
+def champion_drop_z(before: list[int], now: list[int]) -> float:
+    """One-sided two-proportion z for a drop from before to now (each [wins, runs])."""
+    (w0, n0), (w1, n1) = before, now
+    pooled = (w0 + w1) / (n0 + n1)
+    if not n0 or not n1 or pooled in (0, 1):
+        return 0.0
+    return (w0 / n0 - w1 / n1) / (pooled * (1 - pooled) * (1 / n0 + 1 / n1)) ** 0.5
 
 
 def count_menu_exposure(row, events, item_counts, errand_counts, choices):
@@ -566,10 +581,13 @@ def regressions(report: dict[str, object], previous: dict[str, object] | None) -
             found.append(f"{suite['suite']}: new kind of finding: {kind}")
         for label in sorted(set(suite.get("unreached", [])) - set(before.get("unreached", []))):
             found.append(f"{suite['suite']}: no exposure to {label}")
-        if not suite.get("rotating_seeds") and suite.get("champion_seeds") == before.get("champion_seeds") \
-                and suite.get("champion_rate") is not None and before.get("champion_rate") is not None \
-                and suite["champion_rate"] < before["champion_rate"] - CHAMPION_DROP:
-            found.append(f"{suite['suite']}: champion rate {before['champion_rate']:.0%} -> {suite['champion_rate']:.0%}")
+        # A report from before 2026-11-28 has no champion_runs, so that one night compares nothing.
+        if suite.get("champion_runs") and before.get("champion_runs"):
+            z = champion_drop_z(before["champion_runs"], suite["champion_runs"])
+            if z >= CHAMPION_DROP_Z:
+                (w0, n0), (w1, n1) = before["champion_runs"], suite["champion_runs"]
+                found.append(f"{suite['suite']}: champion rate {w0 / n0:.0%} ({w0}/{n0}) -> "
+                             f"{w1 / n1:.0%} ({w1}/{n1}), z {z:.1f}")
     return found
 
 

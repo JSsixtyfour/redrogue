@@ -15,7 +15,7 @@ import nightly
 
 def suite(name, exit=0, failing=(), kinds=(), champion=None):
     return {"suite": name, "exit": exit, "failing": list(failing),
-            "findings": [{"kind": k, "what": k} for k in kinds], "champion_rate": champion}
+            "findings": [{"kind": k, "what": k} for k in kinds], "champion_runs": champion}
 
 
 class RegressionsTest(unittest.TestCase):
@@ -39,9 +39,9 @@ class RegressionsTest(unittest.TestCase):
         self.assertEqual(found, ["lobby: new kind of finding: crashed"])
 
     def test_champion_rate_drop_beyond_noise(self) -> None:
-        self.assertEqual(self.regressions([suite("lobby", champion=0.5)], [suite("lobby", champion=0.45)]), [])
-        found = self.regressions([suite("lobby", champion=0.5)], [suite("lobby", champion=0.2)])
-        self.assertEqual(found, ["lobby: champion rate 50% -> 20%"])
+        self.assertEqual(self.regressions([suite("lobby", champion=[18, 36])], [suite("lobby", champion=[16, 36])]), [])
+        found = self.regressions([suite("lobby", champion=[18, 36])], [suite("lobby", champion=[7, 36])])
+        self.assertEqual(found, ["lobby: champion rate 50% (18/36) -> 19% (7/36), z 2.7"])
 
 
 class ReportingTest(unittest.TestCase):
@@ -264,15 +264,19 @@ class BattleFuzzSuiteTest(unittest.TestCase):
                 self.assertEqual(command[command.index("--seeds") + 1], nightly.nightly_seeds(name, tuesday))
         self.assertNotIn("newgame", nightly.SEED_PLAN, "the coverage control plays the same games every night")
 
-    def test_champion_rate_is_compared_over_the_fixed_seeds(self) -> None:
+    def test_champion_rate_is_compared_over_all_seeds(self) -> None:
         rows = [{"seed": 1, "run_records": [{"outcome": "champion"}]}, {"seed": 2, "run_records": [{"outcome": "blackout"}]},
-                {"seed": 500_000, "run_records": [{"outcome": "blackout"}] * 8}]
+                {"seed": 500_000, "run_records": [{"outcome": "champion"}] * 2}]
         rate = nightly.champion_rate("lobby", rows, {"champion_rate": 0.1})
-        self.assertEqual((rate["champion_rate"], rate["champion_seeds"]), (0.5, [1, 2]))
-        base = {"suite": "lobby", "exit": 0, "findings": [], "champion_rate": 0.9, "champion_seeds": [1, 2], "stages_mean": 1}
-        now = base | {"champion_rate": 0.2}
-        self.assertEqual(len(nightly.regressions({"suites": [now]}, {"suites": [base]})), 1)
-        self.assertEqual(nightly.regressions({"suites": [now | {"champion_seeds": [1]}]}, {"suites": [base]}), [])
+        self.assertEqual((rate["champion_rate"], rate["champion_runs"]), (0.75, [3, 4]))
+        base = {"suite": "lobby", "exit": 0, "findings": [], "stages_mean": 1}
+        flagged = lambda before, now: nightly.regressions(
+            {"suites": [base | {"champion_runs": now}]}, {"suites": [base | {"champion_runs": before}]})
+        # 2026-11-28: 28/36 -> 22/36 was seed noise (a 72-seed A/B matched exactly).
+        self.assertEqual(flagged([28, 36], [22, 36]), [])
+        self.assertEqual(len(flagged([27, 36], [16, 36])), 1, "75% -> 44% is a real drop")
+        self.assertEqual(flagged([16, 36], [27, 36]), [], "a rise is never a regression")
+        self.assertEqual(flagged(None, [0, 36]), [], "a baseline from before the change compares nothing")
 
     def test_random_seed_specs(self) -> None:
         from run_autoplay import parse_seeds
