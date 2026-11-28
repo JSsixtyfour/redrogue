@@ -34,7 +34,7 @@ BIT_NO_MENU_BUTTON_SOUND = 5
 
 # The subset of constants/charmap.asm these screens use.
 CHARS = {0x50: "@", 0x7F: " ", 0xE3: "-", 0xE9: "%", 0xBA: "e'", 0xEA: "<", 0xED: ">",
-         0xF1: "×"}
+         0xF1: "×", 0xF3: "/"}
 CHARS.update({0x80 + i: chr(ord("A") + i) for i in range(26)})
 CHARS.update({0xA0 + i: chr(ord("a") + i) for i in range(26)})
 CHARS.update({0xF6 + i: chr(ord("0") + i) for i in range(10)})

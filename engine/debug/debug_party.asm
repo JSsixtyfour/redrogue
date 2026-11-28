@@ -187,7 +187,8 @@ IF DEF(_DEBUG)
 	ASSERT wRivalStarter + 2 == wPlayerStarter
 	ld a, STARTER2
 	ld [hli], a
-	inc hl
+	xor a
+	ld [hli], a                  ; no lab ball or form
 	ld a, STARTER1
 	ld [hl], a
 

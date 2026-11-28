@@ -280,6 +280,7 @@ OaksLabRivalPicksAndWalks:
 ; The "1" tables detour via row 5; the "2" tables take row 4 directly.
 MoveRivalToChosenBall:
 	ld a, [wRivalStarterBallSpriteIndex]
+	and RIVAL_BALL_MASK
 	cp ROGUE_STARTER_POKEBALL_1 ; 1 = left
 	jr z, .leftBall
 	cp ROGUE_STARTER_POKEBALL_2 ; 2 = middle
@@ -371,6 +372,7 @@ OaksLabRivalChoosesStarterScript:
 	ldh [hTextID], a
 	call DisplayTextID
 	ld a, [wRivalStarterBallSpriteIndex]
+	and RIVAL_BALL_MASK
 	cp ROGUE_STARTER_POKEBALL_1
 	jr nz, .not_charmander
 	ld a, TOGGLE_ROGUE_STARTER_POKEBALL_1
@@ -386,10 +388,7 @@ OaksLabRivalChoosesStarterScript:
 	ld [wToggleableObjectIndex], a
 	predef HideObject
 	call Delay3
-	ld a, [wRivalStarter]     ; set by RivalPickStarter (stable WRAM, no temp)
-	ld [wCurPartySpecies], a
-	ld [wNamedObjectIndex], a
-	call GetMonName
+	rfarcall GetRivalStarterName
 	ld a, OAKSLAB_RIVAL
 	ldh [hSpriteIndex], a
 	ld a, SPRITE_FACING_UP
@@ -432,6 +431,7 @@ OaksLabRivalChallengesPlayerScript:
 	; to the exit tile the player is not standing on: player at x=4 -> Blue to
 	; (5,2); player at x=5 -> Blue to (4,2). Path: left along row 4, then up 2.
 	ld a, [wRivalStarterBallSpriteIndex]
+	and RIVAL_BALL_MASK
 	cp ROGUE_STARTER_POKEBALL_1 ; 1 = left ball (x=6)
 	jr z, .leftBall
 	cp ROGUE_STARTER_POKEBALL_2 ; 2 = middle ball (x=7)
@@ -490,21 +490,11 @@ OaksLabRivalStartBattleScript:
 	ld [wIsTrainerBattle], a
     ld a, OPP_RIVAL1
 	ld [wCurOpponent], a
-	ld a, [wRivalStarter]
-	ld b, a
-	ld a, [wRoguePokemon2]
-	cp b
-	jr nz, .not_slot2
-	ld a, $1
-	jr .done
-.not_slot2
-	ld a, [wRoguePokemon3]
-	cp b
-	jr nz, .not_slot3
-	ld a, $2
-	jr .done
-.not_slot3
-	ld a, $3
+	ld a, [wRivalStarterBallSpriteIndex]
+	and RIVAL_BALL_MASK
+	dec a                         ; balls 2/3/1 use teams 1/2/3
+	jr nz, .done
+	ld a, 3
 .done
 	ld [wTrainerNo], a
 	ld a, OAKSLAB_RIVAL

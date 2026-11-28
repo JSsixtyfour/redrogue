@@ -116,6 +116,7 @@ class RevisitedExitTest(unittest.TestCase):
         agent.hub_route = {}
         agent.unbeaten_trainers = lambda: []
         agent.special_trainers = lambda: []
+        agent.item_ball_slots = lambda _sprites: []
         agent.bridge_rooms = set()
         agent.talked = set()
         agent.last_progress_frame = 100
@@ -178,6 +179,22 @@ def walk(grid, start, path):
     for direction in path:
         position = dict(grid.moves(*position))[direction]
     return position
+
+
+class ItemBallTest(unittest.TestCase):
+    def test_only_balls_that_give_an_item_are_collected(self):
+        # A stage's door item and a fixed item are picked up; its reward balls
+        # (a mon, the reward menu's offers) and the facility's fake balls (a
+        # Voltorb battle) are not, nor an NPC whatever its text.
+        import autoplay
+        agent = object.__new__(autoplay.AutoplayAgent)
+        agent.sprite_poke_ball = 0x3D
+        routines = {1: "RandomPickUpItemText", 2: "Route1_Rogue_Reward_Script_PokeballText_1",
+                    3: "ProceduralFacilityFakeBall1Text", 4: "PickUpItemText+$2", 5: "RandomPickUpItemText"}
+        agent.text_routine = routines.get
+        sprites = {slot: {"x": slot, "y": 0, "picture": 0x3D} for slot in range(1, 5)}
+        sprites[5] = {"x": 5, "y": 0, "picture": 0x01}
+        self.assertEqual(agent.item_ball_slots(sprites), [1, 4])
 
 
 class GridFromBlocksTest(unittest.TestCase):

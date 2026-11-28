@@ -1061,36 +1061,3 @@ InitElite4Battle::
 	ld a, 1
 	ld [wIsTrainerBattle], a     ; start battle
 	ret
-
-
-; If the species about to be loaded is the rival starter placeholder,
-; replace it with the rival's actual rogue starter (wRivalStarter), evolved
-; to match wCurEnemyLevel. Works for any trainer/location.
-; Input: wCurPartySpecies = species byte just read from trainer data
-PatchRivalStarterSpecies::
-	push hl
-	push bc
-	push de
-	ld a, [wCurPartySpecies]
-	cp RIVAL_STARTER_PLACEHOLDER
-	jr nz, .done
-	xor a
-	ld [wSpawnForm], a
-	ld a, [wRivalStarter]
-	ld [wCurPartySpecies], a
-	ld d, a
-	call ScaleTrainer_evolution
-; Eevee's shared evolution path chooses a species AND a form. Authored
-; parties do not roll forms, so publish that choice here for both loaders.
-	ld a, [wPendingEeveeForm]
-	bit 7, a
-	jr z, .done
-	and %11
-	ld [wSpawnForm], a
-	xor a
-	ld [wPendingEeveeForm], a
-.done
-	pop de
-	pop bc
-	pop hl
-	ret

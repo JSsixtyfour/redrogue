@@ -3268,7 +3268,8 @@ wPlayerJumpingYScreenCoordsIndex:: db
 
 wRivalStarter:: db
 
-; Which ball (ROGUE_STARTER_POKEBALL_1/2/3) the rival picked. Must live in
+; Low nibble: which ball (ROGUE_STARTER_POKEBALL_1/2/3) the rival picked.
+; High nibble: its form index (older saves used only 1..3, hence base form). Must live in
 ; stable WRAM, NOT a union: it has to survive the frames between the pick and
 ; the rival's walk finishing. Claimed from the anonymous ds 1 padding that used
 ; to sit here, so WRAM0 usage is unchanged.

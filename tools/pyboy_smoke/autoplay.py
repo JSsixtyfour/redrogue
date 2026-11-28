@@ -96,6 +96,7 @@ STOCK_HEALS = 4  # buy HP-healing items up to this many
 PRICED_ITEM_LIST_MENU = 3  # PRICEDITEMLISTMENU, the mart's buy list
 NUDGE_FRAMES = 300  # with nothing polling for this long, press A anyway
 EXPLORE_AFTER_FRAMES = 3000  # without progress this long, talk to everyone first
+ITEM_BALL_ROUTINES = ("RandomPickUpItemText", "PickUpItemText")  # map texts of item balls
 INPUT_LOG_LENGTH = 200
 
 # Between runs the game leaves the player in the Silph Co hub (the dorm after a
@@ -1974,6 +1975,12 @@ class AutoplayAgent:
                      if slot not in self.talked and sprite["picture"] != self.sprite_poke_ball}
         if once:
             groups.append(self.talk_goal(grid, once, "special"))
+        # Item balls, once each: a stage's RandomPickUpItemText ball holds the
+        # item class its lobby door's sign promised, and a player picks it up.
+        # Without this the bot left it on every stage (measured 2026-11-28).
+        items = {slot: sprites[slot] for slot in self.item_ball_slots(sprites) if slot not in self.talked}
+        if items:
+            groups.append(self.talk_goal(grid, items, "special"))
         # Talk to everyone once: after the exits, for rooms whose exit cannot be
         # reached (Mr. Fuji walks the player out of Pokemon Tower 7F, whose exit
         # warp is walled off), and before them once progress stalls, for rooms
@@ -2007,6 +2014,26 @@ class AutoplayAgent:
             for step, face in world.adjacent_facing((target["x"], target["y"]), counters, grid).items():
                 spots.setdefault(step, (face, f"{kind}:{slot}"))
         return Goal(spots)
+
+    def text_routine(self, slot: int) -> str:
+        """The label of the routine a visible sprite's map text runs, from the
+        map's text pointer table (wCurMapTextPtr, in the map's own bank)."""
+        text = self.h.read8("wMapSpriteData", 2 * (slot - 1) + 1)
+        if not text:
+            return ""
+        table_bank, table = self.h.symbols.get("MapHeaderBanks")
+        bank = self.mem[table_bank, table + self.h.read8("hCurMap")]
+        entry = self.word("wCurMapTextPtr") + 2 * (text - 1)
+        entry_bank = bank if entry >= 0x4000 else 0
+        target = self.mem[entry_bank, entry] | self.mem[entry_bank, entry + 1] << 8
+        # ROMX is the map's bank; ROM0 and RAM (a mart's script buffer) are bank 0 in the .sym.
+        return self.h.symbols.nearest(bank if 0x4000 <= target < 0x8000 else 0, target) or ""
+
+    def item_ball_slots(self, sprites: dict[int, dict[str, int]]) -> list[int]:
+        """Ball sprites that give an item when touched. Reward balls (a mon)
+        and the facility's fake balls (a Voltorb battle) run other routines."""
+        return [slot for slot, sprite in sprites.items() if sprite["picture"] == self.sprite_poke_ball
+                and self.text_routine(slot).split("+")[0] in ITEM_BALL_ROUTINES]
 
     def key_swap_slot(self, sprites: dict[int, dict[str, int]]) -> int | None:
         texts = self.h.read_bytes("wMapSpriteData", 2 * SPRITE_SLOTS)

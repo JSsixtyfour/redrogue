@@ -71,18 +71,23 @@ PrintMenuItem:
 	; effectiveness readout separate from the damage path: the preview is
 	; intentionally type-only and does not include RogueElementBoyDamageBoost.
 	farcall PreviewTypeMatchup
-	ld a, e
-	ld d, a
 	ld a, [wPlayerMovePower]
 	and a
 	jp z, .noPower
-	; Power 1 marks a move whose damage ignores power (fixed damage, OHKO,
-	; Super Fang, Counter). Typing never changes it, immunity included, and it
-	; never crits, so PWR, effectiveness and CRIT all show "-". Display only.
+	; Fixed damage and Counter ignore typing. OHKO moves still check immunity.
 	cp 1
+	jr nz, .typedDamage
+	ld a, [wPlayerMoveEffect]
+	cp OHKO_EFFECT
+	jr nz, .noMultiplier
+	ld a, e
+	and a
+	jr z, .effectiveness0
+.noMultiplier
 	ld de, NoPowerText
-	jr z, .printEffectiveness
-	ld a, d
+	jr .printEffectiveness
+.typedDamage
+	ld a, e
 	cp NO_EFFECT
 	jr z, .effectiveness0
 	cp NOT_VERY_EFFECTIVE
@@ -320,6 +325,14 @@ PrintMoveEffectRow:
 	ret
 
 .notRecoil
+	cp TWO_TO_FIVE_ATTACKS_EFFECT
+	jr nz, .notMultiHit
+	ld a, [wWitchPrizesEarned + 1]
+	bit PRIZE_MULTISTRIKE - 9, a
+	jp z, PlaceMoveEffectLabel
+	ld de, MultistrikeHitsText
+	jr .placeOverride
+.notMultiHit
 	cp SPECIAL_DAMAGE_EFFECT
 	jr z, .fixedDamage
 	; Recover/Softboiled heal 1/2 of max HP and drains heal 1/2 of the damage
@@ -607,6 +620,9 @@ RecoilQuarterText:
 
 NoRecoilText:
 	db "NO RECOIL@"
+
+MultistrikeHitsText:
+	db "4-5 HITS@"
 
 DisabledText:
 	db "disabled!@"

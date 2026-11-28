@@ -151,6 +151,31 @@ class TrainerRevampSpecTest(HarnessTestCase):
                 form = h.read8("wEnemyMons", offset=(count - 1) * PARTYMON_STRUCT_LENGTH + 7)
                 self.assertEqual(form & 0x60, 0)
 
+    def test_rival_keeps_his_form_and_switches_only_after_four_joey_badges(self):
+        h = self.harness
+        h.boot_fight2(seed=1)
+        h.set_difficulty("HARD")
+        ram = parse_rgbds_constants(REPO_ROOT / "constants/ram_constants.asm")
+        h.write8("wRivalStarter", self.species["RATTATA"])
+        h.write8("wRivalStarterBallSpriteIndex", 0x12)  # Alolan Rattata from ball 2
+        h.write8("wEndlessDepth", 0)
+        for joey, badges, trainer, number, mon, form in (
+            (False, 0xf0, "RIVAL1", 1, "RATTATA", 1),
+            (False, 0xf0, "RIVAL3", 1, "RATICATE", 1),
+            (True, 0x86, "RIVAL3", 1, "RATICATE", 1),
+            (True, 0x96, "RIVAL3", 1, "BLASTOISE", 0),
+            (True, 0xff, "RIVAL2", 7, "BLASTOISE", 0),
+        ):
+            with self.subTest(joey=joey, badges=badges, trainer=trainer):
+                h.write8("wRunChallengesExt", int(joey) << (ram["RUN_CH_JOEY"] % 8))
+                h.write8("wObtainedBadges", badges)
+                count, party, _ = self._build(trainer, number)
+                self.assertEqual(party[-1], self.species[mon])
+                flags = h.read8("wEnemyMons", offset=(count - 1) * PARTYMON_STRUCT_LENGTH + 7)
+                self.assertEqual((flags >> 5) & 3, form)
+        self.assertEqual(h.read8("wRivalStarter"), self.species["SQUIRTLE"])
+        self.assertEqual(h.read8("wRivalStarterBallSpriteIndex"), 2)
+
     def test_rival_eevee_preserves_shared_branch_form_in_both_loaders(self):
         h = self.harness
         h.boot_fight2(seed=1)

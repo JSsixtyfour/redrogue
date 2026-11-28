@@ -326,6 +326,8 @@ DEF CHALLENGE_REDUCED_RARITY_PENALTY EQU 51
 	; 16 and up live in wRunChallengesExt (wRunChallenges is full), and their
 	; badges are BIT_CHBADGE_* extras, since wChallengeBadges/Hi are full too.
 	const RUN_CH_JOEY             ; 16 run only: RATTATA starters, Youngster look
+; wRivalStarterBallSpriteIndex packs the 1-based ball below the form nibble.
+DEF RIVAL_BALL_MASK EQU $0f
 DEF NUM_RUN_CHALLENGES EQU const_value ; offered in the Dorm PC list
 ASSERT const_value <= 24, "wRunChallenges + wRunChallengesExt hold 24 bits"
 ; RECORDS page 1 has 16 rows, one per wChallengeBadges/Hi bit. Challenges from

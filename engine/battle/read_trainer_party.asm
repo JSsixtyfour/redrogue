@@ -20,6 +20,7 @@ ReadTrainerFast:
 	jpfar PlayBattleMusic
 
 ReadTrainer:
+	rfarcall JoeyUpdateRivalStarter
 
 ; don't change any moves in a link battle
 	;ld a, [wLinkState]

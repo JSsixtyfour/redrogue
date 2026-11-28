@@ -55,6 +55,20 @@ class OaksLabStarterSlotTest(unittest.TestCase):
                         self.assertNotEqual(rival_ball, slot,
                                             "the rival never picks the player's ball")
                         self.assertEqual(rival, starters[rival_ball - 1])
+            # Each remaining ball holds the Alolan form. Whichever ball Blue
+            # takes, the walk must target its low-nibble index and retain form 1.
+            for slot in (1, 2, 3):
+                with self.subTest(regional_rival=True, slot=slot):
+                    h.park_before_hijack()
+                    for index in range(3):
+                        h.write8("wRoguePokemon1", species["RATTATA"], offset=index)
+                        h.write8("wRoguePokemonForm1", int(index + 1 != slot), offset=index)
+                    h.pyboy.register_file.E = slot
+                    packed = h.call_routine(
+                        "OaksLabRivalPicksAndWalks",
+                        capture=lambda x: x.read8("wRivalStarterBallSpriteIndex"))
+                    self.assertIn(packed & 15, {1, 2, 3} - {slot})
+                    self.assertEqual(packed >> 4, 1)
         finally:
             h.close()
 

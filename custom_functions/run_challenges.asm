@@ -526,6 +526,78 @@ JoeyStarterOverride::
 	; the species changed: recolour the starter balls from them
 	farjp RefreshBallRarityCache
 
+; The rival's ball index shares a saved byte with its form. Older slots
+; contain only the ball index, so they still build the base species.
+GetRivalStarterName::
+	ld a, [wRivalStarterBallSpriteIndex]
+	swap a
+	and $f
+	ld [wFormContextForm], a
+	ld a, [wRivalStarter]
+	ld [wFormContextSpecies], a
+	ld [wNamedObjectIndex], a
+	ld [wCurPartySpecies], a
+	jp GetMonName
+
+; Called before both trainer loaders, including their duplicate exclusions.
+; A continued run past badge four adopts the replacement on its next battle.
+JoeyUpdateRivalStarter::
+	run_challenge RUN_CH_JOEY
+	ret z
+	ld a, [wRivalStarter]
+	cp RATTATA
+	ret nz
+	ld a, [wEndlessDepth]
+	and a
+	jr nz, .replace
+	ld hl, wObtainedBadges
+	ld b, 1
+	call CountSetBits
+	cp 4
+	ret c
+.replace
+	ld a, [wRivalStarterBallSpriteIndex]
+	and RIVAL_BALL_MASK
+	ld [wRivalStarterBallSpriteIndex], a ; the new starter has its base form
+	dec a
+	cp 3
+	jr c, .gotSlot
+	xor a                         ; debug starts may have no chosen ball
+.gotSlot
+	ld e, a
+	ld d, 0
+	ld hl, .starters
+	add hl, de
+	ld a, [hl]
+	ld [wRivalStarter], a
+	ret
+.starters
+	db STARTER1, STARTER2, STARTER3
+
+; All rival teams share this placeholder. Advance the actual chosen form
+; along its own evolution line, exactly as generated form-aware pools do.
+PatchRivalStarterSpecies::
+	push hl
+	push bc
+	push de
+	ld a, [wCurPartySpecies]
+	cp RIVAL_STARTER_PLACEHOLDER
+	jr nz, .done
+	ld a, [wRivalStarterBallSpriteIndex]
+	swap a
+	and $f
+	ld e, a
+	ld a, [wRivalStarter]
+	ld d, a
+	farcall EvolvePoolMon
+	ld a, e
+	ld [wSpawnForm], a
+.done
+	pop de
+	pop bc
+	pop hl
+	ret
+
 ; ============================================================
 ; RunChallengesMenu - the Dorm PC's CHALLENGES list, farcalled from RoomPC
 ; (custom_functions/room_pc.asm), which restores its own screen on return.

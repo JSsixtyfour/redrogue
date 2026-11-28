@@ -687,15 +687,11 @@ RivalPickStarter::
 	; equal rarity: prefer the candidate whose STAB is super-effective vs the player
 	push de                       ; save candA(d)/candB(e)
 	ld a, d
-	call .speciesFromIndex
-	ld b, a
 	call .candidateHasAdvantage   ; a = 1 if candA super-effective vs player
 	ld c, a                       ; c = advA
 	pop de
 	push de
 	ld a, e
-	call .speciesFromIndex
-	ld b, a
 	push bc                       ; save advA (in c)
 	call .candidateHasAdvantage   ; a = advB
 	pop bc                        ; c = advA
@@ -731,8 +727,13 @@ RivalPickStarter::
 	push af
 	call .speciesFromIndex        ; a = chosen species
 	ld [wRivalStarter], a         ; stable WRAM - see the union note in wram.asm
+	ld de, wRoguePokemonForm1 - wRoguePokemon1
+	add hl, de
+	ld b, [hl]
+	swap b                        ; high nibble = chosen form, low nibble = ball 1..3
 	pop af
-	inc a                         ; -> ROGUE_STARTER_POKEBALL_1/2/3 (object const, 1-based)
+	inc a
+	or b
 	ld [wRivalStarterBallSpriteIndex], a
 	ret
 
@@ -758,11 +759,16 @@ RivalPickStarter::
 	ld b, 1                       ; unknown species - treat as pokeball class
 	ret
 
-; b = candidate species; defender (player) types already in wBattleMonType/+1.
+; a = candidate ball index; defender (player) types already in wBattleMonType/+1.
 ; -> a = 1 if a candidate STAB type is super-effective vs the player, else 0.
 .candidateHasAdvantage
-	ld a, b
+	call .speciesFromIndex
 	ld [wCurSpecies], a
+	ld [wFormContextSpecies], a
+	ld de, wRoguePokemonForm1 - wRoguePokemon1
+	add hl, de
+	ld a, [hl]
+	ld [wFormContextForm], a
 	call GetMonHeader             ; wMonHType1/2 = candidate's types
 	ld a, [wMonHType1]
 	ld [wEnemyMoveType], a

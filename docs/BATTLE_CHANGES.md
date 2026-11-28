@@ -54,6 +54,10 @@ and starting moves are different. These changes can be viewed a Pokemon's status
 
 Fixed-damage moves still ignore type immunity: see [Still vanilla](#still-vanilla-do-not-get-caught).
 
+In the FIGHT menu, the multiplier beside TYPE combines both defending types. Fixed-damage moves
+and Counter show a dash. One-hit KO moves show x0 against an immune target and a dash otherwise.
+Multi-hit moves that normally strike 2 to 5 times show 4 to 5 hits after you earn Multistrike.
+
 ## Critical hits
 
 | Change | Vanilla | Red Rogue | Tag |
@@ -344,7 +348,7 @@ x0.75 · your 2 to 5 hit moves always hit 4 or 5 times · +10% prize money · ra
 | Turn limit | After 6 + round turns, lose 1/16 max HP every turn |
 | No healing | No medicine outside battle |
 | Higher levels / rarer foes | Enemy levels about +10% / one rarity class higher |
-| Joey (Dorm PC only) | All three starters are RATTATA, with 15 in every DV. With the Time Warp group on, one of the three is Alolan RATTATA. RATTATA offered later in the run roll their DVs as usual. You also look like a Youngster outside Silph Co |
+| Joey (Dorm PC only) | All three starters are RATTATA, with 15 in every DV. With the Time Warp group on, one of the three is Alolan RATTATA. MON DICE cannot reroll these starters. Blue keeps the form he picks. After your fourth badge, he switches to the Charmander, Squirtle, or Bulbasaur line according to which ball he took. RATTATA offered later in the run roll their DVs as usual. You also look like a Youngster outside Silph Co |
 
 ## Still vanilla: do not get caught
 

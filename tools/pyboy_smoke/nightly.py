@@ -111,9 +111,12 @@ SUITES = {
                   "--stages", "10", "--vary", "--errands", "all", "--save-checks", "--coverage",
                   "--max-frames", "750000", "--timeout", "450"], 1200,
               ["autoplay_summary.json", "coverage_summary.json"]),
+    # 2026-11-28 seed 452437 cleared 23 stages and ran out of frames mid-battle at 500,000;
+    # replayed uncapped it finished both runs at 750,141 (84 s per 500,000 frames that night).
+    # 6 seeds on 4 jobs is two waves, so the suite cap is twice the per-seed timeout.
     "room_menu": (AUTOPLAY_COMMAND + ["--seeds", "1-4", "--jobs", "4", "--runs", "2",
                      "--new-game", "--vary", "--errands", "roompc", "--save-checks", "--coverage",
-                     "--max-frames", "500000", "--timeout", "300"], 600,
+                     "--max-frames", "1000000", "--timeout", "450"], 900,
                   ["autoplay_summary.json", "coverage_summary.json"]),
     "discovery": (AUTOPLAY_COMMAND + ["--seeds", "17-40", "--jobs", "6", "--new-game",
                       "--runs", "2", "--vary", "--player", "strong", "--save-checks",
@@ -128,8 +131,12 @@ SUITES = {
     "sram": (["python3", str(SMOKE_DIR / "sram_fuzz.py"), "--seeds", "1-4", "--matched-controls"], 3600, ["sram_fuzz_summary.json"]),
     "battle_fuzz": (["python3", str(SMOKE_DIR / "battle_fuzz.py"), "--seeds", "1-2000", "--jobs", "6",
                      "--minutes", "8"], 900, ["battle_fuzz.json"]),
-    "menu_fuzz": (["python3", str(SMOKE_DIR / "menu_fuzz.py"), "--seeds", "1-120", "--jobs", "6"], 1200,
-                  ["menu_fuzz.json"]),
+    # Three tools in sequence, ~1,090 s on a normal night; 2026-11-28 a slow host took the
+    # first two to 1,140 s and the old 1,200 s cap killed the run before slot_fuzz or the
+    # summary. The per-tool --timeout times three stays inside the suite cap, so a slow tool
+    # is reported by name in menu_fuzz.json instead of losing the whole summary.
+    "menu_fuzz": (["python3", str(SMOKE_DIR / "menu_fuzz.py"), "--seeds", "1-120", "--jobs", "6",
+                   "--timeout", "900"], 2800, ["menu_fuzz.json"]),
     "guards": (["python3", str(SMOKE_DIR / "run_audits.py")], 5400, []),}
 # suite -> (fixed seeds from 1, fresh seeds drawn from the date). Comparisons with other nights
 # use only the fixed ones. newgame is absent: its 16 stay fixed, as the coverage control.

@@ -128,6 +128,8 @@ RogueItemUseMonDice::
 	ld a, [wWarpedFromWhichMap]
 	cp INDIGO_PLATEAU_LOBBY
 	jr z, .refuseLocation
+	run_challenge RUN_CH_JOEY
+	jr nz, .refuseLocation
 	CheckEvent EVENT_GOT_STARTER
 	jr .normalBatch
 .dojo

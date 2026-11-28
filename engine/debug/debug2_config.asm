@@ -790,6 +790,7 @@ Debug2ApplyRoundState::
 	ld [wPlayerStarter], a     ; matches, so Oak's champion text names Porygon
 	xor a
 	ld [wPlayerStarterForm], a
+	ld [wRivalStarterBallSpriteIndex], a
 	ld a, $50
 	ld [wPlayerMoney], a
 	xor a
