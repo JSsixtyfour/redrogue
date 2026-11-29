@@ -51,13 +51,15 @@ ParalyzeEffect_:
 	pop hl
 	ld a, [wMoveMissed]
 	and a
-	jr nz, .didntAffect
+	jr nz, .missed
 	set PAR, [hl]
 	callfar QuarterSpeedDueToParalysis
 	ld c, 30
 	call DelayFrames
 	callfar PlayCurrentMoveAnimation
 	jpfar PrintMayNotAttackText
+.missed
+	jpfar PrintAttackMissedText
 .didntAffect
 	ld c, 50
 	call DelayFrames

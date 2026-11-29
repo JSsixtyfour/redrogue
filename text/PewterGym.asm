@@ -9,7 +9,7 @@ _PewterGymBrockPreBattleText::
 
 	para "That's why I"
 	line "specialize in the"
-	cont "the rock-type!"
+	cont "rock-type!"
 
 	para "Do you still want"
 	line "to challenge me?"

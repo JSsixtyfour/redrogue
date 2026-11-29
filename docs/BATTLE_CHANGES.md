@@ -92,6 +92,8 @@ stat stages, screens, burn and paralysis drops, good and bad.
 
 Neutral accuracy and evasion. Base accuracy values are the same as vanilla for every move.
 
+Direct sleep, poison, paralysis, confusion and stat-lowering moves, plus Mimic and Disable, say the attack missed when they miss. A stat drop blocked by Mist still says “But, it failed!”
+
 ## Stats, stages and badges
 
 | Change | Vanilla | Red Rogue | Tag |

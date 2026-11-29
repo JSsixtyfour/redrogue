@@ -56,7 +56,7 @@ SleepEffect:
 	pop de
 	ld a, [wMoveMissed]
 	and a
-	jr nz, .didntAffect
+	jr nz, PrintAttackMissedText
 	; Sleep Clause (custom_functions/sleep_clause.asm): checked after the hit
 	; test, as Showdown does. On carry the message is already printed.
 	push bc
@@ -83,6 +83,13 @@ SleepEffect:
 	jp PrintText
 .didntAffect
 	jp PrintDidntAffectText
+
+; A status move that fails its accuracy roll says it missed, as a damaging
+; move does, instead of "It didn't affect" (kept for immunities and targets
+; that already have a status). Placed here so Sleep and Poison reach it by jr.
+PrintAttackMissedText:
+	ld hl, AttackMissedText
+	jp PrintText
 
 FellAsleepText:
 	text_far _FellAsleepText
@@ -134,7 +141,7 @@ PoisonEffect:
 	pop hl
 	ld a, [wMoveMissed]
 	and a
-	jr nz, .didntAffect
+	jr nz, PrintAttackMissedText
 	jr .inflictPoison
 .sideEffectTest
 	push hl
@@ -628,10 +635,19 @@ StatModifierDownEffect:
 	pop hl
 	ld a, [wMoveMissed]
 	and a
+	jr z, .checkInvulnerable
+	; MoveHitTest checks Mist before invulnerability and accuracy.
+	ASSERT wPlayerBattleStatus2 == wPlayerBattleStatus1 + 1
+	ASSERT wEnemyBattleStatus2 == wEnemyBattleStatus1 + 1
+	inc bc
+	ld a, [bc]
+	bit PROTECTED_BY_MIST, a
 	jp nz, MoveMissed
+	jp PrintAttackMissedText
+.checkInvulnerable
 	ld a, [bc]
 	bit INVULNERABLE, a ; fly/dig
-	jp nz, MoveMissed
+	jp nz, PrintAttackMissedText
 	ld a, [de]
 	sub ATTACK_DOWN1_EFFECT
 	cp EVASION_DOWN1_EFFECT + $3 - ATTACK_DOWN1_EFFECT ; covers all -1 effects
@@ -1159,7 +1175,7 @@ ConfusionEffect:
 	call MoveHitTest
 	ld a, [wMoveMissed]
 	and a
-	jr nz, ConfusionEffectFailed
+	jp nz, PrintAttackMissedText
 
 ConfusionSideEffectSuccess:
 	ldh a, [hWhoseTurn]
@@ -1306,7 +1322,7 @@ MimicEffect:
 	ld hl, MimicLearnedMoveText
 	jp PrintText
 .mimicMissed
-	jp PrintButItFailedText_
+	jp PrintAttackMissedText
 
 MimicLearnedMoveText:
 	text_far _MimicLearnedMoveText
@@ -1323,7 +1339,7 @@ DisableEffect:
 	call MoveHitTest
 	ld a, [wMoveMissed]
 	and a
-	jr nz, .moveMissed
+	jp nz, PrintAttackMissedText
 	ld de, wEnemyDisabledMove
 	ld hl, wEnemyMonMoves
 	ldh a, [hWhoseTurn]
