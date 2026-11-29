@@ -189,7 +189,7 @@ Route25JrTrainerMBattleText:
 	text_end
 
 Route25JrTrainerMEndBattleText:
-	text_far _Route25Youngster3EndBattleText
+	text_far _Route9JrTrainerM2EndBattleText
 	text_end
 
 Route25JrTrainerMAfterBattleText:
