@@ -41,7 +41,7 @@ _PokemonMansion1FBurglar2EndBattleText::
 	prompt
 
 _PokemonMansion1FBurglar2AfterBattleText::
-	text "Get lost"
+	text "Get lost!"
 	done
 
 

@@ -25,8 +25,8 @@ _VermilionGymLTSurgeReceivedTM24Text::
 _TM24ExplanationText::
 	text_start
 
-	para "Try it out"
-	line "it's a fun one"
+	para "Try it out,"
+	line "it's a fun one!"
 	done
 
 _VermilionGymLTSurgeTM24NoRoomText::

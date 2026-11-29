@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import re
 from bisect import bisect_right
+from functools import lru_cache
 
 import coverage_inventory
 from source_constants import parse_rgbds_constants
@@ -51,6 +52,28 @@ TX_FAR = 0x17
 TX_LAST = TX_FAR
 FIRST_GLYPH = 0x60  # $60-$FF: font_extra and the font (constants/charmap.asm)
 ROM_END = 0x8000
+
+
+@lru_cache(maxsize=None)
+def front_pic_sources(root) -> tuple[tuple[str, int, str], ...]:
+    """(species name, form, front pic label) from the base stats files (form 0) and
+    the form records. Cached: every battle's checks read all of them."""
+    found = []
+    for folder, key in (("base_stats", None), ("forms", "form")):
+        for path in (root / "data/pokemon" / folder).glob("*.asm"):
+            text = path.read_text(encoding="utf-8")
+            pic = re.search(r"dw\s+(\w+PicFront)", text)
+            if key:
+                which = re.search(r"form_record\s+(\w+),\s*(\d+)", text)
+                name, form = (which.group(1), int(which.group(2))) if which else (None, 0)
+            else:
+                which = re.search(r"db\s+DEX_(\w+)", text)
+                name, form = (which.group(1) if which else None), 0
+            if pic and name:
+                found.append((name, form, pic.group(1)))
+    return tuple(found)
+
+
 def visible_palette_rows_are_sane(rows: list[tuple[int, ...]]) -> bool:
     """Whether at least one palette used by visible BG tiles has color steps.
 
@@ -223,24 +246,12 @@ class ScreenChecks:
                        "each contain one repeated color")
 
     def _front_pics(self) -> dict[tuple[int, int], tuple[int, int]]:
-        """(species, form) -> (bank, address) of its front pic, from the base
-        stats files (form 0) and the form records."""
+        """(species, form) -> (bank, address) of its front pic."""
         root = self.h.repo_root
         species = parse_rgbds_constants(root / "constants/pokemon_constants.asm")
-        pics = {}
-        for folder, key in (("base_stats", None), ("forms", "form")):
-            for path in (root / "data/pokemon" / folder).glob("*.asm"):
-                text = path.read_text(encoding="utf-8")
-                pic = re.search(r"dw\s+(\w+PicFront)", text)
-                if key:
-                    which = re.search(r"form_record\s+(\w+),\s*(\d+)", text)
-                    name, form = (which.group(1), int(which.group(2))) if which else (None, 0)
-                else:
-                    which = re.search(r"db\s+DEX_(\w+)", text)
-                    name, form = (which.group(1) if which else None), 0
-                if pic and name in species and pic.group(1) in self.h.symbols._symbols:
-                    pics[(species[name], form)] = self.h.symbols.get(pic.group(1))
-        return pics
+        return {(species[name], form): self.h.symbols.get(label)
+                for name, form, label in front_pic_sources(root)
+                if name in species and label in self.h.symbols._symbols}
 
     # ---------------------------------------------------------------- helpers
 

@@ -65,11 +65,22 @@ class FacilitySubroomTest(unittest.TestCase):
     def subroom_pad(self) -> int:
         return self.h.read_sram_bytes("sProcFacilityGenScratch", SCRATCH_PAD + 1)[SCRATCH_PAD]
 
-    def enter_with_subroom_pad(self) -> int:
-        """Enter a Facility whose layout got a subroom pad; return its site."""
+    def enter_with_subroom_pad(self, psyduck: bool = True) -> int:
+        """Enter a Facility whose layout got a subroom pad; return its site.
+
+        psyduck=False stops the optional Psyduck (production's 10% roll, or
+        Debug 2 on palette 1; both paths end in OptionalForcePsychic). It
+        wanders, and once beside the player it opens its offer, which stops a
+        scripted walk to and from the pad."""
         h = self.h
         h.boot_to_lobby(battle_count=11, encounter_kind=4)
         h.write8("wStageEvent", 0)
+        if not psyduck:
+            def skip(_):
+                regs, memory = h.pyboy.register_file, h.pyboy.memory
+                regs.PC = memory[regs.SP] | memory[regs.SP + 1] << 8
+                regs.SP = (regs.SP + 2) & 0xFFFF
+            h.register_hook("OptionalForcePsychic", skip)
         # As if an earlier Facility had shown the Super Nerd's fallback: this
         # one, with a subroom pad, must hide him again.
         index = TOGGLES["TOGGLE_FACILITY_SUPER_NERD"]
@@ -161,7 +172,7 @@ class FacilitySubroomTest(unittest.TestCase):
         h = self.h
         facility = self.maps["PROCEDURAL_FACILITY"]
         room = self.maps["PROCEDURAL_FACILITY_SUBROOM"]
-        site = self.enter_with_subroom_pad()
+        site = self.enter_with_subroom_pad(psyduck=False)
         h.write8("wProcFacilityWildBudget", 0)  # no encounter mid-walk
         rolled = self.piece_index()
         self.assertLess(rolled, len(self.pieces), "generation rolled no valid piece")

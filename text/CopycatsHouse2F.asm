@@ -16,9 +16,9 @@ _CopycatsHouse2FCopycatDoYouLikePokemonText::
 	prompt
 
 _CopycatsHouse2FCopycatTM31PreReceiveText::
-	text "You're fun"
-	line "let me give you"
-    cont "a gift"
+	text "You're fun!"
+	line "Let me give you"
+    cont "a gift!"
 	prompt
 
 _CopycatsHouse2FCopycatReceivedTM31Text::

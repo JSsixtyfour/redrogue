@@ -244,12 +244,12 @@ Difficulty also changes enemy levels: -30%, -20%, -10%, 0%, +10% in the order ab
 Agatha, Morty and Karen switch, at random.
 
 When tiers 2 and 3 pick a Pokémon to send in, they prefer one that survives and can hit back. Two-turn
-moves do not count as hitting back, with one exception: a Pokémon whose only working attack is Dig or Fly
-counts them, at half their damage (two turns for one hit) and never as a sure knockout. A faster reserve
-can still be knocked out while charging if Swift or No Guard lets your attack hit it. Solar Beam, Skull
-Bash, Razor Wind and Sky Attack still do not count. A Pokémon that cannot hurt yours at all (Normal and
-Fighting moves into a Ghost, for example) switches out if a reserve can take your attacks for more than
-one turn and still hit back.
+moves do not count as hitting back. A Pokémon that cannot hurt yours at all (Normal and Fighting moves into
+a Ghost, for example) switches out if a reserve can take your attacks for more than one turn and still hit
+back. For that switch only, a reserve whose only working attack is Dig or Fly counts it, at half its damage
+(two turns for one hit) and never as a sure knockout. It does not count if your Pokémon has used Swift or
+has No Guard (either side), since those hit it while it charges. Solar Beam, Skull Bash, Razor Wind and Sky
+Attack never count.
 
 **What it knows.** Types, HP, status and stat stages, as you can see on screen. It knows a move of yours
 only after you use it, and otherwise guesses from your species. While your Pokémon is transformed it knows
@@ -419,7 +419,7 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-11-29 | - | **Trainer AI counts Dig and Fly when choosing who to send in** (tiers 2 and 3), if they are that Pokémon's only working attack. A trainer whose active Pokémon could not touch a Ghost used to keep it in, even with a Dugtrio in reserve that could Dig |
+| 2026-11-29 | - | **Trainer AI can switch to a Dig or Fly user when stuck** (tiers 2 and 3). When its active Pokémon cannot hurt yours at all, a reserve whose only working attack is Dig or Fly now counts as one that can hit back, unless your Pokémon has used Swift or either side has No Guard. A trainer whose active Pokémon could not touch a Ghost used to keep it in, even with a Dugtrio in reserve that could Dig. Other send-outs and switches are unchanged |
 | 2026-11-29 | - | **Staggering Blows** now works on every damaging move, as its description says. Moves without a flinch chance get a 20% one; moves that already flinch still get +20 points. Substitute breaks are excluded, forced-hit paths are recognized, and moves taken second cannot flinch retroactively |
 | 2026-11-27 | [`2297f2c4`](https://github.com/JSsixtyfour/redrogue/commit/2297f2c4) | **New Dorm PC challenge, JOEY** (heat 1): all three starters are RATTATA with 15 in every DV, and one is Alolan RATTATA if the Time Warp group is on. Clearing a run with it on earns a JOEY badge |
 | 2026-11-26 | 94841676 | **Ironman: no REVIVE or MAX REVIVE.** With Ironman on, item balls, rewards and the healing clerk no longer offer them. The other healing items in their tiers become a little more common |

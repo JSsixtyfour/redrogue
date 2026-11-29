@@ -71,7 +71,7 @@ _Route25Youngster3BattleText::
 	done
 
 _Route25Youngster3EndBattleText::
-	text "I knew"
+	text "Knew"
 	line "I'd lose too!"
 	prompt
 

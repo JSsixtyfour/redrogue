@@ -71,9 +71,9 @@ _Route1Youngster5BattleText::
 	done
 
 _Route1Youngster5EndBattleText::
-	text "Darn"
+	text "Darn!"
 	line "This did not"
-	cont "help me remember"
+	cont "help me remember."
 	prompt
 
 _Route1Youngster5AfterBattleText::

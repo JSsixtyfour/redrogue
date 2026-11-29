@@ -185,15 +185,15 @@ Route25LassAfterBattleText:
 	text_end
 
 Route25JrTrainerMBattleText:
-	text_far _Route25CooltrainerMBattleText
+	text_far _Route25Youngster3BattleText
 	text_end
 
 Route25JrTrainerMEndBattleText:
-	text_far _Route25CooltrainerMEndBattleText
+	text_far _Route25Youngster3EndBattleText
 	text_end
 
 Route25JrTrainerMAfterBattleText:
-	text_far _Route25CooltrainerMAfterBattleText
+	text_far _Route25Youngster3AfterBattleText
 	text_end
 
 Route25CooltrainerMBattleText:

@@ -11,8 +11,10 @@ DEF PK_BEST_TYPE EQU 14
 DEF PK_SURVIVES EQU 21
 DEF PK_QUALITY EQU 22
 DEF PK_DAMAGE EQU 23 ; word, big endian
-DEF PK_MOVE EQU 25 ; bits 0-1 the slot being scored, bit 7 the Dig/Fly fallback pass
+DEF PK_MOVE EQU 25 ; bits 0-2 the slot counter, bit 6 the fallback is allowed
+                   ; (copied from the stalemate mode), bit 7 the fallback pass
 DEF PK_MOVE_SLOT EQU NUM_MOVES - 1
+DEF PK_MOVE_ALLOWED_BIT EQU 6
 DEF PK_MOVE_FALLBACK_BIT EQU 7
 ASSERT NUM_MOVES == 4 ; PK_MOVE_SLOT is a mask, and the loop end masks with 7
 ; Scratch used only while a staged Dig/Fly fallback checks whether a revealed
@@ -47,6 +49,10 @@ ASSERT PK_FINISH > PK_SURVIVE_COMFORT
 ; (AIRankVoluntaryTarget). Mode and score bound ride in the loop's stack frame.
 DEF PK_MODE_FAINT EQU 0
 DEF PK_MODE_VOLUNTARY EQU 1
+; STALEMATE is VOLUNTARY plus the one permission the B17 stalemate breaker alone
+; has: the Dig/Fly fallback (see AIPostKOReply's .noReply). Every other reader of
+; the mode tests only zero (FAINT), so it is VOLUNTARY to them.
+DEF PK_MODE_STALEMATE EQU PK_MODE_VOLUNTARY | (1 << PK_MOVE_ALLOWED_BIT)
 DEF PK_FRAME_MODE EQU PARTY_LENGTH
 DEF PK_FRAME_BOUND EQU PARTY_LENGTH + 1
 DEF PK_FRAME_TIES EQU PARTY_LENGTH + 2 ; candidates tied with the leader (0: the leader is a caller's floor)
@@ -413,9 +419,20 @@ AIRankVoluntaryTarget::
 ; replies: PK_SURVIVE_REPLY or better. Unlike AIRankVoluntaryTarget there is no
 ; "beats the active mon's legacy score" gate: a mon that can do nothing is not
 ; worth keeping in for its typing. Carry clear = no such reserve, stay.
+; AIRankStalemateTarget is for the stalemate breaker only (the active mon can
+; damage nothing): it alone may count a Dig/Fly fallback reply. The B17 push-out
+; (badly poisoned, accuracy lowered: the active mon can still attack) ranks the
+; same way without it, through AIRankPushOutTarget.
 ; No register inputs; clobbers af, bc, de, hl.
 AIRankStalemateTarget::
+	ld d, PK_MODE_STALEMATE
+	jr AIRankPushOutTarget.rank
+AIRankPushOutTarget::
+	ld d, PK_MODE_VOLUNTARY
+.rank
+	push de
 	farcall AIRankSendOutCandidates
+	pop de
 	ld a, [wBuffer + AI_BUF_BESTPARTYSLOT]
 	cp $ff
 	jr z, .none
@@ -429,7 +446,7 @@ AIRankStalemateTarget::
 	ld a, $ff
 	ld [wBuffer + PK_BEST_DAMAGE], a
 	ld [wBuffer + PK_BEST_DAMAGE + 1], a
-	ld de, PK_MODE_VOLUNTARY << 8 | $ff
+	ld e, $ff ; d = the mode from the entry point
 	call AIRankPostKOSendOut.rankWithSpeed
 	ld a, [wBuffer + PK_BEST_QUALITY]
 	cp PK_SURVIVE_REPLY ; carry iff still the floor
@@ -1302,8 +1319,11 @@ AIPostKOReply:
 ; Fang was scanned) is not a margin. KEEPS is only ever written with e = 1.
 	ld hl, sp + 2 + PK_FRAME_MODE ; above our return address
 	ld a, [hl]
-	cp PK_MODE_VOLUNTARY
-	jr nz, .faintSurvives
+	and 1 << PK_MOVE_ALLOWED_BIT ; the stalemate breaker's fallback permission
+	ld [wBuffer + PK_MOVE], a ; the slot counter starts at 0 beside it
+	ld a, [hl]
+	and a ; PK_MODE_FAINT
+	jr z, .faintSurvives
 ; VOLUNTARY: the reserve takes the player's hit on entry before anything else.
 ; KO'd on entry: never a target (quality stays 0). Otherwise B4's KEEPS already
 ; prices the entry hit: faster, more than half left after it (it acts, then
@@ -1365,8 +1385,7 @@ AIPostKOReply:
 	xor a
 	ld [wEnemyBattleStatus1], a
 	ld [wEnemyBattleStatus2], a
-	ld [wEnemyBattleStatus3], a
-	ld [wBuffer + PK_MOVE], a
+	ld [wEnemyBattleStatus3], a ; PK_MOVE was set at entry (counter 0 + permission)
 	ld a, 7
 	ld [wEnemyMonAccuracyMod], a
 	ldh a, [hWhoseTurn]
@@ -1556,11 +1575,17 @@ AIPostKOReply:
 ; paired forks, switching to that DUGTRIO cost the player +0.20 of party HP.
 ; Solar Beam, Skull Bash, Razor Wind and Sky Attack stay skipped: they are hit
 ; on the charge turn, one hit more than these tiers price.
+; Only for the B17 stalemate breaker (PK_MODE_STALEMATE): the active mon can
+; damage nothing. A 120-seed paired gate of the fallback on every ranking
+; (faint send-outs, voluntary targets) measured +0.006 [-0.005, +0.017] of V
+; per changed pick, so it stays out of decisions that were already working.
 	ld a, [wBuffer + PK_QUALITY]
 	and a
 	jr nz, .restore
 	bit PK_MOVE_FALLBACK_BIT, [hl] ; hl = PK_MOVE
 	jr nz, .restore
+	bit PK_MOVE_ALLOWED_BIT, [hl]
+	jr z, .restore
 .fallback ; hook point for telemetry: a fallback pass starts
 	ld [hl], 1 << PK_MOVE_FALLBACK_BIT
 	jp .move
@@ -1573,17 +1598,21 @@ AIPostKOReply:
 
 PURGE pk_push, pk_pop
 
-; Carry SET if a revealed Swift or No Guard player move can KO the currently
-; staged reserve during a faster Dig/Fly charge. The caller has already checked
-; that the reserve is fragile (PK_SURVIVES = 0) and acts first with its fallback
-; move. Ordinary attacks are deliberately ignored because the charge-turn
-; INVULNERABLE status blocks them in the real engine.
+; Carry SET if the player can hit the currently staged reserve through a faster
+; Dig/Fly charge: a revealed Swift, or No Guard on either side. The caller has
+; already checked that the reserve has no margin (PK_SURVIVES = 0) and acts first
+; with its fallback move. Ordinary attacks are deliberately ignored because the
+; charge-turn INVULNERABLE status blocks them in the real engine.
 ;
-; The established B4 scan has already answered the ordinary lethal question. A
-; No Guard capability therefore needs no second move scan: if B4 found a lethal
-; move, No Guard makes that hit connect. Swift is the only move-specific escape,
-; and is forced only through AIPlayerHasKnownSwift, so an unseen guessed Swift
-; does not make a reserve look worse than the AI is allowed to know.
+; The fallback runs only for the stalemate breaker (VOLUNTARY ranking), so the
+; reserve has already taken the entry hit and B4 found no margin for another
+; one: the next hit may finish it. A move that pierces the charge is that next
+; hit, so it blocks the reply outright, with no damage estimate. (Until
+; 2026-11-29 Swift was estimated against the reserve's FULL HP, a faint
+; send-out's question: in voluntary mode anything that kills from full HP is
+; already "KO'd on entry", so it never fired there.) Swift counts only through
+; AIPlayerHasKnownSwift, so an unseen guessed Swift does not make a reserve look
+; worse than the AI is allowed to know.
 ; This leaf lives in bank $12 because bank $10 has only a narrow tail gap.
 ; Clobbers af, bc, de, hl.
 SECTION "AI Post KO Charge Bypass", ROMX, BANK[$12]
@@ -1598,40 +1627,10 @@ AIPostKOChargeBypassKO::
 	ld a, e
 	and 1 << SF_ALWAYS_HIT
 	jr nz, .blocked
-	farcall AIPlayerHasKnownSwift
-	jr nc, .done
-	ld hl, wPlayerMoveNum
-	ld de, wBuffer + AI_BUF_MOVESAVE
-	ld bc, MOVE_LENGTH
-	call CopyData
-	ld a, SWIFT - 1
-	ld hl, Moves
-	ld bc, MOVE_LENGTH
-	call AddNTimes
-	ld de, wPlayerMoveNum
-	ld bc, MOVE_LENGTH
-	ld a, BANK(Moves)
-	call FarCopyData
-	farcall AIEstimatePlayerMoveDamage
-	farcall AIAdjustPlayerDamageForPossibleDelivery
-	ld hl, wEnemyMonHP + 1
-	ld a, [wAIDamageEstimate + 1]
-	sub [hl]
-	dec hl
-	ld a, [wAIDamageEstimate]
-	sbc [hl]
-	jr c, .restore
+	farcall AIPlayerHasKnownSwift ; carry survives the farcall return
+	ret nc
 .blocked
 	ld a, 1
 	ld [wBuffer + PK_CHARGE_BLOCKED], a
-.restore
-	ld hl, wBuffer + AI_BUF_MOVESAVE
-	ld de, wPlayerMoveNum
-	ld bc, MOVE_LENGTH
-	call CopyData
-.done
-	ld a, [wBuffer + PK_CHARGE_BLOCKED]
-	and a
-	ret z
 	scf
 	ret

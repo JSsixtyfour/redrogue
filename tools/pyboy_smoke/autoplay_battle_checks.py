@@ -24,6 +24,7 @@ Read-only: no hook writes to the game.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from pathlib import Path
 
 from detector_health import observed_check
@@ -58,8 +59,12 @@ PLAYER_SPANS = (
 )
 
 
-def source_move_lookups(root: Path) -> list[tuple[str, str]]:
-    """(enclosing global label, line) of every `ld r16, Moves...` in assembled source."""
+@lru_cache(maxsize=None)
+def source_move_lookups(root: Path) -> tuple[tuple[str, str], ...]:
+    """(enclosing global label, line) of every `ld r16, Moves...` in assembled source.
+
+    Cached: it reads every source file, and each battle's checks ask for it. On /mnt/c
+    that was 14 s a battle, which timed out audit_stale_move_matrix (2026-11-29)."""
     found = []
     for folder in ("engine", "home", "custom_functions", "scripts", "data"):
         for path in (root / folder).rglob("*.asm"):
@@ -71,7 +76,7 @@ def source_move_lookups(root: Path) -> list[tuple[str, str]]:
                     label = match.group(1)
                 elif re.search(r"^\s*ld\s+(hl|de|bc),\s*Moves\b", code):
                     found.append((label, code.strip()))
-    return found
+    return tuple(found)
 
 
 def rom_move_lookups(harness, root: Path) -> list[tuple[int, int, str]]:

@@ -275,8 +275,11 @@ class PostKOTest(unittest.TestCase):
     # into a Ghost). Now, only when nothing else replies, Dig and Fly score with the
     # same survival tiers as an ordinary move (the dodge pays for the charge turn), at
     # half the damage and never FINISH. The exposed charge moves stay skipped.
+    # The fallback is for the B17 stalemate breaker ONLY (the active mon can damage
+    # nothing): faint send-outs, T3 voluntary targets and the push-out rank as before.
     PK_DOOMED = 1
     PK_FIRST_REPLY = 2
+    PK_SURVIVE_REPLY = 3
     PK_FINISH = 5
 
     def replies(self):
@@ -288,71 +291,108 @@ class PostKOTest(unittest.TestCase):
         self.h.register_hook("AIPostKOReply.restore", capture)
         return seen
 
+    def stalemate_board(self, reserves, hp=400):
+        """CHANSEY out and alive (VOLUNTARY ranking: reserves take Starmie's hit on
+        entry). Slower reserves keep the margin at 400 HP (3x the hit below it)."""
+        self.boot(reserves, active=self.mon("CHANSEY", ["TAIL_WHIP", "DOUBLESLAP"]))
+        self.word("wEnemyMonHP", 100)
+        self.word("wEnemyMon1HP", 100)
+        for slot in range(2, len(reserves) + 2):
+            for stat in ("HP", "MaxHP"):
+                self.word(f"wEnemyMon{slot}" + stat, hp)
+
+    def rank(self, entry="AIRankStalemateTarget"):
+        got = {}
+        self.h.call_routine(entry, capture=lambda hh: got.update(
+            carry=bool(hh.pyboy.register_file.F & 0x10), slot=hh.read8("wBuffer", offset=19)))
+        return got
+
     def test_dig_alone_replies_like_earthquake_at_half_damage(self):
-        self.boot([self.mon("RATTATA", ["GROWL", "DIG"]),
-                   self.mon("RATTATA", ["GROWL", "EARTHQUAKE"])])
+        self.stalemate_board([self.mon("RATTATA", ["GROWL", "DIG"]),
+                              self.mon("RATTATA", ["GROWL", "EARTHQUAKE"])])
         seen = self.replies()
-        self.assertEqual(self.select(), 2)  # same tier: Earthquake's full hit wins on damage
+        self.assertTrue(self.rank()["carry"], seen)
         (dig_q, dig_dmg), (eq_q, eq_dmg) = seen[1], seen[2]
-        self.assertGreater(eq_q, 0)
+        self.assertEqual(eq_q, self.PK_SURVIVE_REPLY, seen)
         self.assertEqual(dig_q, eq_q, seen)
         self.assertEqual(dig_dmg, eq_dmg >> 1, seen)
 
     def test_dig_is_only_a_fallback(self):
         # Tackle replies, so the Dig beside it is never scored: same as Tackle alone,
         # even though Dig's half hit is larger.
-        self.boot([self.mon("RATTATA", ["TACKLE", "DIG"]),
-                   self.mon("RATTATA", ["TACKLE"])])
+        self.stalemate_board([self.mon("RATTATA", ["TACKLE", "DIG"]),
+                              self.mon("RATTATA", ["TACKLE"])])
         seen = self.replies()
-        self.select()
+        self.rank()
         self.assertGreater(seen[1][0], 0)
         self.assertEqual(seen[1], seen[2], seen)
 
     def test_dig_never_finishes(self):
-        replies = self.finish_board([self.mon("RATTATA", ["GROWL", "DIG"]),
-                                     self.mon("RATTATA", ["GROWL", "EARTHQUAKE"])], [100, 100])
+        self.stalemate_board([self.mon("RATTATA", ["GROWL", "DIG"]),
+                              self.mon("RATTATA", ["GROWL", "EARTHQUAKE"])])
+        self.word("wBattleMonHP", 10)
         for slot in (2, 3):
+            self.word(f"wEnemyMon{slot}Speed", 150)
             self.word(f"wEnemyMon{slot}Attack", 300)
         seen = self.replies()
-        self.assertEqual(self.select(), 2)
+        self.assertEqual(self.rank()["slot"], 2, seen)
         self.assertEqual(seen[2][0], self.PK_FINISH, seen)
         self.assertGreater(seen[1][0], 0, seen)
         self.assertLess(seen[1][0], self.PK_FINISH, seen)
-        self.assertGreater(replies["count"], 0)
 
     def test_fly_falls_back_and_exposed_charge_moves_do_not(self):
-        self.boot([self.mon("RATTATA", ["GROWL", "FLY"]),
-                   self.mon("RATTATA", ["GROWL", "SOLARBEAM"])])
+        self.stalemate_board([self.mon("RATTATA", ["GROWL", "FLY"]),
+                              self.mon("RATTATA", ["GROWL", "SOLARBEAM"])])
         seen = self.replies()
-        self.assertEqual(self.select(), 1)
+        self.assertEqual(self.rank()["slot"], 1, seen)
         self.assertGreater(seen[1][0], 0, seen)
         self.assertEqual(seen[2], (0, 0), seen)
 
-    def charge_bypass_board(self, move, *, no_guard=False):
-        self.boot([self.mon("RATTATA", ["GROWL", "DIG"]),
-                   self.mon("RATTATA", ["GROWL", "TACKLE"])])
-        # Make the first reserve fragile but faster. B4 therefore finds the
-        # revealed lethal hit, while its Dig fallback would normally earn
-        # FIRST_REPLY because the charge turn is invulnerable.
-        self.word("wEnemyMon2HP", 1)
-        self.word("wEnemyMon2MaxHP", 1)
+    def test_fallback_is_for_the_stalemate_breaker_only(self):
+        # One board, two rankings. The Dig reserve replies only in the stalemate one;
+        # the push-out (the active mon can still attack) ranks it as before.
+        self.stalemate_board([self.mon("RATTATA", ["GROWL", "DIG"]),
+                              self.mon("RATTATA", ["GROWL"])])
+        seen = self.replies()
+        self.assertFalse(self.rank("AIRankPushOutTarget")["carry"], seen)
+        self.assertEqual(seen[1][0], 0, seen)
+        seen.clear()
+        self.assertTrue(self.rank("AIRankStalemateTarget")["carry"], seen)
+        self.assertEqual(seen[1][0], self.PK_SURVIVE_REPLY, seen)
+
+    def test_faint_send_out_ignores_the_fallback(self):
+        self.boot([self.mon("RATTATA", ["GROWL", "DIG"]), self.mon("RATTATA", ["GROWL"])])
+        seen = self.replies()
+        self.assertEqual(self.select(), 1)  # both 0: the legacy order keeps slot 1
+        self.assertEqual(seen[1], (0, 0), seen)
+
+    def charge_bypass_board(self, move=None, *, no_guard=False):
+        """A faster Dig reserve that survives Starmie's entry hit without the margin
+        (100 HP: under half is left), so its Dig earns FIRST_REPLY, as the dodge on
+        the charge turn lets it land first. Optionally reveal `move` in slot 0."""
+        self.stalemate_board([self.mon("RATTATA", ["GROWL", "DIG"])], hp=100)
         self.word("wEnemyMon2Speed", 200)
-        self.word("wBattleMonSpeed", 100)
-        self.h.write8("wBattleMonMoves", self.moves[move], offset=0)
-        self.h.write8("wAISeenPlayerMoveMask", 1)
+        if move:
+            self.h.write8("wBattleMonMoves", self.moves[move], offset=0)
         if no_guard:
             self.h.write8("wBattleMonSpecies", self.species["MACHOP"])
             self.h.write8("wBattleMonCatchRate", 1 << 3)
-        return self.replies()
+        seen = self.replies()
+        self.rank()
+        return seen
+
+    def test_dig_fallback_without_margin_is_a_first_reply(self):
+        seen = self.charge_bypass_board()
+        self.assertEqual(seen[1][0], self.PK_FIRST_REPLY, seen)
 
     def test_revealed_swift_blocks_first_reply_for_dig_charge(self):
+        # Swift hits underground, and with no margin left after the entry hit that
+        # next hit may finish it before Dig lands.
         seen = self.charge_bypass_board("SWIFT")
-        self.select()
         self.assertEqual(seen[1][0], self.PK_DOOMED, seen)
 
     def test_revealed_no_guard_blocks_first_reply_for_dig_charge(self):
-        seen = self.charge_bypass_board("TACKLE", no_guard=True)
-        self.select()
+        seen = self.charge_bypass_board(no_guard=True)
         self.assertEqual(seen[1][0], self.PK_DOOMED, seen)
 
     def test_stalemate_breaker_reaches_a_dig_reserve(self):

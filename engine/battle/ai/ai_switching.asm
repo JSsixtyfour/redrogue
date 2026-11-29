@@ -699,7 +699,7 @@ ENDC
 ; (measured 2026-11-18). With no such reserve, the chain decides as before.
 	farcall AIPushOutTerms
 	jr nc, .noPushOut
-	farcall AIRankStalemateTarget
+	farcall AIRankPushOutTarget ; the stalemate ranking, without the Dig/Fly fallback
 	jp c, .switch
 .noPushOut
 

@@ -120,9 +120,12 @@ class KeySwapCheckpointTest(HarnessTestCase):
                 return_from_call(h)
             h.pyboy.hook_register(*h.symbols.get(name),callback,None)
         self.fixture()
+        # e = the witch prize just granted: 0, so only the key swap is announced.
+        h.pyboy.register_file.E=0
         # Snapshot at the return: the parked battle loop calls UpdateSprites too.
         seen=h.call_routine('LobbyKeySwapAnnounce',capture=lambda h:(list(calls),h.read8('hTextID')))
         self.assertEqual(seen,(['UpdateSprites','DisplayTextID'],16))
         calls.clear();self.fixture(source='SAFFRON_GYM')
+        h.pyboy.register_file.E=0
         seen=h.call_routine('LobbyKeySwapAnnounce',capture=lambda _:list(calls))
         self.assertEqual(seen,[])

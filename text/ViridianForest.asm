@@ -72,7 +72,7 @@ _ViridianForestYoungster5EndBattleText::
 	line "I'm too"
 	cont "distracted with"
 	cont "catching BUG"
-	cont "#MON"
+	cont "#MON."
 	prompt
 
 _ViridianForestYoungster5AfterBattleText::

@@ -203,7 +203,7 @@ _ElementBoyFirstGrantText::
 	text "Received the"
 	line "ELEMENT BOY!"
 
-	para "It came with a"
+	para "It came with the"
 	line "@"
 	text_ram wStringBuffer
 	text " type"
@@ -211,7 +211,7 @@ _ElementBoyFirstGrantText::
 	prompt
 
 _ElementBoyCartridgeGrantText::
-	text "Received a"
+	text "Received the"
 	line "@"
 	text_ram wStringBuffer
 	text " type"
@@ -375,7 +375,7 @@ _GiovanniMiniBossEndBattleText::
 	prompt
     
 _BridgeByeText::
-	text "Until next time"
+	text "Until next time."
 	prompt
     
 _ReceivedItemText::

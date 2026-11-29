@@ -48,7 +48,7 @@ _OaksLabRivalIllTakeThisOneText::
     
 _OaksLabRivalReceivedMonText::
 	text "<RIVAL> received"
-	line "a @"
+	line "@"
 	text_ram wNameBuffer
 	text "!@"
 	text_end
