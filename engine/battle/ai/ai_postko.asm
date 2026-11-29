@@ -11,7 +11,14 @@ DEF PK_BEST_TYPE EQU 14
 DEF PK_SURVIVES EQU 21
 DEF PK_QUALITY EQU 22
 DEF PK_DAMAGE EQU 23 ; word, big endian
-DEF PK_MOVE EQU 25
+DEF PK_MOVE EQU 25 ; bits 0-1 the slot being scored, bit 7 the Dig/Fly fallback pass
+DEF PK_MOVE_SLOT EQU NUM_MOVES - 1
+DEF PK_MOVE_FALLBACK_BIT EQU 7
+ASSERT NUM_MOVES == 4 ; PK_MOVE_SLOT is a mask, and the loop end masks with 7
+; Scratch used only while a staged Dig/Fly fallback checks whether a revealed
+; player move can pierce its charge-turn invulnerability. The threat scan owns
+; +4..13, and no move-ranking state is live in these bytes during the check.
+DEF PK_CHARGE_BLOCKED EQU 12
 DEF PK_BEST_QUALITY EQU 26
 DEF PK_BEST_DAMAGE EQU 27 ; word
 DEF PK_BEST_SLOT EQU 29
@@ -117,7 +124,6 @@ AIRankPostKOSendOut::
 	call .rankLoop
 	predef SingleCPUSpeed
 	ret
-
 ; C0 cut 2 (2026-11-17): score every slot ONCE into PARTY_LENGTH stack bytes
 ; (score, or $ff = not a candidate), then take each next candidate from that
 ; array. Before, each step re-ran the legacy ranker (the since-removed
@@ -1373,6 +1379,7 @@ AIPostKOReply:
 	jp nz, .restore ; not an immediate reply while asleep or frozen
 .move
 	ld a, [wBuffer + PK_MOVE]
+	and PK_MOVE_SLOT ; bit 7 is the Dig/Fly fallback pass (see .noReply)
 	ld e, a
 	ld d, 0
 	ld hl, wEnemyMonPP
@@ -1385,6 +1392,17 @@ AIPostKOReply:
 	ld a, [hl]
 	and a
 	jp z, .nextMove
+; The fallback pass looks only at Dig and Fly; the first pass scored the rest.
+	ld b, a
+	ld a, [wBuffer + PK_MOVE]
+	bit PK_MOVE_FALLBACK_BIT, a
+	ld a, b
+	jr z, .readMove
+	cp DIG
+	jr z, .readMove
+	cp FLY
+	jp nz, .nextMove
+.readMove
 ; ReadMove takes a and is bank-local. Copy the ROM row through FarCopyData
 ; instead of passing a across Bankswitch. It may clobber wBuffer[0], which the
 ; next legacy ranking explicitly rebuilds.
@@ -1396,6 +1414,11 @@ AIPostKOReply:
 	ld bc, MOVE_LENGTH
 	ld a, BANK(Moves)
 	call FarCopyData
+	xor a
+	ld [wBuffer + PK_CHARGE_BLOCKED], a
+	ld a, [wBuffer + PK_MOVE]
+	bit PK_MOVE_FALLBACK_BIT, a
+	jr nz, .estimate ; a Dig or Fly, chosen above
 	ld a, [wEnemyMoveNum]
 	cp COUNTER
 	jp z, .nextMove
@@ -1410,6 +1433,26 @@ AIPostKOReply:
 	and SLP_MASK
 	jp z, .nextMove
 .estimate
+; A faster fragile Dig/Fly reserve charges before the player, so ordinary
+; attacks miss it and the existing FIRST_REPLY tier is valid even when B4 found
+; a lethal hit. Swift and a No Guard attacker pierce that invulnerability. A
+; revealed lethal piercing move leaves this fallback with no safe opportunity,
+; so it must not earn FIRST_REPLY.
+	ld a, [wBuffer + PK_MOVE]
+	bit PK_MOVE_FALLBACK_BIT, a
+	jr z, .estimateDamage
+	ld a, [wBuffer + PK_SURVIVES]
+	and a
+	jr nz, .estimateDamage
+	push bc
+	farcall AIEnemyActsFirstWith
+	pop bc
+	jr nc, .estimateDamage
+	farcall AIPostKOChargeBypassKO
+	jr nc, .estimateDamage
+	ld a, 1
+	ld [wBuffer + PK_CHARGE_BLOCKED], a
+.estimateDamage
 	farcall AIEstimateDamage
 ; One estimate per move: the reliable path scales wAIDamageEstimate in place,
 ; so keep the raw word and restore it for the expected path. Nothing downstream
@@ -1431,10 +1474,27 @@ AIPostKOReply:
 	farcall AIAdjustEnemyDamageForExpectedDelivery
 	farcall AIScaleDamageByAccuracy
 	pop bc ; carry from the reliable KO test is bit 4 of c
+; Dig or Fly in the fallback pass: AI_DAMAGE's two-turn rule. Half the hit (two
+; turns for one hit), and never FINISH (the player acts before it lands).
+	ld a, [wBuffer + PK_MOVE]
+	bit PK_MOVE_FALLBACK_BIT, a
+	jr z, .delivered
+	res 4, c
+	ld hl, wAIDamageEstimate
+	srl [hl]
+	inc hl
+	rr [hl]
+.delivered
 	ld a, [wAIDamageEstimate]
 	ld hl, wAIDamageEstimate + 1
 	or [hl]
 	jp z, .nextMove
+	ld a, [wBuffer + PK_CHARGE_BLOCKED]
+	and a
+	jr z, .checkOrder
+	ld a, PK_DOOMED
+	jr .qualityReady
+.checkOrder
 	push bc
 	farcall AIEnemyActsFirstWith
 	pop bc
@@ -1484,8 +1544,26 @@ AIPostKOReply:
 	ld hl, wBuffer + PK_MOVE
 	inc [hl]
 	ld a, [hl]
+	and PK_MOVE_SLOT | (PK_MOVE_SLOT + 1) ; the pass bit off; 4 ends either pass
 	cp NUM_MOVES
 	jp c, .move
+; .noReply: Dig and Fly as a FALLBACK (2026-11-29). Two-turn moves are skipped
+; above, so a reserve whose only working move is Dig (DUGTRIO's Scratch into a
+; Ghost) scored like one KO'd on entry. When nothing else replied (quality 0),
+; one more pass scores just its Dig or Fly. The dodge on the charge turn means
+; it takes as many hits before landing as an ordinary move at the same speed,
+; so the same survival tiers apply. Measured: phase3_run1 decision 787, 12
+; paired forks, switching to that DUGTRIO cost the player +0.20 of party HP.
+; Solar Beam, Skull Bash, Razor Wind and Sky Attack stay skipped: they are hit
+; on the charge turn, one hit more than these tiers price.
+	ld a, [wBuffer + PK_QUALITY]
+	and a
+	jr nz, .restore
+	bit PK_MOVE_FALLBACK_BIT, [hl] ; hl = PK_MOVE
+	jr nz, .restore
+.fallback ; hook point for telemetry: a fallback pass starts
+	ld [hl], 1 << PK_MOVE_FALLBACK_BIT
+	jp .move
 .restore
 	pk_pop wEnemyMonAccuracyMod, 1
 	pk_pop wEnemyBattleStatus1, 3
@@ -1494,3 +1572,66 @@ AIPostKOReply:
 	ret
 
 PURGE pk_push, pk_pop
+
+; Carry SET if a revealed Swift or No Guard player move can KO the currently
+; staged reserve during a faster Dig/Fly charge. The caller has already checked
+; that the reserve is fragile (PK_SURVIVES = 0) and acts first with its fallback
+; move. Ordinary attacks are deliberately ignored because the charge-turn
+; INVULNERABLE status blocks them in the real engine.
+;
+; The established B4 scan has already answered the ordinary lethal question. A
+; No Guard capability therefore needs no second move scan: if B4 found a lethal
+; move, No Guard makes that hit connect. Swift is the only move-specific escape,
+; and is forced only through AIPlayerHasKnownSwift, so an unseen guessed Swift
+; does not make a reserve look worse than the AI is allowed to know.
+; This leaf lives in bank $12 because bank $10 has only a narrow tail gap.
+; Clobbers af, bc, de, hl.
+SECTION "AI Post KO Charge Bypass", ROMX, BANK[$12]
+AIPostKOChargeBypassKO::
+	ld de, wBattleMon
+	farcall GetSpecialFormCaps
+	ld a, e
+	and 1 << SF_NEVER_MISS
+	jr nz, .blocked
+	ld de, wEnemyMon
+	farcall GetSpecialFormCaps
+	ld a, e
+	and 1 << SF_ALWAYS_HIT
+	jr nz, .blocked
+	farcall AIPlayerHasKnownSwift
+	jr nc, .done
+	ld hl, wPlayerMoveNum
+	ld de, wBuffer + AI_BUF_MOVESAVE
+	ld bc, MOVE_LENGTH
+	call CopyData
+	ld a, SWIFT - 1
+	ld hl, Moves
+	ld bc, MOVE_LENGTH
+	call AddNTimes
+	ld de, wPlayerMoveNum
+	ld bc, MOVE_LENGTH
+	ld a, BANK(Moves)
+	call FarCopyData
+	farcall AIEstimatePlayerMoveDamage
+	farcall AIAdjustPlayerDamageForPossibleDelivery
+	ld hl, wEnemyMonHP + 1
+	ld a, [wAIDamageEstimate + 1]
+	sub [hl]
+	dec hl
+	ld a, [wAIDamageEstimate]
+	sbc [hl]
+	jr c, .restore
+.blocked
+	ld a, 1
+	ld [wBuffer + PK_CHARGE_BLOCKED], a
+.restore
+	ld hl, wBuffer + AI_BUF_MOVESAVE
+	ld de, wPlayerMoveNum
+	ld bc, MOVE_LENGTH
+	call CopyData
+.done
+	ld a, [wBuffer + PK_CHARGE_BLOCKED]
+	and a
+	ret z
+	scf
+	ret

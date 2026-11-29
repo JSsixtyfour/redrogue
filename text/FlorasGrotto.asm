@@ -13,8 +13,7 @@ _FlorasGrottoFloraAlreadyGotText::
 	done
 
 _FloraGift2Desc::
-	text "A @"
-	text_ram wNameBuffer ; resolved species, filled by BridgePrintGiftDesc
+	text_ram wNameBuffer ; resolved species (ODDISH/GLOOM/VILEPLUME/BELLOSSOM), filled by BridgePrintGiftDesc
 	text " with"
 	line "SPORE"
 	done

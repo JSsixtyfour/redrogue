@@ -1,17 +1,21 @@
+; Lines from vanilla Route 14's Bird Keeper 5 (_Route14CooltrainerM5*Text): this
+; slot's class and team are rolled per run, so its old "My bird #MON" lines
+; often named birds it didn't have.
 _Route13CooltrainerM1BattleText::
-	text "My bird #MON"
-	line "want to scrap!"
+	text "Have you heard of"
+	line "the legendary"
+	cont "#MON?"
 	done
 
 _Route13CooltrainerM1EndBattleText::
-	text "My"
-	line "bird combo lost?"
+	text "Why?"
+	line "Why'd I lose?"
 	prompt
 
 _Route13CooltrainerM1AfterBattleText::
-	text "My #MON look"
-	line "happy even though"
-	cont "they lost."
+	text "The 3 legendary"
+	line "#MON are all"
+	cont "birds of prey."
 	done
 
 _Route13CooltrainerF2BattleText::

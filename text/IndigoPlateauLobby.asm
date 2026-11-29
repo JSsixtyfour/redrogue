@@ -179,9 +179,9 @@ _WitchPrize1Text::
 	done
 
 _WitchPrize2Text::
-	text "Win and item"
-	line "finds get rarer"
-	cont "for this run"
+	text "Win and receive"
+	line "greater item"
+	cont "rewards this run."
 
 	para "Do we have a"
 	line "bargain?"
@@ -332,7 +332,7 @@ _PCMoveTutorGreetingText::
     cont "might consider"
     cont "...unnatural."
     
-    para "Fees vary by move"
+    para "Fees vary by move."
 	line "Interested?"
 	done
     
@@ -380,10 +380,9 @@ _PCPokemonSalesmanIGotADealPokeballText::
 	line "a swell"
     cont "@"
     text_ram wNameBuffer
-    text "!"
-    
-    para "for just ¥{x:SALESMAN_PRICE_POKEBALL_BCD}000!"
-	line "What do you say?"
+    text_start
+    cont "for just ¥{x:SALESMAN_PRICE_POKEBALL_BCD}000!"
+	cont "What do you say?"
 	done
     
 _PCPokemonSalesmanIGotADealGreatballText::
@@ -395,10 +394,9 @@ _PCPokemonSalesmanIGotADealGreatballText::
 	line "a swell"
     cont "@"
     text_ram wNameBuffer
-    text "!"
-    
-    para  "for just ¥{x:SALESMAN_PRICE_GREATBALL_BCD}000!"
-	line "What do you say?"
+    text_start
+    cont "for just ¥{x:SALESMAN_PRICE_GREATBALL_BCD}000!"
+	cont "What do you say?"
 	done
     
 _PCPokemonSalesmanIGotADealUltraballText::
@@ -410,10 +408,9 @@ _PCPokemonSalesmanIGotADealUltraballText::
 	line "a swell"
     cont "@"
     text_ram wNameBuffer
-    text "!"
-    
-    para  "for just ¥{x:SALESMAN_PRICE_ULTRABALL_BCD}000!"
-	line "What do you say?"
+    text_start
+    cont "for just ¥{x:SALESMAN_PRICE_ULTRABALL_BCD}000!"
+	cont "What do you say?"
 	done
 
 _PCPokemonSalesmanNoText::

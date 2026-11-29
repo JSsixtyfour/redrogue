@@ -142,24 +142,7 @@ PrintMenuItem:
 	call PrintNumber
 
 .accuracy
-	hlcoord 1, 8
-	ld de, AccuracyText
-	call PlaceString
-	; Move accuracy is stored as a percent-scaled byte (100% = 255).
-	; Add 255 before dividing to round acc * 100 / 256.
-	ld a, [wPlayerMoveAccuracy]
-	ld c, a
-	ld b, 0
-	ld hl, 255
-	ld a, 100
-	call AddNTimes
-	ld a, h
-	ld [wStringBuffer], a
-	hlcoord 6, 8
-	ld de, wStringBuffer
-	lb bc, 1, 3
-	call PrintNumber
-	ld [hl], '%'
+	call .printAccuracy
 
 .crit
 	hlcoord 1, 10
@@ -230,23 +213,8 @@ PrintMenuItem:
 	ld de, NoPowerText
 	call PlaceString
 .noPowerAccuracy
-	hlcoord 1, 8
-	ld de, AccuracyText
-	call PlaceString
 	; Accuracy remains meaningful for status moves, so it is still shown.
-	ld a, [wPlayerMoveAccuracy]
-	ld c, a
-	ld b, 0
-	ld hl, 255
-	ld a, 100
-	call AddNTimes
-	ld a, h
-	ld [wStringBuffer], a
-	hlcoord 6, 8
-	ld de, wStringBuffer
-	lb bc, 1, 3
-	call PrintNumber
-	ld [hl], '%'
+	call .printAccuracy
 	hlcoord 1, 10
 	ld de, CritText
 	call PlaceString
@@ -259,6 +227,32 @@ PrintMenuItem:
 	ld a, $1
 	ldh [hAutoBGTransferEnabled], a
 	jp Delay3
+
+; The ACC row. Move accuracy is stored as a percent-scaled byte (100% = 255),
+; run through the same flat bonuses the hit roll gets (Target Practice, the
+; witch's accuracy prize, Pink Butterfree; hWhoseTurn is 0, set above), at
+; neutral accuracy/evasion stages. Add 255 before dividing to round
+; acc * 100 / 256 up.
+.printAccuracy
+	hlcoord 1, 8
+	ld de, AccuracyText
+	call PlaceString
+	ld a, [wPlayerMoveAccuracy]
+	ld e, a
+	farcall BridgeAdjustAccuracyThreshold
+	ld c, e
+	ld b, 0
+	ld hl, 255
+	ld a, 100
+	call AddNTimes
+	ld a, h
+	ld [wStringBuffer], a
+	hlcoord 6, 8
+	ld de, wStringBuffer
+	lb bc, 1, 3
+	call PrintNumber
+	ld [hl], '%'
+	ret
 
 ; The bottom row of the move info box: what the move does besides its damage.
 ; A move with a chance to do it shows that chance, rolled through the same
@@ -273,6 +267,23 @@ PrintMoveEffectRow:
 	ld a, [wPlayerMoveEffect]
 	and a
 	jr nz, .hasEffect
+	; A damaging move with no effect of its own still flinches 20% of the time
+	; for the Staggering Blows holder (StaggeringBlowsFlinch, not in link
+	; battles). Moves with another effect keep that effect's row.
+	ld a, [wPlayerMovePower]
+	and a
+	jr z, .noEffect
+	ld a, [wLinkState]
+	cp LINK_STATE_BATTLING
+	jr z, .noEffect
+	ld e, BRIDGE_SELECTED_EFFECT_FLINCH
+	farcall BridgeActiveMonHasSelectedEffect
+	jr nc, .noEffect
+	ld c, FLINCH_SIDE_EFFECT1
+	call PlaceMoveEffectLabel
+	ld e, 20 percent + 1
+	jp .adjusted
+.noEffect
 	; No extra effect: a lone dash, in the value column like PWR/CRIT's.
 	hlcoord 6, 11
 	ld de, NoPowerText

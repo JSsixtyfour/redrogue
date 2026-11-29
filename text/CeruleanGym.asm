@@ -77,6 +77,14 @@ _CeruleanGymBattle1Text::
 	line "Let's do it!"
 	done
 
+; The gym's second Swimmer (CeruleanGymBattle3Text) used to share
+; _CeruleanGymBattle1Text, so both said "I'm first up!". Vanilla Route 19's
+; Swimmer 1 line (_Route19Swimmer1BattleText).
+_CeruleanGymBattle3Text::
+	text "I love swimming!"
+	line "What about you?"
+	done
+
 _CeruleanGymEndBattle1Text::
 	text "That"
 	line "can't be!"

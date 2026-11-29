@@ -243,6 +243,14 @@ Difficulty also changes enemy levels: -30%, -20%, -10%, 0%, +10% in the order ab
 **Switching.** Tiers 2 and 3 switch for a reason. At tiers 0 and 1 only Jugglers, female Cooltrainers,
 Agatha, Morty and Karen switch, at random.
 
+When tiers 2 and 3 pick a Pokémon to send in, they prefer one that survives and can hit back. Two-turn
+moves do not count as hitting back, with one exception: a Pokémon whose only working attack is Dig or Fly
+counts them, at half their damage (two turns for one hit) and never as a sure knockout. A faster reserve
+can still be knocked out while charging if Swift or No Guard lets your attack hit it. Solar Beam, Skull
+Bash, Razor Wind and Sky Attack still do not count. A Pokémon that cannot hurt yours at all (Normal and
+Fighting moves into a Ghost, for example) switches out if a reserve can take your attacks for more than
+one turn and still hit back.
+
 **What it knows.** Types, HP, status and stat stages, as you can see on screen. It knows a move of yours
 only after you use it, and otherwise guesses from your species. While your Pokémon is transformed it knows
 your moves, since they are copied from its own. Only the final boss knows everything.
@@ -309,7 +317,7 @@ Ghost variants have Ghost as their second type.
 | Dulled Senses | No move recoil. Struggle, crashes and Life Orb still hurt |
 | Nurturing Care / Big Root | +10% healing / +30% draining (they multiply) |
 | Shadow Step | Everyone enters at +1 evasion |
-| Staggering Blows (one Pokémon) | +20 points of flinch chance on flinching moves |
+| Staggering Blows (one Pokémon) | Damaging moves with no flinch chance get a 20% one; moves that already flinch get +20 points (Bite 10% to 30%, Stomp 30% to 50%). Multi-hit moves roll once, after the last hit; a Substitute break still blocks it, and a move taken second cannot flinch retroactively |
 | Life Orb (one Pokémon) | +30% damage, costs 1/10 max HP per damaging hit |
 | Body Armor (one Pokémon) | x1.5 Defense, cannot use 0-power moves (Struggles if it has no others) |
 | Growth Ray (one Pokémon) | x1.125 max HP and Attack, x0.875 Speed |
@@ -411,7 +419,9 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-11-27 | - | **New Dorm PC challenge, JOEY** (heat 1): all three starters are RATTATA with 15 in every DV, and one is Alolan RATTATA if the Time Warp group is on. Clearing a run with it on earns a JOEY badge |
+| 2026-11-29 | - | **Trainer AI counts Dig and Fly when choosing who to send in** (tiers 2 and 3), if they are that Pokémon's only working attack. A trainer whose active Pokémon could not touch a Ghost used to keep it in, even with a Dugtrio in reserve that could Dig |
+| 2026-11-29 | - | **Staggering Blows** now works on every damaging move, as its description says. Moves without a flinch chance get a 20% one; moves that already flinch still get +20 points. Substitute breaks are excluded, forced-hit paths are recognized, and moves taken second cannot flinch retroactively |
+| 2026-11-27 | [`2297f2c4`](https://github.com/JSsixtyfour/redrogue/commit/2297f2c4) | **New Dorm PC challenge, JOEY** (heat 1): all three starters are RATTATA with 15 in every DV, and one is Alolan RATTATA if the Time Warp group is on. Clearing a run with it on earns a JOEY badge |
 | 2026-11-26 | 94841676 | **Ironman: no REVIVE or MAX REVIVE.** With Ironman on, item balls, rewards and the healing clerk no longer offer them. The other healing items in their tiers become a little more common |
 | 2026-11-25 | afb4e92b | **Shiny Pokémon:** wild ones can now appear shiny, at the same odds as ones you receive, and stay shiny if caught or if they join you. A reward's INFO screen shows whether it is shiny, and Pokémon sent to the PC box can be shiny too. With a full party, Bill's DUPLICATE and the PokéManiac's prize now put the exact Pokémon in the box, where most of it used to be rolled again |
 | 2026-11-25 | [`2d0797d9`](https://github.com/JSsixtyfour/redrogue/commit/2d0797d9) | **Flora's Spore gift** now gives the Pokémon it names. Where it could be Vileplume or Bellossom, the list, the description and the Pokémon you received were each picked separately |

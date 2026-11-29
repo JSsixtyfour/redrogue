@@ -1352,6 +1352,13 @@ AIPlayerHasKnownMove::
 	scf
 	ret
 
+; Carry SET when the AI knows the player's active mon holds SWIFT. Keep the
+; immediate in this bank: AIPlayerHasKnownMove takes its move id in a, which a
+; farcall cannot carry across Bankswitch.
+AIPlayerHasKnownSwift::
+	ld a, SWIFT
+	jp AIPlayerHasKnownMove
+
 ; Far target for AIPlanClassMoveLands in bank $2C; returns its boolean in e.
 ; Input de = class mask. Output e = 1 if any matching move can legally land, else 0.
 AIPlanClassMoveLandsFar::

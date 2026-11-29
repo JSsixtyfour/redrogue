@@ -49,9 +49,16 @@ RollLobbyNPCAppearance:
 ; independent factors (no fixed challenge->prize pairing - either can be any
 ; tier). Effects of the challenge/prize are applied elsewhere (Phase 2 hooks),
 ; not here - this is just the roll and bookkeeping.
+; Returns e = the prize WitchSettlePendingPrize just granted (0 = none). The
+; lobby script carries it to LobbyKeySwapAnnounce, which tells the player only
+; once every resident has been rolled, so the box never frames a stale NPC.
 PCWitchSetup::
-    call WitchSettlePendingPrize
-
+    call WitchSettlePendingPrize ; -> e
+    push de                   ; the roll below is free to clobber de
+    call .roll
+    pop de
+    ret
+.roll
     ; Gift rooms return straight to the lobby, so they cannot host a bargain.
     ; Check finalized doors (including Debug 2), after granting the prior prize.
     ld a, [wLobbyDoor1StageMap]
@@ -231,13 +238,15 @@ PCWitchSetup::
 ; farcall, when an Endless continuation leaves the Hall of Fame for a route
 ; without passing through the lobby (custom_functions/endless.asm). Grants the
 ; prize on offer if the challenge was accepted and survived, then ends the offer.
-; Clobbers a/b/hl.
+; Returns e = the prize id just granted, 0 if none (Challenge 11's mon reward
+; has no prize id, so it reads 0 here). Clobbers a/b/hl.
 WitchSettlePendingPrize::
     ; Challenge 11's fielded legendary belongs to the gym just left. A new
     ; lobby visit ends that trade window. Cleared here, not in the lobby
     ; script, because "Maps 2" has no room; this runs once per lobby entry.
     xor a
     ld [wLegendaryBossSpecies], a
+    ld e, a                   ; nothing granted yet
     ; --- Permanent prize grant (prizes 7-10) ---
     ; Arriving in the lobby with BIT_WITCH_ACCEPTED STILL SET is the success
     ; test, and it needs no separate detection: the player accepted a challenge
@@ -254,6 +263,7 @@ WitchSettlePendingPrize::
     or [hl]
     ld [hl], a
     ld a, [wWitchPrize]
+    ld e, a                   ; granted: the lobby announces it
     cp PRIZE_SPECIAL_BOOST
     jr nz, .noPrizeToGrant
     ld hl, wEarnedStatBoosts

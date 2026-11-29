@@ -214,7 +214,7 @@ CeruleanGymSwimmer3Text:
 	jp TextScriptEnd
 
 CeruleanGymBattle3Text:
-	text_far _CeruleanGymBattle1Text
+	text_far _CeruleanGymBattle3Text
 	text_end
 
 CeruleanGymEndBattle3Text:

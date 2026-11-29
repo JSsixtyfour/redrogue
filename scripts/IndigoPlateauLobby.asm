@@ -54,9 +54,11 @@ IndigoPlateauLobby_Script:
 	; receive species, rather than the salesman's species, owns the trade nickname.
 	call PCTraderSuperNerdSetup
 	call PCClerksSetup
-	rfarcall PCWitchSetup
+	rfarcall PCWitchSetup      ; e = witch prize just granted (0 = none)
+	push de
 	rfarcall PCPsychicSetup    ; after SelectAndPatchLobbyExit: reads wRogueMap; also rolls salesman/trader/tutor
-	rfarcall LobbyKeySwapAnnounce ; once per entry; rst form saves 4 B of this full bank
+	pop de
+	rfarcall LobbyKeySwapAnnounce ; once per entry, takes e; rst form saves 4 B of this full bank
 
 .normal
 	; Door 2's baked-in notepad is absent when its block is a wall. Refresh on

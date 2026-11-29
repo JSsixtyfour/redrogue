@@ -105,6 +105,8 @@
      "guards": "trainer evolutions ignoring species groups or trade evolutions"},
     {"script": "audit_wild_area_boss_credits.py", "args": [], "kind": "guard",
      "guards": "beating a wild-area boss not awarding credits"},
+    {"script": "audit_bot_transcript_text.py", "args": [], "kind": "guard",
+     "guards": "REPORT ONLY (fails only if no text is captured or a run crashes): run-time text faults in six plain NEW GAME bot runs (missing end punctuation, \"a\" before a vowel-initial name, doubled word, two people with one opening line, prize line before the victory line); read artifacts/bot_transcript_text.md"},
 
     {"script": "audit_cave_palette_variant.py", "args": [], "kind": "probe",
      "guards": "Phase 4b probe: does a cave palette variant reach the palette engine"},

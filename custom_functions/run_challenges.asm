@@ -362,9 +362,12 @@ ASSERT @ - RunChallengeWeights == NUM_RUN_CHALLENGES
 ;   special moves.
 ; The witch's zone challenge supplies at most one of them (12 is both recoils),
 ; and the run challenges any mix on top. farcall only: e comes back.
-; Clobbers af, hl.
+; First rolls Staggering Blows' extra flinch (below), which rides this farcall
+; so "rogue" ($38, full in debug) pays nothing for it.
+; Clobbers af, bc, d, hl.
 ; ============================================================
 PostMoveChallengeEffects::
+	call StaggeringBlowsFlinch
 	ld e, 0
 	ld a, [wRogueFlagsBitfield]
 	bit BIT_WITCH_ACCEPTED, a
@@ -395,6 +398,50 @@ PostMoveChallengeEffects::
 	run_challenge RUN_CH_RECOIL_SPECIAL
 	ret z
 	set 2, e
+	ret
+
+; Staggering Blows on a move with no flinch chance of its own: one 20% roll
+; after real damage that left the target standing, with the same result as
+; FlinchSideEffect (FLINCHED set, Hyper Beam recharge cleared). Flinching moves
+; are skipped: BridgeAdjustFlinchThreshold already adds 20 points to their own
+; roll. Multi-hit moves roll once, after the last hit. Runs right after
+; ExecutePlayerMove, before the enemy acts; HandlePostPlayerMoveWitchEffects
+; has already excluded link battles. wMoveDidntMiss bit 1 is set only when the
+; player's attack reaches direct target damage, so a Substitute break is
+; excluded, forced-hit paths still count, and stale state cannot create a roll.
+; A player move taken second is too late to flinch an enemy that already acted
+; this round.
+; Clobbers af, bc, de, hl.
+StaggeringBlowsFlinch:
+	ld a, [wMoveDidntMiss]
+	bit MOVE_DIDNT_MISS_DAMAGE, a
+	ret z
+	ld a, [wPlayerBattleStatus2]
+	bit MOVING_SECOND, a
+	ret nz
+	ld a, [wPlayerMoveEffect]
+	cp FLINCH_SIDE_EFFECT1
+	ret z
+	cp FLINCH_SIDE_EFFECT2
+	ret z
+	ld hl, wEnemyMonHP
+	ld a, [hli]
+	or [hl]
+	ret z
+	ld a, [wEnemyBattleStatus2]
+	bit HAS_SUBSTITUTE_UP, a
+	ret nz
+	ld e, BRIDGE_SELECTED_EFFECT_FLINCH
+	farcall BridgeActiveMonHasSelectedEffect ; carry survives Bankswitch
+	ret nc
+	call Random                   ; = BattleRandom outside link battles
+.roll                             ; a = the roll (tests force it here)
+	cp 20 percent + 1
+	ret nc
+	ld hl, wEnemyBattleStatus1
+	set FLINCHED, [hl]
+	ld hl, wEnemyBattleStatus2
+	res NEEDS_TO_RECHARGE, [hl]
 	ret
 
 ; ============================================================

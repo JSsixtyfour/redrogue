@@ -190,6 +190,125 @@ class BridgeBattleEffectsTest(unittest.TestCase):
 
         self.assertEqual(captured, [10])
 
+    # Staggering Blows (selected effect 4) on moves with no flinch chance.
+    FLINCHED_BIT = 3
+    MOVE_DIDNT_MISS_DAMAGE_BIT = 1
+    MOVING_SECOND_BIT = 3
+    HAS_SUBSTITUTE_UP_BIT = 4
+    NEEDS_TO_RECHARGE_BIT = 5
+    FLINCH_SIDE_EFFECT1 = 0x1F
+    FLINCH_SIDE_EFFECT2 = 0x25
+
+    def prepare_staggering_hit(self, *, effect: int = 0, power: int = 50) -> None:
+        start = self.harness.address("wBridgeSelectedEffects")
+        self.harness.pyboy.memory[start : start + 4] = [1, 4, 0, 0]
+        self.harness.write8("wPlayerMonNumber", 0)
+        self.harness.write8("hWhoseTurn", 0)
+        self.harness.write8("wLinkState", 0)
+        self.harness.write8("wRogueFlagsBitfield", 0)
+        self.harness.write8("wRunChallenges", 0)
+        self.harness.write8("wRunChallenges", 0, offset=1)
+        self.harness.write8("wRunChallengesExt", 0)
+        self.harness.write8("wBridgeRepeatState", 1)
+        # Bit 0 keeps the legacy successful-hit result; bit 1 is the new
+        # direct target-damage signal used by Staggering Blows.
+        self.harness.write8(
+            "wMoveDidntMiss", 1 | (1 << self.MOVE_DIDNT_MISS_DAMAGE_BIT)
+        )
+        self.harness.write8("wMoveMissed", 0)
+        self.harness.write8("wPlayerMovePower", power)
+        self.harness.write8("wPlayerMoveEffect", effect)
+        self.harness.write8("wEnemyMonHP", 0)
+        self.harness.write8("wEnemyMonHP", 40, offset=1)
+        self.harness.write8("wEnemyBattleStatus1", 0)
+        self.harness.write8("wEnemyBattleStatus2", 1 << self.NEEDS_TO_RECHARGE_BIT)
+        self.harness.write8("wPlayerBattleStatus2", 0)
+        self.harness.write8("wDamage", 0)
+        self.harness.write8("wDamage", 0, offset=1)
+
+    def run_staggering(self, roll: int, routine: str = "StaggeringBlowsFlinch") -> list[int]:
+        """Force the roll to `roll`; returns the rolls actually taken."""
+        bank, address = self.harness.symbols.get("StaggeringBlowsFlinch.roll")
+        taken: list[int] = []
+
+        def force(_context) -> None:
+            self.harness.pyboy.register_file.A = roll
+            taken.append(roll)
+
+        self.harness.pyboy.hook_register(bank, address, force, None)
+        try:
+            self.harness.call_routine(routine, limit=200)
+        finally:
+            self.harness.pyboy.hook_deregister(bank, address)
+        return taken
+
+    def enemy_flinched(self) -> bool:
+        return bool(self.harness.read8("wEnemyBattleStatus1") & (1 << self.FLINCHED_BIT))
+
+    def test_staggering_blows_flinches_a_move_without_flinch_on_a_low_roll(self) -> None:
+        self.prepare_staggering_hit()
+        self.assertEqual(self.run_staggering(20 * 0xFF // 100), [51])
+        self.assertTrue(self.enemy_flinched())
+        # Same result as FlinchSideEffect: the Hyper Beam recharge is cleared.
+        self.assertFalse(
+            self.harness.read8("wEnemyBattleStatus2") & (1 << self.NEEDS_TO_RECHARGE_BIT)
+        )
+
+    def test_staggering_blows_threshold_is_twenty_percent(self) -> None:
+        self.prepare_staggering_hit()
+        self.run_staggering(52)  # 20 percent + 1 = 52: rolls 0-51 flinch
+        self.assertFalse(self.enemy_flinched())
+
+    def test_staggering_blows_reaches_from_the_post_move_hook(self) -> None:
+        self.prepare_staggering_hit()
+        self.assertEqual(self.run_staggering(0, "HandlePostPlayerMoveWitchEffects"), [0])
+        self.assertTrue(self.enemy_flinched())
+
+    def test_staggering_blows_does_not_roll_twice_for_flinching_moves(self) -> None:
+        for effect in (self.FLINCH_SIDE_EFFECT1, self.FLINCH_SIDE_EFFECT2):
+            with self.subTest(effect=effect):
+                self.prepare_staggering_hit(effect=effect)
+                self.assertEqual(self.run_staggering(0), [])
+                self.assertFalse(self.enemy_flinched())
+
+    def test_staggering_blows_skips_when_it_should_not_apply(self) -> None:
+        cases = {
+            "not owned": lambda: self.harness.write8("wBridgeSelectedEffects", 0, offset=1),
+            "missed": lambda: self.harness.write8("wMoveDidntMiss", 0),
+            "target fainted": lambda: self.harness.write8("wEnemyMonHP", 0, offset=1),
+            "substitute": lambda: self.harness.write8(
+                "wEnemyBattleStatus2", 1 << self.HAS_SUBSTITUTE_UP_BIT
+            ),
+        }
+        for name, mutate in cases.items():
+            with self.subTest(name):
+                self.prepare_staggering_hit()
+                mutate()
+                self.assertEqual(self.run_staggering(0), [])
+                self.assertFalse(self.enemy_flinched())
+
+    def test_staggering_blows_accepts_a_forced_hit_without_repeat_tracking(self) -> None:
+        self.prepare_staggering_hit()
+        self.harness.write8("wBridgeRepeatState", 0)
+        self.assertEqual(self.run_staggering(0), [0])
+        self.assertTrue(self.enemy_flinched())
+
+    def test_staggering_blows_skips_after_a_substitute_break(self) -> None:
+        self.prepare_staggering_hit()
+        # AttackSubstitute does not set the direct target-damage bit when its
+        # shield breaks, so the post-move hook must not roll.
+        self.harness.write8("wMoveDidntMiss", 1)
+        self.assertEqual(self.run_staggering(0), [])
+        self.assertFalse(self.enemy_flinched())
+
+    def test_staggering_blows_skips_when_the_player_moved_second(self) -> None:
+        self.prepare_staggering_hit()
+        self.harness.write8(
+            "wPlayerBattleStatus2", 1 << self.MOVING_SECOND_BIT
+        )
+        self.assertEqual(self.run_staggering(0), [])
+        self.assertFalse(self.enemy_flinched())
+
     def test_selected_critical_training_adds_25_percentage_points(self) -> None:
         start = self.harness.address("wBridgeSelectedEffects")
         self.harness.pyboy.memory[start : start + 4] = [1, 1, 0, 0]

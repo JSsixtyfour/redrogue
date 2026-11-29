@@ -269,6 +269,112 @@ class PostKOTest(unittest.TestCase):
         self.boot([self.mon("RATTATA", ["TACKLE"]) for _ in range(5)])
         self.assertEqual({self.select() for _ in range(12)}, {1})
 
+    # --- Dig/Fly fallback (2026-11-29) ---------------------------------------------
+    # Two-turn moves are skipped as replies, so a reserve whose only working move was
+    # Dig scored like one KO'd on entry (phase3_run1 decision 787: DUGTRIO, Scratch
+    # into a Ghost). Now, only when nothing else replies, Dig and Fly score with the
+    # same survival tiers as an ordinary move (the dodge pays for the charge turn), at
+    # half the damage and never FINISH. The exposed charge moves stay skipped.
+    PK_DOOMED = 1
+    PK_FIRST_REPLY = 2
+    PK_FINISH = 5
+
+    def replies(self):
+        """Per staged reserve: (quality, expected damage), keyed by party slot."""
+        seen = {}
+        def capture(_):
+            buf = self.h.read_bytes("wBuffer", 30)
+            seen[buf[19]] = (buf[22], buf[23] << 8 | buf[24])
+        self.h.register_hook("AIPostKOReply.restore", capture)
+        return seen
+
+    def test_dig_alone_replies_like_earthquake_at_half_damage(self):
+        self.boot([self.mon("RATTATA", ["GROWL", "DIG"]),
+                   self.mon("RATTATA", ["GROWL", "EARTHQUAKE"])])
+        seen = self.replies()
+        self.assertEqual(self.select(), 2)  # same tier: Earthquake's full hit wins on damage
+        (dig_q, dig_dmg), (eq_q, eq_dmg) = seen[1], seen[2]
+        self.assertGreater(eq_q, 0)
+        self.assertEqual(dig_q, eq_q, seen)
+        self.assertEqual(dig_dmg, eq_dmg >> 1, seen)
+
+    def test_dig_is_only_a_fallback(self):
+        # Tackle replies, so the Dig beside it is never scored: same as Tackle alone,
+        # even though Dig's half hit is larger.
+        self.boot([self.mon("RATTATA", ["TACKLE", "DIG"]),
+                   self.mon("RATTATA", ["TACKLE"])])
+        seen = self.replies()
+        self.select()
+        self.assertGreater(seen[1][0], 0)
+        self.assertEqual(seen[1], seen[2], seen)
+
+    def test_dig_never_finishes(self):
+        replies = self.finish_board([self.mon("RATTATA", ["GROWL", "DIG"]),
+                                     self.mon("RATTATA", ["GROWL", "EARTHQUAKE"])], [100, 100])
+        for slot in (2, 3):
+            self.word(f"wEnemyMon{slot}Attack", 300)
+        seen = self.replies()
+        self.assertEqual(self.select(), 2)
+        self.assertEqual(seen[2][0], self.PK_FINISH, seen)
+        self.assertGreater(seen[1][0], 0, seen)
+        self.assertLess(seen[1][0], self.PK_FINISH, seen)
+        self.assertGreater(replies["count"], 0)
+
+    def test_fly_falls_back_and_exposed_charge_moves_do_not(self):
+        self.boot([self.mon("RATTATA", ["GROWL", "FLY"]),
+                   self.mon("RATTATA", ["GROWL", "SOLARBEAM"])])
+        seen = self.replies()
+        self.assertEqual(self.select(), 1)
+        self.assertGreater(seen[1][0], 0, seen)
+        self.assertEqual(seen[2], (0, 0), seen)
+
+    def charge_bypass_board(self, move, *, no_guard=False):
+        self.boot([self.mon("RATTATA", ["GROWL", "DIG"]),
+                   self.mon("RATTATA", ["GROWL", "TACKLE"])])
+        # Make the first reserve fragile but faster. B4 therefore finds the
+        # revealed lethal hit, while its Dig fallback would normally earn
+        # FIRST_REPLY because the charge turn is invulnerable.
+        self.word("wEnemyMon2HP", 1)
+        self.word("wEnemyMon2MaxHP", 1)
+        self.word("wEnemyMon2Speed", 200)
+        self.word("wBattleMonSpeed", 100)
+        self.h.write8("wBattleMonMoves", self.moves[move], offset=0)
+        self.h.write8("wAISeenPlayerMoveMask", 1)
+        if no_guard:
+            self.h.write8("wBattleMonSpecies", self.species["MACHOP"])
+            self.h.write8("wBattleMonCatchRate", 1 << 3)
+        return self.replies()
+
+    def test_revealed_swift_blocks_first_reply_for_dig_charge(self):
+        seen = self.charge_bypass_board("SWIFT")
+        self.select()
+        self.assertEqual(seen[1][0], self.PK_DOOMED, seen)
+
+    def test_revealed_no_guard_blocks_first_reply_for_dig_charge(self):
+        seen = self.charge_bypass_board("TACKLE", no_guard=True)
+        self.select()
+        self.assertEqual(seen[1][0], self.PK_DOOMED, seen)
+
+    def test_stalemate_breaker_reaches_a_dig_reserve(self):
+        # Decision 787's shape: the player is Water/Ghost, the active CHANSEY has only
+        # Normal and status moves, and the one reserve's Scratch reads 0 into the Ghost.
+        # Its Dig now makes it a stalemate target. Slower, so the margin needs 3x the
+        # entry hit below its HP: 400 HP.
+        types = parse_rgbds_constants(ROOT / "constants/type_constants.asm")
+        self.boot([self.mon("RATTATA", ["SCRATCH", "DIG"])],
+                  active=self.mon("CHANSEY", ["TAIL_WHIP", "DOUBLESLAP"]))
+        self.word("wEnemyMonHP", 100)
+        self.word("wEnemyMon1HP", 100)
+        for stat in ("HP", "MaxHP"):
+            self.word("wEnemyMon2" + stat, 400)
+        self.h.write8("wBattleMonType2", types["GHOST"])
+        seen = self.replies()
+        got = {}
+        self.h.call_routine("AIRankStalemateTarget", capture=lambda hh: got.update(
+            carry=bool(hh.pyboy.register_file.F & 0x10), slot=hh.read8("wBuffer", offset=19)))
+        self.assertTrue(got["carry"], (got, seen))
+        self.assertEqual(got["slot"], 1, (got, seen))
+
     def test_six_mon_scan_has_bounded_latency_and_stack_use(self):
         self.boot([self.mon("SLOWBRO", ["SURF", "THUNDERBOLT", "PSYCHIC_M", "ICE_BEAM"])
                    for _ in range(5)])

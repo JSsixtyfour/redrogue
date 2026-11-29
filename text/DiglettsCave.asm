@@ -6,7 +6,7 @@ _DiglettsCaveBugCatcher1BattleText::
 	done
 
 _DiglettsCaveBugCatcher1EndBattleText::
-	text "Whoops"
+	text "Whoops!"
 	line "I should have"
 	cont "focused on the"
     cont "battle."
@@ -25,7 +25,7 @@ _DiglettsCaveHikerBattleText::
 	done
 
 _DiglettsCaveHikerEndBattleText::
-	text "Haha"
+	text "Haha!"
 	line "You shook me like"
 	cont "an earthquake."
 	prompt
@@ -37,7 +37,7 @@ _DiglettsCaveHikerAfterBattleText::
 
 _DiglettsCaveSuperNerdBattleText::
 	text "I'm supposed to"
-	line "be working, but.."
+	line "be working, but…"
 	done
 
 _DiglettsCaveSuperNerdEndBattleText::

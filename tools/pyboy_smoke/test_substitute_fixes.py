@@ -7,6 +7,7 @@ from source_constants import parse_rgbds_constants, parse_trainer_constants
 
 ROOT = Path(__file__).resolve().parents[2]
 SUB = 1 << 4
+REAL_DAMAGE = 1 << 1  # wMoveDidntMiss bit: direct target damage reached the target
 INVULNERABLE = 1 << 6
 MIST = 1 << 1
 SPECIAL_FORM = 1 << 3
@@ -142,6 +143,70 @@ class SubstituteFixesTest(unittest.TestCase):
                 self.assertEqual(captured[0][0], 'survive' if damage < 20 else 'break', (turn, damage))
                 if damage < 20:
                     self.assertEqual(captured[0][1], 1)
+
+    def test_player_damage_signal_marks_real_damage_not_substitute_break(self):
+        h = self.h
+
+        # The real player-target damage producer sets the bit immediately
+        # before ApplyDamageToEnemyPokemon.directDamage.
+        h.park_before_hijack()
+        h.write8('hWhoseTurn', 0)
+        h.write8('wMoveDidntMiss', 0)
+        h.write8('wEnemyBattleStatus2', 0)
+        self.word('wEnemyMonHP', 100)
+        self.word('wDamage', 20)
+        direct = []
+        bank, addr = h.symbols.get('ApplyDamageToEnemyPokemon.directDamage')
+
+        def capture_direct(_context):
+            direct.append(h.read8('wMoveDidntMiss'))
+
+        h.pyboy.hook_register(bank, addr, capture_direct, None)
+        try:
+            h.probe_routine_until('ApplyDamageToEnemyPokemon', lambda: bool(direct), limit=60)
+        finally:
+            h.pyboy.hook_deregister(bank, addr)
+        self.assertTrue(direct)
+        self.assertTrue(direct[0] & REAL_DAMAGE)
+
+        # Use the same non-waiting Substitute seam as the boundary tests above.
+        # A breaking shield clears HAS_SUBSTITUTE_UP but must not publish the
+        # direct target-damage bit used by Staggering Blows.
+        h.park_before_hijack()
+        h.write8('hWhoseTurn', 0)
+        h.write8('wMoveDidntMiss', 0)
+        h.write8('wEnemySubstituteHP', 20)
+        h.write8('wEnemyBattleStatus2', SUB)
+        self.word('wDamage', 20)
+        broken = []
+        bank, addr = h.symbols.get('AttackSubstitute.applyDamageToSubstitute')
+
+        def enter_substitute(_context):
+            substitute = h.address('wEnemySubstituteHP')
+            status = h.address('wEnemyBattleStatus2')
+            h.pyboy.register_file.D = substitute >> 8
+            h.pyboy.register_file.E = substitute & 255
+            h.pyboy.register_file.B = status >> 8
+            h.pyboy.register_file.C = status & 255
+
+        h.pyboy.hook_register(bank, addr, enter_substitute, None)
+        stop_bank, stop_addr = h.symbols.get('PrintText')
+
+        def capture_break(_context):
+            if h.pyboy.register_file.HL == h.address('SubstituteBrokeText'):
+                broken.append((h.read8('wMoveDidntMiss'), h.read8('wEnemyBattleStatus2')))
+
+        h.pyboy.hook_register(stop_bank, stop_addr, capture_break, None)
+        try:
+            h.probe_routine_until(
+                'AttackSubstitute.applyDamageToSubstitute', lambda: bool(broken), limit=60
+            )
+        finally:
+            h.pyboy.hook_deregister(bank, addr)
+            h.pyboy.hook_deregister(stop_bank, stop_addr)
+        self.assertTrue(broken)
+        self.assertEqual(broken[0][0] & REAL_DAMAGE, 0)
+        self.assertEqual(broken[0][1] & SUB, 0)
 
     def test_self_damage_hits_owner_hp_with_both_substitutes_intact(self):
         h = self.h

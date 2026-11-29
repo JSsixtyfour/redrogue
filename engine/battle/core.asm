@@ -1043,14 +1043,10 @@ TrainerBattleVictory:
 	; construction - gym trainers and anything else get no award.
 	ld a, [wGymLeaderNo]
 	and a
-	jr z, .checkFifthTrainerCredits
-	; RogueGymLeaderVictory = RogueAwardCredits2 + the first-defeat ELEMENT BOY
-	; grant (custom_functions/element_boy.asm). Same 8-byte farcall as before,
-	; just a different target, so this hook costs this (very tight) bank nothing.
-	; Not folded into RogueAwardCredits2 itself - the Elite Four scripts call
-	; that too, and the ELEMENT BOY is a gym-leader grant only.
-	farcall RogueGymLeaderVictory
-	jr .creditsDone
+	; A gym leader's credits and ELEMENT BOY grant come after the prize money
+	; (RogueGymLeaderVictory, below), so its announcement follows the
+	; "defeated" and money boxes and sits just before the badge speech.
+	jr nz, .creditsDone
 .checkFifthTrainerCredits
 	ld a, [wBattleCount]
 .modLoop
@@ -1107,7 +1103,19 @@ TrainerBattleVictory:
 	ld de, wPlayerMoney + 2
 	ld hl, wAmountMoneyWon + 2
 	ld c, $3
-	predef_jump AddBCDPredef
+	predef AddBCDPredef
+	; RogueGymLeaderVictory = RogueAwardCredits2 + the first-defeat ELEMENT BOY
+	; grant (custom_functions/element_boy.asm). Not folded into
+	; RogueAwardCredits2 itself - the Elite Four scripts call that too, and the
+	; ELEMENT BOY is a gym-leader grant only. Its text ends in `prompt`, so it
+	; waits for A here, after the money boxes; the badge speech follows the
+	; battle. Runs after AddBCDPredef on purpose: wAmountMoneyWon sits in a
+	; UNION (wObjectToHide/Show), so nothing may run between the prize text
+	; and the add.
+	ld a, [wGymLeaderNo]
+	and a
+	ret z
+	farjp RogueGymLeaderVictory
 
 MoneyForWinningText:
 	text_far _MoneyForWinningText
@@ -3468,6 +3476,7 @@ ENDC
 
 ExecutePlayerMove:
 	xor a
+	ld [wMoveDidntMiss], a ; clear both hit bits even if the player cannot act
 	ldh [hWhoseTurn], a ; set player's turn
 	ld a, [wPlayerSelectedMove]
 	ASSERT CANNOT_MOVE == $ff
@@ -3476,7 +3485,6 @@ ExecutePlayerMove:
 	xor a
 	ld [wMoveMissed], a
 	ld [wMonIsDisobedient], a
-	ld [wMoveDidntMiss], a
 	ld a, EFFECTIVE
 	ld [wDamageMultipliers], a
 	ld a, [wActionResultOrTookBattleTurn]
@@ -3635,8 +3643,8 @@ MirrorMoveCheck:
 	call ApplyAttackToEnemyPokemon
 	call PrintCriticalOHKOText
 	callfar DisplayEffectiveness
-	ld a, 1
-	ld [wMoveDidntMiss], a
+	ld hl, wMoveDidntMiss
+	set 0, [hl] ; a hit includes damage absorbed by Substitute
 .notDone
 	ld a, [wPlayerMoveEffect]
 	ld hl, AlwaysHappenSideEffects
@@ -5325,6 +5333,8 @@ ApplyDamageToEnemyPokemon:
 	ld a, [wEnemyBattleStatus2]
 	bit HAS_SUBSTITUTE_UP, a ; does the enemy have a substitute?
 	jp nz, AttackSubstitute
+	ld hl, wMoveDidntMiss
+	set MOVE_DIDNT_MISS_DAMAGE, [hl] ; at least one hit reached the target itself
 .directDamage
 ; Confusion self-hits and Jump Kick crashes bypass both Substitutes.
 	ld hl, wDamage + 1

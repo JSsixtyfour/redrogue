@@ -1771,7 +1771,7 @@ _IntroduceRivalText::
 	cont "you throughout"
 	cont "your trial."
 
-	para "What is their"
+	para "What is his"
 	line "name?"
 	prompt
 

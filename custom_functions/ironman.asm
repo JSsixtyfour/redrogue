@@ -180,7 +180,7 @@ IronmanNewGameSRAMInit::
 ; TODO: placeholder wording. wNameBuffer holds the mon's nickname.
 IronmanReleasedText:
 	text_ram wNameBuffer
-	text "was"
+	text " was"
 	line "removed from"
     cont "the party"
 	prompt

@@ -9,7 +9,8 @@ import re
 from source_constants import parse_rgbds_constants, parse_trainer_class_indexes
 from test_legendary_boss import enable_expansions
 from test_move_tutor_prices import return_from_call
-from test_smoke import HarnessTestCase, REPO_ROOT
+from test_smoke import ARTIFACTS, HarnessTestCase, REPO_ROOT
+from text_transcript import text_box_rows
 
 ROUNDS = parse_rgbds_constants(REPO_ROOT / 'constants/round_constants.asm')
 RAM = parse_rgbds_constants(REPO_ROOT / 'constants/ram_constants.asm', ROUNDS)
@@ -143,3 +144,69 @@ class PrizeOfferTest(HarnessTestCase):
         self.harness.park_before_hijack()
         self.harness.write8('wEndlessDepth', 1)
         self.assertEqual(self.offer(), (RAM['CHALLENGE_LEGENDARY_BOSS'], 0))
+
+
+EVENTS = parse_rgbds_constants(REPO_ROOT / 'constants/event_constants.asm')
+
+
+class WitchWinNoticeTest(HarnessTestCase):
+    """A kept bargain is announced on the lobby entry that grants it, and only then."""
+
+    def enter_lobby(self, accepted):
+        h = self.harness
+        h.boot_to_lobby()
+        h.tick(60)
+        event = EVENTS['EVENT_ENTER_ROOM']
+        address = h.address('wEventFlags') + event // 8
+        started, self.notices, self.pages, waiting = [], [], [], []
+
+        def enter(_):
+            if started:
+                return
+            started.append(True)
+            flags = h.read8('wRogueFlagsBitfield') & ~(1 << RAM['BIT_WITCH_ACCEPTED'])
+            h.write8('wRogueFlagsBitfield', flags | (accepted << RAM['BIT_WITCH_ACCEPTED']))
+            h.write8('wWitchPrize', RAM['PRIZE_RESIST_SUPER'])  # the longest prize name
+            h.write8('wWitchPrizesEarned', 0)
+            h.write8('wWitchPrizesEarned', 0, offset=1)
+            h.pyboy.memory[address] &= 0xFF ^ (1 << (event % 8))
+
+        def wait(_):
+            if self.notices:
+                self.pages.append(text_box_rows(h))
+                waiting.append(True)
+
+        finished = []
+        h.register_hook('IndigoPlateauLobby_Script', enter)
+        h.register_hook('LobbyWitchWinAnnounce', lambda _: self.notices.append(True))
+        h.register_hook('WaitForTextScrollButtonPress', wait)
+        # Sprite updates also query LobbyKeySwapOpen while the notice is up.
+        # The lobby script resumes here only after both announcements return.
+        h.register_hook('IndigoPlateauLobby_Script.normal', lambda _: finished.append(started[:]))
+        for _ in range(3000):
+            h.tick()
+            if waiting:
+                waiting.clear()
+                h.tap('a', 4)
+            if any(finished):
+                break
+        else:
+            self.fail('the lobby entry block never finished its announcements')
+        h.tick(30)
+
+    def test_a_kept_bargain_names_its_prize_once(self):
+        self.enter_lobby(accepted=1)
+        h = self.harness
+        self.assertEqual(len(self.notices), 1)
+        text = [row for page in self.pages for row in page]
+        self.assertIn('CHALLENGE WON!', text)
+        self.assertIn('SUPER EFF. SHIELD!', text)
+        self.assertEqual(h.read8('wWitchPrizesEarned') >> (RAM['PRIZE_RESIST_SUPER'] - 1) & 1, 1)
+        self.assertFalse(h.read8('wRogueFlagsBitfield') >> RAM['BIT_WITCH_ACCEPTED'] & 1)
+        self.assertEqual(text_box_rows(h), [], 'the box stayed open')
+        h.pyboy.screen.image.save(ARTIFACTS / 'witch_win_notice_closed.png')
+
+    def test_no_bargain_means_no_notice(self):
+        self.enter_lobby(accepted=0)
+        self.assertEqual(self.notices, [])
+        self.assertEqual(self.harness.read_bytes('wWitchPrizesEarned', 2), [0, 0])

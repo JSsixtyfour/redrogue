@@ -207,11 +207,25 @@ ENDC
 	ldh a, [hWhichPokemon]
 	ld hl, wPartyMonNicks
 	call GetPartyMonName
-	;ld hl, GainedText
-    ld a, [wBoostExpByExpAll] ; get using ExpAll flag
-    and a ; check the flag
-    jr nz, .skipExpText ; if there's EXP. all, skip showing any text
-    ld hl, GainedText ;there's no EXP. all, load the text to show
+	; EXP Share off: each recipient's own "X gained N EXP. Points!".
+	; EXP Share on: one "Party gained N EXP. Points!" before the FIRST
+	; recipient's bar and level-up, so level-ups read after it. Every recipient
+	; gets the same amount (one 68.75% pass, core.asm .expShare), so the first
+	; one's wExpAmountGained is the party's. wBoostExpByExpAll goes TRUE -> 2
+	; once printed (still nonzero, so later recipients print nothing); the
+	; caller sets it again before every GainExperience call.
+	ld a, [wBoostExpByExpAll]
+	and a
+	jr z, .perMonExpText
+	dec a ; TRUE: the party line is not printed yet this call
+	jr nz, .skipExpText
+	ld a, TRUE + 1
+	ld [wBoostExpByExpAll], a
+	ld hl, WithExpAllText
+	call PrintText
+	jr .skipExpText
+.perMonExpText
+	ld hl, GainedText
 	call PrintText
 .skipExpText
 	xor a ; PLAYER_PARTY_DATA
@@ -461,13 +475,8 @@ ENDC
 
 	;shinpokered feature having to do with the GBC double speed CPU mode
 	predef SingleCPUSpeed
-	; show "Party gained X EXP. Points!" once, now that wExpAmountGained is set
-	ld a, [wBoostExpByExpAll]
-	and a
-	jr z, .skipExpAllText
-	ld hl, WithExpAllText
-	call PrintText
-.skipExpAllText
+	; (EXP Share's "Party gained X EXP. Points!" now prints in the loop, before
+	; the first recipient's level-up.)
 	ld hl, wPartyGainExpFlags
 	xor a
 	ld [hl], a ; clear gain exp flags

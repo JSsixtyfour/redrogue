@@ -609,8 +609,13 @@ LobbyKeySwapObjectHidden::
 	ldh [hIsToggleableObjectOff], a
 	ret
 
-; Called only from the lobby's fresh-entry block, after stage selection.
+; Called only from the lobby's fresh-entry block, after stage selection and
+; every resident's roll. e = the witch prize PCWitchSetup just granted (0 =
+; none): that box comes first, so the two notices never overlap.
 LobbyKeySwapAnnounce::
+	ld a, e
+	and a
+	call nz, LobbyWitchWinAnnounce
 	call LobbyKeySwapOpen
 	and a
 	ret z
@@ -632,3 +637,62 @@ _LobbyKeySwapAnnouncementText::
 	para "See the attendant"
 	line "beside the PC."
 	done
+
+; The witch's bargain was kept: the counterpart of WitchBargainBrokenText.
+; a = the granted prize id (1..NUM_WITCH_PRIZES). Prints from this bank with
+; DisplayTextID's own open/close steps, so it needs no lobby text-table entry
+; (that bank is nearly full). wStringBuffer is free here: the Psychic and the
+; gym signs fill it only when spoken to or read.
+LobbyWitchWinAnnounce:
+	dec a
+	add a
+	ld c, a
+	ld b, 0
+	ld hl, LobbyWitchPrizeNames
+	add hl, bc
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ld de, wStringBuffer
+.copy
+	ld a, [hli]
+	ld [de], a
+	inc de
+	cp '@'
+	jr nz, .copy
+	call UpdateSprites
+	ld a, $ff                 ; any nonzero id: DisplayTextIDInit reads 0 as the start menu
+	ldh [hTextID], a
+	ldh a, [hLoadedROMBank]
+	push af                   ; CloseTextDisplay pops it and returns here
+	rfarcall DisplayTextIDInit
+	ld hl, .text
+	call PrintText_NoCreatingTextBox
+	jp AfterDisplayingTextID
+.text
+	text "CHALLENGE WON!"
+	para "Kekeke... a deal"
+	line "is a deal."
+	para "Yours for the"
+	line "rest of this run:"
+	cont "@"
+	text_ram wStringBuffer
+	text "!"
+	done
+
+; index = prize id - 1 (constants/ram_constants.asm PRIZE_*). Each name fits
+; one text line with the "!" after it (17 characters at most).
+LobbyWitchPrizeNames:
+	dw .rarity, .items, .money, .exp, .crit
+	dw .acc, .special, .resist, .multi, .cheap
+	ASSERT NUM_WITCH_PRIZES == 10
+.rarity  db "RARER #MON@"
+.items   db "BETTER ITEMS@"
+.money   db "MORE PRIZE MONEY@"
+.exp     db "EXTRA EXP@"
+.crit    db "MORE CRITICALS@"
+.acc     db "BETTER ACCURACY@"
+.special db "HIGHER SPECIAL@"
+.resist  db "SUPER EFF. SHIELD@"
+.multi   db "MULTI-HIT BOOST@"
+.cheap   db "10% SHOP DISCOUNT@"

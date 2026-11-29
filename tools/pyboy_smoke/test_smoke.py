@@ -568,13 +568,21 @@ class AIPhaseZeroSmokeTest(HarnessTestCase):
             if h.read8("hWhichPokemon") == 4:
                 observed.setdefault("learn_levels", []).append(h.read8("wCurEnemyLevel"))
 
+        # The "Party gained" line prints before the first recipient's bar and
+        # level-up (2026-11-29), so it is read there; the mon's final state is
+        # read once the whole pass is done.
         def capture_message():
             if h.pyboy.register_file.HL != h.address("WithExpAllText"):
                 return
             observed["display"] = int.from_bytes(h.read_bytes("wExpAmountGained", 2), "big")
+            observed["level_at_message"] = h.read8("wPartyMon5Level")
+
+        def capture_final():
             observed["exp"] = int.from_bytes(h.read_bytes("wPartyMon5Exp", 3), "big")
             observed["level"] = h.read8("wPartyMon5Level")
             observed["moves"] = h.read_bytes("wPartyMon5Moves", 4)
+
+        h.hook_flag("GainExperience.done", capture_final)
 
         h.hook_flag("GainExperience.next2", capture_entry)
         h.hook_flag("GainExperience.nextMon", capture_exit)
@@ -601,7 +609,7 @@ class AIPhaseZeroSmokeTest(HarnessTestCase):
                 h.pyboy.button_press("a")
             elif h.pyboy.frame_count % 16 == 8:
                 h.pyboy.button_release("a")
-            return "display" in observed
+            return "level" in observed
 
         # 70 base EXP x level 7 / 7 = 70; wild battles get the trainer x1.5
         # when constants/balance_constants.asm says so.
@@ -652,6 +660,8 @@ class AIPhaseZeroSmokeTest(HarnessTestCase):
                     h.load_state(baseline)
                     h.pyboy.button_release("a")
                 self.assertEqual(observed["display"], expected_gain)
+                # Printed once, before any level-up of this pass.
+                self.assertEqual(observed["level_at_message"], level)
                 self.assertEqual(observed["exp"], experience + expected_gain)
                 self.assertEqual(observed["level"], final_level)
                 self.assertEqual(observed["stack_before"], observed["stack_after"])
