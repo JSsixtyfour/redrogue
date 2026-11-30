@@ -19,6 +19,8 @@ or a Haze cure never happened, since it would then prove nothing.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import itertools
 import multiprocessing
 import os
@@ -107,18 +109,48 @@ def play(case) -> dict[str, object]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
-    parser.add_argument("--only", default=None, help="one held state")
+    parser.add_argument("--only", default=None, choices=list(HELD), help="one held state")
+    parser.add_argument("--checkpoint", type=Path, help="append completed cases; resume only with matching source and ROM")
     args = parser.parse_args(argv)
     cases = [c for c in itertools.product(("enemy", "player"), HELD, (True, False), ACTIONS, (True, False))
              if args.only in (None, c[1])]
+    completed = {}
+    identity = hashlib.sha256()
+    for path in sorted(Path(__file__).parent.glob("*.py")):
+        if path.parent == Path(__file__).parent:
+            identity.update(path.name.encode())
+            identity.update(path.read_bytes())
+    for suffix in ("gbc", "sym"):
+        identity.update((ROOT / f"pokeblue_debug.{suffix}").read_bytes())
+    fingerprint = identity.hexdigest()
+    if args.checkpoint and args.checkpoint.exists():
+        for line in args.checkpoint.read_text().splitlines():
+            row = json.loads(line)
+            if row.pop("identity") != fingerprint:
+                parser.error("checkpoint source/ROM mismatch; use a new checkpoint path")
+            completed[tuple(row["case"])] = row
     findings, thaws = Counter(), 0
+    def record(row):
+        nonlocal thaws
+        thaws += row["thaw"]
+        for item in row["found"]:
+            findings[item] += 1
+            if findings[item] <= 3:
+                print(f"{row['case']}: {item[-600:]}", flush=True)
+    for case in cases:
+        if case in completed:
+            record(completed[case])
+    pending = [case for case in cases if case not in completed]
+    print(f"{len(cases) - len(pending)}/{len(cases)} resumed; {len(pending)} pending", flush=True)
     with multiprocessing.Pool(args.jobs) as pool:
-        for row in pool.imap_unordered(play, cases):
-            thaws += row["thaw"]
-            for item in row["found"]:
-                findings[item] += 1
-                if findings[item] <= 3:
-                    print(f"{row['case']}: {item[-600:]}", flush=True)
+        for count, row in enumerate(pool.imap_unordered(play, pending), 1):
+            record(row)
+            if args.checkpoint:
+                args.checkpoint.parent.mkdir(parents=True, exist_ok=True)
+                with args.checkpoint.open("a") as handle:
+                    handle.write(json.dumps(dict(row, identity=fingerprint)) + "\n")
+            if count % 20 == 0 or count == len(pending):
+                print(f"{len(cases) - len(pending) + count}/{len(cases)} completed", flush=True)
     print(f"{len(cases)} battles, {thaws} defrost checks, {sum(findings.values())} findings")
     if args.only in (None, "frozen") and not thaws:
         print("CheckDefrost never ran: the matrix is not exercising thaws")

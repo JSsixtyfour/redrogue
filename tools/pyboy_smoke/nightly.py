@@ -430,7 +430,10 @@ def champion_rate(name: str, rows: list[dict], balance: dict) -> dict[str, objec
     if not runs:
         return {"champion_rate": balance.get("champion_rate"), "champion_runs": None}
     wins = sum(run["outcome"] == "champion" for run in runs)
-    return {"champion_rate": round(wins / len(runs), 3), "champion_runs": [wins, len(runs)]}
+    fixed = SEED_PLAN.get(name, (0, 0))[0]
+    controls = [run for row in rows if 1 <= row["seed"] <= fixed for run in row.get("run_records") or []]
+    return {"champion_rate": round(wins / len(runs), 3), "champion_runs": [wins, len(runs)],
+            "fixed_champion_runs": [sum(run["outcome"] == "champion" for run in controls), len(controls)] if controls else None}
 
 
 def champion_drop_z(before: list[int], now: list[int]) -> float:
@@ -483,6 +486,9 @@ def menu_fuzz_findings(path: Path) -> dict[str, object]:
         return {"findings": [{"kind": "no summary", "what": "no menu fuzz summary written", "replay": None}]}
     report = json.loads(path.read_text(encoding="utf-8"))
     findings = []
+    for tool in report.get("pending", []):
+        findings.append({"kind": "incomplete subtest", "what": f"{tool}: interrupted or not started",
+                         "replay": None})
     for what, seeds in report["findings"].items():
         tool, _, detail = what.partition(": ")
         findings.append({"seed": seeds[0] if seeds else None, "kind": f"{tool} {detail.split(':')[0]}", "what": what,
@@ -681,7 +687,12 @@ def write_markdown(report: dict[str, object], night: Path) -> None:
         if suite.get("findings"):
             notes.append(f"{len(suite['findings'])} findings")
         if suite.get("champion_rate") is not None:
-            notes.append(f"champion {suite['champion_rate']:.0%}, stages {suite['stages_mean']}")
+            counts = suite.get("champion_runs")
+            count_text = f" ({counts[0]}/{counts[1]} runs)" if counts else ""
+            notes.append(f"champion {suite['champion_rate']:.0%}{count_text}, stages {suite['stages_mean']}")
+            fixed = suite.get("fixed_champion_runs")
+            if fixed:
+                notes.append(f"fixed-seed subset {fixed[0]}/{fixed[1]} (diagnostic only)")
         exposure = suite.get("exposure") or {}
         if exposure:
             notes.append(", ".join(f"{exposure[key]:,} {label}" for key, label in (

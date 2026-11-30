@@ -33,6 +33,14 @@ def main(argv: list[str] | None = None) -> int:
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     findings: dict[str, list[int]] = {}
     tools: dict[str, dict[str, object]] = {}
+    def checkpoint():
+        path = ARTIFACTS / "menu_fuzz.json"
+        temp = path.with_suffix(".tmp")
+        temp.write_text(json.dumps({"seeds": seeds, "tools": tools, "findings": findings,
+                                   "pending": [tool for tool in TOOLS if tool not in tools]}, indent=1) + "\n")
+        temp.replace(path)
+
+    checkpoint()
     for tool in TOOLS:
         share = seeds[:max(1, len(seeds) // 2)] if tool == "slot_fuzz" else seeds
         report = ARTIFACTS / f"{tool}.json"
@@ -51,6 +59,7 @@ def main(argv: list[str] | None = None) -> int:
             findings[f"{tool}: no result (exit {code})"] = share[:1]
         tools[tool] = {"exit": code, "seeds": len(share), "seconds": round(time.monotonic() - started),
                        "outcomes": (data or {}).get("outcomes", {})}
+        checkpoint()
         print(f"{tool}: exit {code}, {tools[tool]}", flush=True)
     (ARTIFACTS / "menu_fuzz.json").write_text(json.dumps(
         {"seeds": seeds, "tools": tools, "findings": findings}, indent=1) + "\n", encoding="utf-8")

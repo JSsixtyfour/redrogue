@@ -519,3 +519,30 @@ over 100 routines. A commit that already has a report is skipped unless
 `--force`; `--suites` picks suites and `--quick` runs 2 seeds each, to check the
 runner. Scheduling is up to you, for example with Windows Task Scheduler (the
 command is in the module docstring).
+
+
+### Interrupted nightly campaigns (2026-11-30)
+
+`menu_fuzz.py` writes `menu_fuzz.json` atomically before starting and after every
+subtest. `pending` lists unfinished tools; the nightly treats them as incomplete
+coverage even when the completed tools passed. The existing 900-second per-tool
+and 2800-second outer limits remain in force. Champion headlines include the
+number of wins and finished runs, using the existing all-seed comparison. The fixed-seed subset is shown separately
+for diagnosis and does not drive the alert.
+
+The stale-move matrix writes a completed-case checkpoint when called by
+`run_audits.py`. Its path is `artifacts/stale_move_<timestamp>.jsonl` (or under
+`REDROGUE_AUTOPLAY_ARTIFACTS`). To resume manually:
+
+```sh
+python3 tools/pyboy_smoke/audit_stale_move_matrix.py --jobs 6 --checkpoint PATH.jsonl
+```
+
+Resume requires matching Python sources, debug ROM and symbols. Use a new path
+after rebuilding or changing harness code. Completed failures remain failures;
+resume skips completed cases, not failed evidence. Progress is printed every 20
+cases and the audit runner retains the last progress lines on timeout.
+
+`test_move_missed_path.py` drives Growl against Mist, checks the failure-text
+path and unchanged Attack modifier, and requires a return to battle input.
+This is directed DMG evidence, not visual or audio acceptance.

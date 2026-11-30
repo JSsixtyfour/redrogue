@@ -269,6 +269,7 @@ class BattleFuzzSuiteTest(unittest.TestCase):
                 {"seed": 500_000, "run_records": [{"outcome": "champion"}] * 2}]
         rate = nightly.champion_rate("lobby", rows, {"champion_rate": 0.1})
         self.assertEqual((rate["champion_rate"], rate["champion_runs"]), (0.75, [3, 4]))
+        self.assertEqual(rate["fixed_champion_runs"], [1, 2])
         base = {"suite": "lobby", "exit": 0, "findings": [], "stages_mean": 1}
         flagged = lambda before, now: nightly.regressions(
             {"suites": [base | {"champion_runs": now}]}, {"suites": [base | {"champion_runs": before}]})

@@ -19,6 +19,7 @@ from pathlib import Path
 import argparse
 import fnmatch
 import json
+import os
 import subprocess
 import sys
 import time
@@ -60,6 +61,10 @@ def main() -> int:
     results = []
     for a in selected:
         command = [sys.executable, str(SUITE_DIR / a["script"]), *a["args"]]
+        if a["script"] == "audit_stale_move_matrix.py":
+            folder = Path(os.environ.get("REDROGUE_AUTOPLAY_ARTIFACTS", SUITE_DIR / "artifacts"))
+            # Unique to this invocation. Explicit --checkpoint resumes a manual run.
+            command += ["--checkpoint", str(folder / f"stale_move_{time.time_ns()}.jsonl")]
         print(f"--- {a['script']} {' '.join(a['args'])}", flush=True)
         started = time.perf_counter()
         try:
@@ -67,8 +72,11 @@ def main() -> int:
                                   timeout=args.timeout)
             status = "PASS" if proc.returncode == 0 else f"FAIL({proc.returncode})"
             tail = (proc.stdout + proc.stderr).strip().splitlines()[-3:]
-        except subprocess.TimeoutExpired:
-            status, tail = "TIMEOUT", []
+        except subprocess.TimeoutExpired as error:
+            output = error.stdout or b""
+            if isinstance(output, bytes):
+                output = output.decode(errors="replace")
+            status, tail = "TIMEOUT", output.strip().splitlines()[-3:]
         seconds = time.perf_counter() - started
         results.append((a["script"], status, seconds))
         print(f"    {status} in {seconds:.1f}s")
