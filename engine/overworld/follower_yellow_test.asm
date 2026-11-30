@@ -301,9 +301,9 @@ FollowerResolveActiveSpecies:
 FollowerResolveLeadPicture:
 	call FollowerResolveActiveSpecies
 	jr nc, .reject
-	; Fusions and special forms retain the neutral category fallback. Regional
-	; forms pass their form index, which resolves only for forms listed in the
-	; lookup's .formSprites. Ghost, type, and shiny instance flags do not change
+	; Fusions and special forms retain the neutral category fallback, except for
+	; species in the lookup's .anyFormSprites. Regional forms pass their form
+	; index, which resolves for forms listed in .formSprites or .anyFormSprites. Ghost, type, and shiny instance flags do not change
 	; the species silhouette.
 	ld a, d
 	and FORM_MASK | %00001010 ; regional form bits, fusion bit, special-form bit

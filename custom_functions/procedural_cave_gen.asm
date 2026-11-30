@@ -810,7 +810,9 @@ PCGetSpeciesOWSprite::
 ; INPUT:  E = valid base species; D = 0 for base appearance, 1..NUM_FORM_SLOTS
 ;         for a form index (wRoguePokemonForm1's encoding), anything else
 ;         (fusion/special form) to force the existing category fallback.
-;         A form resolves only through .formSprites; every other form falls back.
+;         A form resolves through .formSprites, then through .anyFormSprites
+;         (species whose sheet stands for every form, fusions and special
+;         forms included); every other form falls back.
 ; OUTPUT: carry set and E = dedicated SPRITE_* picture ID when supported;
 ;         carry clear and E unchanged otherwise
 ; CLOBBERS: a, b, hl
@@ -833,7 +835,10 @@ PCGetDedicatedPokemonSprite::
 	inc hl
 	dec b
 	jr nz, .formScan
-	jr .fallback
+	ld a, e
+	ld hl, .anyFormSprites
+	ld b, (.speciesSpritesEnd - .anyFormSprites) / 2
+	jr .scan
 .baseAppearance
 	ld a, e
 	ld hl, .speciesSprites
@@ -889,13 +894,15 @@ PCGetDedicatedPokemonSprite::
 	db HITMONLEE, SPRITE_HITMONLEE
 	db HITMONCHAN, SPRITE_HITMONCHAN
 	db DRAGONITE, SPRITE_DRAGONITE
+	; Every form of these uses the base sheet (base lookups reach them too).
+.anyFormSprites
+	db RATTATA, SPRITE_RATTATA     ; 2026-11-30
 	db RATICATE, SPRITE_RATICATE   ; 2026-11-27
 .speciesSpritesEnd
 
 ; Forms that share an overworld sheet: db species, form index, SPRITE_*.
 .formSprites
 	db MR_MIME, 1, SPRITE_MR_MIME  ; Galarian Mr. Mime
-	db RATICATE, 1, SPRITE_RATICATE ; Alolan Raticate
 .formSpritesEnd
 
 ; ============================================================

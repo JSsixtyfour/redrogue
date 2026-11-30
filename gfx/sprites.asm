@@ -296,6 +296,9 @@ DragoniteSprite::
 ; Own section (2026-11-27), pinned to $3E in layout.link so no first-fit floater
 ; moves: reached only through SpriteSheetPointerTable, which carries BANK().
 SECTION "Pokemon Sprites 4", ROMX
-RaticateSprite:: ; full walking sheet; also Alolan Raticate (form 1)
+RaticateSprite:: ; full walking sheet; every Raticate form
 	INCBIN "gfx/sprites/raticate.2bpp"
 	ASSERT @ - RaticateSprite == 24 tiles
+RattataSprite:: ; full walking sheet (2026-11-30); every Rattata form
+	INCBIN "gfx/sprites/rattata.2bpp"
+	ASSERT @ - RattataSprite == 24 tiles

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Forms that share an overworld sheet (2026-10-27).
 
-PCGetDedicatedPokemonSprite resolves a form only through its .formSprites
-list: Galarian Mr. Mime -> the Mr. Mime sheet. Base and Armored Mewtwo both
+PCGetDedicatedPokemonSprite resolves a form through its .formSprites
+list (Galarian Mr. Mime -> the Mr. Mime sheet), then its .anyFormSprites
+list, whose species (Rattata, Raticate) use their sheet for every form. Base and Armored Mewtwo both
 use the generic monster, and every unlisted form keeps the category
 fallback. Driven through FollowerResolveLeadPicture so the follower's
 catch-rate bits -> form index normalisation is measured too.
@@ -104,6 +105,24 @@ class FormOverworldSpritesTest(unittest.TestCase):
                     self.assertEqual(out['E'], SPECIES[species])
                 else:
                     self.assertTrue(out['carry'])
+                    self.assertEqual(out['E'], SPRITES[sprite])
+
+    def test_rattata_family_sheets_cover_every_form(self):
+        # .anyFormSprites (2026-11-30): base, Alolan, special and fused Rattata
+        # and Raticate all show their own sheet, as a follower and as a boss.
+        for species, sprite in [('RATTATA', 'SPRITE_RATTATA'),
+                                ('RATICATE', 'SPRITE_RATICATE')]:
+            for bits in (0, FORM_1, FORM_1 | 0b00001000, 0b00000010, 0b00001000):
+                with self.subTest(species=species, follower_bits=bits):
+                    out = self.follower_picture(species, bits)
+                    self.assertTrue(out['carry'])
+                    self.assertEqual(out['E'], SPRITES[sprite])
+            for form in (0, 1, 2, 0xFF):
+                with self.subTest(species=species, form=form):
+                    out = self.run_direct('PCGetDedicatedPokemonSprite', D=form, E=SPECIES[species])
+                    self.assertTrue(out['carry'])
+                    self.assertEqual(out['E'], SPRITES[sprite])
+                    out = self.run_direct('PCGetSpeciesOWSprite', D=form, E=SPECIES[species])
                     self.assertEqual(out['E'], SPRITES[sprite])
 
     def test_mewtwo_encounter_picture_uses_generic_monster(self):
