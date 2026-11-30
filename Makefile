@@ -88,6 +88,7 @@ RGBGFXFLAGS  ?= -Weverything
 	save_converter \
 	music_kit \
 	import_music \
+	replace_music \
 	tools
 
 all: $(default_roms)
@@ -153,6 +154,11 @@ music_kit: pokered.gbc pokeblue.gbc pokeblue_debug.gbc
 # (or ASM=song.asm for a native Crystal-format song)
 import_music: pokered.gbc pokeblue.gbc pokeblue_debug.gbc
 	python3 tools/music_kit/import_music.py '$(or $(MID),$(ASM))' '$(NAME)'
+
+# Replace an imported song with a new version in place (same id, label, pinned section):
+# make replace_music MID=song.mid NAME=SongName [KIT_ASM=bundle/converted-song.asm]
+replace_music: pokered.gbc pokeblue.gbc pokeblue_debug.gbc
+	python3 tools/music_kit/replace_music.py '$(or $(MID),$(ASM))' '$(NAME)' '$(KIT_ASM)'
 
 integration: pokeblue_debug.gbc
 	python3 tools/pyboy_smoke/run_integration.py
