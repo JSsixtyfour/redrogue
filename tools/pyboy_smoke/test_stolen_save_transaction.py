@@ -10,6 +10,10 @@ class StolenSaveTransactionTest(unittest.TestCase):
         h = RedRogueHarness(REPO_ROOT, ARTIFACTS)
         try:
             h.boot_to_lobby()
+            # boot_to_lobby does not park; a hijack over the lobby's reward roll
+            # (mid AllSpeciesCheckFar's family walk) sank SP each call until
+            # LoadMainData ran it into BaseStats (SP $C398, measured 2026-11-30).
+            h.park_before_hijack(idle=True)
             party = h.read_bytes("wPartyMons", 44)
             for kind in (0, 1, 2, 255):
                 with self.subTest(kind=kind):

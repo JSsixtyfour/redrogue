@@ -188,6 +188,10 @@ RogueOfferDVsClear::
 ; Callers must test for INFO BEFORE the usual `and a / jr nz` NO test.
 ; ============================================================================
 YesNoInfoChoice::
+	; BLIND run challenge: no INFO (it shows the offer's pic and type). The plain
+	; YES / NO box leaves hCurrentMenuItem 0 or 1 the same way, B = NO.
+	run_challenge RUN_CH_BLIND
+	jp nz, YesNoChoice
 	call SaveScreenTilesToBuffer1
 	ld hl, wStatusFlags5
 	set BIT_NO_TEXT_DELAY, [hl]

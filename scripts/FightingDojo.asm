@@ -273,6 +273,10 @@ FightingDojoKarateMasterRewardText:
 FightingDojoOfferReward:
 	ld hl, .IWillGiveYouAPokemonText
 	call PrintText
+	; BLIND run challenge: the menu's prefixes and descriptions name each mon,
+	; so skip it; the two reward balls still offer them, named ??????????.
+	run_challenge RUN_CH_BLIND
+	ret nz
 	farjp KarateDojoRewardMenu
 
 .IWillGiveYouAPokemonText:

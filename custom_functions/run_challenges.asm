@@ -148,6 +148,10 @@ RunChallengesCommitClear::
 	jr z, .noJoey
 	set BIT_CHBADGE_JOEY, e
 .noJoey
+	run_challenge RUN_CH_BLIND
+	jr z, .noBlind
+	set BIT_CHBADGE_BLIND, e
+.noBlind
 	call RunChallengeCount        ; c = challenges on; keeps de
 	ld a, c
 	cp 3
@@ -353,6 +357,7 @@ RunChallengeWeights:
 	db 2 ; RUN_CH_FEWER_REWARDS
 	db 2 ; RUN_CH_NO_GIFTS
 	db 1 ; RUN_CH_JOEY
+	db 2 ; RUN_CH_BLIND
 ASSERT @ - RunChallengeWeights == NUM_RUN_CHALLENGES
 
 ; ============================================================
@@ -902,14 +907,14 @@ RunChallengeNames:
 	dw RunChallengeNameSame, RunChallengeNameTurns, RunChallengeNameHeal
 	dw RunChallengeNamePhys, RunChallengeNameSpec, RunChallengeNameMoney
 	dw RunChallengeNamePrice, RunChallengeNameFull, RunChallengeNameFewer
-	dw RunChallengeNameGifts, RunChallengeNameJoey
+	dw RunChallengeNameGifts, RunChallengeNameJoey, RunChallengeNameBlind
 RunChallengeDescs:
 	dw RunChallengeDescRarity, RunChallengeDescFoes, RunChallengeDescLevels
 	dw RunChallengeDescItem, RunChallengeDescSlowed, RunChallengeDescPP
 	dw RunChallengeDescSame, RunChallengeDescTurns, RunChallengeDescHeal
 	dw RunChallengeDescPhys, RunChallengeDescSpec, RunChallengeDescMoney
 	dw RunChallengeDescPrice, RunChallengeDescFull, RunChallengeDescFewer
-	dw RunChallengeDescGifts, RunChallengeDescJoey
+	dw RunChallengeDescGifts, RunChallengeDescJoey, RunChallengeDescBlind
 ASSERT (RunChallengeDescs - RunChallengeNames) == NUM_RUN_CHALLENGES * 2
 
 	run_challenge_text Rarity, "POOR REWARDS", "Rewards roll less<NEXT>rare Pokemon."
@@ -929,6 +934,7 @@ ASSERT (RunChallengeDescs - RunChallengeNames) == NUM_RUN_CHALLENGES * 2
 	run_challenge_text Fewer, "FEWER REWARDS", "No Pokemon rewards<NEXT>after gym 1 and 5."
 	run_challenge_text Gifts, "NO GIFTS", "No gift rooms<NEXT>open before gyms."
 	run_challenge_text Joey, "JOEY", "RATTATA starters<NEXT>with perfect DVs."
+	run_challenge_text Blind, "BLIND", "Rewards are hidden<NEXT>until you take one"
 
 ; ============================================================
 ; RunChallengesRecordsShow - RECORDS' CHALLENGES pages (RoomRecordsMenu):
@@ -1073,11 +1079,12 @@ RunChallengesRecordsShow::
 .BestHeat
 	db "BEST HEAT@"
 .ExtraNames
-	dw .Ironman, .SetStyle, .Three, .Six, .All, .Joey
-	ASSERT 6 == NUM_CHBADGE_EXTRA
+	dw .Ironman, .SetStyle, .Three, .Six, .All, .Joey, .Blind
+	ASSERT 7 == NUM_CHBADGE_EXTRA
 .Ironman:  db "IRONMAN@"
 .SetStyle: db "SET STYLE@"
 .Three:    db "3+ AT ONCE@"
 .Six:      db "6+ AT ONCE@"
 .All:      db "ALL AT ONCE@"
 .Joey:     db "JOEY@"
+.Blind:    db "BLIND@"

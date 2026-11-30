@@ -15,7 +15,7 @@ class OptionalColdMovesTest(unittest.TestCase):
     def test_all_boundaries_species_choices_and_struct_pp_layouts(self):
         h=RedRogueHarness(ROOT,ROOT/'tools/pyboy_smoke/artifacts')
         try:
-            h.boot_to_lobby();h.park_before_hijack()
+            h.boot_to_lobby();h.park_before_hijack(idle=True)
             snapshot=io.BytesIO();h.save_state(snapshot)
             bank,addr=h.symbols.get('Moves')
             raw=h.rom_path.read_bytes();start=bank*16384+addr-16384
@@ -47,7 +47,7 @@ class OptionalColdMovesTest(unittest.TestCase):
     def test_empty_slots_and_existing_special_moves_compact_without_duplicates(self):
         h=RedRogueHarness(ROOT,ROOT/'tools/pyboy_smoke/artifacts')
         try:
-            h.boot_to_lobby();h.park_before_hijack();snapshot=io.BytesIO();h.save_state(snapshot)
+            h.boot_to_lobby();h.park_before_hijack(idle=True);snapshot=io.BytesIO();h.save_state(snapshot)
             for names in ((),('TACKLE',),('MIST','ICE_PUNCH'),('HAZE','AURORA_BEAM','ICE_BEAM','BLIZZARD')):
                 h.load_state(snapshot);base=h.address('wPartyMon6')
                 h.write8('wOptionalEncounterSpecies',SPECIES['SNORLAX']);h.write8('wOptionalEncounterLevel',46);h.write8('wOptionalEncounterPackage',2)

@@ -9,6 +9,7 @@ import unittest
 import test_dex_forms
 from harness import RedRogueHarness
 from source_constants import parse_map_constants, parse_rgbds_constants
+from test_eevee_form_gate import CHAR_TO_BYTE
 from test_save_header import ARTIFACTS, REPO_ROOT
 
 EVENTS = parse_rgbds_constants(REPO_ROOT / "constants" / "event_constants.asm")
@@ -20,11 +21,13 @@ PLAYER = parse_rgbds_constants(REPO_ROOT / "constants" / "player_constants.asm")
 MAPS = parse_map_constants(REPO_ROOT / "constants" / "map_constants.asm")
 GROUPS = parse_rgbds_constants(REPO_ROOT / "constants" / "rogue_species_groups.asm")
 
-NUM = RAM["RUN_CH_JOEY"] + 1  # NUM_RUN_CHALLENGES (the parser skips const_value aliases)
-WEIGHTS = [1, 2, 2, 1, 2, 1, 1, 2, 2, 1, 1, 1, 1, 2, 2, 2, 1]  # RunChallengeWeights
+NUM = RAM["RUN_CH_BLIND"] + 1  # NUM_RUN_CHALLENGES (the parser skips const_value aliases)
+WEIGHTS = [1, 2, 2, 1, 2, 1, 1, 2, 2, 1, 1, 1, 1, 2, 2, 2, 1, 2]  # RunChallengeWeights
 IRONMAN, SET_STYLE = (RAM["BIT_CHBADGE_" + n] for n in ("IRONMAN", "SET_STYLE"))
 THREE, SIX, ALL, JOEY_BADGE = (RAM["BIT_CHBADGE_" + n] for n in ("THREE", "SIX", "ALL", "JOEY"))
 JOEY = RAM["RUN_CH_JOEY"]
+BLIND, BLIND_BADGE = RAM["RUN_CH_BLIND"], RAM["BIT_CHBADGE_BLIND"]
+BLIND_OFFER = 1 << RAM["BLIND_OFFER_BIT"]
 CARRY = 0x10
 
 
@@ -106,7 +109,7 @@ class RunChallengeTest(unittest.TestCase):
         self.assertEqual(self.h.read8("wChallengeBadgesHi"), 0xFF)
         extras = self.h.read8("wChallengeBadges2")
         self.assertEqual(extras, (1 << IRONMAN) | (1 << THREE) | (1 << SIX) | (1 << ALL)
-                         | (1 << JOEY_BADGE))
+                         | (1 << JOEY_BADGE) | (1 << BLIND_BADGE))
         self.assertEqual(self.h.read8("wBestHeat"), sum(WEIGHTS) + 3)
         # A smaller later clear keeps everything earned.
         self.choose(3)
@@ -281,6 +284,56 @@ class RunChallengeTest(unittest.TestCase):
         finally:
             h.write8("hCurMap", saved_map)
             h.write8("wPlayerAppearance", 0)
+
+    # --- BLIND ----------------------------------------------------------------
+
+    def offer_name(self, species, form, offer):
+        """GetMonName the way an offer site (offer=True) or the give path calls it."""
+        h = self.h
+        h.write8("wNamedObjectIndex", species)
+        h.write8("wFormContextSpecies", species)
+        h.write8("wFormContextForm", form | (BLIND_OFFER if offer else 0))
+        self.call("GetMonName")
+        self.assertEqual(h.read8("wFormContextSpecies"), 0, "the context is one-shot")
+        return h.read_bytes("wNameBuffer", 10)
+
+    def test_blind_names_only_offers_and_only_while_on(self):
+        h = self.h
+        h.write8("wRogueFlagsBitfield", h.read8("wRogueFlagsBitfield") & ~(1 << RAM["BIT_ROGUE_TRADE_ACTIVE"]))
+        meowth = SPECIES["MEOWTH"]
+        base, alolan = self.offer_name(meowth, 0, False), self.offer_name(meowth, 1, False)
+        self.assertNotEqual(base, alolan, "form 1 has its own name")
+        hidden = [CHAR_TO_BYTE["?"]] * 10
+        for on in (False, True):
+            self.choose(*([BLIND] if on else []))
+            with self.subTest(blind=on):
+                for form, real in ((0, base), (1, alolan)):
+                    got = self.offer_name(meowth, form, True)
+                    if on:
+                        self.assertEqual(got, hidden)
+                    else:
+                        self.assertEqual(got, real, "BLIND off: the offer bit is ignored")
+                    # The give path (no offer bit) bakes the real name either way.
+                    self.assertEqual(self.offer_name(meowth, form, False), real)
+
+    def test_blind_leaves_the_slot_one_trade_named(self):
+        h = self.h
+        self.choose(BLIND)
+        meowth, pidgey = SPECIES["MEOWTH"], SPECIES["PIDGEY"]
+        alolan = self.offer_name(meowth, 1, False)
+        flags = h.read8("wRogueFlagsBitfield")
+        trade = 1 << RAM["BIT_ROGUE_TRADE_ACTIVE"]
+        try:
+            h.write8("wroguenpctradeget", meowth)
+            h.write8("wRogueFlagsBitfield", flags | trade)
+            self.assertEqual(self.offer_name(meowth, 1, True), alolan, "the trade keeps its name")
+            self.assertNotEqual(self.offer_name(pidgey, 0, True), self.offer_name(pidgey, 0, False),
+                                "slots 2-3 beside a trade stay hidden")
+            h.write8("wRogueFlagsBitfield", flags & ~trade)
+            self.assertNotEqual(self.offer_name(meowth, 1, True), alolan, "no trade up: hidden")
+        finally:
+            h.write8("wRogueFlagsBitfield", flags)
+            h.write8("wroguenpctradeget", 0)
 
 
 if __name__ == "__main__":

@@ -483,6 +483,13 @@ ENDC
     jp CopyData                     ; wroguenpctradename = offered mon's name; tail call
 
 rogue_pokemon_randomized_batch::
+   ; DISABLED 2026-11-30 (owner: same-family offers such as VAPOREON beside
+   ; JOLTEON are fine; only exact duplicates must not repeat, which the slot 2/3
+   ; re-rolls below already prevent). Re-enabling makes offers already on the
+   ; table count as owned while this batch rolls, so no two share a family;
+   ; restore BIT_OFFER_ROLL_FAMILIES and the block in AllSpeciesCheckFar too.
+   ; ld hl, wElite4Flags
+   ; set BIT_OFFER_ROLL_FAMILIES, [hl]
    ; clear trade-active bit so stale wram never shows a phantom trade offer
    ld hl, wRogueFlagsBitfield
    res BIT_ROGUE_TRADE_ACTIVE, [hl]
@@ -588,6 +595,8 @@ ENDC
 ; path that forgets to set its own, not a fix for a known break.
    xor a
    ld [wSpawnForm], a
+   ; ld hl, wElite4Flags              ; DISABLED with the set above
+   ; res BIT_OFFER_ROLL_FAMILIES, [hl]
    ; The offers just changed (stage entry or a mon dice reroll): recolour the
    ; reward balls from them (custom_functions/ball_rarity.asm). Consumes no RNG.
    farjp RefreshBallRarityCache

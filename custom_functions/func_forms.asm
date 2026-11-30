@@ -178,6 +178,25 @@ GetFormNameSource::
 	ret nz                       ; context was for a different species
 
 	ld a, [wFormContextForm]
+	; BLIND: a reward offer sets BLIND_OFFER in the form it publishes (see
+	; constants/ram_constants.asm). Strip it; while the run challenge is on, the
+	; offer is named ?????????? unless it is the trade in reward slot 1.
+	ASSERT NUM_FORM_SLOTS < BLIND_OFFER
+	bit BLIND_OFFER_BIT, a
+	jr z, .notOffer
+	res BLIND_OFFER_BIT, a
+	ld c, a
+	run_challenge RUN_CH_BLIND
+	jr z, .notBlind
+	ld a, [wRogueFlagsBitfield]
+	bit BIT_ROGUE_TRADE_ACTIVE, a
+	jr z, .blind
+	ld a, [wroguenpctradeget]
+	cp b
+	jr nz, .blind
+.notBlind
+	ld a, c
+.notOffer
 	and a
 	ret z                        ; form 0 is the base species: keep the default row
 	ld c, a
@@ -209,6 +228,14 @@ GetFormNameSource::
 	add hl, de                   ; hl = the form's name field
 	pop de                       ; discard the saved default row
 	ret
+
+.blind
+	ld hl, BlindOfferName
+	ret
+
+BlindOfferName:
+	db "??????????"
+	ASSERT @ - BlindOfferName == NAME_LENGTH - 1
 
 ; ---------------------------------------------------------------------------
 ; GetFormPaletteForStruct / GetFormPalette
@@ -1033,6 +1060,24 @@ AllSpeciesCheckFar::
 	ld [bc], a
 	inc bc
 .noDayCare2
+	; DISABLED 2026-11-30 with the batch's set/clear (rogue_pokemon_randomized_batch).
+	; While a stage's offers roll, the ones already rolled would count too, so no
+	; two offers (the trade in slot 1 included) share a family. An empty slot is
+	; 0, which no candidate or evolution target ever equals.
+	; ld a, [wElite4Flags]
+	; bit BIT_OFFER_ROLL_FAMILIES, a
+	; jr z, .noOffers
+	; ld hl, wRoguePokemon1
+	; ld a, [hli]
+	; ld [bc], a
+	; inc bc
+	; ld a, [hli]
+	; ld [bc], a
+	; inc bc
+	; ld a, [hl]
+	; ld [bc], a
+	; inc bc
+; .noOffers
 	ld a, $ff
 	ld [bc], a
 

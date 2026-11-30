@@ -132,6 +132,7 @@ RogueDrawRewardSlots:
 	ld hl, wRoguePokemonForm1
 	add hl, de
 	ld a, [hl]
+	or BLIND_OFFER               ; BLIND run challenge: name it ??????????
 	ld [wFormContextForm], a
 	ld a, [wNamedObjectIndex]
 	ld [wFormContextSpecies], a
@@ -513,6 +514,7 @@ RewardNameSlot:
 	ld hl, wRoguePokemonForm1
 	add hl, de
 	ld a, [hl]
+	or BLIND_OFFER               ; BLIND run challenge: name it ??????????
 	ld [wFormContextForm], a
 	ld a, [wNamedObjectIndex]
 	ld [wFormContextSpecies], a

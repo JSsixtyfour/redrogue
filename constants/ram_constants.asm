@@ -217,6 +217,11 @@ DEF NUM_BADGES EQU const_value
 	; fresh lobby entry (PCPsychicSetup). Later talks that visit skip the greeting
 	; and yes/no. The forest rest house tutor shares it.
 	const BIT_MOVE_TUTOR_GREETED  ; 3
+	; DISABLED 2026-11-30, bit 4 is free again. Would be set only while
+	; rogue_pokemon_randomized_batch rolls a stage's offers, making the ownership
+	; check (AllSpeciesCheckFar) also count the offers already rolled, so no two
+	; offers (the trade included) share an evolution family.
+	; const BIT_OFFER_ROLL_FAMILIES ; 4
 
 ; wMovementFlags
 	const_def
@@ -326,9 +331,18 @@ DEF CHALLENGE_REDUCED_RARITY_PENALTY EQU 51
 	; 16 and up live in wRunChallengesExt (wRunChallenges is full), and their
 	; badges are BIT_CHBADGE_* extras, since wChallengeBadges/Hi are full too.
 	const RUN_CH_JOEY             ; 16 run only: RATTATA starters, Youngster look
+	const RUN_CH_BLIND            ; 17 run only: reward offers are named ??????????
 ; wRivalStarterBallSpriteIndex packs the 1-based ball below the form nibble.
 DEF RIVAL_BALL_MASK EQU $0f
 DEF NUM_RUN_CHALLENGES EQU const_value ; offered in the Dorm PC list
+
+; BLIND: an offer site ORs this bit into the form it publishes in
+; wFormContextForm before GetMonName. GetFormNameSource strips it and, while
+; RUN_CH_BLIND is on, names the offer ?????????? (custom_functions/func_forms.asm).
+; Forms are 0-NUM_FORM_SLOTS, so the bit is free; the give path publishes the
+; plain form, so the mon taken still bakes its real name.
+DEF BLIND_OFFER_BIT EQU 7
+DEF BLIND_OFFER EQU 1 << BLIND_OFFER_BIT
 ASSERT const_value <= 24, "wRunChallenges + wRunChallengesExt hold 24 bits"
 ; RECORDS page 1 has 16 rows, one per wChallengeBadges/Hi bit. Challenges from
 ; 16 up show their badge on page 2 with the extras instead.
@@ -342,6 +356,7 @@ DEF NUM_RUN_CH_BADGE_ROWS EQU 16
 	const BIT_CHBADGE_SIX         ; 3 cleared with 6+ run challenges at once
 	const BIT_CHBADGE_ALL         ; 4 cleared with every run challenge on
 	const BIT_CHBADGE_JOEY        ; 5 cleared with RUN_CH_JOEY on
+	const BIT_CHBADGE_BLIND       ; 6 cleared with RUN_CH_BLIND on
 DEF NUM_CHBADGE_EXTRA EQU const_value
 ASSERT const_value <= 8
 

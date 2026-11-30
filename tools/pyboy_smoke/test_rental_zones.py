@@ -30,6 +30,12 @@ class RentalZoneTest(unittest.TestCase):
         2026-10-14; the harness now fails fast on that state). Every step
         starts from the same baseline and carries only the 16-byte rental
         record, which is all the state these tests exercise.
+
+        Each call returns to isolated_routine_calls' synthetic `jr @` loop, not
+        the parked lobby: resumed on the faked hCurMap, the lobby ran its own
+        script pointer ($06) in PEWTER_GYM's script bank ($17), so whatever the
+        layout put at that address decided whether the test hung (measured
+        2026-11-30: a 7-byte FightingDojo edit moved it onto SilphCo9F_Object).
         """
         h = self.h
         baseline = io.BytesIO()
@@ -41,6 +47,8 @@ class RentalZoneTest(unittest.TestCase):
             start = h.address("wRentalRecord")
             h.pyboy.memory[start:start + 16] = record
             zone = self.map(name)
+            h.pyboy.memory[0xC100:0xC102] = [0x18, 0xFE]  # jr @, as isolated_routine_calls
+            h.pyboy.register_file.PC = 0xC100
             h.call_routine(routine)
             return zone
         return step

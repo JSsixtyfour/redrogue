@@ -24,6 +24,7 @@ Rogue_Reward_Script_PokeballText_1::
 	; Increment 8: read THIS slot's form. wSpawnForm is one byte and all three
 	; offers exist at once, so it labelled every ball with the last roll's form.
 	ld a, [wRoguePokemonForm1]
+	or BLIND_OFFER               ; BLIND run challenge: name it ??????????
 	ld [wFormContextForm], a
 	ld a, [wNamedObjectIndex]
 	ld [wFormContextSpecies], a
@@ -117,6 +118,7 @@ Rogue_Reward_Script_PokeballText_2::
 	ld [wNamedObjectIndex], a
 	; Phase 2R: name the OFFER with its form name ("A-MEOWTH", not "MEOWTH").
 	ld a, [wRoguePokemonForm2]
+	or BLIND_OFFER               ; BLIND run challenge: name it ??????????
 	ld [wFormContextForm], a
 	ld a, [wNamedObjectIndex]
 	ld [wFormContextSpecies], a
@@ -161,6 +163,7 @@ Rogue_Reward_Script_PokeballText_3::
 	ld [wNamedObjectIndex], a
 	; Phase 2R: name the OFFER with its form name ("A-MEOWTH", not "MEOWTH").
 	ld a, [wRoguePokemonForm3]
+	or BLIND_OFFER               ; BLIND run challenge: name it ??????????
 	ld [wFormContextForm], a
 	ld a, [wNamedObjectIndex]
 	ld [wFormContextSpecies], a

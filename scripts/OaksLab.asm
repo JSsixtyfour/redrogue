@@ -129,6 +129,7 @@ Rogue_Lab_Script_PokeballText_1:
 	ld a, [wRoguePokemon1]
 	ld [wNamedObjectIndex], a
 	ld a, [wRoguePokemonForm1]  ; increment 8j: name the starter as its form
+	or BLIND_OFFER               ; BLIND run challenge: name it ??????????
 	ld [wFormContextForm], a
 	ld a, [wNamedObjectIndex]
 	ld [wFormContextSpecies], a
@@ -179,6 +180,7 @@ Rogue_Lab_Script_PokeballText_2:
 	ld a, [wRoguePokemon2]
 	ld [wNamedObjectIndex], a
 	ld a, [wRoguePokemonForm2]  ; increment 8j
+	or BLIND_OFFER               ; BLIND run challenge: name it ??????????
 	ld [wFormContextForm], a
 	ld a, [wNamedObjectIndex]
 	ld [wFormContextSpecies], a
@@ -229,6 +231,7 @@ Rogue_Lab_Script_PokeballText_3:
 	ld a, [wRoguePokemon3]
 	ld [wNamedObjectIndex], a
 	ld a, [wRoguePokemonForm3]  ; increment 8j
+	or BLIND_OFFER               ; BLIND run challenge: name it ??????????
 	ld [wFormContextForm], a
 	ld a, [wNamedObjectIndex]
 	ld [wFormContextSpecies], a
