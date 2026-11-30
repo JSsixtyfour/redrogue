@@ -299,6 +299,7 @@ class PartyMenuEvoStoneTest(HarnessTestCase):
     def check(self, cases):
         h = self.harness
         h.boot_to_lobby()
+        h.park_before_hijack(idle=True)  # not mid lobby reward roll (2026-11-30 hang)
         items = parse_rgbds_constants(REPO_ROOT / 'constants/item_constants.asm')
         menu = parse_rgbds_constants(REPO_ROOT / 'constants/menu_constants.asm')
         shown = []

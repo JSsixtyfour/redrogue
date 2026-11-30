@@ -21,6 +21,9 @@ class CrystalPinkFormsTest(unittest.TestCase):
     def setUp(self):
         self.h = RedRogueHarness(ROOT, ARTIFACTS)
         self.h.boot_to_lobby()
+        # Park over DelayFrame's halt: a park mid lobby reward roll let the
+        # resumed roll run on hijacked state and hang on a layout shift (2026-11-30).
+        self.h.park_before_hijack(idle=True)
         self.baseline = io.BytesIO()
         self.h.save_state(self.baseline)
 
