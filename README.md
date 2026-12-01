@@ -117,7 +117,8 @@ The is the most advanced RBY Trainer AI that actually plays in the game itself, 
 - TheQuickSlash
 - Sope!
 ### Musicians
-- Pun
+- Pun - Lead Musician
+- 1upShyGuy
 ### Playtesters
 - 1upShyGuy
 - goombapatrol

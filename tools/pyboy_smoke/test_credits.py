@@ -234,11 +234,15 @@ class CreditsMenuRollTest(unittest.TestCase):
                             self.assertLessEqual(abs(left - right), 1)
 
         def encoded(value):
-            return [0x7f if char == " " else ord(char) - ord("A") + 0x80
+            return [0x7f if char == " "
+                    else 0xf6 + int(char) if char.isdigit()
+                    else ord(char) - ord("A") + 0x80
                     for char in value]
 
-        for screen_index, y, value in ((2, 6, "MUSICIANS"),
+        for screen_index, y, value in ((2, 6, "LEAD MUSICIAN"),
                                        (2, 8, "PUN"),
+                                       (2, 10, "MUSICIAN"),
+                                       (2, 12, "1UPSHYGUY"),
                                        (3, 6, "BUILT FROM WORK"),
                                        (3, 8, "IN THESE PROJECTS"),
                                        (13, 8, "POKEFAN MARCEL"),
