@@ -89,13 +89,19 @@ class WardenDetoxTest(unittest.TestCase):
         base = self.write_mon(slot, species, first, second, flags)
         registry = h.address("wBridgeSelectedEffects")
         h.pyboy.memory[registry:registry + 4] = [0, 0, 0, 0]
+        loaded_map = h.read8("hCurMap")
         h.write8("hCurMap", MAPS["WARDENS_HOUSE"])
         h.write8("wGift1", DETOX_INDEX)
         event = h.address("wEventFlags") + GIFT_EVENT_BYTE
         h.pyboy.memory[event] &= ~(1 << GIFT_EVENT_BIT)
         self.picked = slot
         before = list(h.pyboy.memory[base:base + MON])
-        h.call_routine("BridgeDoGift", limit=8000)
+        # The gift needs Warden's table, but the loaded map is still the lobby.
+        # Restore its identity at the callee return, BEFORE call_routine resumes
+        # the interrupted game for the remainder of the frame.
+        h.call_routine("BridgeDoGift", limit=8000,
+                       capture=lambda machine: machine.write8("hCurMap", loaded_map))
+        self.assertEqual(h.read8("hCurMap"), loaded_map)
         self.assertFalse(h.hook_errors, h.hook_errors)
         return base, before, bool(h.pyboy.memory[event] & 1 << GIFT_EVENT_BIT)
 
@@ -228,11 +234,6 @@ class WardenDetoxTest(unittest.TestCase):
         h = self.h
         base, _, given = self.give(1, "BULBASAUR", "GRASS", "POISON", flags=SHINY)
         self.assertTrue(given)
-        # give() leaves hCurMap = WARDENS_HOUSE while the lobby is the loaded map, and
-        # each call_routine lets the parked game run out a real frame. Put the true
-        # map back first, as test_it_survives_a_save_and_reload does: on 2026-11-14 a
-        # layout shift moved the frame boundary and that mismatched frame ran into data.
-        h.write8("hCurMap", MAPS["INDIGO_PLATEAU_LOBBY"])
         stripped = list(h.pyboy.memory[base:base + 8])
         h.write8("wBoxCount", 0)
         h.write8("wBoxSpecies", 0xFF)
