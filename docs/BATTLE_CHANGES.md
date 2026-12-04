@@ -103,6 +103,7 @@ Direct sleep, poison, paralysis, confusion and stat-lowering moves, plus Mimic a
 | Stat-raising move while burned or paralyzed | Re-applied the penalty to the **opponent** | Re-applies your own, on that stat only | FIX |
 | Stat-lowering move on a burned or paralyzed target | Halved Attack / quartered Speed again every time | Penalty re-applied only to the stat that was lowered | FIX |
 | Haze and earned boosts | Wiped until you switched | Put back after Haze | FIX |
+| Vitamins (HP Up, Protein, Iron, Carbos, Calcium) | No effect past 25,600 stat experience, about +40 to the stat at level 100 | Work up to the 65,535 maximum, +2,560 per dose. 25 doses of one vitamin from zero give the full +63 at level 100 | RULE |
 
 Example: Leer on a burned target no longer halves its Attack again, and Agility on a paralyzed user
 no longer cuts the opponent's Speed.
@@ -396,7 +397,7 @@ None at the moment.
 | [Yellow Legacy](https://github.com/cRz-Shadows/Pokemon_Yellow_Legacy) (cRz-Shadows) and [pureRGB](https://github.com/Vortyne/pureRGB) (Vortyne) | Learning every move when several levels are gained at once |
 | [Extreme Yellow](https://github.com/RainbowMetalPigeon/ExtremeYellow) (RainbowMetalPigeon) | Mid-battle evolution, the idea of difficulty modes |
 | pureRGB, [pokecrystal](https://github.com/pret/pokecrystal), [Pokémon Yume](https://github.com/PokefanMarcel/yumepokered) (PokefanMarcel) | Parts of the trainer AI |
-| Pokémon Yume | Transform failing against Fly and Dig |
+| Pokémon Yume | Transform failing against Fly and Dig, vitamins working up to the stat experience maximum |
 | Smogon | The Sleep Clause rule |
 | Red Rogue | The rest: trainer AI, enemy turn planning, enemy stats, forms, gifts, items and challenges |
 
@@ -422,7 +423,8 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-04 | - | **Transform and Super Transform fail against a Pokémon in the air or underground** (mid Fly or Dig), for you and for the enemy. They used to work, because the check looked at the wrong Pokémon |
+| 2026-12-04 | - | **Vitamins work up to the stat experience maximum.** HP Up, Protein, Iron, Carbos and Calcium used to stop at 25,600 stat experience (about +40 to the stat at level 100). They now keep adding 2,560 per dose up to 65,535. 25 doses of one vitamin from zero give the full +63; a 26th fills the last bit with no further gain, after which the vitamin has no effect |
+| 2026-12-04 | [`f6efd929`](https://github.com/JSsixtyfour/redrogue/commit/f6efd929) | **Transform and Super Transform fail against a Pokémon in the air or underground** (mid Fly or Dig), for you and for the enemy. They used to work, because the check looked at the wrong Pokémon |
 | 2026-12-03 | [`3aef52ed`](https://github.com/JSsixtyfour/redrogue/commit/3aef52ed) | **Battle music:** a round's last route trainer and last gym trainer no longer play the two Trading Card Game duel themes. They now play the same theme as any other trainer at that point in the run (the Johto trainer theme in a Johto gym) |
 | 2026-11-30 | [`11b3ae5f`](https://github.com/JSsixtyfour/redrogue/commit/11b3ae5f) | **New Dorm PC challenge, BLIND** (heat 2): starters and reward Pokémon are named ?????????? until you take one, with no INFO page. The lobby salesman, trades and gift rooms are unchanged. Clearing a run with it on earns a BLIND badge |
 | 2026-11-29 | [`73dd1987`](https://github.com/JSsixtyfour/redrogue/commit/73dd1987) | **Trainer AI can switch to a Dig or Fly user when stuck** (tiers 2 and 3). When its active Pokémon cannot hurt yours at all, a reserve whose only working attack is Dig or Fly now counts as one that can hit back, unless your Pokémon has used Swift or either side has No Guard. A trainer whose active Pokémon could not touch a Ghost used to keep it in, even with a Dugtrio in reserve that could Dig. Other send-outs and switches are unchanged |

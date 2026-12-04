@@ -931,6 +931,19 @@ HandleTrackVibrato:
 	inc hl
 	ld [hl], d
 .vibrato
+; Red's Audio*_PlayNextNote started a note (or rest) without touching vibrato;
+; the delay and rate counters first advanced on the next frame. This loop runs
+; on the note frame too, so every vibrato started one frame early and the rate
+; phase drifted a frame per note (measured against the pre-port engine,
+; 2026-12-04). Skip the note frame, as the duty rotation above does: note flags
+; are cleared every frame, so these bits mark exactly a new note or rest. Kept
+; after the pitch offset, which must apply on the first frame.
+; (From Pokemon Yume 484b70def, which checked NOTE_NOISE_SAMPLING only.)
+	ld hl, CHANNEL_NOTE_FLAGS
+	add hl, bc
+	ld a, [hl]
+	and (1 << NOTE_NOISE_SAMPLING) | (1 << NOTE_REST)
+	ret nz
 	; is vibrato on?
 	ld hl, CHANNEL_FLAGS2
 	add hl, bc

@@ -1231,6 +1231,9 @@ class AutoplayAgent:
             "battles_won": self.report.battles_won - start["battles_won"],
             "frames": self.h.pyboy.frame_count - start["frame"],
             "last_stage": self.map_name(self.last_stage) if self.last_stage is not None else None,
+            # The selection is locked for the whole run, so its value here is
+            # the one the run played with; a lost --challenges write shows as 0.
+            "challenges": challenge_mask(self.h),
         }
         if outcome == "blackout":
             record["lost_to"] = self.last_opponent
@@ -2149,13 +2152,39 @@ def coverage_hooks() -> dict[str, tuple[int, int]]:
     return coverage_inventory.plan()[1]
 
 
+CHALLENGE_BITS = 18  # wRunChallenges (2 bytes) + wRunChallengesExt bits 0-1
+
+
+def challenges_arg(text: str) -> int:
+    """argparse type for --challenges: an int in any base Python reads."""
+    import argparse
+
+    mask = int(text, 0)
+    if not 0 <= mask < 1 << CHALLENGE_BITS:
+        raise argparse.ArgumentTypeError(f"{text} is outside 0..{(1 << CHALLENGE_BITS) - 1:#x}")
+    return mask
+
+
+def challenge_mask(harness: RedRogueHarness) -> int:
+    """The Dorm PC challenge selection as one int, bit N = challenge N."""
+    low = harness.read_bytes("wRunChallenges", 2)
+    return low[0] | low[1] << 8 | harness.read8("wRunChallengesExt") << 16
+
+
 def apply_options(harness: RedRogueHarness, difficulty: str | None, ironman: bool,
-                  profile: Profile | None = None) -> None:
+                  profile: Profile | None = None, challenges: int = 0) -> None:
     if difficulty is not None:
         harness.set_difficulty(difficulty)
     if ironman:
         bit = parse_rgbds_constants(ROOT / "constants/ram_constants.asm")["BIT_IRONMAN"]
         harness.write8("wOptions3", harness.read8("wOptions3") | 1 << bit)
+    if challenges:
+        # Same bytes the Dorm PC writes (test_run_challenges.choose). The
+        # selection is a standing choice: only RunChallengesNewGame clears it,
+        # so one write lasts every run of the seed.
+        harness.write8("wRunChallenges", challenges & 0xFF)
+        harness.write8("wRunChallenges", challenges >> 8 & 0xFF, 1)
+        harness.write8("wRunChallengesExt", challenges >> 16)
     if profile is not None:
         grant_kit(harness, profile.kit)
         harness.write8("wPlayerCoins", int(str(profile.credits // 100), 16))  # 2-byte BCD
@@ -2198,7 +2227,8 @@ def observe_startup_seed(harness: RedRogueHarness) -> None:
 
 
 def boot(harness: RedRogueHarness, seed: int, battle_count: int = 1,
-         difficulty: str | None = None, ironman: bool = False, profile: Profile | None = None) -> None:
+         difficulty: str | None = None, ironman: bool = False, profile: Profile | None = None,
+         challenges: int = 0) -> None:
     """Debug 2 boot to the lobby, with the RNG seeded just before the lobby
     rolls its first two doors, so the seed decides the whole run. The
     difficulty is set in the lobby, before any stage builds a party."""
@@ -2213,11 +2243,12 @@ def boot(harness: RedRogueHarness, seed: int, battle_count: int = 1,
     harness.register_hook("SelectAndPatchLobbyExit", seed_once)
     harness.boot_to_lobby(battle_count=battle_count)
     harness.unregister_hook("SelectAndPatchLobbyExit", seed_once)
-    apply_options(harness, difficulty, ironman, profile)
+    apply_options(harness, difficulty, ironman, profile, challenges)
 
 
 def boot_new_game(harness: RedRogueHarness, seed: int, difficulty: str | None = None,
-                  ironman: bool = False, profile: Profile | None = None) -> None:
+                  ironman: bool = False, profile: Profile | None = None,
+                  challenges: int = 0) -> None:
     """Power on with no debug menu: the agent itself goes through the title
     screen, NEW GAME, naming and the intro tour. Seed at OakSpeech, after
     discard consent, before initialization. Startup paths remain observable
@@ -2231,16 +2262,18 @@ def boot_new_game(harness: RedRogueHarness, seed: int, difficulty: str | None = 
             observe_startup_seed(harness)
 
     harness.register_hook("OakSpeech", seed_once)
-    if difficulty is not None or ironman or profile is not None:
+    if difficulty is not None or ironman or profile is not None or challenges:
         # PrepareOakSpeech re-runs InitOptions (NORMAL) unless the OPTION
         # screen was opened first, so set it at the first overworld frame:
-        # after the speech, before Oak's Lab builds any party.
+        # after the speech, before Oak's Lab builds any party. The challenge
+        # bits are also safe here: RunChallengesNewGame cleared them earlier,
+        # and nothing clears them again before the starter.
         chosen = {"done": False}
 
         def choose_difficulty(_context) -> None:
             if not chosen["done"]:
                 chosen["done"] = True
-                apply_options(harness, difficulty, ironman, profile)
+                apply_options(harness, difficulty, ironman, profile, challenges)
 
         harness.register_hook("JoypadOverworld", choose_difficulty)
 
@@ -2277,6 +2310,7 @@ def play(
     phase_callback=None,
     errands: str | frozenset[str] | None = None,
     ai_greedy: bool = False,
+    challenges: int = 0,
 ) -> dict[str, object]:
     """Boot (Debug 2 lobby, or a real new game), play and return the report.
     A failure (see FAILURES) also writes a screenshot and state dump under
@@ -2296,6 +2330,8 @@ def play(
     CGB_MODE = cgb_mode
     if not isinstance(errands, frozenset):
         errands = autoplay_errands.parse_errands(errands)
+    if not 0 <= challenges < 1 << CHALLENGE_BITS:
+        raise ValueError(f"challenges {challenges:#x} is outside 0..{(1 << CHALLENGE_BITS) - 1:#x}")
     # --vary: this seed's own profile (battle policy, ironman, errands, starter).
     profile = draw_profile(seed) if vary else None
     # HARD, the balance baseline, unless asked; --vary mixes difficulties.
@@ -2336,9 +2372,9 @@ def play(
         phase('startup')
         ironman = bool(profile and profile.ironman)
         if new_game:
-            boot_new_game(harness, seed, difficulty, ironman, profile)
+            boot_new_game(harness, seed, difficulty, ironman, profile, challenges)
         else:
-            boot(harness, seed, battle_count, difficulty, ironman, profile)
+            boot(harness, seed, battle_count, difficulty, ironman, profile, challenges)
         telemetry = None
         if ai_telemetry:
             import ai_telemetry as ai_telemetry_module
@@ -2404,8 +2440,11 @@ def play(
                 ROOT / "constants/ram_constants.asm")["DIFFICULTY_MASK"]
             data["difficulty"] = next((name for name in DIFFICULTIES if parse_rgbds_constants(
                 ROOT / "constants/ram_constants.asm")[f"DIFFICULTY_{name}"] == stored), stored)
+            data["challenges_at_end"] = challenge_mask(harness)
         else:
             data["difficulty"] = None
+            data["challenges_at_end"] = None
+        data["challenges"] = challenges
         if agent.checks.first_anomaly_state is not None:
             path = ARTIFACTS / f"{stem(seed)}_anomaly.state"
             path.write_bytes(agent.checks.first_anomaly_state)
@@ -2478,6 +2517,9 @@ def build_parser() -> argparse.ArgumentParser:
                              "errands, items in battle, starter (Profile, draw_profile)")
     parser.add_argument("--difficulty", choices=DIFFICULTIES, default=None,
                         help="LEVELS setting (default HARD, the balance baseline; --vary mixes them)")
+    parser.add_argument("--challenges", type=challenges_arg, default=0,
+                        help="run challenge mask, bit N = Dorm PC challenge N (0x prefix for hex); "
+                             "set once at boot and kept for every run")
     parser.add_argument("--rom", choices=ROMS, default=DEBUG_ROM,
                         help="build to play; the release builds need --new-game")
     parser.add_argument("--cgb", action="store_true",
@@ -2507,7 +2549,7 @@ def main(argv: list[str] | None = None) -> int:
         branches=args.branches, snapshots=args.snapshots, branch_frames=args.branch_frames,
         coverage=args.coverage, difficulty=args.difficulty, vary=args.vary, save_checks=args.save_checks,
         rom=args.rom, cgb_mode=args.cgb, player=args.player, ai_telemetry=args.ai_telemetry,
-        errands=args.errands, log=None if args.quiet else print,
+        errands=args.errands, log=None if args.quiet else print, challenges=args.challenges,
     )
     path = args.report or ARTIFACTS / f"{stem(args.seed)}.json"
     path.parent.mkdir(parents=True, exist_ok=True)

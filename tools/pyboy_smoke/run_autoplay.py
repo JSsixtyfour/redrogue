@@ -88,6 +88,8 @@ def run_seed(seed: int, options: dict[str, object]) -> dict[str, object]:
         "menus": data["menus"],
         "branches": data.get("branches"),
         "difficulty": data.get("difficulty"),
+        "challenges": data.get("challenges"),
+        "challenges_at_end": data.get("challenges_at_end"),
         "profile": data.get("profile"),
         "save_findings": (data.get("save_checks") or {}).get("findings", []),
         "power_cuts": [(cut["cut"], cut["loads"]) for cut in (data.get("save_checks") or {}).get("power_cuts", [])],
@@ -320,6 +322,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "items in battle, starter); see autoplay.Profile")
     parser.add_argument("--difficulty", choices=autoplay.DIFFICULTIES, default=None,
                         help="LEVELS setting (default HARD, the balance baseline; --vary mixes them)")
+    parser.add_argument("--challenges", type=autoplay.challenges_arg, default=0,
+                        help="run challenge mask, bit N = Dorm PC challenge N (0x prefix for hex)")
     parser.add_argument("--coverage", action="store_true",
                         help="record which code labels run and write a mode-specific coverage summary "
                              "(autoplay_coverage.py)")
@@ -372,6 +376,7 @@ def main(argv: list[str] | None = None) -> int:
         "freeze_frames": args.freeze_frames,
         "coverage": args.coverage,
         "difficulty": args.difficulty,
+        "challenges": args.challenges,
         "vary": args.vary,
         "save_checks": args.save_checks,
         "rom": args.rom,

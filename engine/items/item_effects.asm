@@ -1311,14 +1311,21 @@ ItemUseMedicine:
 	jr nc, .noCarry2
 	inc h
 .noCarry2
-	ld a, 10
-	ld b, a
-	ld a, [hl] ; a = MSB of stat experience of the appropriate stat
-	cp 100 ; is there already at least 25600 (256 * 100) stat experience?
-	jr nc, .vitaminNoEffect ; if so, vitamins can't add any more
-	add b ; add 2560 (256 * 10) stat experience
-	jr nc, .noCarry3 ; a carry should be impossible here, so this will always jump
-	ld a, 255
+	; hl = MSB of the stat's stat experience. Vitamins add 2560 (10 * 256) up
+	; to the true $ffff ceiling (from Pokemon Yume 1fbb8a926); vanilla refused
+	; at 25600. Only an exact $ffff refuses, and the dose that would overflow
+	; caps both bytes at $ff.
+	ld a, [hli]
+	and [hl]
+	inc a ; both stat experience bytes $ff?
+	jr z, .vitaminNoEffect ; then there's nothing left to add
+	dec hl
+	ld a, [hl]
+	add 10 ; add 2560 (10 * 256) stat experience
+	jr nc, .noCarry3
+	ld a, $ff ; cap at $ffff on overflow
+	inc hl
+	ld [hld], a
 .noCarry3
 	ld [hl], a
 	pop hl
@@ -1420,11 +1427,11 @@ ItemUseMedicine:
 	call PrintText
 	jp RemoveUsedItem
 
-; M.TOME: max out all five stat exp fields to the TRUE ceiling ($ffff), not the
-; 25600 that .useVitamin refuses to add past. Those are different numbers and
-; the difference is real: _CalcStat (engine/pokemon/calc_stats.asm) adds
-; ceil(sqrt(stat exp))/4, clamped at 63, so 25600 is worth +40 and $ffff is
-; worth the full +63. A vitamin-maxed mon therefore still gains from this.
+; M.TOME: max out all five stat exp fields to the TRUE ceiling ($ffff) at once.
+; Vitamins now reach $ffff too, one stat at a time. _CalcStat
+; (engine/pokemon/calc_stats.asm) adds ceil(sqrt(stat exp))/4, clamped at 63,
+; and the clamp is reached above 63001 (251^2), so 25 vitamin doses from zero
+; already give the full bonus. The check below counts only MSB $ff as maxed.
 ; If every stat is already at the true max, max the DVs instead so the item is
 ; never wasted.
 .useMTome

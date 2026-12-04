@@ -444,7 +444,9 @@ when two RAM labels newly share bytes; re-record a deliberate one with `--update
 
 All of these work on `autoplay.py` (one seed) and `run_autoplay.py` /
 `make autoplay` (a batch), and combine freely. Difficulty defaults to HARD, the
-balance baseline; `--difficulty NAME` overrides it.
+balance baseline; `--difficulty NAME` overrides it. `--challenges MASK` turns on
+Dorm PC run challenges (bit N = challenge N, e.g. `0x20021`). It is set once at boot
+and kept for every run, and each run record shows the mask it played with.
 
 ```sh
 make autoplay AUTOPLAY_ARGS='--seeds 1-16 --branches 8 --snapshots 3'

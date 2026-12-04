@@ -2027,7 +2027,7 @@ PFScanForBall:
     dec a
     ld [wBuffer + wPFSpaceRetry], a
     jr nz, .sfbSpaceRetry
-    ; budget exhausted — never on an earlier ball's cell: the first free dead
+    ; budget exhausted, so never on an earlier ball's cell: the first free dead
     ; end, else a plain path cell (ForestBallFallback, bank $1A; $3F is full)
     farcall ForestBallFallback
 .sfbAcceptPos
