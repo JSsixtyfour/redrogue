@@ -2,7 +2,7 @@ _PalmsRoomRescueText::
 	text "PALM: Thank you!"
 	line "I've been stuck"
 	cont "in here since the"
-	cont "Rocket Invasion"
+	cont "ROCKET invasion"
 	cont "when that"
 	cont "imposter snuck"
 	cont "in."

@@ -10,9 +10,9 @@ _IgasDojoIgaAlreadyGotText::
 _IgasDojoIgaIntroText::
 	text "I am IGA. I was"
 	line "removed from the"
-    cont "FUCHSIA Gym"
+    cont "FUCHSIA GYM"
     cont "because KOGA was"
-    cont "threatened by me"
+    cont "threatened by me."
     
     para "Now I train"
     line "whoever is"

@@ -55,7 +55,7 @@ _Route1Youngster4BattleText::
 	done
 
 _Route1Youngster4EndBattleText::
-	text "Woah"
+	text "Whoa!"
 	line "You're way"
 	cont "too good!"
 	prompt

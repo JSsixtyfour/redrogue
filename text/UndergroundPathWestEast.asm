@@ -10,7 +10,7 @@ _UndergroundPathWestEastBiker1EndBattleText::
 
 _UndergroundPathWestEastBiker1AfterBattleText::
 	text "Watch your step"
-	line "around here kid,"
+	line "around here, kid,"
 	cont "it's a tough"
 	cont "crowd."
 	done
@@ -52,7 +52,8 @@ _UndergroundPathWestEastBurglarAfterBattleText::
 
 _UndergroundPathWestEastCueBallBattleText::
 	text "End of the line!"
-	line "Noone gets by me!"
+	line "No one gets"
+	cont "by me!"
 	done
 
 _UndergroundPathWestEastCueBallEndBattleText::

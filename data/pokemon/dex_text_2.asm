@@ -221,13 +221,13 @@ _CrobatDexEntry::
 	dex
 
 _ChinchouDexEntry::
-	text "Its antennae, whi-"
-	next "ch evolved from a"
-	next "fin, have both po-"
+	text "Its antennae,"
+	next "which evolved from"
+	next "a fin, have both"
 
-	page "sitive and neg-"
-	next "ative charges flo-"
-	next "wing through them"
+	page "positive and nega-"
+	next "tive charges flow-"
+	next "ing through them"
 	dex
 
 _LanturnDexEntry::
@@ -461,8 +461,8 @@ _MurkrowDexEntry::
 	dex
 
 _SlowkingDexEntry::
-	text "Every time it ya-"
-	next "wns, SHELLDER"
+	text "Every time it"
+	next "yawns, SHELLDER"
 	next "injects more poi-"
 
 	page "son into it. The"
@@ -593,11 +593,11 @@ _ShuckleDexEntry::
 _HeracrossDexEntry::
 	text "With its Herculean"
 	next "powers, it can"
-	next "easily throw arou-"
+	next "easily throw"
 
-	page "nd an object that"
-	next "is 100 times its"
-	next "own weight"
+	page "around an object"
+	next "that is 100 times"
+	next "its own weight"
 	dex
 
 _SneaselDexEntry::
@@ -775,9 +775,9 @@ _Porygon2DexEntry::
 	next "#MON evolved"
 	next "from the latest"
 
-	page "technology. It"
-	next "may have unprog-"
-	next "rammed reactions"
+	page "technology. It may"
+	next "have unprogrammed"
+	next "reactions"
 	dex
 
 _StantlerDexEntry::
@@ -883,9 +883,9 @@ _TyranitarDexEntry::
 _LugiaDexEntry::
 	text "It has an incred-"
 	next "ible ability to"
-	next "calm raging sto-"
+	next "calm raging"
 
-	page "rms. It is said"
+	page "storms. It is said"
 	next "that LUGIA appears"
 	next "when storms start"
 	dex

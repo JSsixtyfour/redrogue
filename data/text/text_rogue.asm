@@ -358,7 +358,7 @@ _Elite4GoToChampionText::
 ; Final sequence: Lance's after-battle text when he is NOT the last (order[3])
 ; member this run. Vanilla's _LancesRoomLanceAfterBattleText always assumed
 ; Lance was last and directs the player to the Champion, so it can't be reused
-; here. Placeholder text - TODO author the real quote.
+; here.
 _LancesRoomLanceNormalAfterBattleText::
 	text "I still can't"
 	line "believe my"

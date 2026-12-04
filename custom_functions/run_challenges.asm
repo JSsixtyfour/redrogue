@@ -917,9 +917,9 @@ RunChallengeDescs:
 	dw RunChallengeDescGifts, RunChallengeDescJoey, RunChallengeDescBlind
 ASSERT (RunChallengeDescs - RunChallengeNames) == NUM_RUN_CHALLENGES * 2
 
-	run_challenge_text Rarity, "POOR REWARDS", "Rewards roll less<NEXT>rare Pokemon."
-	run_challenge_text Foes, "RARER FOES", "Trainers field<NEXT>rarer Pokemon."
-	run_challenge_text Levels, "HIGHER LEVELS", "Trainer levels go<NEXT>up by a tenth."
+	run_challenge_text Rarity, "POOR REWARDS", "Rewards roll less<NEXT>rare #MON."
+	run_challenge_text Foes, "RARER FOES", "Trainers field<NEXT>rarer #MON."
+	run_challenge_text Levels, "HIGHER LEVELS", "Enemy levels go<NEXT>up by a tenth."
 	run_challenge_text Item, "NO RANDOM ITEM", "No random item<NEXT>on each route."
 	run_challenge_text Slowed, "SLOWED", "Speed of your team<NEXT>is halved."
 	run_challenge_text PP, "DOUBLE PP", "Your moves use up<NEXT>2 PP per use."
@@ -931,7 +931,7 @@ ASSERT (RunChallengeDescs - RunChallengeNames) == NUM_RUN_CHALLENGES * 2
 	run_challenge_text Money, "LESS MONEY", "Prize money is<NEXT>cut by a quarter."
 	run_challenge_text Price, "PRICIER ITEMS", "Marts charge a<NEXT>quarter extra."
 	run_challenge_text Full, "FULL PARTIES", "Trainers always<NEXT>field full teams."
-	run_challenge_text Fewer, "FEWER REWARDS", "No Pokemon rewards<NEXT>after gym 1 and 5."
+	run_challenge_text Fewer, "FEWER REWARDS", "No #MON rewards<NEXT>after gym 1 and 5."
 	run_challenge_text Gifts, "NO GIFTS", "No gift rooms<NEXT>open before gyms."
 	run_challenge_text Joey, "JOEY", "RATTATA starters<NEXT>with perfect DVs."
 	run_challenge_text Blind, "BLIND", "Rewards are hidden<NEXT>until you take one"

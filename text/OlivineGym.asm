@@ -62,9 +62,9 @@ _OlivineGymGentlemanBattleText::
 	done
 
 _OlivineGymGentlemanEndBattleText::
-	text "Woah"
+	text "Whoa!"
 	line "You look pretty"
-	cont "tough yourself"
+	cont "tough yourself!"
 	prompt
 
 _OlivineGymGentlemanAfterBattleText::
@@ -115,7 +115,7 @@ _OlivineGymGuideAdviceText::
 	done
 
 _OlivineGymGuideVictoryText::
-	text "Way to go kid."
+	text "Way to go, kid."
 	line "JASMINE is a"
 	cont "real enigma, but"
 	cont "you figured her"

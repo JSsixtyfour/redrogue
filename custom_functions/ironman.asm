@@ -177,10 +177,10 @@ IronmanNewGameSRAMInit::
 	call RogueOfferDVsClear ; same bank ($3C), reward_offer_info.asm
 	jr FallenLogClear
 
-; TODO: placeholder wording. wNameBuffer holds the mon's nickname.
+; wNameBuffer holds the mon's nickname.
 IronmanReleasedText:
 	text_ram wNameBuffer
 	text " was"
 	line "removed from"
-    cont "the party"
+    cont "the party."
 	prompt

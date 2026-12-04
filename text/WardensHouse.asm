@@ -66,7 +66,7 @@ _WardensHouseWardenHM04ExplanationText::
 	line "find SECRET HOUSE"
 	cont "in the FOREST?"
 
-	para "I hear its got"
+	para "I hear it's got"
 	line "some interesting"
 	cont "visitors."
 	done

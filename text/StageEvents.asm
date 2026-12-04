@@ -120,7 +120,7 @@ _StageEventArrivalJennyText::
 	text_end
 
 _StageEventHideoutJessieJamesText::
-	text "Alright twerp,"
+	text "Alright, twerp,"
 	line "you asked for it!@"
 	text_promptbutton
 	text_end
@@ -222,8 +222,8 @@ _StageEventAfterJessieText::
 _StageEventAfterJamesText::
 	text "JAMES: You have"
 	line "disgraced the"
-	cont "disgraceful Team"
-	cont "Rocket!@"
+	cont "disgraceful TEAM"
+	cont "ROCKET!@"
 	text_end
 
 _StageEventAfterPsychicText::

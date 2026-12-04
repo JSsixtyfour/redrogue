@@ -121,7 +121,7 @@ _MrFujiGift4Desc::
     
 _MrFujiGift5Desc::
     text "Teach any #MON"
-    line "Nightshade"
+    line "NIGHT SHADE"
 	done
     
 _MrFujiGift6Desc::

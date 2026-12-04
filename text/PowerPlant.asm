@@ -45,7 +45,7 @@ _PowerPlantPokemaniac2BattleText::
 	done
 
 _PowerPlantPokemaniac2EndBattleText::
-	text "Yikes"
+	text "Yikes!"
 	line "I must be rusty."
 	prompt
 

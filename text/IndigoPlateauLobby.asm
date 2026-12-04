@@ -47,31 +47,31 @@ _PsychicNoGymText::
 
 ; Door 1's sign on a gym cycle once foresight is bought (LobbyDoor1SignText).
 _WitchIntroText::
-	text "Kekeke...."
+	text "Kekeke..."
     para "I have a"
 	line "challenge for you"
-    cont "if you dare"
+    cont "if you dare..."
 	done
 
 _WitchChallenge1Text::
 	text "No reward #MON"
-	line "in the next door"
+	line "in the next door."
 	prompt
 
 _WitchChallenge2Text::
 	text "No item in the"
-	line "next door"
+	line "next door."
 	prompt
 
 _WitchChallenge3Text::
 	text "No trainer payouts"
-	line "from this door"
+	line "from this door."
 	prompt
 
 _WitchChallenge4Text::
 	text "Less rare reward"
 	line "#MON for this"
-	cont "door"
+	cont "door."
 	prompt
 
 _WitchChallenge5Text::
@@ -82,7 +82,7 @@ _WitchChallenge5Text::
 
 _WitchChallenge6Text::
 	text "Trainers will have"
-	line "rarer #MON"
+	line "rarer #MON."
 	prompt
 
 ; wPartyLimit is precomputed at roll time (WitchPrepChallengeParams).
@@ -111,7 +111,8 @@ _WitchBargainBrokenText::
 
 _WitchChallenge8Text::
 	text "Your #MON will"
-	line "run at half SPEED"
+	line "run at half"
+	cont "SPEED."
 	prompt
 
 _WitchChallenge9Text::
@@ -126,53 +127,54 @@ _WitchChallenge10Text::
 	text_decimal wBattleTurnLimit, 1, 2
 	text " turns,"
 	line "a battle will"
-	cont "drain HP"
+	cont "drain HP."
 	prompt
 
 _WitchChallenge11Text::
-	text "The LEADER keeps a"
-	line "LEGENDARY #MON"
+	text "The LEADER keeps"
+	line "a LEGENDARY"
+	cont "#MON."
 	prompt
 
 _WitchChallenge12Text::
 	text "Recoil for all"
-	line "your attacks"
+	line "your attacks."
 	prompt
 
 _WitchChallenge13Text::
 	text "Face a group of"
-	line "risky GAMBLERS"
+	line "risky GAMBLERS."
 	prompt
 
 _WitchChallenge14Text::
 	text "Repeat a move and"
-	line "take damage"
+	line "take damage."
 	prompt
 
 _WitchChallenge15Text::
 	text "No healing items"
-	line "in this door"
+	line "in this door."
 	prompt
 
 _WitchChallenge16Text::
 	text "ATK moves cost"
-	line "your #MON HP"
+	line "your #MON HP."
 	prompt
 
 _WitchChallenge17Text::
 	text "SPC moves cost"
-	line "your #MON HP"
+	line "your #MON HP."
 	prompt
 
 _WitchChallenge18Text::
 	text "Your moves will"
-	line "cost 2 PP"
+	line "cost 2 PP."
 	prompt
 
 _WitchPrize1Text::
 	text "Win and reward"
 	line "#MON are rarer"
-	cont "for this run"
+	cont "for this run."
 
 	para "Do we have a"
 	line "bargain?"
@@ -190,7 +192,7 @@ _WitchPrize2Text::
 _WitchPrize3Text::
 	text "Win and I'll boost"
 	line "your prize money"
-	cont "for this run"
+	cont "for this run."
 
 	para "Do we have a"
 	line "bargain?"
@@ -200,7 +202,7 @@ _WitchPrize4Text::
 	text "Win and your"
 	line "#MON gain"
 	cont "extra EXP for"
-	cont "this run"
+	cont "this run."
 
 	para "Do we have a"
 	line "bargain?"
@@ -209,7 +211,8 @@ _WitchPrize4Text::
 _WitchPrize5Text::
 	text "Win and your"
 	line "critical hits"
-	cont "rise for this run"
+	cont "rise for this"
+	cont "run."
 
 	para "Do we have a"
 	line "bargain?"
@@ -219,7 +222,7 @@ _WitchPrize6Text::
 	text "Win and your"
 	line "moves land"
 	cont "more often for"
-	cont "this run"
+	cont "this run."
 
 	para "Do we have a"
 	line "bargain?"
@@ -228,7 +231,7 @@ _WitchPrize6Text::
 _WitchPrize7Text::
 	text "Win and your"
 	line "SPECIAL rises"
-	cont "for this run"
+	cont "for this run."
 
 	para "Do we have a"
 	line "bargain?"
@@ -238,7 +241,7 @@ _WitchPrize8Text::
 	text "Win and your foes'"
 	line "SUPER EFFECTIVE"
 	cont "hits are weaker"
-	cont "this run"
+	cont "this run."
 
 	para "Do we have a"
 	line "bargain?"
@@ -248,7 +251,7 @@ _WitchPrize9Text::
 	text "Win and multi-hit"
 	line "moves hit"
 	cont "more often for"
-	cont "this run"
+	cont "this run."
 
 	para "Do we have a"
 	line "bargain?"
@@ -257,7 +260,7 @@ _WitchPrize9Text::
 _WitchPrize10Text::
 	text "Win and prices are"
 	line "10% cheaper this"
-	cont "run"
+	cont "run."
 
 	para "Do we have a"
 	line "bargain?"
@@ -267,7 +270,7 @@ _WitchPrize10Text::
 ; door dice moved every eligible gym away (WitchLegendaryOfferCheck).
 _WitchLegendaryDoor1Text::
 	text "Your challenge is"
-	line "behind DOOR 1"
+	line "behind DOOR 1."
 
 	para "Enter DOOR 2 and"
 	line "our deal is off."
@@ -275,7 +278,7 @@ _WitchLegendaryDoor1Text::
 
 _WitchLegendaryDoor2Text::
 	text "Your challenge is"
-	line "behind DOOR 2"
+	line "behind DOOR 2."
 
 	para "Enter DOOR 1 and"
 	line "our deal is off."
@@ -316,19 +319,19 @@ _WitchPrizeLegendaryText::
 	done
 
 _WitchAcceptanceText::
-	text "So mote it be"
+	text "So mote it be."
 	done
     
 _WitchRefusalText::
 	text "Huhuhu..."
-	line "so you say"
+	line "so you say..."
 	done
     
 _PCMoveTutorGreetingText::
     text "I have a pathway"
 	line "for your #MON"
 	cont "to learn many"
-    cont "abilities some"
+    cont "abilities, some"
     cont "might consider"
     cont "...unnatural."
     

@@ -249,7 +249,7 @@ INCLUDE "text/SaffronPidgeyHouse.asm"
 INCLUDE "text/SaffronMart.asm"
 INCLUDE "text/SilphCo1F.asm"
 INCLUDE "text/SaffronPokecenter.asm"
-INCLUDE "text/MrPsychicsHouse.asm"
+; text/MrPsychicsHouse.asm is in "Text 11": $28 is full (reached only by text_far).
 
 INCLUDE "data/text/text_4.asm"
 
@@ -275,6 +275,8 @@ INCLUDE "data/text/text_6.asm"
 
 SECTION "Text 11", ROMX
 INCLUDE "text/move_relearner.asm"
+; Moved from "Text 9" ($28) on 2026-12-04 so the lobby texts there could grow.
+INCLUDE "text/MrPsychicsHouse.asm"
 INCLUDE "data/text/text_7.asm"
 
 

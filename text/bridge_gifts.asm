@@ -1,6 +1,6 @@
 _CaptainGift8Desc::
 	text "One #MON gets"
-	line "25% more criticals"
+	line "+25% crit chance"
 	done
 
 _CaptainGift9Desc::
@@ -102,8 +102,8 @@ _TrashedGift4Desc::
 	done
 
 _TrashedGift5Desc::
-	text "All #MON become"
-	line "10% more accurate"
+	text "All #MON get"
+	line "+10% accuracy"
 	done
 
 _TrashedGift6Desc::
