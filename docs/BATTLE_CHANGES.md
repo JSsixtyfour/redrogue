@@ -32,10 +32,10 @@ Pokémon Red, check [what Red Rogue did not take from it](#not-taken-from-shin-p
 7. **Enemy stat-lowering moves lost their hidden 25% miss chance.** Their Growl and Screech land more often.
 8. **Substitute blocks sleep, Thunder Wave, Leech Seed and secondary confusion.**
 9. **Trainers never use items.** They switch, and a switch goes before every move.
-10. **Special Key Items only in battle** and no running from trainers or from wild-area battles.
+10. **Only key items and the POKé FLUTE in battle,** and no running from trainers or from wild-area battles.
 
 All 151 original Pokémon keep their vanilla base stats, types and EXP growth rates, but many learnsets
-and starting moves are different. These changes can be viewed a Pokemon's status screen on Pokedex entry.
+and starting moves are different. You can see them on a Pokémon's status screen or Pokédex entry.
 
 ---
 
@@ -278,8 +278,8 @@ Ghost variants have Ghost as their second type.
 
 ## Items, catching and escape
 
-- *Limited bag in battle.** The ITEM list shows your active key items and the Poke Flute. Certain Key items can
-  be used in battle. The rare Pokeflute is among them. (RULE)
+- **Limited bag in battle.** The ITEM list shows your active key items and the POKé FLUTE. Some key items can
+  be used in battle, as can the rare POKé FLUTE. (RULE)
 - **Wild Pokémon cannot be caught,** except in the Safari Zone. (RULE)
 - **END replaces RUN** and gives up the run, after a confirmation. (RULE)
 - **No running** from trainers or wild-area battles. (RULE)

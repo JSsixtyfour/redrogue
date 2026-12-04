@@ -82,9 +82,9 @@ _Route3Youngster4BattleText::
 	done
 
 _Route3Youngster4EndBattleText::
-	text "Well"
+	text "Well,"
 	line "I guess you were"
-    cont "ready..."
+	cont "ready..."
 	prompt
 
 _Route3Youngster4AfterBattleText::

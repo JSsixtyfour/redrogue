@@ -124,11 +124,6 @@ _GameCornerFishingGuruWantToPlayText::
 	line "to play?"
 	prompt
 
-_GameCornerFishingGuruReceived10CoinsText::
-	text "<PLAYER> received"
-	line "0 coins!@"
-	text_end
-
 _GameCornerFishingGuruDontNeedMyCoinsText::
 	text "You don't need my"
 	line "coins!"

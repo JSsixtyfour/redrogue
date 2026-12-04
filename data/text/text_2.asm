@@ -1745,7 +1745,7 @@ _OakSpeechText2B::
 _ChooseDifficultyText::
 	text "Choose the"
 	line "difficulty you'd"
-	cont "like to play on."
+	cont "like to start on."
 	prompt
 
 _ChooseCharacterText::
