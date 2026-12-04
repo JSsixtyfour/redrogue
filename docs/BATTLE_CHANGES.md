@@ -165,6 +165,7 @@ Hyper Beam still skips its recharge when it breaks a Substitute.
 | Same moves vs a recharging target | Cleared its recharge even on a miss | Only when they hit | FIX |
 | **Recover, Softboiled, Rest** | Failed when missing exactly 255 or 511 HP | Work | FIX |
 | **Transform** | Two Transform users could loop forever | Fails if either Pokémon is already transformed. Clears the user's Disable | RULE |
+| Transform against Fly or Dig | Worked on a target in the air or underground | Fails, like other moves. Super Transform too | FIX |
 | Levelling up while transformed | Replaced the copied moves and stats with your own | Keeps them. You gain the level and the HP | FIX |
 | Transform, special forms | | The user keeps its own variant flags | RULE |
 | **Metronome** | Any move | Cannot pick Whirlwind, Teleport or Super Transform | RULE |
@@ -395,6 +396,7 @@ None at the moment.
 | [Yellow Legacy](https://github.com/cRz-Shadows/Pokemon_Yellow_Legacy) (cRz-Shadows) and [pureRGB](https://github.com/Vortyne/pureRGB) (Vortyne) | Learning every move when several levels are gained at once |
 | [Extreme Yellow](https://github.com/RainbowMetalPigeon/ExtremeYellow) (RainbowMetalPigeon) | Mid-battle evolution, the idea of difficulty modes |
 | pureRGB, [pokecrystal](https://github.com/pret/pokecrystal), [Pokémon Yume](https://github.com/PokefanMarcel/yumepokered) (PokefanMarcel) | Parts of the trainer AI |
+| Pokémon Yume | Transform failing against Fly and Dig |
 | Smogon | The Sleep Clause rule |
 | Red Rogue | The rest: trainer AI, enemy turn planning, enemy stats, forms, gifts, items and challenges |
 
@@ -420,8 +422,9 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-03 | - | **Battle music:** a round's last route trainer and last gym trainer no longer play the two Trading Card Game duel themes. They now play the same theme as any other trainer at that point in the run (the Johto trainer theme in a Johto gym) |
-| 2026-11-30 | - | **New Dorm PC challenge, BLIND** (heat 2): starters and reward Pokémon are named ?????????? until you take one, with no INFO page. The lobby salesman, trades and gift rooms are unchanged. Clearing a run with it on earns a BLIND badge |
+| 2026-12-04 | - | **Transform and Super Transform fail against a Pokémon in the air or underground** (mid Fly or Dig), for you and for the enemy. They used to work, because the check looked at the wrong Pokémon |
+| 2026-12-03 | [`3aef52ed`](https://github.com/JSsixtyfour/redrogue/commit/3aef52ed) | **Battle music:** a round's last route trainer and last gym trainer no longer play the two Trading Card Game duel themes. They now play the same theme as any other trainer at that point in the run (the Johto trainer theme in a Johto gym) |
+| 2026-11-30 | [`11b3ae5f`](https://github.com/JSsixtyfour/redrogue/commit/11b3ae5f) | **New Dorm PC challenge, BLIND** (heat 2): starters and reward Pokémon are named ?????????? until you take one, with no INFO page. The lobby salesman, trades and gift rooms are unchanged. Clearing a run with it on earns a BLIND badge |
 | 2026-11-29 | [`73dd1987`](https://github.com/JSsixtyfour/redrogue/commit/73dd1987) | **Trainer AI can switch to a Dig or Fly user when stuck** (tiers 2 and 3). When its active Pokémon cannot hurt yours at all, a reserve whose only working attack is Dig or Fly now counts as one that can hit back, unless your Pokémon has used Swift or either side has No Guard. A trainer whose active Pokémon could not touch a Ghost used to keep it in, even with a Dugtrio in reserve that could Dig. Other send-outs and switches are unchanged |
 | 2026-11-29 | [`292c67d9`](https://github.com/JSsixtyfour/redrogue/commit/292c67d9) | **Staggering Blows** now works on every damaging move, as its description says. Moves without a flinch chance get a 20% one; moves that already flinch still get +20 points. Substitute breaks are excluded, forced-hit paths are recognized, and moves taken second cannot flinch retroactively |
 | 2026-11-27 | [`2297f2c4`](https://github.com/JSsixtyfour/redrogue/commit/2297f2c4) | **New Dorm PC challenge, JOEY** (heat 1): all three starters are RATTATA with 15 in every DV, and one is Alolan RATTATA if the Time Warp group is on. Clearing a run with it on earns a JOEY badge |

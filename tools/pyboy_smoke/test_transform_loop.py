@@ -15,6 +15,8 @@ MOVES = parse_rgbds_constants(REPO_ROOT / "constants/move_constants.asm")
 TRANSFORMED = 1 << 3  # wPlayerBattleStatus3 / wEnemyBattleStatus3
 GIFT_DESC_WIDTH = 19  # the description box's text width, in tiles
 PLAYER_TURN = 0
+ENEMY_TURN = 1
+INVULNERABLE = 1 << 6  # wPlayerBattleStatus1 / wEnemyBattleStatus1: mid Fly/Dig
 
 
 class TransformAgainstTransformedTest(HarnessTestCase):
@@ -70,6 +72,69 @@ class TransformAgainstTransformedTest(HarnessTestCase):
         self.assertTrue(ran, "the player's Transform never ran")
         self.assertFalse(failed)
         self.assertTrue(self.harness.read8("wPlayerBattleStatus3") & TRANSFORMED)
+
+
+class TransformAgainstFlyOrDigTest(HarnessTestCase):
+    """Transform fails against a target in the air (Fly) or underground (Dig).
+    Vanilla's check read the user's own status on the player's turn and
+    hWhoseTurn on the enemy's, so it never failed. Fix from Pokemon Yume
+    b467bc25a. INVULNERABLE is forced directly: the hit test is the only reader
+    on this path."""
+
+    def _battle(self, player_move: str, enemy_move: str) -> None:
+        h = self.harness
+        assert h is not None
+        h.boot_fight2(seed=1)
+        for i in range(4):
+            h.write8("wEnemyMonMoves", MOVES[enemy_move] if i == 0 else 0, offset=i)
+            h.write8("wEnemyMonPP", 30 if i == 0 else 0, offset=i)
+            h.write8("wBattleMonMoves", MOVES[player_move] if i == 0 else 0, offset=i)
+            h.write8("wBattleMonPP", 30 if i == 0 else 0, offset=i)
+        h.write8("wEnemySelectedMove", MOVES[enemy_move])  # the AI picks before the menu opens
+
+    def _run_turn(self, whose_turn: int) -> tuple[bool, bool]:
+        """(that side's Transform ran, it failed)."""
+        h = self.harness
+        ran, failed = [], []
+        for label, record in (("TransformEffect_", ran), ("TransformEffect_.failed", failed)):
+            h.register_hook(label, lambda _c, record=record: record.append(h.read8("hWhoseTurn")))
+        for _ in range(3):
+            h.tap("a", 3)  # FIGHT
+            h.tick(40)
+            h.tap("a", 3)  # the only move
+            h.tick(240)
+            if whose_turn in ran:
+                break
+            for _ in range(10):
+                h.tap("a", 3)
+                h.tick(20)
+        return whose_turn in ran, whose_turn in failed
+
+    def test_player_transform_fails_against_flying_enemy(self) -> None:
+        h = self.harness
+        self._battle("TRANSFORM", "SPLASH")
+        h.write8("wEnemyBattleStatus1", h.read8("wEnemyBattleStatus1") | INVULNERABLE)
+        ran, failed = self._run_turn(PLAYER_TURN)
+        self.assertTrue(ran, "the player's Transform never ran")
+        self.assertTrue(failed)
+        self.assertFalse(h.read8("wPlayerBattleStatus3") & TRANSFORMED)
+
+    def test_enemy_transform_fails_against_flying_player(self) -> None:
+        h = self.harness
+        self._battle("SPLASH", "TRANSFORM")
+        h.write8("wPlayerBattleStatus1", h.read8("wPlayerBattleStatus1") | INVULNERABLE)
+        ran, failed = self._run_turn(ENEMY_TURN)
+        self.assertTrue(ran, "the enemy's Transform never ran")
+        self.assertTrue(failed)
+        self.assertFalse(h.read8("wEnemyBattleStatus3") & TRANSFORMED)
+
+    def test_enemy_transform_still_works_against_grounded_player(self) -> None:
+        h = self.harness
+        self._battle("SPLASH", "TRANSFORM")
+        ran, failed = self._run_turn(ENEMY_TURN)
+        self.assertTrue(ran, "the enemy's Transform never ran")
+        self.assertFalse(failed)
+        self.assertTrue(h.read8("wEnemyBattleStatus3") & TRANSFORMED)
 
 
 class GiftDescriptionsFitTest(unittest.TestCase):

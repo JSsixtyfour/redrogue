@@ -306,7 +306,7 @@ SECTION "Trainer Pics", ROMX
 ; returned. A single BANK("Trainer Pics") sidesteps that entirely.
 ; ADDING A NEW PLAYER APPEARANCE: its front pic must be in this section.
 RedPicFront::      INCBIN "gfx/player/red.lz"
-GreenPicFront::    INCBIN "gfx/player/green.lz" ; ported from Pokemon Yume
+GreenPicFront::    INCBIN "gfx/player/green.lz" ; LouLilie art, via Pokemon Yume (2026-11-11)
 
 YoungsterPic::     INCBIN "gfx/trainers/youngster.lz"
 BugCatcherPic::    INCBIN "gfx/trainers/bugcatcher.lz"
@@ -896,7 +896,7 @@ SECTION "Player Back Pics", ROMX ; pinned to $37 in layout.link
 ; ($0C, full) on 2026-10-24; $37 has room for a back per appearance.
 
 RedPicBack::           INCBIN "gfx/player/redb.lz"
-GreenPicBack::         INCBIN "gfx/player/greenb.lz" ; ported from Pokemon Yume
+GreenPicBack::         INCBIN "gfx/player/greenb.lz" ; LouLilie art, via Pokemon Yume (2026-11-11)
 OldManPicBack::        INCBIN "gfx/battle/oldmanb.lz"
 GentlemanPicBack::     INCBIN "gfx/player/gentlemanb.lz"
 BugCatcherPicBack::    INCBIN "gfx/player/bugcatcherb.lz"

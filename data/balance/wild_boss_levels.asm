@@ -12,7 +12,7 @@ PCBossLevelTable:
 ; (Victory Road) is 55.
 	db 11  ; round 0
 	db 19  ; round 1
-	db 24  ; round 2
+	db 25  ; round 2 (2026-12-04: 24 -> 25, keeps it above the gym 3 leader at the per-stage encounter rates)
 	db 28  ; round 3
 	db 33  ; round 4
 	db 40  ; round 5

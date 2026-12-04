@@ -1,23 +1,23 @@
 TransformEffect_:
+	; Fails against a target in the air or underground (Fly/Dig). Vanilla read
+	; the user's own BattleStatus1 on the player's turn and hWhoseTurn on the
+	; enemy's, so it never failed (fix from Pokemon Yume b467bc25a).
+	ldh a, [hWhoseTurn]
+	and a
 	ld hl, wBattleMonSpecies
 	ld de, wEnemyMonSpecies
 	ld bc, wEnemyBattleStatus3
-	; bug: on enemy's turn, a is overloaded with hWhoseTurn,
-	; before the check for INVULNERABLE
-	ld a, [wEnemyBattleStatus1]
-	ldh a, [hWhoseTurn]
-	and a
+	ld a, [wPlayerBattleStatus1] ; enemy's turn: the target is the player's mon
 	jr nz, .hitTest
 ; player's turn
 	ld hl, wEnemyMonSpecies
 	ld de, wBattleMonSpecies
 	ld bc, wPlayerBattleStatus3
+	xor a
 	ld [wPlayerMoveListIndex], a
-	; bug: this should be target's BattleStatus1 (i.e. wEnemyBattleStatus1)
-	ld a, [wPlayerBattleStatus1]
+	ld a, [wEnemyBattleStatus1]  ; the target is the enemy's mon
 .hitTest
-	bit INVULNERABLE, a ; is mon invulnerable to typical attacks? (fly/dig)
-	                    ; this check doesn't work due to above bugs
+	bit INVULNERABLE, a ; is the target invulnerable (mid Fly/Dig)?
 	jp nz, .failed
 	; Fails if the user or the target has already transformed, as in later
 	; generations. Two mons that only know Transform would otherwise copy
@@ -229,25 +229,25 @@ TransformedText:
 ; the battle copy borrows the HP pool: every battle-to-party write-back ends in
 ; ClampPartyMonHPToMax, so the party mon never holds more than its own max HP.
 SuperTransformEffect_:
+	; Fails against a target in the air or underground (Fly/Dig). Vanilla read
+	; the user's own BattleStatus1 on the player's turn and hWhoseTurn on the
+	; enemy's, so it never failed (fix from Pokemon Yume b467bc25a).
+	ldh a, [hWhoseTurn]
+	and a
 	ld hl, wBattleMonSpecies
 	ld de, wEnemyMonSpecies
 	ld bc, wEnemyBattleStatus3
-	; bug: on enemy's turn, a is overloaded with hWhoseTurn,
-	; before the check for INVULNERABLE
-	ld a, [wEnemyBattleStatus1]
-	ldh a, [hWhoseTurn]
-	and a
+	ld a, [wPlayerBattleStatus1] ; enemy's turn: the target is the player's mon
 	jr nz, .hitTest
 ; player's turn
 	ld hl, wEnemyMonSpecies
 	ld de, wBattleMonSpecies
 	ld bc, wPlayerBattleStatus3
+	xor a
 	ld [wPlayerMoveListIndex], a
-	; bug: this should be target's BattleStatus1 (i.e. wEnemyBattleStatus1)
-	ld a, [wPlayerBattleStatus1]
+	ld a, [wEnemyBattleStatus1]  ; the target is the enemy's mon
 .hitTest
-	bit INVULNERABLE, a ; is mon invulnerable to typical attacks? (fly/dig)
-	                    ; this check doesn't work due to above bugs
+	bit INVULNERABLE, a ; is the target invulnerable (mid Fly/Dig)?
 	jp nz, .failed
 	; Fails if the user or the target has already transformed, as in later
 	; generations. Two mons that only know Transform would otherwise copy

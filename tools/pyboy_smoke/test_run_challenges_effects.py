@@ -10,6 +10,8 @@ from test_smoke import HarnessTestCase, REPO_ROOT
 
 RAM = parse_rgbds_constants(REPO_ROOT / "constants" / "ram_constants.asm")
 ROUND_BATTLES = parse_rgbds_constants(REPO_ROOT / "constants" / "round_constants.asm")["ROUND_BATTLES"]
+MOVES = parse_rgbds_constants(REPO_ROOT / "constants" / "move_constants.asm")
+TRANSFORMED = 1 << parse_rgbds_constants(REPO_ROOT / "constants" / "battle_constants.asm")["TRANSFORMED"]
 
 
 def bcd_bytes(value: int) -> list[int]:
@@ -109,3 +111,49 @@ class RunChallengeEffectsTest(HarnessTestCase):
         self.assertGreater(len(sizes[False]), 1, "no shrink seen without the challenge; the test is vacuous")
         self.assertEqual(len(sizes[True]), 1, f"sizes with FULL PARTIES: {sorted(sizes[True])}")
         self.assertEqual(sizes[True], {max(sizes[False])})
+
+    # Pattern for the effect tests below: set the run bit, provoke the effect through
+    # the routine play runs, assert the measured value against the same call with
+    # the bit off. Each must fail with its effect hook nopped (mutation check).
+
+    def spend_pp(self, pp: int, *, turn: int = 0, slot: int = 2, party_pos: int = 1) -> tuple[int, int]:
+        """DecrementPP for one use of `slot` by the side whose turn it is, both copies
+        starting at `pp`; returns (battle copy, party struct) afterwards."""
+        h = self.harness
+        mon, party, index, selected, number = (
+            ("wEnemyMonPP", "wEnemyMon1PP", "wEnemyMoveListIndex", "wEnemySelectedMove", "wEnemyMonPartyPos")
+            if turn else
+            ("wBattleMonPP", "wPartyMon1PP", "wPlayerMoveListIndex", "wPlayerSelectedMove", "wPlayerMonNumber"))
+        stride = h.address("wPartyMon2") - h.address("wPartyMon1")
+        h.write8(mon, pp, offset=slot)
+        h.write8(party, pp, offset=party_pos * stride + slot)
+        h.write8(index, slot)
+        h.write8(selected, MOVES["TACKLE"])
+        h.write8(number, party_pos)
+        h.write8("hWhoseTurn", turn)
+        h.write8("hIsInBattle", 2)
+        de = h.address(selected)
+        h.pyboy.register_file.D, h.pyboy.register_file.E = de >> 8, de & 0xFF
+        h.call_routine("DecrementPP")
+        return h.read8(mon, offset=slot), h.read8(party, offset=party_pos * stride + slot)
+
+    def test_double_pp_burns_two_pp_from_both_copies(self) -> None:
+        h = self.harness
+        for label in ("wPlayerBattleStatus1", "wEnemyBattleStatus1"):
+            for offset in range(3):
+                h.write8(label, 0, offset=offset)
+        # (start PP, want off, want on); bits 6-7 are PP Ups and must survive.
+        cases = ((10, 9, 8), (2, 1, 0), (1, 0, 0), (0xC5, 0xC4, 0xC3), (0x41, 0x40, 0x40))
+        for start, off, on_ in cases:
+            for on in (False, True):
+                with self.subTest(pp=hex(start), on=on):
+                    self.choose(*([RAM["RUN_CH_DOUBLE_PP"]] if on else []))
+                    want = on_ if on else off
+                    self.assertEqual(self.spend_pp(start), (want, want))
+        self.choose(RAM["RUN_CH_DOUBLE_PP"])
+        with self.subTest("the enemy is not handicapped"):
+            self.assertEqual(self.spend_pp(10, turn=1), (9, 9))
+        with self.subTest("transformed: only the battle copy is spent"):
+            h.write8("wPlayerBattleStatus3", TRANSFORMED)
+            self.assertEqual(self.spend_pp(10), (8, 10))
+            h.write8("wPlayerBattleStatus3", 0)

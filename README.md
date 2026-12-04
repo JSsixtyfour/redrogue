@@ -158,6 +158,8 @@ The is the most advanced RBY Trainer AI that actually plays in the game itself, 
    - EXP Bar
    - AI Work
    - and much more
+#### Sprite Artists:
+- [LouLilie](https://www.deviantart.com/loulilie/art/Gen-1-2-Female-Player-Sprites-1332312626) - Green's battle front and back sprites
 ### [Pokemon Extreme Yellow](https://github.com/RainbowMetalPigeon/ExtremeYellow):
 #### Creator:
 - RainbowMetalPigeon

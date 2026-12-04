@@ -941,7 +941,10 @@ class Simulator:
         k = g.knobs
         budget = min(k["WILD_BUDGET_MAX"], k["WILD_BUDGET_BASE"] + self.p() // k["WILD_BUDGET_DIVISOR"])
         rolls = cfg.wild_steps if cfg.wild_steps is not None else rng.choice(g.wild_paths[wtype][cfg.wild_path])
-        encounters = sum(1 for _ in range(rolls) if rng.randrange(256) < k["WILD_AREA_ENCOUNTER_RATE"])
+        # Per-stage rates (WILD_CAVE/FOREST/CEMETERY_ENCOUNTER_RATE, 2026-11-21); the
+        # Facility has no own constant and rolls at the WILD_AREA_ENCOUNTER_RATE base.
+        rate = k.get(f"WILD_{wtype.upper()}_ENCOUNTER_RATE", k["WILD_AREA_ENCOUNTER_RATE"])
+        encounters = sum(1 for _ in range(rolls) if rng.randrange(256) < rate)
         for _ in range(min(budget, encounters)):
             self.fight(wild_battle(g, cfg, self.p(), rng))
         if wtype == "facility" and cfg.wild_path == "full":

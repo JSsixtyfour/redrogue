@@ -466,19 +466,23 @@ UpdateChannels:
 .load_wave_pattern
 	push hl
 	ld a, [wCurTrackVolumeEnvelope]
-	and $f ; only 0-9 are valid
-	ld l, a
-	ld h, 0
-	; hl << 4
-	; each wavepattern is $f bytes long
-	; so seeking is done in $10s
-rept 4
-	add hl, hl
-endr
-	ld de, WaveSamples
-	add hl, de
+	and $f
+	; Instrument $f is the song's own waveform (load_wave). Copy it back from
+	; wMusicCustomWave on every note: a channel-7 SFX (Get Item, Level Up...)
+	; overwrites the shared wave RAM, and a song that loads its waveform once
+	; before its loop point (Lavender) never reloads it. The caller has turned
+	; the channel off, so wave RAM accepts the writes. From Pokemon Yume
+	; 958cd96d0; test_crysaudio_custom_wave.
+	ld hl, wMusicCustomWave
 	cp $f
-	jr z, .skip
+	jr z, .copy_wave_pattern
+	; each wavepattern is 16 bytes long, and a < $10
+	swap a
+	ld e, a
+	ld d, 0
+	ld hl, WaveSamples
+	add hl, de
+.copy_wave_pattern
 	; load wavepattern into rAUD3WAVE_0-rAUD3WAVE_F
 	ld a, [hli]
 	ldh [rAUD3WAVE_0], a
@@ -512,7 +516,6 @@ endr
 	ldh [rAUD3WAVE_E], a
 	ld a, [hli]
 	ldh [rAUD3WAVE_F], a
-.skip
 	pop hl
 	ld a, [wCurTrackVolumeEnvelope]
 	and $f0
@@ -1504,8 +1507,10 @@ MusicF1:
 MusicF2:
 MusicF3:
 ;custom waveform
+; Saved, not written to wave RAM: .load_wave_pattern copies it in on each
+; instrument-$f note, with the channel off (see there).
 	ld e, AUD3WAVE_SIZE
-	ld hl, _AUD3WAVERAM
+	ld hl, wMusicCustomWave
 .read
 	call GetMusicByte
 	ld [hli], a

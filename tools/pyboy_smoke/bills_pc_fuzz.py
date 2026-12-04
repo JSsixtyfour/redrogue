@@ -87,6 +87,12 @@ class PCDriver(autoplay_branch.BranchDriver):
             if label in h.symbols._symbols:
                 h.register_hook(label, lambda _c, name=label: self.exposure.update([name]))
         h.register_hook("ReleaseBillsPCSelectedBoxMon", lambda _c: setattr(self, "releasing", True))
+        # The party menu's RENAME (3aef52ed) is a legitimate nickname change: the renamed mon's
+        # next check takes its new name as the expected one (seeds 96 and 109, 2026-12-04).
+        self.nicks: dict[int, list[int]] = {}
+        self.renamed: set[int] = set()
+        if "PartyMenuFarOption.rename" in h.symbols._symbols:
+            h.register_hook("PartyMenuFarOption.rename", self._on_rename)
         h.register_hook("RemovePokemon", self._on_remove)
         h.register_hook("BillsPC_.inputLoop", self._on_poll)
         self.polls = 0
@@ -151,6 +157,11 @@ class PCDriver(autoplay_branch.BranchDriver):
                 mons.append((tag, tuple(mon[i] for i in FIXED), f"{where} {slot + 1}", nick, ot))
         return mons, problems
 
+    def _on_rename(self, _context) -> None:
+        slot = self.h.read8("hWhichPokemon")
+        mon = self.h.read_bytes("wPartyMons", PARTY_STRUCT * (slot + 1))[slot * PARTY_STRUCT:]
+        self.renamed.add((mon[OTID] << 8 | mon[OTID + 1]) - TAG_BASE)
+
     def _on_remove(self, _context) -> None:
         if self.releasing:
             self.releasing = False
@@ -189,7 +200,11 @@ class PCDriver(autoplay_branch.BranchDriver):
                 problems.append(f"{where}: mon {tag} changed {self.home[tag]} -> {core}")
             if not 0 <= tag < 100:
                 continue  # traded or caught outside: not one of the tagged names
-            if list(nick[:4]) != name_bytes(0x93, tag)[:4]:
+            if tag in self.renamed:
+                self.renamed.discard(tag)
+                self.nicks[tag] = list(nick[:4])
+                self.exposure["renamed"] += 1
+            if list(nick[:4]) != self.nicks.get(tag, name_bytes(0x93, tag)[:4]):
                 problems.append(f"{where}: mon {tag} wears nickname {list(nick[:4])}")
             if list(ot[:4]) != name_bytes(0x8E, tag)[:4]:
                 problems.append(f"{where}: mon {tag} wears OT {list(ot[:4])}")

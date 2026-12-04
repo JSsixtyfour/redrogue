@@ -450,6 +450,9 @@ FGTOpenCellOk:
 	ret z
 	call FGTCellOk
 	ret nc
+	; fall through
+; Carry = wPFCurX/Y is outside the clearing and plain floor. Keeps de; clobbers a/bc/hl.
+FGTFloorOutsideClearing:
 	ld a, [PF_CLEAR_KEY]
 	bit 7, a
 	jr z, .outside
@@ -484,6 +487,97 @@ FGTOpenCellOk:
 	ret
 .no
 	and a
+	ret
+
+; ------------------------------------------------------------
+; ForestBallFallback - PFScanForBall's spacing budget ran out for ball
+; wPFBallIdx. Used to accept the last candidate anyway, which stacked two balls
+; on one cell when a maze had fewer free dead ends than balls (seed 194 of
+; audit_boss_ball_overlap, 3 dead ends, 2026-12-04). Now: the first dead-end
+; candidate no earlier ball holds; else the first plain floor cell outside the
+; clearing that is not the entrance, the boss's or an earlier ball's (a path is
+; two steps wide, so a ball there never closes it, as for ForestGenericPick's
+; third pass); else the last candidate, as before. No Random, so no other roll
+; moves. Out: wBuffer + wPFCurX/Y. SRAM bank 0 open. farcall only. Clobbers all.
+; ------------------------------------------------------------
+ForestBallFallback::
+	ld a, [wBuffer + wPFCurX]
+	ld h, a
+	ld a, [wBuffer + wPFCurY]
+	ld l, a
+	push hl                             ; the last candidate, kept if nothing is free
+	ld a, [wBuffer + wPFCandCount]
+	ld e, a
+	ld c, 0
+.deadEnd
+	ld a, c
+	cp e
+	jr nc, .floor
+	push bc
+	ld b, 0
+	ld hl, sProcForestGenScratch
+	add hl, bc
+	ld a, [hl]
+	call FGTCellBlock                   ; -> wPFCurX/Y
+	call FBFNoBallThere
+	pop bc
+	jr c, .found
+	inc c
+	jr .deadEnd
+.floor
+	ld e, $ff                           ; e = the packed cell
+.nextCell
+	inc e
+	ld a, e
+	cp PF_CELL_W | ((PF_CELL_H - 1) << 4)
+	jr nc, .keep                        ; past the last cell
+	and $0f
+	cp PF_CELL_W
+	jr nc, .nextCell
+	ld a, e
+	cp 4 | (8 << 4)                     ; the entrance (PFBacktracker's literal)
+	jr z, .nextCell
+	ld a, [wBuffer + wPFBossCell]
+	cp e
+	jr z, .nextCell
+	ld a, e
+	call FGTCellBlock
+	call FBFNoBallThere
+	jr nc, .nextCell
+	call FGTFloorOutsideClearing
+	jr nc, .nextCell
+.found
+	pop hl
+	ret
+.keep
+	pop hl
+	ld a, h
+	ld [wBuffer + wPFCurX], a
+	ld a, l
+	ld [wBuffer + wPFCurY], a
+	ret
+
+; Carry = no ball before wPFBallIdx stands on wPFCurX/Y. Keeps de; clobbers a/b/hl.
+FBFNoBallThere:
+	ld a, [wBuffer + wPFBallIdx]
+	and a
+	scf
+	ret z
+	ld b, a
+	ld hl, wBuffer + wPFAcceptedXY
+.ball
+	ld a, [wBuffer + wPFCurX]
+	cp [hl]
+	inc hl
+	jr nz, .next
+	ld a, [wBuffer + wPFCurY]
+	cp [hl]
+	ret z                               ; z, no carry: a ball is there
+.next
+	inc hl
+	dec b
+	jr nz, .ball
+	scf
 	ret
 
 ; hl = l * bc (l small). Clobbers a/de.

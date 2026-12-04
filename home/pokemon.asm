@@ -137,6 +137,11 @@ LoadFrontSpriteByMonIndex::
 	call CopyUncompressedPicToHL
 	xor a
 	ld [wSpriteFlipped], a
+	; Close SRAM: UncompressSpriteData opened it for the sprite buffers and, as
+	; in vanilla, nothing else does. An evolution returns straight to the
+	; overworld, which then idled with SRAM latched (audit_runtime_stack_sram
+	; DMG seed 3). No caller reads SRAM after this; LoadMonBackPic reopens it.
+	ld [rRAMG], a ; RAMG_SRAM_DISABLE
 	pop af
 	ldh [hLoadedROMBank], a
 	ld [rROMB], a

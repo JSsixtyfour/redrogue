@@ -3602,6 +3602,14 @@ ASSERT HIGH(wRandomTable) == HIGH(wRandomTableEnd - 1), "the whole CMWC table mu
 SECTION "Legendary Boss Moves", WRAM0
 wLegendaryBossMoves:: ds NUM_MOVES
 
+; The current song's load_wave waveform (32 packed 4-bit samples), restored
+; into wave RAM on each instrument-$f note after a channel-7 SFX borrows it
+; (crysaudio/engine.asm .load_wave_pattern). Its own floating section because
+; the pinned "Audio RAM" silo is full (WRAM_BIBLE.md §U). Unsaved: every song
+; that uses instrument $f runs load_wave before its first such note.
+SECTION "Music Custom Wave", WRAM0
+wMusicCustomWave:: ds AUD3WAVE_SIZE
+
 SECTION "Endless Debug State", WRAM0
 ; Outside every saved span, so it can never reach a save file or survive a
 ; power cycle (Init clears all WRAM0). Debug 2's Endless eligibility override:

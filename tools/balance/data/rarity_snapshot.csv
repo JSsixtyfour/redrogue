@@ -1,4 +1,4 @@
-# Trainer class mix the gap targets were recorded with. Measured 2026-11-08 at c2ba2950+dirty from the source as it stands (today's run shape, HARD), 2000 runs.
+# Trainer class mix the gap targets were recorded with. Measured 2026-12-04 at 3aef52ed+dirty from the source as it stands (today's run shape, HARD), 1000 runs.
 # Written by tools/balance/curve_solver.py --write-targets with gap_targets.csv; keep the two in step.
 table,round,trainer,pokeball,greatball,ultraball,masterball
 route,1,regular,2,0,0,0
