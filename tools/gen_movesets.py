@@ -88,8 +88,9 @@ are internal design labels, not player-facing), and a record with no usable
 creator falls back to its `Suggested Loss Text` category. Each label is a
 (creator, name) pair of indices into two shared string tables, printed back to
 back, so "Smogon's" and "BoltBeam set." are each stored once. Pre-wrapped for
-the battle text box: the engine prints "by " in front, so line 1 holds 15
-columns and later lines 18, joined by <CONT>. A creator-less label gets
+the battle text box: the engine prints "by " in front, so line 1 holds 14
+columns and later lines 17 (column 18 of the bottom row is the arrow's), joined
+by <CONT>. A creator-less label gets
 LABEL_MAX_LINES lines; a creator owns line 1 (two lines if it wraps) and its
 name gets NAME_LINES lines after it.
 
@@ -283,8 +284,13 @@ MOVESET_BANKS = [
 ]
 MOVESET_RECORD_BYTES = 8
 
-LINE1_WIDTH = 15         # "by " takes the first 3 of the box's 18 columns
-LINE_WIDTH = 18
+# Every label row is printed on the box's bottom row: "by " sits there, and each
+# <CONT> scrolls the next line into it. The bottom row's 18th column is where
+# the down arrow goes, on every <CONT> wait and on the closing prompt, and
+# clearing the arrow writes a space, so a row 18 wide loses its last character
+# ("2012 Stadium Focus" showed "...Focu", measured 2026-12-04). Rows stop at 17.
+LINE1_WIDTH = 14         # "by " takes the first 3 of the 17 usable columns
+LINE_WIDTH = 17
 LABEL_MAX_LINES = 3      # a creator-less label
 NAME_LINES = 2           # a set name after its creator's line(s)
 # Characters the game font has (constants/charmap.asm) besides letters/digits.
@@ -338,7 +344,7 @@ def tiles(text):
 
 
 def wrap_creator(who):
-    """Word-wrap "<who>'s" onto line 1 (15 tiles) and at most one more line,
+    """Word-wrap "<who>'s" onto line 1 (14 tiles) and at most one more line,
     never trimming: a creator's name prints whole. A first word too wide for
     line 1 leaves line 1 empty ("by" alone), as wrap_label does."""
     widths = [LINE1_WIDTH, LINE_WIDTH]
@@ -358,7 +364,7 @@ def wrap_creator(who):
 
 def wrap_label(label, widths=None):
     """Word-wrap into the given line widths (default: all LABEL_MAX_LINES lines,
-    15 tiles then 18), ending in '.', dropping trailing whole words that do not
+    14 tiles then 17), ending in '.', dropping trailing whole words that do not
     fit. A first word too wide for line 1 leaves line 1 empty ("by" alone)
     rather than splitting the word."""
     if widths is None:
@@ -397,10 +403,33 @@ def display_text(label):
     string (no creator). Also the origin dedupe key: equal pairs share an id."""
     creator, name = ("", label) if isinstance(label, str) else label
     if not creator:
-        return ("", "<CONT>".join(wrap_label(name)))
+        widths = [LINE1_WIDTH] + [LINE_WIDTH] * (LABEL_MAX_LINES - 1)
+        legacy = [LEGACY_LINE1_WIDTH] + [LEGACY_LINE_WIDTH] * (LABEL_MAX_LINES - 1)
+        return ("", "<CONT>".join(rewrap_shown(name, legacy, widths)))
     who = wrap_creator(creator)
     widths = [LINE_WIDTH] * NAME_LINES
-    return ("<CONT>".join(who), "<CONT>" + "<CONT>".join(wrap_label(name, widths)))
+    legacy = [LEGACY_LINE_WIDTH] * NAME_LINES
+    return ("<CONT>".join(who), "<CONT>" + "<CONT>".join(rewrap_shown(name, legacy, widths)))
+
+
+# The widths labels were trimmed to before 2026-12-04, when every row was cut
+# to 17 columns (see LINE_WIDTH). They still decide which WORDS a label keeps,
+# so the narrower rows only move line breaks: no label lost a word, and labels
+# the old trim made identical stay deduped under the same origin id.
+LEGACY_LINE1_WIDTH = 15
+LEGACY_LINE_WIDTH = 18
+
+
+def rewrap_shown(name, legacy, widths):
+    """The words wrap_label(name, legacy) keeps, rewrapped into widths, with one
+    more 17-column row when they do not fit. Never trims."""
+    shown = " ".join(" ".join(wrap_label(name, legacy)).split())
+    assert shown.endswith("."), (name, shown)
+    for extra in (0, 1):
+        lines = wrap_label(shown[:-1], widths + [LINE_WIDTH] * extra)
+        if " ".join(" ".join(lines).split()) == shown:
+            return lines
+    raise AssertionError(f"label {name!r} needs more than one extra row")
 
 # Keys may carry digits and hyphens ("Rental Species-Aware Score", "Level 15
 # Legality Basis"). A key this rejects resets the block, dropping every field

@@ -1744,11 +1744,8 @@ _OakSpeechText2B::
 
 _ChooseDifficultyText::
 	text "Choose the"
-	line "difficulty you"
-
-	para "would like the"
-	line "experience to"
-	cont "play on."
+	line "difficulty you'd"
+	cont "like to play on."
 	prompt
 
 _ChooseCharacterText::

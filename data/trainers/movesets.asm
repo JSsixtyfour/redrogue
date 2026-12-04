@@ -3192,109 +3192,109 @@ LossOriginLabels::
 	db 0, 195 ; 1: a Generated / set.
 	db 0, 207 ; 2: a Red Rogue / original set.
 	db 0, 209 ; 3: your own / Champion team.
-	db 22, 105 ; 4: Smogon's / OU set.
+	db 24, 105 ; 4: Smogon's / OU set.
 	db 0, 205 ; 5: a Poké Cup / Rental.
-	db 3, 133 ; 6: Beelzemon 2003's / Side Format set.
-	db 3, 122 ; 7: Beelzemon 2003's / Pika Cup / Level / 20 set.
-	db 22, 148 ; 8: Smogon's / Swords Dance set.
-	db 22, 135 ; 9: Smogon's / Sleeper set.
-	db 22, 30 ; 10: Smogon's / 1v1 set.
-	db 22, 167 ; 11: Smogon's / UU set.
-	db 22, 98 ; 12: Smogon's / Mixed Attacker / set.
-	db 22, 137 ; 13: Smogon's / Special Attacker / set.
-	db 22, 191 ; 14: Smogon's / ZU set.
-	db 22, 56 ; 15: Smogon's / Bulky Attacker / set.
-	db 22, 59 ; 16: Smogon's / Double Powder set.
-	db 22, 94 ; 17: Smogon's / LC set.
-	db 22, 96 ; 18: Smogon's / Middle Cup set.
-	db 22, 106 ; 19: Smogon's / Offensive set.
-	db 22, 47 ; 20: Smogon's / Agility Sweeper / set.
-	db 22, 121 ; 21: Smogon's / Physical Attacker / set.
-	db 22, 48 ; 22: Smogon's / Agility set.
-	db 22, 144 ; 23: Smogon's / Status Spreader / set.
-	db 22, 146 ; 24: Smogon's / Support set.
-	db 22, 115 ; 25: Smogon's / PU set.
-	db 22, 134 ; 26: Smogon's / Slash set.
-	db 22, 52 ; 27: Smogon's / Amnesia set.
-	db 22, 49 ; 28: Smogon's / All-Out Attacker / set.
-	db 22, 104 ; 29: Smogon's / OU Standard set.
-	db 22, 185 ; 30: Smogon's / Wallbreaker set.
-	db 22, 189 ; 31: Smogon's / Wrap set.
-	db 22, 63 ; 32: Smogon's / Explosion set.
-	db 22, 19 ; 33: Smogon's / 1v1 Standard set.
-	db 22, 102 ; 34: Smogon's / NU set.
-	db 22, 184 ; 35: Smogon's / Ubers set.
-	db 22, 130 ; 36: Smogon's / Reflect set.
-	db 22, 57 ; 37: Smogon's / Counter set.
-	db 22, 155 ; 38: Smogon's / Tradebacks OU set.
+	db 5, 133 ; 6: Beelzemon / 2003's / Side Format set.
+	db 5, 122 ; 7: Beelzemon / 2003's / Pika Cup / Level / 20 set.
+	db 24, 148 ; 8: Smogon's / Swords Dance set.
+	db 24, 135 ; 9: Smogon's / Sleeper set.
+	db 24, 30 ; 10: Smogon's / 1v1 set.
+	db 24, 167 ; 11: Smogon's / UU set.
+	db 24, 98 ; 12: Smogon's / Mixed Attacker / set.
+	db 24, 137 ; 13: Smogon's / Special Attacker / set.
+	db 24, 191 ; 14: Smogon's / ZU set.
+	db 24, 56 ; 15: Smogon's / Bulky Attacker / set.
+	db 24, 59 ; 16: Smogon's / Double Powder / set.
+	db 24, 94 ; 17: Smogon's / LC set.
+	db 24, 96 ; 18: Smogon's / Middle Cup set.
+	db 24, 106 ; 19: Smogon's / Offensive set.
+	db 24, 47 ; 20: Smogon's / Agility Sweeper / set.
+	db 24, 121 ; 21: Smogon's / Physical Attacker / set.
+	db 24, 48 ; 22: Smogon's / Agility set.
+	db 24, 144 ; 23: Smogon's / Status Spreader / set.
+	db 24, 146 ; 24: Smogon's / Support set.
+	db 24, 115 ; 25: Smogon's / PU set.
+	db 24, 134 ; 26: Smogon's / Slash set.
+	db 24, 52 ; 27: Smogon's / Amnesia set.
+	db 24, 49 ; 28: Smogon's / All-Out Attacker / set.
+	db 24, 104 ; 29: Smogon's / OU Standard set.
+	db 24, 185 ; 30: Smogon's / Wallbreaker set.
+	db 24, 189 ; 31: Smogon's / Wrap set.
+	db 24, 63 ; 32: Smogon's / Explosion set.
+	db 24, 19 ; 33: Smogon's / 1v1 Standard set.
+	db 24, 102 ; 34: Smogon's / NU set.
+	db 24, 184 ; 35: Smogon's / Ubers set.
+	db 24, 130 ; 36: Smogon's / Reflect set.
+	db 24, 57 ; 37: Smogon's / Counter set.
+	db 24, 150 ; 38: Smogon's / Tradebacks OU / set.
 	db 0, 204 ; 39: a Pika Cup / Rental.
-	db 22, 58 ; 40: Smogon's / Defensive set.
-	db 22, 128 ; 41: Smogon's / Reflect + Rest / set.
-	db 22, 180 ; 42: Smogon's / Ubers Standard / set.
-	db 23, 95 ; 43: Soda Eesti's / Lead Sleeper / / Mega Drain set.
-	db 23, 132 ; 44: Soda Eesti's / School Bully set.
-	db 23, 60 ; 45: Soda Eesti's / Double Status / Swords Dance set.
-	db 23, 117 ; 46: Soda Eesti's / Partial Trap / Agility set.
-	db 23, 147 ; 47: Soda Eesti's / Surf Support set.
-	db 23, 188 ; 48: Soda Eesti's / Wrap and Glare / Ground coverage.
-	db 23, 46 ; 49: Soda Eesti's / Agility Mirror / Move set.
-	db 7, 136 ; 50: Elo Bandit's / Special Amnesia / BoltBeamSurf set.
-	db 7, 120 ; 51: Elo Bandit's / Physical Amnesia / and Thunderbolt.
-	db 7, 119 ; 52: Elo Bandit's / Physical Amnesia / and Surf set.
-	db 7, 50 ; 53: Elo Bandit's / Amnesia BoltBeam / and Body Slam set.
-	db 7, 51 ; 54: Elo Bandit's / Amnesia BoltBeam / and Reflect set.
-	db 7, 125 ; 55: Elo Bandit's / Psychic Ice Beam / Thunder Wave.
-	db 7, 124 ; 56: Elo Bandit's / Psychic Ice Beam / Reflect.
-	db 7, 149 ; 57: Elo Bandit's / Thunder Wave Toxic / Rest set.
-	db 7, 62 ; 58: Elo Bandit's / Double Thunder / Wave utility set.
-	db 7, 13 ; 59: Elo Bandit's / 1v1 Reflect / Thunderbolt set.
-	db 7, 8 ; 60: Elo Bandit's / 1v1 Ice Beam Tech / set.
-	db 7, 3 ; 61: Elo Bandit's / 1v1 Counter Surf / set.
-	db 7, 4 ; 62: Elo Bandit's / 1v1 Counter / Psychic set.
-	db 7, 12 ; 63: Elo Bandit's / 1v1 Reflect set.
-	db 7, 2 ; 64: Elo Bandit's / 1v1 Confuse Ray / set.
-	db 7, 28 ; 65: Elo Bandit's / 1v1 Toxic set.
-	db 7, 27 ; 66: Elo Bandit's / 1v1 Thunder Surf / Rest set.
-	db 7, 24 ; 67: Elo Bandit's / 1v1 Swords Dance / Body Slam set.
-	db 7, 18 ; 68: Elo Bandit's / 1v1 Slash Swords / Dance set.
-	db 7, 7 ; 69: Elo Bandit's / 1v1 Fire Blast / coverage set.
-	db 7, 15 ; 70: Elo Bandit's / 1v1 Screech Hyper / Beam set.
-	db 7, 20 ; 71: Elo Bandit's / 1v1 Substitute / Amnesia set.
-	db 7, 16 ; 72: Elo Bandit's / 1v1 Screech / Physical set.
-	db 7, 22 ; 73: Elo Bandit's / 1v1 Substitute / Mixed set.
-	db 7, 0 ; 74: Elo Bandit's / 1v1 Acid Swords / Dance set.
-	db 7, 6 ; 75: Elo Bandit's / 1v1 Double Kick / set.
-	db 7, 9 ; 76: Elo Bandit's / 1v1 Leer Toxic / set.
-	db 7, 5 ; 77: Elo Bandit's / 1v1 Double Ice / Reflect set.
-	db 7, 11 ; 78: Elo Bandit's / 1v1 Physical Fire / Blast set.
-	db 7, 14 ; 79: Elo Bandit's / 1v1 Rest Amnesia / set.
-	db 7, 21 ; 80: Elo Bandit's / 1v1 Substitute / Attacker set.
-	db 7, 1 ; 81: Elo Bandit's / 1v1 Bulky Mixed / set.
-	db 7, 23 ; 82: Elo Bandit's / 1v1 Substitute / Physical set.
-	db 7, 25 ; 83: Elo Bandit's / 1v1 Swords Dance / Physical set.
-	db 7, 10 ; 84: Elo Bandit's / 1v1 Meditate set.
-	db 7, 26 ; 85: Elo Bandit's / 1v1 Swords Dance / Rest set.
-	db 7, 29 ; 86: Elo Bandit's / 1v1 Toxic / Substitute set.
-	db 7, 17 ; 87: Elo Bandit's / 1v1 Screech / Reflect set.
+	db 24, 58 ; 40: Smogon's / Defensive set.
+	db 24, 128 ; 41: Smogon's / Reflect + Rest / set.
+	db 24, 180 ; 42: Smogon's / Ubers Standard / set.
+	db 25, 95 ; 43: Soda Eesti's / Lead Sleeper / / Mega Drain set.
+	db 25, 132 ; 44: Soda Eesti's / School Bully set.
+	db 25, 60 ; 45: Soda Eesti's / Double Status / Swords Dance set.
+	db 25, 117 ; 46: Soda Eesti's / Partial Trap / Agility set.
+	db 25, 147 ; 47: Soda Eesti's / Surf Support set.
+	db 25, 188 ; 48: Soda Eesti's / Wrap and Glare / Ground coverage.
+	db 25, 46 ; 49: Soda Eesti's / Agility Mirror / Move set.
+	db 9, 136 ; 50: Elo Bandit's / Special Amnesia / BoltBeamSurf set.
+	db 9, 120 ; 51: Elo Bandit's / Physical Amnesia / and Thunderbolt.
+	db 9, 119 ; 52: Elo Bandit's / Physical Amnesia / and Surf set.
+	db 9, 50 ; 53: Elo Bandit's / Amnesia BoltBeam / and Body Slam / set.
+	db 9, 51 ; 54: Elo Bandit's / Amnesia BoltBeam / and Reflect set.
+	db 9, 125 ; 55: Elo Bandit's / Psychic Ice Beam / Thunder Wave.
+	db 9, 124 ; 56: Elo Bandit's / Psychic Ice Beam / Reflect.
+	db 9, 149 ; 57: Elo Bandit's / Thunder Wave / Toxic Rest set.
+	db 9, 62 ; 58: Elo Bandit's / Double Thunder / Wave utility set.
+	db 9, 13 ; 59: Elo Bandit's / 1v1 Reflect / Thunderbolt set.
+	db 9, 8 ; 60: Elo Bandit's / 1v1 Ice Beam Tech / set.
+	db 9, 3 ; 61: Elo Bandit's / 1v1 Counter Surf / set.
+	db 9, 4 ; 62: Elo Bandit's / 1v1 Counter / Psychic set.
+	db 9, 12 ; 63: Elo Bandit's / 1v1 Reflect set.
+	db 9, 2 ; 64: Elo Bandit's / 1v1 Confuse Ray / set.
+	db 9, 28 ; 65: Elo Bandit's / 1v1 Toxic set.
+	db 9, 27 ; 66: Elo Bandit's / 1v1 Thunder Surf / Rest set.
+	db 9, 24 ; 67: Elo Bandit's / 1v1 Swords Dance / Body Slam set.
+	db 9, 18 ; 68: Elo Bandit's / 1v1 Slash Swords / Dance set.
+	db 9, 7 ; 69: Elo Bandit's / 1v1 Fire Blast / coverage set.
+	db 9, 15 ; 70: Elo Bandit's / 1v1 Screech Hyper / Beam set.
+	db 9, 20 ; 71: Elo Bandit's / 1v1 Substitute / Amnesia set.
+	db 9, 16 ; 72: Elo Bandit's / 1v1 Screech / Physical set.
+	db 9, 22 ; 73: Elo Bandit's / 1v1 Substitute / Mixed set.
+	db 9, 0 ; 74: Elo Bandit's / 1v1 Acid Swords / Dance set.
+	db 9, 6 ; 75: Elo Bandit's / 1v1 Double Kick / set.
+	db 9, 9 ; 76: Elo Bandit's / 1v1 Leer Toxic / set.
+	db 9, 5 ; 77: Elo Bandit's / 1v1 Double Ice / Reflect set.
+	db 9, 11 ; 78: Elo Bandit's / 1v1 Physical Fire / Blast set.
+	db 9, 14 ; 79: Elo Bandit's / 1v1 Rest Amnesia / set.
+	db 9, 21 ; 80: Elo Bandit's / 1v1 Substitute / Attacker set.
+	db 9, 1 ; 81: Elo Bandit's / 1v1 Bulky Mixed / set.
+	db 9, 23 ; 82: Elo Bandit's / 1v1 Substitute / Physical set.
+	db 9, 25 ; 83: Elo Bandit's / 1v1 Swords Dance / Physical set.
+	db 9, 10 ; 84: Elo Bandit's / 1v1 Meditate set.
+	db 9, 26 ; 85: Elo Bandit's / 1v1 Swords Dance / Rest set.
+	db 9, 29 ; 86: Elo Bandit's / 1v1 Toxic / Substitute set.
+	db 9, 17 ; 87: Elo Bandit's / 1v1 Screech / Reflect set.
 	db 1, 53 ; 88: cakemasterTorch's / Beginner Mega / Drain Lead set.
 	db 1, 54 ; 89: cakemasterTorch's / Beginner Rest / Attacker set.
-	db 32, 129 ; 90: poketrainerash's / Reflect Beginner / Set.
-	db 32, 108 ; 91: poketrainerash's / Old Coverage Lead / set.
-	db 32, 110 ; 92: poketrainerash's / Old Wrap and Fire / Blast set.
-	db 32, 107 ; 93: poketrainerash's / Old BoltBeam Surf / set.
-	db 8, 109 ; 94: GEPH's / Old Substitute / Boom set.
-	db 8, 31 ; 95: GEPH's / 2007 Counter Lead / set.
-	db 8, 33 ; 96: GEPH's / 2007 Mega Drain / Sleeper set.
-	db 8, 32 ; 97: GEPH's / 2007 Counter / BoltBeam set.
-	db 25, 34 ; 98: akumu's / 2007 Rock Slide / Rest set.
-	db 25, 97 ; 99: akumu's / Mimic Zapdos set.
-	db 15, 116 ; 100: Mr.378's / Parafusion Lapras / set.
-	db 15, 179 ; 101: Mr.378's / Ubers Seismic Toss / Lead set.
-	db 15, 175 ; 102: Mr.378's / Ubers Light Screen / Ice Beam set.
-	db 15, 176 ; 103: Mr.378's / Ubers Physical / Boom set.
-	db 15, 169 ; 104: Mr.378's / Ubers BoltBeam / Amnesia set.
+	db 3, 129 ; 90: poketrainerash's / Reflect Beginner / Set.
+	db 3, 108 ; 91: poketrainerash's / Old Coverage Lead / set.
+	db 3, 110 ; 92: poketrainerash's / Old Wrap and Fire / Blast set.
+	db 3, 107 ; 93: poketrainerash's / Old BoltBeam Surf / set.
+	db 10, 109 ; 94: GEPH's / Old Substitute / Boom set.
+	db 10, 31 ; 95: GEPH's / 2007 Counter Lead / set.
+	db 10, 33 ; 96: GEPH's / 2007 Mega Drain / Sleeper set.
+	db 10, 32 ; 97: GEPH's / 2007 Counter / BoltBeam set.
+	db 27, 34 ; 98: akumu's / 2007 Rock Slide / Rest set.
+	db 27, 97 ; 99: akumu's / Mimic Zapdos set.
+	db 17, 116 ; 100: Mr.378's / Parafusion Lapras / set.
+	db 17, 179 ; 101: Mr.378's / Ubers Seismic / Toss Lead set.
+	db 17, 175 ; 102: Mr.378's / Ubers Light / Screen Ice Beam / set.
+	db 17, 176 ; 103: Mr.378's / Ubers Physical / Boom set.
+	db 17, 169 ; 104: Mr.378's / Ubers BoltBeam / Amnesia set.
 	db 0, 200 ; 105: a Nintendo Cup / '97 Rental.
-	db 22, 139 ; 106: Smogon's / Stadium OU set.
+	db 24, 139 ; 106: Smogon's / Stadium OU set.
 	db 0, 206 ; 107: a Prime Cup / Rental.
 	db 0, 203 ; 108: a Petit Cup / Rental.
 	db 0, 196 ; 109: a Gym Leader / Castle Rental.
@@ -3302,100 +3302,100 @@ LossOriginLabels::
 	db 0, 202 ; 111: a Nintendo Cup / '99 Rental.
 	db 0, 197 ; 112: a Japanese / Petit Cup Rental.
 	db 0, 198 ; 113: a Japanese / Pokémon Stadium / Pika Cup Rental.
-	db 21, 103 ; 114: Shellnuts's / OU Sample Hyper / Beam set.
-	db 19, 42 ; 115: RaginGHomo's / 2013 Rest and / Selfdestruct set.
-	db 19, 41 ; 116: RaginGHomo's / 2013 No Rock Slide / Substitute set.
-	db 13, 127 ; 117: Lutra's / RBY Eggs Egg Bomb / set.
-	db 18, 152 ; 118: Plague von / Karma's / Tradebacks Amnesia / Ice Beam Rest set.
-	db 18, 150 ; 119: Plague von / Karma's / Tradebacks Amnesia / Blizzard Boom set.
-	db 18, 156 ; 120: Plague von / Karma's / Tradebacks Reflect / Selfdestruct set.
-	db 28, 159 ; 121: juoea's / UU Classic / PhysNite set.
-	db 23, 190 ; 122: Soda Eesti's / ZU Fast Lead / Sleeper set.
-	db 16, 160 ; 123: NotVeryCake's / UU Sample Lead / Hyper Beam set.
-	db 20, 163 ; 124: Sabelette's / UU Sample Rock / Slide set.
-	db 28, 165 ; 125: juoea's / UU Sample Swords / Dance Wrap set.
-	db 28, 161 ; 126: juoea's / UU Sample Mixed / Four Attacks set.
-	db 28, 162 ; 127: juoea's / UU Sample Psychic / set.
-	db 16, 164 ; 128: NotVeryCake's / UU Sample Support / Four Attacks set.
-	db 28, 166 ; 129: juoea's / UU Sample Wrap / Lead set.
-	db 31, 157 ; 130: martinvtran's / Tradebacks Surf / Psychic set.
-	db 31, 151 ; 131: martinvtran's / Tradebacks Amnesia / EQ Rest set.
-	db 31, 154 ; 132: martinvtran's / Tradebacks Counter / Toss set.
-	db 31, 153 ; 133: martinvtran's / Tradebacks Amnesia / Reflect set.
-	db 9, 112 ; 134: Gastlies's / PU Big Six / Substitute set.
-	db 16, 114 ; 135: NotVeryCake's / PU Hypnosis / Support set.
-	db 16, 111 ; 136: NotVeryCake's / PU Agility Psychic / set.
-	db 4, 113 ; 137: Ctown6 and / Chuva's / PU Fire Spin Pivot / set.
-	db 4, 143 ; 138: Ctown6 and / Chuva's / Stadium Substitute / Mega Kick set.
-	db 4, 138 ; 139: Ctown6 and / Chuva's / Stadium Chuvas / Plot Armor set.
-	db 14, 142 ; 140: Mikon's / Stadium RestEgg / set.
-	db 14, 141 ; 141: Mikon's / Stadium Offensive / Egg set.
-	db 20, 168 ; 142: Sabelette's / Ubers AmneBlizz / Twave Boom set.
-	db 27, 172 ; 143: gastlies's / Ubers EQHB / Physical set.
-	db 10, 84 ; 144: Hipmonlee's / Invitational / FireChan set.
-	db 10, 72 ; 145: Hipmonlee's / Invitational Surf / Bolt set.
-	db 10, 70 ; 146: Hipmonlee's / Invitational Rest / Don set.
-	db 10, 86 ; 147: Hipmonlee's / Invitational / Waveless set.
-	db 10, 81 ; 148: Hipmonlee's / Invitational / Amnesia BoltBeam.
-	db 10, 67 ; 149: Hipmonlee's / Invitational Flash / set.
-	db 10, 69 ; 150: Hipmonlee's / Invitational Ice / Beam Rest set.
-	db 10, 83 ; 151: Hipmonlee's / Invitational / Counter Boom set.
-	db 10, 71 ; 152: Hipmonlee's / Invitational Rest / set.
-	db 10, 68 ; 153: Hipmonlee's / Invitational Hyper / Beam Starmie set.
-	db 10, 82 ; 154: Hipmonlee's / Invitational / Amnesia Reflect.
-	db 10, 85 ; 155: Hipmonlee's / Invitational / No-Sleep Double.
-	db 24, 36 ; 156: Umby's / 2012 Stadium Rest / Hypnosis Toss set.
-	db 24, 37 ; 157: Umby's / 2012 Stadium Rest / Thunder Wave Toss.
-	db 11, 38 ; 158: IronBullet's / 2012 Stadium / Counter Hypnosis.
-	db 11, 39 ; 159: IronBullet's / 2012 Stadium / Counter Thunder.
-	db 24, 40 ; 160: Umby's / 2012 Stadium / Submission set.
-	db 11, 35 ; 161: IronBullet's / 2012 Stadium Focus / Energy set.
-	db 29, 187 ; 162: magic9mushroom's / Withdraw Team / BoltBlizz set.
-	db 29, 186 ; 163: magic9mushroom's / Withdraw Slowbro / set.
-	db 6, 90 ; 164: Disaster Area's / LC UU Mimic Glare / set.
-	db 6, 89 ; 165: Disaster Area's / LC UU Dual Poison / set.
-	db 6, 91 ; 166: Disaster Area's / LC UU Mixed / Coverage set.
-	db 6, 93 ; 167: Disaster Area's / LC UU Substitute / Mimic set.
-	db 6, 92 ; 168: Disaster Area's / LC UU Substitute / Agility set.
-	db 6, 88 ; 169: Disaster Area's / LC UU BoltBeam / Support set.
-	db 30, 76 ; 170: marcoasd's / Invitational V / Psychic Bolt set.
-	db 30, 78 ; 171: marcoasd's / Invitational V / Reflect Hyper.
-	db 30, 75 ; 172: marcoasd's / Invitational V / Hyper Beam.
-	db 30, 77 ; 173: marcoasd's / Invitational V / Psychic Night.
-	db 30, 73 ; 174: marcoasd's / Invitational V No / Sleep Mega Drain.
-	db 30, 74 ; 175: marcoasd's / Invitational V / BoltBlizz set.
-	db 12, 80 ; 176: Lusch's / Invitational VI / Surf Blizzard set.
-	db 12, 79 ; 177: Lusch's / Invitational VI / Rest set.
-	db 27, 158 ; 178: gastlies's / UPL XIII Barrier / Bolt set.
-	db 2, 66 ; 179: Amaranth's / GC2020 Thunderbolt / Bull set.
-	db 2, 65 ; 180: Amaranth's / GC2020 Hyper Beam / Zapdos set.
-	db 2, 64 ; 181: Amaranth's / GC2020 Counter / Boom set.
-	db 5, 171 ; 182: Ctown6's / Ubers EQ Explosion / Mew set.
-	db 5, 177 ; 183: Ctown6's / Ubers Psychic Ice / M2 set.
-	db 5, 173 ; 184: Ctown6's / Ubers EggDon Rest / Rhydon set.
-	db 5, 174 ; 185: Ctown6's / Ubers LapEgg / Counter set.
-	db 5, 181 ; 186: Ctown6's / Ubers Submission / M2 set.
-	db 5, 182 ; 187: Ctown6's / Ubers Support / Psychic Boom set.
-	db 5, 170 ; 188: Ctown6's / Ubers Boom2 set.
-	db 5, 178 ; 189: Ctown6's / Ubers Screech / Persian set.
-	db 5, 183 ; 190: Ctown6's / Ubers Transform / Boom Mew set.
-	db 5, 126 ; 191: Ctown6's / RBY Cup X Bizarre / Counter EQ set.
-	db 26, 55 ; 192: dsm77773's / Boom RMT Surf Lax / set.
-	db 11, 43 ; 193: IronBullet's / 2016 Confuse Ray / Gengar set.
-	db 2, 131 ; 194: Amaranth's / SPL X Seismic Toss / Gengar set.
-	db 17, 44 ; 195: Peasounay's / 2025 OU Revamp / Growl set.
-	db 17, 45 ; 196: Peasounay's / 2025 OU Revamp / Hyper Beam set.
-	db 22, 145 ; 197: Smogon's / Substitute set.
-	db 22, 61 ; 198: Smogon's / Double Team + Rest / set.
-	db 22, 123 ; 199: Smogon's / Pika Cup set.
-	db 22, 118 ; 200: Smogon's / Petit Cup set.
-	db 22, 99 ; 201: Smogon's / Monotype set.
-	db 22, 101 ; 202: Smogon's / NC1999 set.
-	db 22, 100 ; 203: Smogon's / NC1997 set.
-	db 22, 140 ; 204: Smogon's / Stadium OU / Standard set.
-	db 22, 87 ; 205: Smogon's / LC Level 100 set.
+	db 23, 103 ; 114: Shellnuts's / OU Sample Hyper / Beam set.
+	db 21, 42 ; 115: RaginGHomo's / 2013 Rest and / Selfdestruct set.
+	db 21, 41 ; 116: RaginGHomo's / 2013 No Rock / Slide Substitute / set.
+	db 15, 127 ; 117: Lutra's / RBY Eggs Egg Bomb / set.
+	db 20, 154 ; 118: Plague von / Karma's / Tradebacks / Amnesia Ice Beam / Rest set.
+	db 20, 152 ; 119: Plague von / Karma's / Tradebacks / Amnesia Blizzard / Boom set.
+	db 20, 157 ; 120: Plague von / Karma's / Tradebacks / Reflect / Selfdestruct set.
+	db 30, 159 ; 121: juoea's / UU Classic / PhysNite set.
+	db 25, 190 ; 122: Soda Eesti's / ZU Fast Lead / Sleeper set.
+	db 18, 160 ; 123: NotVeryCake's / UU Sample Lead / Hyper Beam set.
+	db 22, 163 ; 124: Sabelette's / UU Sample Rock / Slide set.
+	db 30, 165 ; 125: juoea's / UU Sample Swords / Dance Wrap set.
+	db 30, 161 ; 126: juoea's / UU Sample Mixed / Four Attacks set.
+	db 30, 162 ; 127: juoea's / UU Sample Psychic / set.
+	db 18, 164 ; 128: NotVeryCake's / UU Sample Support / Four Attacks set.
+	db 30, 166 ; 129: juoea's / UU Sample Wrap / Lead set.
+	db 32, 151 ; 130: martinvtran's / Tradebacks Surf / Psychic set.
+	db 32, 153 ; 131: martinvtran's / Tradebacks / Amnesia EQ Rest / set.
+	db 32, 156 ; 132: martinvtran's / Tradebacks / Counter Toss set.
+	db 32, 155 ; 133: martinvtran's / Tradebacks / Amnesia Reflect / set.
+	db 11, 112 ; 134: Gastlies's / PU Big Six / Substitute set.
+	db 18, 114 ; 135: NotVeryCake's / PU Hypnosis / Support set.
+	db 18, 111 ; 136: NotVeryCake's / PU Agility / Psychic set.
+	db 6, 113 ; 137: Ctown6 and / Chuva's / PU Fire Spin / Pivot set.
+	db 6, 143 ; 138: Ctown6 and / Chuva's / Stadium / Substitute Mega / Kick set.
+	db 6, 138 ; 139: Ctown6 and / Chuva's / Stadium Chuvas / Plot Armor set.
+	db 16, 142 ; 140: Mikon's / Stadium RestEgg / set.
+	db 16, 141 ; 141: Mikon's / Stadium Offensive / Egg set.
+	db 22, 168 ; 142: Sabelette's / Ubers AmneBlizz / Twave Boom set.
+	db 29, 172 ; 143: gastlies's / Ubers EQHB / Physical set.
+	db 12, 82 ; 144: Hipmonlee's / Invitational / FireChan set.
+	db 12, 70 ; 145: Hipmonlee's / Invitational Surf / Bolt set.
+	db 12, 68 ; 146: Hipmonlee's / Invitational Rest / Don set.
+	db 12, 86 ; 147: Hipmonlee's / Invitational / Waveless set.
+	db 12, 79 ; 148: Hipmonlee's / Invitational / Amnesia BoltBeam.
+	db 12, 83 ; 149: Hipmonlee's / Invitational / Flash set.
+	db 12, 67 ; 150: Hipmonlee's / Invitational Ice / Beam Rest set.
+	db 12, 81 ; 151: Hipmonlee's / Invitational / Counter Boom set.
+	db 12, 69 ; 152: Hipmonlee's / Invitational Rest / set.
+	db 12, 84 ; 153: Hipmonlee's / Invitational / Hyper Beam / Starmie set.
+	db 12, 80 ; 154: Hipmonlee's / Invitational / Amnesia Reflect.
+	db 12, 85 ; 155: Hipmonlee's / Invitational / No-Sleep Double.
+	db 26, 35 ; 156: Umby's / 2012 Stadium Rest / Hypnosis Toss / set.
+	db 26, 36 ; 157: Umby's / 2012 Stadium Rest / Thunder Wave / Toss.
+	db 13, 37 ; 158: IronBullet's / 2012 Stadium / Counter Hypnosis.
+	db 13, 38 ; 159: IronBullet's / 2012 Stadium / Counter Thunder.
+	db 26, 40 ; 160: Umby's / 2012 Stadium / Submission set.
+	db 13, 39 ; 161: IronBullet's / 2012 Stadium / Focus Energy set.
+	db 2, 187 ; 162: magic9mushroom's / Withdraw Team / BoltBlizz set.
+	db 2, 186 ; 163: magic9mushroom's / Withdraw Slowbro / set.
+	db 8, 90 ; 164: Disaster Area's / LC UU Mimic Glare / set.
+	db 8, 89 ; 165: Disaster Area's / LC UU Dual Poison / set.
+	db 8, 91 ; 166: Disaster Area's / LC UU Mixed / Coverage set.
+	db 8, 93 ; 167: Disaster Area's / LC UU Substitute / Mimic set.
+	db 8, 92 ; 168: Disaster Area's / LC UU Substitute / Agility set.
+	db 8, 88 ; 169: Disaster Area's / LC UU BoltBeam / Support set.
+	db 31, 74 ; 170: marcoasd's / Invitational V / Psychic Bolt set.
+	db 31, 76 ; 171: marcoasd's / Invitational V / Reflect Hyper.
+	db 31, 73 ; 172: marcoasd's / Invitational V / Hyper Beam.
+	db 31, 75 ; 173: marcoasd's / Invitational V / Psychic Night.
+	db 31, 71 ; 174: marcoasd's / Invitational V No / Sleep Mega Drain.
+	db 31, 72 ; 175: marcoasd's / Invitational V / BoltBlizz set.
+	db 14, 78 ; 176: Lusch's / Invitational VI / Surf Blizzard / set.
+	db 14, 77 ; 177: Lusch's / Invitational VI / Rest set.
+	db 29, 158 ; 178: gastlies's / UPL XIII Barrier / Bolt set.
+	db 4, 66 ; 179: Amaranth's / GC2020 / Thunderbolt Bull / set.
+	db 4, 65 ; 180: Amaranth's / GC2020 Hyper Beam / Zapdos set.
+	db 4, 64 ; 181: Amaranth's / GC2020 Counter / Boom set.
+	db 7, 171 ; 182: Ctown6's / Ubers EQ / Explosion Mew / set.
+	db 7, 177 ; 183: Ctown6's / Ubers Psychic Ice / M2 set.
+	db 7, 173 ; 184: Ctown6's / Ubers EggDon Rest / Rhydon set.
+	db 7, 174 ; 185: Ctown6's / Ubers LapEgg / Counter set.
+	db 7, 181 ; 186: Ctown6's / Ubers Submission / M2 set.
+	db 7, 182 ; 187: Ctown6's / Ubers Support / Psychic Boom set.
+	db 7, 170 ; 188: Ctown6's / Ubers Boom2 set.
+	db 7, 178 ; 189: Ctown6's / Ubers Screech / Persian set.
+	db 7, 183 ; 190: Ctown6's / Ubers Transform / Boom Mew set.
+	db 7, 126 ; 191: Ctown6's / RBY Cup X Bizarre / Counter EQ set.
+	db 28, 55 ; 192: dsm77773's / Boom RMT Surf Lax / set.
+	db 13, 43 ; 193: IronBullet's / 2016 Confuse Ray / Gengar set.
+	db 4, 131 ; 194: Amaranth's / SPL X Seismic / Toss Gengar set.
+	db 19, 44 ; 195: Peasounay's / 2025 OU Revamp / Growl set.
+	db 19, 45 ; 196: Peasounay's / 2025 OU Revamp / Hyper Beam set.
+	db 24, 145 ; 197: Smogon's / Substitute set.
+	db 24, 61 ; 198: Smogon's / Double Team + / Rest set.
+	db 24, 123 ; 199: Smogon's / Pika Cup set.
+	db 24, 118 ; 200: Smogon's / Petit Cup set.
+	db 24, 99 ; 201: Smogon's / Monotype set.
+	db 24, 101 ; 202: Smogon's / NC1999 set.
+	db 24, 100 ; 203: Smogon's / NC1997 set.
+	db 24, 140 ; 204: Smogon's / Stadium OU / Standard set.
+	db 24, 87 ; 205: Smogon's / LC Level 100 set.
 	db 0, 199 ; 206: a Japanese / Pokémon Stadium / Rental.
-	db 0, 208 ; 207: a Stadium / Battle Now Rental.
+	db 0, 208 ; 207: a Stadium / Battle Now / Rental.
 	db 0, 194 ; 208: a Gambler's / Paradise set.
 	db 0, 193 ; 209: a Challenge 11 / ace set.
 	assert_table_length NUM_LOSS_ORIGINS
@@ -3438,37 +3438,37 @@ LossOriginCreators::
 	assert_table_length 33
 .creator0: db "@"
 .creator1: db "<CONT>cakemasterTorch's@"
-.creator2: db "Amaranth's@"
-.creator3: db "Beelzemon 2003's@"
-.creator4: db "Ctown6 and<CONT>Chuva's@"
-.creator5: db "Ctown6's@"
-.creator6: db "Disaster Area's@"
-.creator7: db "Elo Bandit's@"
-.creator8: db "GEPH's@"
-.creator9: db "Gastlies's@"
-.creator10: db "Hipmonlee's@"
-.creator11: db "IronBullet's@"
-.creator12: db "Lusch's@"
-.creator13: db "Lutra's@"
-.creator14: db "Mikon's@"
-.creator15: db "Mr.378's@"
-.creator16: db "NotVeryCake's@"
-.creator17: db "Peasounay's@"
-.creator18: db "Plague von<CONT>Karma's@"
-.creator19: db "RaginGHomo's@"
-.creator20: db "Sabelette's@"
-.creator21: db "Shellnuts's@"
-.creator22: db "Smogon's@"
-.creator23: db "Soda Eesti's@"
-.creator24: db "Umby's@"
-.creator25: db "akumu's@"
-.creator26: db "dsm77773's@"
-.creator27: db "gastlies's@"
-.creator28: db "juoea's@"
-.creator29: db "magic9mushroom's@"
-.creator30: db "marcoasd's@"
-.creator31: db "martinvtran's@"
-.creator32: db "poketrainerash's@"
+.creator2: db "<CONT>magic9mushroom's@"
+.creator3: db "<CONT>poketrainerash's@"
+.creator4: db "Amaranth's@"
+.creator5: db "Beelzemon<CONT>2003's@"
+.creator6: db "Ctown6 and<CONT>Chuva's@"
+.creator7: db "Ctown6's@"
+.creator8: db "Disaster Area's@"
+.creator9: db "Elo Bandit's@"
+.creator10: db "GEPH's@"
+.creator11: db "Gastlies's@"
+.creator12: db "Hipmonlee's@"
+.creator13: db "IronBullet's@"
+.creator14: db "Lusch's@"
+.creator15: db "Lutra's@"
+.creator16: db "Mikon's@"
+.creator17: db "Mr.378's@"
+.creator18: db "NotVeryCake's@"
+.creator19: db "Peasounay's@"
+.creator20: db "Plague von<CONT>Karma's@"
+.creator21: db "RaginGHomo's@"
+.creator22: db "Sabelette's@"
+.creator23: db "Shellnuts's@"
+.creator24: db "Smogon's@"
+.creator25: db "Soda Eesti's@"
+.creator26: db "Umby's@"
+.creator27: db "akumu's@"
+.creator28: db "dsm77773's@"
+.creator29: db "gastlies's@"
+.creator30: db "juoea's@"
+.creator31: db "marcoasd's@"
+.creator32: db "martinvtran's@"
 
 LossOriginNames::
 	table_width 2, LossOriginNames
@@ -3718,13 +3718,13 @@ LossOriginNames::
 .name32: db "<CONT>2007 Counter<CONT>BoltBeam set.@"
 .name33: db "<CONT>2007 Mega Drain<CONT>Sleeper set.@"
 .name34: db "<CONT>2007 Rock Slide<CONT>Rest set.@"
-.name35: db "<CONT>2012 Stadium Focus<CONT>Energy set.@"
-.name36: db "<CONT>2012 Stadium Rest<CONT>Hypnosis Toss set.@"
-.name37: db "<CONT>2012 Stadium Rest<CONT>Thunder Wave Toss.@"
-.name38: db "<CONT>2012 Stadium<CONT>Counter Hypnosis.@"
-.name39: db "<CONT>2012 Stadium<CONT>Counter Thunder.@"
+.name35: db "<CONT>2012 Stadium Rest<CONT>Hypnosis Toss<CONT>set.@"
+.name36: db "<CONT>2012 Stadium Rest<CONT>Thunder Wave<CONT>Toss.@"
+.name37: db "<CONT>2012 Stadium<CONT>Counter Hypnosis.@"
+.name38: db "<CONT>2012 Stadium<CONT>Counter Thunder.@"
+.name39: db "<CONT>2012 Stadium<CONT>Focus Energy set.@"
 .name40: db "<CONT>2012 Stadium<CONT>Submission set.@"
-.name41: db "<CONT>2013 No Rock Slide<CONT>Substitute set.@"
+.name41: db "<CONT>2013 No Rock<CONT>Slide Substitute<CONT>set.@"
 .name42: db "<CONT>2013 Rest and<CONT>Selfdestruct set.@"
 .name43: db "<CONT>2016 Confuse Ray<CONT>Gengar set.@"
 .name44: db "<CONT>2025 OU Revamp<CONT>Growl set.@"
@@ -3733,7 +3733,7 @@ LossOriginNames::
 .name47: db "<CONT>Agility Sweeper<CONT>set.@"
 .name48: db "<CONT>Agility set.@"
 .name49: db "<CONT>All-Out Attacker<CONT>set.@"
-.name50: db "<CONT>Amnesia BoltBeam<CONT>and Body Slam set.@"
+.name50: db "<CONT>Amnesia BoltBeam<CONT>and Body Slam<CONT>set.@"
 .name51: db "<CONT>Amnesia BoltBeam<CONT>and Reflect set.@"
 .name52: db "<CONT>Amnesia set.@"
 .name53: db "<CONT>Beginner Mega<CONT>Drain Lead set.@"
@@ -3742,32 +3742,32 @@ LossOriginNames::
 .name56: db "<CONT>Bulky Attacker<CONT>set.@"
 .name57: db "<CONT>Counter set.@"
 .name58: db "<CONT>Defensive set.@"
-.name59: db "<CONT>Double Powder set.@"
+.name59: db "<CONT>Double Powder<CONT>set.@"
 .name60: db "<CONT>Double Status<CONT>Swords Dance set.@"
-.name61: db "<CONT>Double Team + Rest<CONT>set.@"
+.name61: db "<CONT>Double Team +<CONT>Rest set.@"
 .name62: db "<CONT>Double Thunder<CONT>Wave utility set.@"
 .name63: db "<CONT>Explosion set.@"
 .name64: db "<CONT>GC2020 Counter<CONT>Boom set.@"
 .name65: db "<CONT>GC2020 Hyper Beam<CONT>Zapdos set.@"
-.name66: db "<CONT>GC2020 Thunderbolt<CONT>Bull set.@"
-.name67: db "<CONT>Invitational Flash<CONT>set.@"
-.name68: db "<CONT>Invitational Hyper<CONT>Beam Starmie set.@"
-.name69: db "<CONT>Invitational Ice<CONT>Beam Rest set.@"
-.name70: db "<CONT>Invitational Rest<CONT>Don set.@"
-.name71: db "<CONT>Invitational Rest<CONT>set.@"
-.name72: db "<CONT>Invitational Surf<CONT>Bolt set.@"
-.name73: db "<CONT>Invitational V No<CONT>Sleep Mega Drain.@"
-.name74: db "<CONT>Invitational V<CONT>BoltBlizz set.@"
-.name75: db "<CONT>Invitational V<CONT>Hyper Beam.@"
-.name76: db "<CONT>Invitational V<CONT>Psychic Bolt set.@"
-.name77: db "<CONT>Invitational V<CONT>Psychic Night.@"
-.name78: db "<CONT>Invitational V<CONT>Reflect Hyper.@"
-.name79: db "<CONT>Invitational VI<CONT>Rest set.@"
-.name80: db "<CONT>Invitational VI<CONT>Surf Blizzard set.@"
-.name81: db "<CONT>Invitational<CONT>Amnesia BoltBeam.@"
-.name82: db "<CONT>Invitational<CONT>Amnesia Reflect.@"
-.name83: db "<CONT>Invitational<CONT>Counter Boom set.@"
-.name84: db "<CONT>Invitational<CONT>FireChan set.@"
+.name66: db "<CONT>GC2020<CONT>Thunderbolt Bull<CONT>set.@"
+.name67: db "<CONT>Invitational Ice<CONT>Beam Rest set.@"
+.name68: db "<CONT>Invitational Rest<CONT>Don set.@"
+.name69: db "<CONT>Invitational Rest<CONT>set.@"
+.name70: db "<CONT>Invitational Surf<CONT>Bolt set.@"
+.name71: db "<CONT>Invitational V No<CONT>Sleep Mega Drain.@"
+.name72: db "<CONT>Invitational V<CONT>BoltBlizz set.@"
+.name73: db "<CONT>Invitational V<CONT>Hyper Beam.@"
+.name74: db "<CONT>Invitational V<CONT>Psychic Bolt set.@"
+.name75: db "<CONT>Invitational V<CONT>Psychic Night.@"
+.name76: db "<CONT>Invitational V<CONT>Reflect Hyper.@"
+.name77: db "<CONT>Invitational VI<CONT>Rest set.@"
+.name78: db "<CONT>Invitational VI<CONT>Surf Blizzard<CONT>set.@"
+.name79: db "<CONT>Invitational<CONT>Amnesia BoltBeam.@"
+.name80: db "<CONT>Invitational<CONT>Amnesia Reflect.@"
+.name81: db "<CONT>Invitational<CONT>Counter Boom set.@"
+.name82: db "<CONT>Invitational<CONT>FireChan set.@"
+.name83: db "<CONT>Invitational<CONT>Flash set.@"
+.name84: db "<CONT>Invitational<CONT>Hyper Beam<CONT>Starmie set.@"
 .name85: db "<CONT>Invitational<CONT>No-Sleep Double.@"
 .name86: db "<CONT>Invitational<CONT>Waveless set.@"
 .name87: db "<CONT>LC Level 100 set.@"
@@ -3794,9 +3794,9 @@ LossOriginNames::
 .name108: db "<CONT>Old Coverage Lead<CONT>set.@"
 .name109: db "<CONT>Old Substitute<CONT>Boom set.@"
 .name110: db "<CONT>Old Wrap and Fire<CONT>Blast set.@"
-.name111: db "<CONT>PU Agility Psychic<CONT>set.@"
+.name111: db "<CONT>PU Agility<CONT>Psychic set.@"
 .name112: db "<CONT>PU Big Six<CONT>Substitute set.@"
-.name113: db "<CONT>PU Fire Spin Pivot<CONT>set.@"
+.name113: db "<CONT>PU Fire Spin<CONT>Pivot set.@"
 .name114: db "<CONT>PU Hypnosis<CONT>Support set.@"
 .name115: db "<CONT>PU set.@"
 .name116: db "<CONT>Parafusion Lapras<CONT>set.@"
@@ -3814,7 +3814,7 @@ LossOriginNames::
 .name128: db "<CONT>Reflect + Rest<CONT>set.@"
 .name129: db "<CONT>Reflect Beginner<CONT>Set.@"
 .name130: db "<CONT>Reflect set.@"
-.name131: db "<CONT>SPL X Seismic Toss<CONT>Gengar set.@"
+.name131: db "<CONT>SPL X Seismic<CONT>Toss Gengar set.@"
 .name132: db "<CONT>School Bully set.@"
 .name133: db "<CONT>Side Format set.@"
 .name134: db "<CONT>Slash set.@"
@@ -3826,21 +3826,21 @@ LossOriginNames::
 .name140: db "<CONT>Stadium OU<CONT>Standard set.@"
 .name141: db "<CONT>Stadium Offensive<CONT>Egg set.@"
 .name142: db "<CONT>Stadium RestEgg<CONT>set.@"
-.name143: db "<CONT>Stadium Substitute<CONT>Mega Kick set.@"
+.name143: db "<CONT>Stadium<CONT>Substitute Mega<CONT>Kick set.@"
 .name144: db "<CONT>Status Spreader<CONT>set.@"
 .name145: db "<CONT>Substitute set.@"
 .name146: db "<CONT>Support set.@"
 .name147: db "<CONT>Surf Support set.@"
 .name148: db "<CONT>Swords Dance set.@"
-.name149: db "<CONT>Thunder Wave Toxic<CONT>Rest set.@"
-.name150: db "<CONT>Tradebacks Amnesia<CONT>Blizzard Boom set.@"
-.name151: db "<CONT>Tradebacks Amnesia<CONT>EQ Rest set.@"
-.name152: db "<CONT>Tradebacks Amnesia<CONT>Ice Beam Rest set.@"
-.name153: db "<CONT>Tradebacks Amnesia<CONT>Reflect set.@"
-.name154: db "<CONT>Tradebacks Counter<CONT>Toss set.@"
-.name155: db "<CONT>Tradebacks OU set.@"
-.name156: db "<CONT>Tradebacks Reflect<CONT>Selfdestruct set.@"
-.name157: db "<CONT>Tradebacks Surf<CONT>Psychic set.@"
+.name149: db "<CONT>Thunder Wave<CONT>Toxic Rest set.@"
+.name150: db "<CONT>Tradebacks OU<CONT>set.@"
+.name151: db "<CONT>Tradebacks Surf<CONT>Psychic set.@"
+.name152: db "<CONT>Tradebacks<CONT>Amnesia Blizzard<CONT>Boom set.@"
+.name153: db "<CONT>Tradebacks<CONT>Amnesia EQ Rest<CONT>set.@"
+.name154: db "<CONT>Tradebacks<CONT>Amnesia Ice Beam<CONT>Rest set.@"
+.name155: db "<CONT>Tradebacks<CONT>Amnesia Reflect<CONT>set.@"
+.name156: db "<CONT>Tradebacks<CONT>Counter Toss set.@"
+.name157: db "<CONT>Tradebacks<CONT>Reflect<CONT>Selfdestruct set.@"
 .name158: db "<CONT>UPL XIII Barrier<CONT>Bolt set.@"
 .name159: db "<CONT>UU Classic<CONT>PhysNite set.@"
 .name160: db "<CONT>UU Sample Lead<CONT>Hyper Beam set.@"
@@ -3854,15 +3854,15 @@ LossOriginNames::
 .name168: db "<CONT>Ubers AmneBlizz<CONT>Twave Boom set.@"
 .name169: db "<CONT>Ubers BoltBeam<CONT>Amnesia set.@"
 .name170: db "<CONT>Ubers Boom2 set.@"
-.name171: db "<CONT>Ubers EQ Explosion<CONT>Mew set.@"
+.name171: db "<CONT>Ubers EQ<CONT>Explosion Mew<CONT>set.@"
 .name172: db "<CONT>Ubers EQHB<CONT>Physical set.@"
 .name173: db "<CONT>Ubers EggDon Rest<CONT>Rhydon set.@"
 .name174: db "<CONT>Ubers LapEgg<CONT>Counter set.@"
-.name175: db "<CONT>Ubers Light Screen<CONT>Ice Beam set.@"
+.name175: db "<CONT>Ubers Light<CONT>Screen Ice Beam<CONT>set.@"
 .name176: db "<CONT>Ubers Physical<CONT>Boom set.@"
 .name177: db "<CONT>Ubers Psychic Ice<CONT>M2 set.@"
 .name178: db "<CONT>Ubers Screech<CONT>Persian set.@"
-.name179: db "<CONT>Ubers Seismic Toss<CONT>Lead set.@"
+.name179: db "<CONT>Ubers Seismic<CONT>Toss Lead set.@"
 .name180: db "<CONT>Ubers Standard<CONT>set.@"
 .name181: db "<CONT>Ubers Submission<CONT>M2 set.@"
 .name182: db "<CONT>Ubers Support<CONT>Psychic Boom set.@"
@@ -3891,6 +3891,6 @@ LossOriginNames::
 .name205: db "a Poké Cup<CONT>Rental.@"
 .name206: db "a Prime Cup<CONT>Rental.@"
 .name207: db "a Red Rogue<CONT>original set.@"
-.name208: db "a Stadium<CONT>Battle Now Rental.@"
+.name208: db "a Stadium<CONT>Battle Now<CONT>Rental.@"
 .name209: db "your own<CONT>Champion team.@"
 

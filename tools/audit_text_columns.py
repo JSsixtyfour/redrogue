@@ -38,7 +38,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCAN_DIRS = ("text", "data/text", "scripts", "engine", "custom_functions", "home")
+SCAN_DIRS = ("text", "data/text", "scripts", "engine", "custom_functions", "home", "data/trainers")
 TOP, BOTTOM = 14, 16
 COLUMNS = 18
 
@@ -271,9 +271,50 @@ def load_sources():
     return sources
 
 
+LOSS_LABELS = "data/trainers/movesets.asm"
+
+
+def loss_label_findings(lines):
+    """The blackout labels (PrintLossOrigin, engine/battle/loss_origin.asm) are
+    db strings, not text commands, so scan() does not see them. Each label is
+    "by " + a creator string + a name string, printed with PlaceString after
+    `line "by @"`: every row, the first included, sits on the bottom row when
+    its <CONT> or the closing prompt waits, so each must stay at 17 columns.
+    "2012 Stadium Focus" scrolled up as "...Focu" (measured 2026-12-04)."""
+    creators, names, labels = {}, {}, []
+    for number, raw in enumerate(lines, 1):
+        if m := re.match(r'^\.creator(\d+): db "(.*)@"', raw):
+            creators[m[1]] = (number, m[2])
+        elif m := re.match(r'^\.name(\d+): db "(.*)@"', raw):
+            names[m[1]] = (number, m[2])
+        elif m := re.match(r"^\tdb (\d+), (\d+) ; (\d+):", raw):
+            labels.append((m[1], m[2]))
+    findings, seen = [], set()
+    for creator, name in labels:
+        rows = []  # (line number, text) of each printed row
+        pending = "by "
+        for number, text in (creators[creator], names[name]):
+            parts = text.split("<CONT>")
+            pending += parts[0]
+            for part in parts[1:]:
+                rows.append((number, pending))
+                pending = part
+            last = number
+        rows.append((last, pending))
+        for number, text in rows:
+            width = sum(FIXED_WIDTH.get(tok, 1) for tok in TOKEN.findall(text))
+            if width >= COLUMNS and (number, text) not in seen:
+                seen.add((number, text))
+                findings.append(Finding(LOSS_LABELS, number, text, width,
+                                        "a blackout label row meets the arrow at column 18", False))
+    return findings
+
+
 def audit(sources, skip=UNUSED_TEXT):
     far_exits = far_exit_map(sources)
     findings = []
+    if LOSS_LABELS in sources:
+        findings += loss_label_findings(sources[LOSS_LABELS])
     for name, lines in sources.items():
         scan(name, lines, far_exits, findings)
     # The same location only: one body reached through several wrappers.
