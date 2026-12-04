@@ -63,6 +63,10 @@ def play(case) -> dict[str, object]:
     other = {"species": species["SNORLAX" if faster else "JOLTEON"], "level": 50, "moves": [moves[held_move]]}
     reserve = {"species": species["CHANSEY"], "level": 50, "moves": [moves["POUND"]]}
     player, enemy = ([other, reserve], [acting, reserve]) if held_side == "player" else ([acting, reserve], [other, reserve])
+    if action == "switch" and held_side == "enemy":
+        # A crit can KO the acting mon before the chosen turn, which sends the
+        # reserve in early; a second reserve keeps a live mon to switch to.
+        player.append({"species": species["SNORLAX"], "level": 50, "moves": [moves["POUND"]]})
     prefix = "BattleMon" if held_side == "player" else "EnemyMon"
     h = RedRogueHarness(ROOT, ARTIFACTS)
     try:
@@ -76,7 +80,14 @@ def play(case) -> dict[str, object]:
         def turn(_context) -> None:
             seen["turn"] += 1
             driver.move_override = 0 if held_side == "player" or seen["turn"] < when else len(acting["moves"]) - 1
-            driver.switch_override = 1 if action == "switch" and held_side == "enemy" and seen["turn"] == when else None
+            driver.switch_override = None
+            if action == "switch" and held_side == "enemy" and seen["turn"] == when:
+                # The first live party mon that is not already out: ordering a
+                # switch to the active mon only gets "already out" forever.
+                stride = h.address("wPartyMon2HP") - h.address("wPartyMon1HP")
+                live = [slot for slot in range(h.read8("wPartyCount")) if slot != h.read8("wPlayerMonNumber")
+                        and h.read8("wPartyMon1HP", slot * stride) | h.read8("wPartyMon1HP", slot * stride + 1)]
+                driver.switch_override = live[0]
             if not h.read8("wBattleMonMoves", driver.move_override):
                 driver.move_override = 0  # Transform left fewer moves
             if seen["turn"] == when:

@@ -58,6 +58,12 @@
 	; Red Rogue additions (CRYSTAL_AUDIO_PHASE0_CHECKPOINT_2026-10-28.md 5e). Order must match
 	; crysaudio/music_pointers_red.asm.
 	const MUSIC_MEET_JESSIE_JAMES   ; pokeyellow arrangement, Wild Area Jessie/James
+; Every song above is Red/Yellow data and plays with Red's effect timing (crysaudio
+; IsRedStream): no vibrato or pitch-slide step on a note's first frame, effects frozen
+; while the channel's sound effect plays, and a repeated vibrato command keeps its
+; direction. Songs below keep Crystal's timing: they are Crystal/TCG/Stadium data or
+; composer imports auditioned on that timing. A new Red-format song goes above this line.
+DEF NUM_RED_TIMING_SONGS EQU const_value
 	const MUSIC_JOHTO_GAME_CORNER ; Crystal: Game Corner (Reward Room)
 	const MUSIC_JOHTO_GYM_BATTLE    ; Crystal: Johto Gym Leader battle
 	const MUSIC_TCG_CLUB_MASTER_DUEL ; TCG: Club Master (club leader) duel

@@ -68,6 +68,7 @@ class DirectedServiceAgent(autoplay.AutoplayAgent):
             options=[(self.price(item),i,item) for i,item in enumerate(stock)
                      if item in self.heal_amounts and 0<self.price(item)*quantity<=self.money()]
             if not options:
+                pending['unaffordable']=True
                 self.service_failures.append({'run_index':pending['run_index'],'reason':'no affordable healing stock'})
                 return None
             price,index,item=min(options)
@@ -83,7 +84,12 @@ class DirectedServiceAgent(autoplay.AutoplayAgent):
             if self.identity()!=pending['identity_before']: issues.append('persistent ownership/tier/credit changed')
             if pending['kind']=='clerk':
                 chosen=pending['chosen']
-                if chosen is None or pending['payments']!=1:
+                if pending.get('unaffordable') and chosen is None:
+                    # Nothing to buy; a payment here would still be a bug.
+                    issues.append('no affordable healing stock')
+                    if pending['payments']: issues.append('payment without a chosen purchase')
+                    if after['money']!=pending['before']['money']: issues.append('money changed without a purchase')
+                elif chosen is None or pending['payments']!=1:
                     issues.append('expected exactly one completed purchase')
                 else:
                     expected=dict(pending['counts_before'])
@@ -106,7 +112,8 @@ class DirectedServiceAgent(autoplay.AutoplayAgent):
 
 
 class RunTooShort(Exception):
-    """The bot lost a run before its clerk or nurse visit: try another seed."""
+    """The bot lost a run before its clerk or nurse visit, or could afford nothing at the
+    clerk: try another seed."""
 
 
 SEEDS=(1,2,3,4)
@@ -190,6 +197,12 @@ class DirectedServiceHistoryIntegrationTest(unittest.TestCase):
                 final_checks=agent.checks.summary(),final_screen_checks=agent.checks.screen.summary())
             (output/'journey.json').write_text(json.dumps(data,indent=2)+'\n')
             self.assertEqual(len(restarts),4)
+            # What the clerk stocks and what the bot can pay are luck too: a clean visit with
+            # nothing affordable means another seed. Any other failure fails at once.
+            unaffordable='no affordable healing stock'
+            if agent.service_failures and all(row==unaffordable or isinstance(row,dict) and row['reason']==unaffordable
+                                              for row in agent.service_failures):
+                raise RunTooShort(agent.service_failures)
             self.assertEqual(agent.service_failures,[])
             wanted=[(1,'clerk'),(2,'nurse'),(3,'clerk')]
             visits=[(row['run_index'],row['kind']) for row in agent.services]

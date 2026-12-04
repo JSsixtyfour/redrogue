@@ -883,6 +883,11 @@ LoadNote:
 
 HandleTrackVibrato:
 ; handle duty, cry pitch, and vibrato
+	; Red froze a music channel's duty rotation and vibrato while its sound effect
+	; played. Everything below only feeds wCurTrack*, which .next discards on that
+	; same condition, so returning loses nothing but the counters' progress.
+	call RedStreamFrozen
+	ret nz
 	ld hl, CHANNEL_FLAGS2
 	add hl, bc
 	bit SOUND_DUTY_LOOP, [hl] ; duty cycle looping
@@ -932,17 +937,12 @@ HandleTrackVibrato:
 	ld [hl], d
 .vibrato
 ; Red's Audio*_PlayNextNote started a note (or rest) without touching vibrato;
-; the delay and rate counters first advanced on the next frame. This loop runs
-; on the note frame too, so every vibrato started one frame early and the rate
-; phase drifted a frame per note (measured against the pre-port engine,
-; 2026-12-04). Skip the note frame, as the duty rotation above does: note flags
-; are cleared every frame, so these bits mark exactly a new note or rest. Kept
-; after the pitch offset, which must apply on the first frame.
-; (From Pokemon Yume 484b70def, which checked NOTE_NOISE_SAMPLING only.)
-	ld hl, CHANNEL_NOTE_FLAGS
-	add hl, bc
-	ld a, [hl]
-	and (1 << NOTE_NOISE_SAMPLING) | (1 << NOTE_REST)
+; the delay and rate counters first advanced on the next frame. Crystal's loop
+; runs on the note frame too, so a Red stream's vibrato started one frame early
+; and its phase drifted a frame per note (measured against the pre-port engine,
+; 2026-12-04). Kept after the pitch offset, which must apply on the first frame.
+; (From Pokemon Yume 484b70def, which checked NOTE_NOISE_SAMPLING on every song.)
+	call RedNoteFrame
 	ret nz
 	; is vibrato on?
 	ld hl, CHANNEL_FLAGS2
@@ -1037,12 +1037,71 @@ HandleTrackVibrato:
 .quit
 	ret
 
+; Red streams: sound effects and cries (channels 5-8, all Red data) and songs below
+; NUM_RED_TIMING_SONGS (constants/music_constants.asm). Red's ApplyMusicAffects
+; skipped duty rotation, pitch slide and vibrato on a note's first frame and, on a
+; music channel, while its sound effect played. Crystal does neither, and its own
+; songs keep that timing. Both return nz to skip; they clobber a and hl.
+
+; nz on a Red stream's first frame of a note or rest. Note flags are cleared at
+; the end of every frame, so these bits mark exactly that frame.
+RedNoteFrame:
+	ld hl, CHANNEL_NOTE_FLAGS
+	add hl, bc
+	ld a, [hl]
+	and (1 << NOTE_NOISE_SAMPLING) | (1 << NOTE_REST)
+	ret z
+	call IsRedStream
+	sbc a ; a = $ff on carry (Red), 0 otherwise
+	and a
+	ret
+
+; nz on a Red song's music channel while the matching sound effect channel is on:
+; the same test _UpdateSound uses to skip writing this channel to hardware.
+RedStreamFrozen:
+	ld a, [wCurChannel]
+	cp NUM_MUSIC_CHANS
+	jr nc, .no ; Red never froze its sound effect channels
+	ld hl, wChannel5Flags1 - wChannel1
+	add hl, bc
+	bit SOUND_CHANNEL_ON, [hl]
+	ret z
+	call IsRedStream
+	sbc a
+	and a
+	ret
+.no
+	xor a
+	ret
+
+; carry if channel bc plays Red data.
+IsRedStream:
+	ld a, [wCurChannel]
+	cp NUM_MUSIC_CHANS
+	ccf
+	ret c ; sound effect or cry
+	ld hl, CHANNEL_MUSIC_ID + 1
+	add hl, bc
+	ld a, [hld]
+	and a ; clears carry
+	ret nz ; id 256+: not a Red song
+	ld a, [hl]
+	cp NUM_RED_TIMING_SONGS
+	ret
+
 ApplyPitchSlide:
 	; quit if pitch slide inactive
 	ld hl, CHANNEL_FLAGS2
 	add hl, bc
 	bit SOUND_PITCH_SLIDE, [hl]
 	ret z
+	; Red held a slide's start pitch on the note frame and froze the slide while
+	; the channel's sound effect played (measured 2026-12-04: Red streams slid one
+	; frame early, 22 frames to Red's 23).
+	call RedStreamFrozen
+	ret nz
+	call RedNoteFrame
+	ret nz
 	; de = Frequency
 	ld hl, CHANNEL_FREQUENCY
 	add hl, bc
@@ -1866,10 +1925,17 @@ Music_Vibrato:
 	ld hl, CHANNEL_FLAGS2
 	add hl, bc
 	set SOUND_VIBRATO, [hl]
+	; Red's vibrato command never touched the direction: it was cleared only when
+	; the song or sound effect started (as ChannelInit does), so a vibrato repeated
+	; inside a loop kept alternating (measured 2026-12-04: title channel 2 wobbled
+	; the other way first on every pass). Crystal restarts it on every command.
+	call IsRedStream
+	jr c, .keep_direction
 	; start at lower frequency (extent is positive)
 	ld hl, CHANNEL_FLAGS3
 	add hl, bc
 	res SOUND_VIBRATO_DIR, [hl]
+.keep_direction
 	; get delay
 	call GetMusicByte
 ; update delay

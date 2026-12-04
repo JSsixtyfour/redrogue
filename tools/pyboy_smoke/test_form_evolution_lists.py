@@ -250,6 +250,9 @@ class GeneratedFormEvolutionTest(HarnessTestCase):
     def test_forms_follow_their_own_lines(self):
         h = self.harness
         h.boot_to_lobby()
+        # Not mid lobby reward roll: chained calls parked over its evo-data copy
+        # drifted SP into $C398 once the audio update grew (2026-12-04).
+        h.park_before_hijack(idle=True)
         cases = (
             (('RATTATA', 1, 30), ('RATICATE', 1)),
             (('GEODUDE', 1, 30), ('GRAVELER', 1)),

@@ -741,7 +741,10 @@ class AIFullFlowTest(unittest.TestCase):
         layers = {t["layer"]: t["delta"] for t in first["layer_trace"]}
         print(f"\ngate {species} hp={hp} scores={first['scores']} setup={layers['SETUP']} "
               f"damage={layers['DAMAGE']} plan={layers['PLAN']} gate={gate[:1]} executed={executed}")
-        return first["scores"], layers, gate[0], executed[0]
+        # Turn 1's pick, not the first move executed: a player crit can KO the
+        # Pidgeot before it moves, and the first executed move is then turn 2's
+        # (measured 2026-12-04, Electrode's Thunderbolt once frame timing moved).
+        return first["scores"], layers, gate[0], first["selected_move"]
 
     def bit(self, name):
         return 1 << self.ai[name]

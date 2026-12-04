@@ -19,6 +19,9 @@ class DaycareOwnershipTest(unittest.TestCase):
     def setUpClass(cls):
         cls.h = RedRogueHarness(ROOT, ROOT / 'tools/pyboy_smoke/artifacts')
         cls.h.boot_to_lobby()
+        # Not mid lobby reward roll: hijacking there hung pyboy.tick() once the
+        # audio update grew (2026-12-04). Every call reloads this idle park.
+        cls.h.park_before_hijack(idle=True)
         cls.state = io.BytesIO()
         cls.h.save_state(cls.state)
 
