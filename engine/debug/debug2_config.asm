@@ -1073,12 +1073,12 @@ ASSERT MUSIC_MEWTWO_BATTLE == MUSIC_MEET_JESSIE_JAMES + 10
 ASSERT MUSIC_HO_OH_BATTLE == MUSIC_MEET_JESSIE_JAMES + 11
 ASSERT MUSIC_PIKA_CUP_BATTLE == MUSIC_MEET_JESSIE_JAMES + 14
 DebugSongNames:
-	dw .jessieJames, .pinballBlue, .johtoGym, .tcgClub, .tcg2Gr
+	dw .jessieJames, .johtoGameCorner, .johtoGym, .tcgClub, .tcg2Gr
 	dw .johtoTrainer, .champion, .rocket, .suicune, .lookRocket
 	dw .mewtwo, .hoOh, .pokeCup, .petitCup, .pikaCup
 .end:
 .jessieJames:  db "MEET JESSIE JAMES@"
-.pinballBlue:  db "PINBALL BLUE FIELD@"
+.johtoGameCorner:  db "JOHTO GAME CORNER@"
 .johtoGym:     db "JOHTO GYM LEADER@"
 .tcgClub:      db "TCG CLUB MASTER@"
 .tcg2Gr:       db "TCG2 GR LEADER@"

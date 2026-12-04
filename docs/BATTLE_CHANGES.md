@@ -420,6 +420,7 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-03 | - | **Battle music:** a round's last route trainer and last gym trainer no longer play the two Trading Card Game duel themes. They now play the same theme as any other trainer at that point in the run (the Johto trainer theme in a Johto gym) |
 | 2026-11-30 | - | **New Dorm PC challenge, BLIND** (heat 2): starters and reward Pokémon are named ?????????? until you take one, with no INFO page. The lobby salesman, trades and gift rooms are unchanged. Clearing a run with it on earns a BLIND badge |
 | 2026-11-29 | [`73dd1987`](https://github.com/JSsixtyfour/redrogue/commit/73dd1987) | **Trainer AI can switch to a Dig or Fly user when stuck** (tiers 2 and 3). When its active Pokémon cannot hurt yours at all, a reserve whose only working attack is Dig or Fly now counts as one that can hit back, unless your Pokémon has used Swift or either side has No Guard. A trainer whose active Pokémon could not touch a Ghost used to keep it in, even with a Dugtrio in reserve that could Dig. Other send-outs and switches are unchanged |
 | 2026-11-29 | [`292c67d9`](https://github.com/JSsixtyfour/redrogue/commit/292c67d9) | **Staggering Blows** now works on every damaging move, as its description says. Moves without a flinch chance get a 20% one; moves that already flinch still get +20 points. Substitute breaks are excluded, forced-hit paths are recognized, and moves taken second cannot flinch retroactively |

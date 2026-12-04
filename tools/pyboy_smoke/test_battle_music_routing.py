@@ -250,31 +250,30 @@ class BattleMusicRoutingTest(HarnessTestCase):
                          MUSIC["MUSIC_GYM_LEADER_BATTLE"])
 
     def test_final_route_and_final_gym_trainers(self) -> None:
-        """A round's last route trainer plays TCG's Club Master duel and its last
-        gym trainer (right before the leader) TCG2's GR Leader duel (2026-11-26).
-        Both are GetRandRoster's BIT_ROGUE_FINAL_TRAINER trainers; the step tells
-        them apart."""
-        club = MUSIC["MUSIC_TCG_CLUB_MASTER_DUEL"]
-        gr = MUSIC["MUSIC_TCG2_GR_LEADER_DUEL"]
+        """The TCG duel themes for a round's last route trainer and last gym
+        trainer are disabled (2026-12-03): BIT_ROGUE_FINAL_TRAINER no longer
+        changes the song, so those trainers play what any trainer at that step
+        would, and neither TCG song is ever picked."""
+        tcg = {MUSIC["MUSIC_TCG_CLUB_MASTER_DUEL"], MUSIC["MUSIC_TCG2_GR_LEADER_DUEL"]}
+        cases = []
         for rnd in (0, 2, 4, 7):
-            with self.subTest(round=rnd):
-                route = rnd * ROUND_BATTLES + FINAL_ROUTE_STEP
-                gym = rnd * ROUND_BATTLES + FINAL_GYM_TRAINER_STEP
-                self.assertEqual(self.song(opponent=OPP["YOUNGSTER"], battle_count=route,
-                                           final=True), club)
-                self.assertEqual(self.song(opponent=OPP["COOLTRAINER_M"], battle_count=gym,
-                                           final=True), gr)
-        # Johto mode and a Johto gym: the final gym trainer still gets GR's theme
+            cases.append(dict(opponent=OPP["YOUNGSTER"],
+                              battle_count=rnd * ROUND_BATTLES + FINAL_ROUTE_STEP))
+            cases.append(dict(opponent=OPP["COOLTRAINER_M"],
+                              battle_count=rnd * ROUND_BATTLES + FINAL_GYM_TRAINER_STEP))
+        cases.append(dict(opponent=OPP["COOLTRAINER_M"], map_name="VIOLET_GYM", johto=True,
+                          battle_count=FINAL_GYM_TRAINER_STEP))
+        cases.append(dict(opponent=OPP["YOUNGSTER"], depth=2, battle_count=FINAL_ROUTE_STEP))
+        for case in cases:
+            with self.subTest(**case):
+                with_bit = self.song(final=True, **case)
+                self.assertNotIn(with_bit, tcg)
+                if case.get("depth", 0) == 0:  # Endless may roll a different row
+                    self.assertEqual(with_bit, self.song(**case))
+        self.assertEqual(self.song(opponent=OPP["YOUNGSTER"], battle_count=FINAL_ROUTE_STEP,
+                                   final=True), MUSIC["MUSIC_TRAINER_BATTLE"])
         self.assertEqual(self.song(opponent=OPP["COOLTRAINER_M"], map_name="VIOLET_GYM",
-                                   johto=True, battle_count=FINAL_GYM_TRAINER_STEP, final=True), gr)
-        # Endless: a one-row category, so the same songs and no roll
-        self.assertEqual(self.song(opponent=OPP["YOUNGSTER"], depth=2,
-                                   battle_count=FINAL_ROUTE_STEP, final=True), club)
-        # without the bit the same steps keep the ordinary themes
-        self.assertEqual(self.song(opponent=OPP["YOUNGSTER"], battle_count=FINAL_ROUTE_STEP),
-                         MUSIC["MUSIC_TRAINER_BATTLE"])
-        self.assertEqual(self.song(opponent=OPP["COOLTRAINER_M"], map_name="VIOLET_GYM",
-                                   battle_count=FINAL_GYM_TRAINER_STEP),
+                                   battle_count=FINAL_GYM_TRAINER_STEP, final=True),
                          MUSIC["MUSIC_JOHTO_TRAINER_BATTLE"])
         # the third Elite Four member lands on the final gym step; authored teams
         # never carry the bit, so the E4 keep their themes
@@ -292,12 +291,12 @@ class BattleMusicRoutingTest(HarnessTestCase):
         self.assertEqual(self.song(opponent=OPP["RIVAL3"], battle_count=FINAL_ROUTE_STEP,
                                    final=True), MUSIC["MUSIC_FINAL_BATTLE"])
 
-    def test_reward_room_plays_pinball_blue_field(self) -> None:
+    def test_reward_room_plays_johto_game_corner(self) -> None:
         h = self.harness
         bank, address = h.symbols.get("MapSongBanks")
         rom = h.rom_path.read_bytes()
         row = bank * 0x4000 + (address - (0x4000 if bank else 0)) + 2 * MAPS["REWARD_ROOM"]
-        self.assertEqual(rom[row], MUSIC["MUSIC_PINBALL_CATCH_EM_BLUE"])
+        self.assertEqual(rom[row], MUSIC["MUSIC_JOHTO_GAME_CORNER"])
 
     def test_rocket_spotting_you_plays_look_rocket_in_johto_mode(self) -> None:
         h = self.harness

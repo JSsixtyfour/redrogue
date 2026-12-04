@@ -197,9 +197,11 @@ GetBaseBattleMusicCategory:
 	; ReadTrainer clears it for authored teams, so the Elite Four (whose third
 	; member falls on step FINAL_GYM_TRAINER_STEP) never match. The step says
 	; which of the two this is. Rocket grunts keep their own theme (above).
-	ld a, [wRogueFlagsBitfield]
-	bit BIT_ROGUE_FINAL_TRAINER, a
-	jr nz, .finalTrainer ; at the end: the jr to .finalBattle above must stay in range
+	; Disabled 2026-12-03: the two TCG duel themes are off, so these trainers
+	; play the ordinary (or Johto gym) trainer theme. Uncomment to restore.
+	; ld a, [wRogueFlagsBitfield]
+	; bit BIT_ROGUE_FINAL_TRAINER, a
+	; jr nz, .finalTrainer ; at the end: the jr to .finalBattle above must stay in range
 .johtoGymCheck
 	; Johto gym trainers by map: they are ordinary classes. Janine's Fuchsia
 	; Gym is a Kanto map, so its trainers keep the Kanto theme.
@@ -273,13 +275,14 @@ GetBaseBattleMusicCategory:
 	ret z
 	ld a, BMUSIC_JOHTO_BOSS
 	ret
-.finalTrainer
-	call GetRunRoundStep ; a = step within the round
-	cp FIRST_GYM_STEP
-	ld a, BMUSIC_FINAL_ROUTE
-	ret c
-	ld a, BMUSIC_FINAL_GYM
-	ret
+; Disabled 2026-12-03 with the BIT_ROGUE_FINAL_TRAINER check above.
+; .finalTrainer
+; 	call GetRunRoundStep ; a = step within the round
+; 	cp FIRST_GYM_STEP
+; 	ld a, BMUSIC_FINAL_ROUTE
+; 	ret c
+; 	ld a, BMUSIC_FINAL_GYM
+; 	ret
 
 ; Out: carry = this wild battle is a procedural stage's boss.
 ; The cemetery boss is started by its map script and flags itself

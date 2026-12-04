@@ -39,7 +39,7 @@ StartMenu_Pokemon::
 	ld a, FIELD_MOVE_MON_MENU
 	ld [wTextBoxID], a
 	call DisplayTextBoxID ; display pokemon menu options
-	lb bc, 2, 12 ; STATS, SWITCH, CANCEL, plus Softboiled when known
+	lb bc, 3, 10 ; STATS, SWITCH, RENAME, CANCEL, plus Softboiled when known
 	ld a, [wNumFieldMoves]
 	and a
 	jr z, .storeMenuVariables
@@ -73,13 +73,17 @@ StartMenu_Pokemon::
 	ldh a, [hCurrentMenuItem] ; menu selection
 	cp b
 	jp z, .exitMenu ; if the player chose Cancel
+	dec b ; skip RENAME (handled with Softboiled below)
 	dec b
 	cp b
 	jr z, .choseSwitch
 	dec b
 	cp b
 	jp z, .choseStats
-	rfarcall UseSoftboiledFieldMove
+	; Softboiled or RENAME. Carry out = the naming screen ran, so the party
+	; menu's icons and tiles need a full redisplay, not just a redraw.
+	rfarcall PartyMenuFarOption
+	jp c, StartMenu_Pokemon
 	jp .loop
 .choseSwitch
 	ld a, [wPartyCount]

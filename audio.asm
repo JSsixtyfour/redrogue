@@ -209,7 +209,7 @@ INCLUDE "crysaudio/music/RBY/wildbattle.asm"
 INCLUDE "crysaudio/music/TCG2/grdueltheme2.asm"
 
 
-SECTION "Songs 2", ROMX ; $08, ~13183 B of 15442
+SECTION "Songs 2", ROMX ; $08, ~11872 B
 
 INCLUDE "crysaudio/music/RBY/bikeriding.asm"
 INCLUDE "crysaudio/music/RBY/cities1.asm"
@@ -228,7 +228,7 @@ INCLUDE "crysaudio/music/RBY/routes3.asm"
 INCLUDE "crysaudio/music/RBY/ssanne.asm"
 INCLUDE "crysaudio/music/TCG/dueltheme2.asm"
 INCLUDE "crysaudio/music/johtogymbattle.asm"
-INCLUDE "crysaudio/music/pinball/catchemblue.asm"
+INCLUDE "crysaudio/music/johtogamecorner.asm"
 
 
 SECTION "Songs 3", ROMX ; $33, ~6133 B of 8076

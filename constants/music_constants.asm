@@ -58,7 +58,7 @@
 	; Red Rogue additions (CRYSTAL_AUDIO_PHASE0_CHECKPOINT_2026-10-28.md 5e). Order must match
 	; crysaudio/music_pointers_red.asm.
 	const MUSIC_MEET_JESSIE_JAMES   ; pokeyellow arrangement, Wild Area Jessie/James
-	const MUSIC_PINBALL_CATCH_EM_BLUE ; Pokemon Pinball: Catch 'em & Evolution, Blue Field
+	const MUSIC_JOHTO_GAME_CORNER ; Crystal: Game Corner (Reward Room)
 	const MUSIC_JOHTO_GYM_BATTLE    ; Crystal: Johto Gym Leader battle
 	const MUSIC_TCG_CLUB_MASTER_DUEL ; TCG: Club Master (club leader) duel
 	const MUSIC_TCG2_GR_LEADER_DUEL ; TCG2: Duel! GR Fortress Leader

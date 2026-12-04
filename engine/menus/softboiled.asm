@@ -23,13 +23,13 @@ DisplaySoftboiledMonMenu::
 	dec b
 	jr nz, .scanMoves
 
-	hlcoord 11, 11
-	lb bc, 5, 7
+	hlcoord 11, 9
+	lb bc, 7, 7
 	call TextBoxBorder
 	call UpdateSprites
 	ld a, 12
 	ldh [hFieldMoveMonMenuTopMenuItemX], a
-	hlcoord 13, 12
+	hlcoord 13, 10
 	ld de, PokemonMenuEntries
 	jp PlaceString
 
@@ -41,14 +41,14 @@ DisplaySoftboiledMonMenu::
 	ld a, 8
 	ld [wFieldMovesLeftmostXCoord], a
 	ldh [hFieldMoveMonMenuTopMenuItemX], a
-	hlcoord 7, 8
-	lb bc, 8, 11
+	hlcoord 7, 6
+	lb bc, 10, 11
 	call TextBoxBorder
 	call UpdateSprites
-	hlcoord 9, 10
+	hlcoord 9, 8
 	ld de, .softboiledEntry
 	call PlaceString
-	hlcoord 9, 12
+	hlcoord 9, 10
 	ld de, PokemonMenuEntries
 	jp PlaceString
 .softboiledEntry
@@ -57,7 +57,25 @@ DisplaySoftboiledMonMenu::
 PokemonMenuEntries:
 	db   "STATS"
 	next "SWITCH"
+	next "RENAME"
 	next "CANCEL@"
+
+; StartMenu_Pokemon's one far option. Menu item 0 is only far when Softboiled
+; heads the list (STATS otherwise, handled there), so any other item is RENAME.
+; Returns carry when the naming screen ran: the caller then rebuilds the party
+; menu from scratch, as the screen replaced its icons and tiles.
+PartyMenuFarOption::
+	ldh a, [hCurrentMenuItem]
+	and a
+	jr nz, .rename
+	call UseSoftboiledFieldMove
+	and a
+	ret
+.rename
+	; No OT check: unlike the Name Rater, any party mon can be renamed.
+	farcall DisplayNameRaterScreen
+	scf
+	ret
 
 ; Original party-menu Softboiled lifecycle: require strictly more than
 ; one fifth of the donor's max HP, then use the existing pseudo-Potion path.

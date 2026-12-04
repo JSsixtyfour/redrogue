@@ -42,13 +42,40 @@ class SoftboiledFieldTest(unittest.TestCase):
                         "tiles": h.read_bytes("wTileMap", 360)})
                 self.assertEqual(result["count"], int(slot < 4))
                 self.assertEqual(result["x"], 8 if slot < 4 else 12)
-                if slot < 4:
-                    # Standard font: A=$80. Verify every letter at the actual
-                    # menu coordinates, including the unchanged Stats row.
-                    self.assertEqual(result["tiles"][209:219],
-                                     [0x80 + ord(c) - ord("A") for c in "SOFTBOILED"])
-                    self.assertEqual(result["tiles"][249:254],
-                                     [0x80 + ord(c) - ord("A") for c in "STATS"])
+                # Standard font: A=$80. Verify every letter at the actual
+                # menu coordinates, at the cursor rows StartMenu_Pokemon uses
+                # (top item at y 8 with Softboiled, 10 without; 2 rows apart).
+                def at(y, x, word):
+                    i = y * 20 + x
+                    self.assertEqual(result["tiles"][i:i + len(word)],
+                                     [0x80 + ord(c) - ord("A") for c in word])
+                x = 9 if slot < 4 else 13
+                rows = ["SOFTBOILED"] if slot < 4 else []
+                rows += ["STATS", "SWITCH", "RENAME", "CANCEL"]
+                top = 8 if slot < 4 else 10
+                for i, word in enumerate(rows):
+                    at(top + 2 * i, x, word)
+
+    def test_far_option_dispatch(self):
+        # Item 0 with Softboiled shown is Softboiled (no carry); any other far
+        # item is RENAME, which runs the naming screen and returns carry.
+        h = self.h
+        for item, renamed in ((0, False), (2, True), (3, True)):
+            with self.subTest(item=item):
+                seen = []
+                def stub(name):
+                    def f(_):
+                        seen.append(name)
+                        h.pyboy.register_file.F = 0x10  # carry, as cancel would
+                        return_from_call(h)
+                    return f
+                result = run_entry(h, "PartyMenuFarOption",
+                    setup=lambda h: h.write8("hCurrentMenuItem", item),
+                    hooks={"DisplayNameRaterScreen": stub("rename"),
+                           "UseSoftboiledFieldMove": stub("softboiled")},
+                    capture=lambda h: {"carry": bool(h.pyboy.register_file.F & 0x10)})
+                self.assertEqual(seen, ["rename" if renamed else "softboiled"])
+                self.assertEqual(result["carry"], renamed)
 
     def transfer(self, donor_hp=100, target_hp=10, cancel=False):
         h = self.h

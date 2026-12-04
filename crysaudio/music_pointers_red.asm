@@ -50,7 +50,7 @@ Music:
 	dba Music_MeetFemaleTrainer
 	dba Music_MeetMaleTrainer
 	dba Music_MeetJessieJames
-	dba Music_CatchEmBlue
+	dba Music_JohtoGameCorner
 	dba Music_JohtoGymBattle
 	dba Music_DuelTheme2
 	dba Music_GRDuelTheme2

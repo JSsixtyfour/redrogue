@@ -30,7 +30,7 @@ Pokemon & Items are awarded based on a rarity system
 - Character Class Select
 - 300+ Pokémon from Kanto, Johto and Future Kanto Variants/Evolutions when playing in Johto/Time Warp Modes
 - Five Pocket Bag
-- New Music and music based progression system, with tracks from Pokémon Stadium, Pokémon Crystal, Pokémon Pinball, and the Pokémon Trading Card Games
+- New Music and music based progression system, with tracks from Pokémon Stadium and Pokémon Crystal
 - And Much, Much More
 
 ## Battle Changes
