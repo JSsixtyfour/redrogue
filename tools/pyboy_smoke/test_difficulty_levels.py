@@ -60,7 +60,9 @@ class DifficultyLevelsTest(HarnessTestCase):
         self.assertEqual(self.rom_level(normal, 15), 14)
         self.assertEqual(self.rom_level(normal, 60), 60 - cap)
         self.assertEqual(self.rom_level(RAM["DIFFICULTY_VERY_EASY"], 60), 60 - 3 * cap)
-        self.assertEqual(self.rom_level(RAM["DIFFICULTY_VERY_HARD"], 60), 60 + cap)
+        up = KNOBS["DIFF_LEVEL_CAP_UP_PER_10PCT"]
+        self.assertEqual(self.rom_level(RAM["DIFFICULTY_VERY_HARD"], 35), 38)
+        self.assertEqual(self.rom_level(RAM["DIFFICULTY_VERY_HARD"], 60), 60 + up)
         self.assertEqual(self.rom_level(RAM["DIFFICULTY_HARD"], 60), 60)
 
 

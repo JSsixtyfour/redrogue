@@ -630,15 +630,17 @@ DifficultyLevelPct:
 	db LOW(DIFF_LEVEL_PCT_VERY_HARD)
 	assert @ - DifficultyLevelPct == NUM_AI_DIFFICULTY_ROWS, \
 		"DifficultyLevelPct must have one entry per difficulty"
-; Largest level change per setting, |pct| / 10 * DIFF_LEVEL_CAP_PER_10PCT. Must
+; Largest level change per setting, |pct| / 10 * DIFF_LEVEL_CAP_PER_10PCT, or
+; DIFF_LEVEL_CAP_UP_PER_10PCT for a harder (positive pct) setting. Must
 ; follow DifficultyLevelPct directly: RogueApplyDifficulty steps its table
 ; pointer NUM_AI_DIFFICULTY_ROWS bytes forward to reach it.
 MACRO diff_level_cap
 	DEF _pct = \1
 	IF _pct < 0
-		DEF _pct = -_pct
+		db -_pct * DIFF_LEVEL_CAP_PER_10PCT / 10
+	ELSE
+		db _pct * DIFF_LEVEL_CAP_UP_PER_10PCT / 10
 	ENDC
-	db _pct * DIFF_LEVEL_CAP_PER_10PCT / 10
 ENDM
 DifficultyLevelCap:
 	assert DifficultyLevelCap == DifficultyLevelPct + NUM_AI_DIFFICULTY_ROWS

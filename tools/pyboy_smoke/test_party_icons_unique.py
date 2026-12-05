@@ -45,6 +45,10 @@ class UniquePartyIconTest(HarnessTestCase):
         h.write8("wPartySpecies", 0xFF, len(self.PARTY))
         for i in range(len(self.PARTY) * ICON):
             h.pyboy.memory[0x8000 + i] = POISON  # a skipped copy cannot pass
+        # The species each category slot asks GetPartyMonSpriteID about.
+        self.category_lookups = []
+        h.register_hook("GetPartyMonSpriteID", lambda _: self.category_lookups.append(
+            (h.read8("hPartyMonIndex"), h.pyboy.register_file.A)))
         h.call_routine("LoadMonPartySpriteGfxWithLCDDisabled")
         return [bytes(h.pyboy.memory[0x8000 + slot * ICON + i] for i in range(ICON))
                 for slot in range(len(self.PARTY))]
@@ -64,6 +68,10 @@ class UniquePartyIconTest(HarnessTestCase):
         self.assertNotEqual(slots[slot], bytes([POISON]) * ICON, "the slot was never written")
         icons = {sheet_icon(dex) for dex in range(1, 152)}
         self.assertNotIn(slots[slot], icons)
+        # ...and the category is CHIKORITA's own. GetUniquePartyIcon used to hand
+        # back Pokedex - 1 ($97, PIDGEOT) instead, so a bird was drawn; both checks
+        # above still passed (measured 2026-12-05).
+        self.assertEqual(self.category_lookups, [(slot, SPECIES["CHIKORITA"])])
 
 
 class BillsPCIconTest(unittest.TestCase):

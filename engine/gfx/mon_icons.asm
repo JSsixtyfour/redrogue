@@ -147,15 +147,20 @@ DEF YELLOW_LEGACY_ICON_SLOT_TILES EQU 8
 
 ; Input: a = internal species ID.
 ; Output for Pokedex 1-151: carry set, a = source bank, hl = eight-tile icon.
-; Other species return carry clear and use the category atlas.
+; Other species return carry clear with a = the species again, for
+; GetPartyMonSpriteID's category atlas: LoadPartyIconForSpecies passes it
+; straight on. Returning Pokedex - 1 there gave Chikorita Pidgeot's bird icon
+; and Totodile Marill's (measured 2026-12-05).
 ; Clobbers bc, de and wPokedexNum (as GetPartyMonSpriteID always has).
 GetUniquePartyIcon:
+	push af
 	ld [wPokedexNum], a
 	predef IndexToPokedex
 	ld a, [wPokedexNum]
 	dec a ; Pokedex 0 wraps to $ff and is rejected below
 	cp NUM_KANTO_PARTY_ICONS
-	ret nc
+	jr nc, .category
+	pop hl ; drop the saved species; hl is set below
 	; hl = (Pokedex number - 1) * PARTY_MON_ICON_SIZE ($80)
 	ld h, a
 	ld l, 0
@@ -170,6 +175,10 @@ GetUniquePartyIcon:
 .gotBank
 	set 6, h ; both sections start at $4000
 	scf
+	ret
+.category
+	pop af ; a = the species
+	and a ; carry clear
 	ret
 
 LoadMonPartySpriteGfxWithLCDDisabled:

@@ -234,9 +234,9 @@ Gym leaders (the next round's tier, plus one):
 | Very Hard | 2 | 2 | 3 | 3 | 3 | 3 | 3 | 3 |
 
 Difficulty also changes enemy levels: -30%, -20%, -10%, 0%, +10% in the order above, but never by more than
-6, 4, 2, 0 and 2 levels. The percentage decides below level 20 and the limit decides from there on, so each
-difficulty stays about the same distance from Hard for the whole run. A level 50 enemy is level 44, 46, 48,
-50 or 52.
+6, 4, 2, 0 and 4 levels. The percentage decides below level 20 (level 40 on Very Hard) and the limit decides
+from there on, so each difficulty stays about the same distance from Hard for the whole run. A level 50 enemy
+is level 44, 46, 48, 50 or 54.
 
 | Tier | Plays like | DVs (Atk/Def/Spd/Spc) | Stat experience, every stat |
 |---|---|---|---|
@@ -426,11 +426,13 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-05 | - | **Very Hard can raise enemy levels by up to 4, not 2.** With the 2-level limit, Very Hard ended less than 1 level above Hard, so it barely felt different. It still adds 10%, now up to 4 levels, which it reaches at level 40. Our balance model (2,000 simulated runs) puts each leader's best Pokémon above a typical team at: Gym 8 +5.4 (Hard +3.2, before this change +3.9), Elite Four +4.8 (Hard +2.7), Champion +5.2 (Hard +3.1, before this change +3.8, before any limit +7.0). Normal, Easy and Very Easy are unchanged. |
 | 2026-12-05 | [`849ceec9`](https://github.com/JSsixtyfour/redrogue/commit/849ceec9) | **Easier and harder difficulties change enemy levels by at most 2 levels per 10%:** Normal -2, Easy -4, Very Easy -6, Very Hard +2. They used to take a straight percentage, which grew with level: by the Champion, Normal's enemies were 6 levels under Hard's and a typical team out-levelled them by about one. Below level 20 nothing changes. Measured in the balance model over 2,000 runs, the Champion's ace now sits about 2.3 levels above a typical starter on Normal (was 0.8 below), 1.6 on Easy (was 4.1 below), 0.9 on Very Easy (was 7.2 below) and 3.9 on Very Hard (was 7.0 above). Hard is unchanged at 3.1 |
 | 2026-12-05 | [`b8658da7`](https://github.com/JSsixtyfour/redrogue/commit/b8658da7) | **Turn Rewind no longer undoes a Transform or Super Transform.** Rewinding to the turn before your Pokémon transformed used to give back its old HP while it kept the copied Pokémon's maximum, so it could stand above its maximum HP (161/51 in one test). That rewind is now refused with "Can't rewind right now!" and costs no charge. Rewinds that do not cross a transformation work as before |
 | 2026-12-04 | [`d93438de`](https://github.com/JSsixtyfour/redrogue/commit/d93438de) | **Running no longer avoids wild Pokémon.** Holding B to run used to skip the wild encounter check on every running step. Only the first step after each turn (a walking step) could start a wild battle, so running through grass or caves met about a tenth as many wild Pokémon. Running steps now roll for encounters at the same rate as walking |
 | 2026-12-04 | [`d93438de`](https://github.com/JSsixtyfour/redrogue/commit/d93438de) | **The first gym leader is one level higher: levels 12 and 14,** up from 11 and 13. The ace now sits about two levels above a typical starter at that point instead of one. Levels are at Hard; lower difficulties scale them down as usual |
 | 2026-12-04 | [`0faf65de`](https://github.com/JSsixtyfour/redrogue/commit/0faf65de) | **Vitamins work up to the stat experience maximum.** HP Up, Protein, Iron, Carbos and Calcium used to stop at 25,600 stat experience (about +40 to the stat at level 100). They now keep adding 2,560 per dose up to 65,535. 25 doses of one vitamin from zero give the full +63; a 26th fills the last bit with no further gain, after which the vitamin has no effect |
+| 2026-12-04 | [`f6efd929`](https://github.com/JSsixtyfour/redrogue/commit/f6efd929) | **The second round's wild-area boss is one level higher: level 25,** up from 24, so it stays above the third gym leader's team. Levels are at Hard; lower difficulties scale them down as usual |
 | 2026-12-04 | [`f6efd929`](https://github.com/JSsixtyfour/redrogue/commit/f6efd929) | **Transform and Super Transform fail against a Pokémon in the air or underground** (mid Fly or Dig), for you and for the enemy. They used to work, because the check looked at the wrong Pokémon |
 | 2026-12-03 | [`3aef52ed`](https://github.com/JSsixtyfour/redrogue/commit/3aef52ed) | **Battle music:** a round's last route trainer and last gym trainer no longer play the two Trading Card Game duel themes. They now play the same theme as any other trainer at that point in the run (the Johto trainer theme in a Johto gym) |
 | 2026-11-30 | [`11b3ae5f`](https://github.com/JSsixtyfour/redrogue/commit/11b3ae5f) | **New Dorm PC challenge, BLIND** (heat 2): starters and reward Pokémon are named ?????????? until you take one, with no INFO page. The lobby salesman, trades and gift rooms are unchanged. Clearing a run with it on earns a BLIND badge |

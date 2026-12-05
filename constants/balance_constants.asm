@@ -216,7 +216,11 @@ DEF MONEY_BASE_MINIBOSS_KARATE EQU 150
 ; runs: NORMAL's leader gap fell from +1.1 at Gym 1 to -0.9 at the Champion,
 ; VERY EASY's to -7.2, VERY HARD's rose to +7.0). Capped, each setting holds a
 ; steady distance from HARD after round 3 (NORMAL Champion +2.2, HARD +3.1).
-DEF DIFF_LEVEL_CAP_PER_10PCT EQU 2
+; A harder setting (positive pct) uses DIFF_LEVEL_CAP_UP_PER_10PCT instead:
+; VERY HARD at +2 was under 1 level above HARD late (Champion +3.8), barely a
+; separate setting, so it gets +4, reached at level 40.
+DEF DIFF_LEVEL_CAP_PER_10PCT    EQU 2
+DEF DIFF_LEVEL_CAP_UP_PER_10PCT EQU 4
 DEF DIFF_LEVEL_PCT_NORMAL    EQU -10
 DEF DIFF_LEVEL_PCT_EASY      EQU -20
 DEF DIFF_LEVEL_PCT_VERY_EASY EQU -30

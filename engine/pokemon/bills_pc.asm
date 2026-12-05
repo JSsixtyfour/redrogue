@@ -112,7 +112,8 @@ BillsPC_::
 	push af
 	xor a
 	ldh [hUpdateSpritesEnabled], a
-	; The icon atlas lives in BG tiles $00-$4b, which overlap the overworld's
+	; The box icons live in BG tiles $00-$4f (slot n owns 4n..4n+3) and the
+	; animation scratch in $50-$53, all of which overlap the overworld's
 	; animated flower ($03) and water ($14) tiles. Rooms on an animated tileset
 	; (Gym, Dojo, Overworld) would keep rewriting those two icon quarters.
 	ldh a, [hTileAnimations]
