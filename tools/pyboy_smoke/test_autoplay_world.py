@@ -301,3 +301,33 @@ class HelpersTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StageDoorHistoryTest(unittest.TestCase):
+    def test_new_stage_forgets_doors_but_room_transitions_keep_them(self):
+        import autoplay
+        agent = object.__new__(autoplay.AutoplayAgent)
+        agent.lobby_map, agent.reward_room = 1, 2
+        agent.credit_exchange, agent.oaks_lab = 3, 4
+        agent.hall_of_fame, agent.champions_room, agent.dorm = 5, 6, 7
+        agent.plan = agent.errand = agent.directed = agent.profile = None
+        agent.directed_kinds = set()
+        agent.pending_loss = False
+        agent.arrival_map = None
+        agent.event = lambda *a, **k: None
+        agent.map_name = str
+        agent.checks = SimpleNamespace(on_map_change=lambda: None)
+        for name in ('blocked_steps', 'script_steps', 'hidden', 'choice_showings'):
+            setattr(agent, name, {})
+        agent.talked = set()
+        agent.report = SimpleNamespace(stages_cleared=0)
+        # The same ship appears in successive runs, both bypassing the lobby.
+        for _ in range(3):
+            agent.current_map = agent.reward_room
+            agent.warps_taken = {(98, 19, 3), (104, 2, 15)}
+            agent.on_map_change(98)
+            self.assertEqual(agent.warps_taken, set())
+            agent.warps_taken.add((98, 19, 3))
+            agent.on_map_change(104)
+            agent.on_map_change(98)
+            self.assertEqual(agent.warps_taken, {(98, 19, 3)})

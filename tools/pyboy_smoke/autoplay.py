@@ -1448,6 +1448,8 @@ class AutoplayAgent:
         elif previous in (self.lobby_map, self.reward_room) and current_map != self.reward_room:
             # A stage: from a lobby door, or a new run's first stage, which the
             # reward room after Oak's Lab leads straight into.
+            # A new run can bypass the lobby. Do not reuse its old door history.
+            self.warps_taken.clear()
             self.stage_map = self.last_stage = current_map
             self.choice_showings.clear()
             if self.profile and self.errand_rng.random() < self.profile.errands:

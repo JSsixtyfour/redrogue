@@ -149,6 +149,11 @@ class FacilitySpinnerRoomTest(unittest.TestCase):
         h = self.h
         piece, origin, ball = self.enter_with_spinner(index)
         h.write8("wProcFacilityWildBudget", 0)
+        # The generic route trainer (slot 14) walks up to a player in his sight,
+        # which this walk does not play: measured 2026-12-05, after a level-cap
+        # change moved preload RNG, he walked onto the return route and blocked
+        # it. Beaten, he stays where the planner already treats him as a wall.
+        h.write8("wWildGenericBeaten", h.read8("wWildGenericBeaten") | 1 << (14 % 8))
         ball_world = (origin[0] + piece.ball[0], origin[1] + piece.ball[1])
         self.assertEqual(
             tuple(h.read_sram_bytes("sProcFacilityBallXY", 8)[2 * ball: 2 * ball + 2]),
@@ -156,8 +161,15 @@ class FacilitySpinnerRoomTest(unittest.TestCase):
             "the ball is not on the piece's ball tile",
         )
 
-        # Every object except the reward ball, and the boss room, are walls.
-        blocked = {(x, y) for y, x in h.sprite_positions(9)} - {ball_world}
+        # Every object except the reward ball, the follower, and the boss room, are
+        # walls. Slots 1-14, not the first 9: a Facility can carry extra NPCs in
+        # the high slots (a GAMBLER in slot 14 stood on the route, 2026-12-05,
+        # once an unrelated cycle change moved preload RNG to a different
+        # layout). Slot 15 is the follower (facility_pad_site_constants.asm): it
+        # trails the player, so where it stood at planning time is no wall.
+        positions = h.sprite_positions(14)
+        blocked = {(x, y) for slot, (y, x) in enumerate(positions, start=1)
+                   if h.read8("wSpriteStateData1", slot * 16)} - {ball_world}
         ex, ey, ew, eh = h.read_sram_bytes("sProcFacilityGenScratch", 72)[66:70]
         blocked |= {(x, y) for y in range(2 * (ey - 1), 2 * (ey + eh + 1))
                     for x in range(2 * (ex - 1), 2 * (ex + ew + 1))}

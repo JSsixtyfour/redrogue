@@ -271,8 +271,9 @@ class BillsPCIconTest(unittest.TestCase):
         self.assertFalse(left, "party icon OAM left on the map")
 
 
-class BillsPCIconCGBTest(BillsPCIconTest):
-    cgb = True
+# The CGB pass is BillsPCIconCGBTest in test_cgb_party_icons_unique.py: run_smoke.py
+# sets each module's hardware mode from its name (test_cgb_*), so a CGB class here
+# is refused ("classified DMG but requested CGB mode").
 
 
 if __name__ == "__main__":
