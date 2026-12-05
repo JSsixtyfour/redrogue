@@ -122,8 +122,8 @@ _VioletGymTrainer2AfterBattleText::
     
 _VioletGymTrainer3BattleText::
     text "I'm the final test"
-	line "before FALKNER,"
-	cont "show me what"
+	line "before FALKNER."
+	cont "Show me what"
 	cont "you've got!"
 	done
 

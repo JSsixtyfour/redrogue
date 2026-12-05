@@ -59,7 +59,7 @@ _DiglettsCaveCoolTrainerFBattleText::
 	done
 
 _DiglettsCaveCoolTrainerFEndBattleText::
-	text "Well"
+	text "Hmm." ; COOLTRAINER♀ prefix leaves line 1 only 4 tiles
 	line "I guess I found a"
 	cont "tough opponent!"
 	prompt
