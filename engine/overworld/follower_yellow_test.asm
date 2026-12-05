@@ -425,7 +425,7 @@ FollowerRefreshAfterHeal::
 	ld a, $ff
 	ld [wSprite15StateData1 + SPRITESTATEDATA1_IMAGEINDEX], a
 	push de
-	call FollowerLoadStandingFrames
+	farcall FollowerLoadStandingFrames
 	pop de
 	; FollowerPrepareMap's party-reorder swap, minus its font gate: some heals
 	; (Pokemon Tower 5F, Mom) run with no textbox open, where PrepareMap would
@@ -440,34 +440,6 @@ FollowerRefreshAfterHeal::
 .prepare
 	call FollowerPrepareMap
 	jp UpdateSprites
-
-; Copy picture E's 12 standing-frame tiles into image base 2 (the follower's
-; fixed VRAM slot, vNPCSprites tile 12) while the LCD is on.
-FollowerLoadStandingFrames:
-	ld l, e
-	ld h, 0
-	dec hl
-	add hl, hl
-	add hl, hl
-	ld de, SpriteSheetPointerTable
-	add hl, de ; hl = 4-byte sheet entry: pointer, length, bank
-	add sp, -4
-	push hl
-	ld hl, sp+2
-	ld d, h
-	ld e, l ; de = the 4 bytes reserved on the stack
-	pop hl
-	ld bc, 4
-	ld a, BANK(SpriteSheetPointerTable)
-	call FarCopyData2
-	pop de ; de = sheet pointer
-	pop bc ; b = bank and flags
-	ld a, b
-	res SPRITE_SHEET_STAND_ONLY_F, a
-	ld b, a
-	ld c, 12
-	ld hl, vNPCSprites tile 12
-	jp CopyVideoData
 
 ; Called by InitMapSprites before picture IDs are copied into the loader.
 ; A normal map load has already cleared slot 15, so it creates a pending
@@ -1373,3 +1345,36 @@ FollowerApplyCameraScroll::
 	sub e
 	ld [wSprite15StateData1 + SPRITESTATEDATA1_XPIXELS], a
 	ret
+
+; Floating, outside the pinned "Follower Core": $2F also has to fit the
+; floating ProceduralFacilityGen, and every byte added to the core comes out
+; of that margin. Called with farcall, which leaves E intact.
+SECTION "Follower Heal Frames", ROMX
+
+; Copy picture E's 12 standing-frame tiles into image base 2 (the follower's
+; fixed VRAM slot, vNPCSprites tile 12) while the LCD is on.
+FollowerLoadStandingFrames::
+	ld l, e
+	ld h, 0
+	dec hl
+	add hl, hl
+	add hl, hl
+	ld de, SpriteSheetPointerTable
+	add hl, de ; hl = 4-byte sheet entry: pointer, length, bank
+	add sp, -4
+	push hl
+	ld hl, sp+2
+	ld d, h
+	ld e, l ; de = the 4 bytes reserved on the stack
+	pop hl
+	ld bc, 4
+	ld a, BANK(SpriteSheetPointerTable)
+	call FarCopyData2
+	pop de ; de = sheet pointer
+	pop bc ; b = bank and flags
+	ld a, b
+	res SPRITE_SHEET_STAND_ONLY_F, a
+	ld b, a
+	ld c, 12
+	ld hl, vNPCSprites tile 12
+	jp CopyVideoData

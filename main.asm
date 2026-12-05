@@ -40,7 +40,9 @@ INCLUDE "engine/menus/softboiled.asm"
 
 ; Relocated intact from the nearly-full fixed bank1 section. Its only entry is
 ; the existing HOME far-jump wrapper, and its calls target HOME or a predef.
-SECTION "Subtract Paid Money", ROMX, BANK[$2F]
+; Floating: pinned to $2F it left the floating ProceduralFacilityGen 12 B short
+; there, which pushed the generator into bank $40 and doubled the ROM.
+SECTION "Subtract Paid Money", ROMX
 INCLUDE "engine/items/subtract_paid_money.asm"
 
 
