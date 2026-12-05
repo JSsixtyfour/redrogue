@@ -149,6 +149,7 @@ SilphCo9FNurseText:
 	call PrintText
 	predef HealParty
 	call GBFadeOutToWhite
+	farcall FollowerRefreshAfterHeal ; a revived slot 1 leads again, swapped while white
 	call Delay3
 	call GBFadeInFromWhite
 	ld hl, .DontGiveUpText

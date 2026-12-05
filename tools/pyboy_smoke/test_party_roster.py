@@ -204,7 +204,7 @@ class CurveBlockTest(unittest.TestCase):
     # The live curve (Curve G, 2026-10-10, with rounds 5-8 base lowered by 1 in the
     # Plan K phase 3 rebalance, 2026-11-08). ROUNDS above is Curve F, kept as a
     # fixed fixture for the formatting tests.
-    CURRENT = {1: (2, 11, 2), 2: (2, 17, 3), 3: (3, 21, 3), 4: (3, 26, 2),
+    CURRENT = {1: (2, 12, 2), 2: (2, 17, 3), 3: (3, 21, 3), 4: (3, 26, 2),
                5: (4, 30, 2), 6: (4, 37, 2), 7: (5, 39, 2), 8: (6, 44, 2)}
 
     def test_block_tracks_the_constants(self):

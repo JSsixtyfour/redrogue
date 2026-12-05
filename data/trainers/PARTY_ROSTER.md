@@ -54,7 +54,7 @@ The gym leaders' team sizes and levels, straight from `constants/balance_constan
 
 | Band | Rounds | Team size | Slot 0 L | Ace L |
 |---|---|---|---|---|
-| 1 | 1-2 | 2-2 | 11-17 | 13-20 |
+| 1 | 1-2 | 2-2 | 12-17 | 14-20 |
 | 2 | 3-4 | 3-3 | 21-26 | 27-30 |
 | 3 | 5-6 | 4-4 | 30-37 | 36-43 |
 | 4 | 7-8 | 5-6 | 39-44 | 47-54 |

@@ -409,10 +409,65 @@ FollowerPrepareAfterBattleAndCheckWarp::
 ; while the follower is already hidden by AnimateHealingMachine, then preserve
 ; that routine's original final sprite update.
 FollowerRefreshAfterHeal::
-	; Healing dialogue still owns the font. Publish the revived slot-1 identity
-	; now; the existing textbox close performs the final graphics reload.
+	; Healing dialogue still owns the font, so the full sheet reload waits for
+	; the textbox close. Base 2's standing frames sit below the font, though, and
+	; without them the revived slot-1 lead was drawn with the old lead's tiles
+	; for the whole farewell text. Load them while the follower is still hidden.
+	call FollowerResolveLeadPicture
+	jr nc, .prepare
+	ld a, [wSprite15StateData1 + SPRITESTATEDATA1_PICTUREID]
+	and a
+	jr z, .prepare ; no follower out: the normal spawn path loads its sheet
+	cp e
+	jr z, .prepare
+	; Hidden while its tiles change (callers that do not hide it first, such as
+	; the Cemetery Channeler's no-flash heal); the refresh below republishes it.
+	ld a, $ff
+	ld [wSprite15StateData1 + SPRITESTATEDATA1_IMAGEINDEX], a
+	push de
+	call FollowerLoadStandingFrames
+	pop de
+	; FollowerPrepareMap's party-reorder swap, minus its font gate: some heals
+	; (Pokemon Tower 5F, Mom) run with no textbox open, where PrepareMap would
+	; respawn the follower instead. Every caller closes a textbox afterwards,
+	; and that reload restores the walking frames.
+	ld a, e
+	ld [wSprite15StateData1 + SPRITESTATEDATA1_PICTUREID], a
+	ld a, 2
+	ld [wSprite15StateData2 + SPRITESTATEDATA2_IMAGEBASEOFFSET], a
+	call FollowerRefreshAfterText
+	jp UpdateSprites
+.prepare
 	call FollowerPrepareMap
 	jp UpdateSprites
+
+; Copy picture E's 12 standing-frame tiles into image base 2 (the follower's
+; fixed VRAM slot, vNPCSprites tile 12) while the LCD is on.
+FollowerLoadStandingFrames:
+	ld l, e
+	ld h, 0
+	dec hl
+	add hl, hl
+	add hl, hl
+	ld de, SpriteSheetPointerTable
+	add hl, de ; hl = 4-byte sheet entry: pointer, length, bank
+	add sp, -4
+	push hl
+	ld hl, sp+2
+	ld d, h
+	ld e, l ; de = the 4 bytes reserved on the stack
+	pop hl
+	ld bc, 4
+	ld a, BANK(SpriteSheetPointerTable)
+	call FarCopyData2
+	pop de ; de = sheet pointer
+	pop bc ; b = bank and flags
+	ld a, b
+	res SPRITE_SHEET_STAND_ONLY_F, a
+	ld b, a
+	ld c, 12
+	ld hl, vNPCSprites tile 12
+	jp CopyVideoData
 
 ; Called by InitMapSprites before picture IDs are copied into the loader.
 ; A normal map load has already cleared slot 15, so it creates a pending

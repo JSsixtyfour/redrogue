@@ -34,10 +34,15 @@ PokemonTower5FDefaultScript:
 	call CheckSensitivity
 	jr nz, .steadyHeal
 	call GBFadeOutToWhite
+	; A revived slot 1 becomes the follower again: swap it while white.
+	farcall FollowerRefreshAfterHeal
 	call Delay3
 	call Delay3
 	call GBFadeInFromWhite
+	jr .healed
 .steadyHeal
+	farcall FollowerRefreshAfterHeal
+.healed
 	ld a, TEXT_POKEMONTOWER5F_PURIFIEDZONE
 	ldh [hTextID], a
 	call DisplayTextID

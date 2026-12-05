@@ -73,8 +73,8 @@ DEF NUM_RED_TIMING_SONGS EQU const_value
 	const MUSIC_ROCKET_BATTLE ; imported: rocketbattle.asm
 	const MUSIC_SUICUNE_BATTLE ; imported: suicunebattle.asm
 	const MUSIC_LOOK_ROCKET ; imported: lookrocket.asm (Crystal); a Rocket grunt spotting you in Johto mode
-	const MUSIC_MEWTWO_BATTLE ; imported: mewtwo.mid ("Battle with Mewtwo")
-	const MUSIC_HO_OH_BATTLE ; imported: hooh.mid ("Battle! Ho-Oh")
+	const MUSIC_MEWTWO_BATTLE ; imported: mewtwo.mid ("Battle with Mewtwo"), 2026-12-04 update
+	const MUSIC_HO_OH_BATTLE ; imported: hooh.mid ("Battle! Ho-Oh"), 2026-12-04 update
 	const MUSIC_POKE_CUP_BATTLE ; imported: poke_cup.mid ("Poke Cup Battles 4-6", Stadium; Kanto Rocket theme)
 	const MUSIC_PETIT_CUP_BATTLE ; imported: petit cup 1-3.mid, 2026-11-26 update ("Petit Cup Battles 1-3", Stadium; trainer band 3)
 	const MUSIC_PIKA_CUP_BATTLE ; imported: pika_cup.mid, 2026-11-29 update ("Pika Cup Battles 1-3", Stadium; trainer band 2)

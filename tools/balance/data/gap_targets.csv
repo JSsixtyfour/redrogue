@@ -5,7 +5,7 @@ round,column,target,tolerance
 1,Route boss,-2.1,0.5
 1,Gym,-2.4,0.5
 1,Gym final,-1.2,0.5
-1,Leader,+1.1,0.5
+1,Leader,+2.1,0.5
 2,Route,-2.2,0.5
 2,Mini-boss,+0.5,0.5
 2,Wild,-0.9,0.5

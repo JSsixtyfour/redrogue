@@ -1375,7 +1375,12 @@ PCMoveTutorTalk::
 	ld [wListScrollOffset], a
 	call DisplayListMenuID
 	pop bc ; b = selected party index; pop preserves the menu carry
-	jp c, .exit
+	jr nc, .moveChosen
+	; B on the move list returns to the party menu. Buffer 2 still holds the
+	; screen from before the party menu, so the list box does not linger.
+	call LoadScreenTilesFromBuffer2
+	jp .chooseMon
+.moveChosen
 	push bc
 	ld d, b
 	ld a, [wCurListMenuItem]

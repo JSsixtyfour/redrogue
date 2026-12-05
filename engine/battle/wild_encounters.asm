@@ -5,7 +5,10 @@ TryDoWildEncounter:
 	and a
 	ret nz
 	ld a, [wMovementFlags]
-	and a ; is player exiting a door, jumping over a ledge, or fishing?
+	; is player exiting a door, jumping over a ledge, or fishing? BIT_RUNNING is
+	; masked out: it stays set through the step's end, where this roll happens,
+	; so a whole-byte test made running steps never roll an encounter.
+	and ~(1 << BIT_RUNNING)
 	ret nz
 	callfar IsPlayerStandingOnDoorTileOrWarpTile
 	jr nc, .notStandingOnDoorOrWarpTile

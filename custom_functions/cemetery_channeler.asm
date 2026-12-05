@@ -217,10 +217,15 @@ CemChannelerHeal::
 	call CheckSensitivity
 	jr nz, .steady
 	call GBFadeOutToWhite
+	; A revived slot 1 becomes the follower again: swap it while white.
+	farcall FollowerRefreshAfterHeal
 	call Delay3
 	call Delay3
 	call GBFadeInFromWhite
+	jr .healed
 .steady
+	farcall FollowerRefreshAfterHeal
+.healed
 	ld hl, CemChannelerHealedText
 	jp PrintText
 

@@ -99,6 +99,7 @@ RedsHouse1FMomHealScript:
 	call GBFadeOutToWhite
 	call ReloadMapData
 	predef HealParty
+	farcall FollowerRefreshAfterHeal ; a revived slot 1 leads again, swapped while white
 	ld a, MUSIC_PKMN_HEALED
 	call PlayMusic
 	call WaitForSongToFinish

@@ -23,9 +23,11 @@ DEF WILD_EXP_MATCHES_TRAINER EQU 1
 ; --- Gym leaders ------------------------------------------------------------
 ; Per round (= badge about to be earned): team size, level of slot 0, and the
 ; level added per slot. The ace (last slot) is BASE + (MONS - 1) * STEP.
-; Read by gym_team_spec in data/trainers/party_specs.asm.
+; Read by gym_round_spec in data/trainers/party_specs.asm.
+; Round 1 was 2 mons, L11-13 until 2026-12-04: a playtest team at L13 found the
+; ace in easy reach. Now L12-14, one level up (ace gap +1.1 -> +2.1 in model.py).
 DEF GYM_R1_MONS EQU 2
-DEF GYM_R1_BASE EQU 11
+DEF GYM_R1_BASE EQU 12
 DEF GYM_R1_STEP EQU 2
 DEF GYM_R2_MONS EQU 2
 DEF GYM_R2_BASE EQU 17
