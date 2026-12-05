@@ -62,7 +62,7 @@ _CianwoodGymTMExplanationText::
 	text_start
 
 	para "I know that TM's a"
-	line "good one, I had"
+	line "good one! I had"
 	cont "my #MON test"
 	cont "it on me! HAHAHA."
 	done

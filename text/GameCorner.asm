@@ -17,7 +17,7 @@ _GameCornerGamblerAfterBattleText::
 
 _GameCornerGambler2BattleText::
 	text "I'm going for"
-	line "broke, it's the"
+	line "broke. It's the"
 	cont "only way!"
 	done
 
@@ -33,9 +33,10 @@ _GameCornerGambler2AfterBattleText::
 	done
 
 _GameCornerGambler3BattleText::
-	text "I'm going for"
-	line "broke, it's the"
-	cont "only way!"
+	text "What's more"
+	line "important, to be"
+	cont "skilled or to be"
+	cont "lucky?"
 	done
 
 _GameCornerGambler3EndBattleText::

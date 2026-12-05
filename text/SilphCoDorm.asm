@@ -157,7 +157,7 @@ _SilphCoDormMewText::
 	done
 
 _SilphCoDormNidoranFText::
-	text "This NIDORAN ♀ is"
+	text "This NIDORAN♀ is"
 	line "sporting a wide"
 	cont "grin."
 	done

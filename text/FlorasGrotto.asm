@@ -8,8 +8,8 @@ _FlorasGrottoFloraText::
 	prompt
 
 _FlorasGrottoFloraAlreadyGotText::
-	text "May sun shine down"
-	line "upon you!"
+	text "May the sun shine"
+	line "down upon you!"
 	done
 
 _FloraGift2Desc::

@@ -84,8 +84,8 @@ _CaptainGift5Desc::
 	done
     
 _CaptainGift6Desc::
-	text "The HIDDEN MACHINE"
-	line "SURF."
+	text "The SURF"
+	line "Hidden Machine"
 	done
 _CaptainGift7Desc::
 	text "Tutor any #MON"

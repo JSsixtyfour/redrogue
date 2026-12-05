@@ -933,7 +933,7 @@ _LickilickyDexEntry::
 _SirfetchdDexEntry::
 	text "Only FARFETCH'D"
 	next "that survive many"
-	next "battles can evolve"
+	next "battles evolve."
 
 	page "When its leek"
 	next "wilts, it retires"

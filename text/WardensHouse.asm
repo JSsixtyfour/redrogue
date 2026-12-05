@@ -96,8 +96,8 @@ _WardenGift2Desc::
 	done
 
 _WardenGift3Desc::
-	text "The SURF technical"
-	line "machine"
+	text "The SURF"
+	line "Hidden Machine"
 	done
 
 _WardenGift4Desc::

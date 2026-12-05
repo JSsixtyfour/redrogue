@@ -97,8 +97,8 @@ _SilphCoB1FJohtoActivationText::
 	cont "you like, but it"
 	cont "is strongly"
 	cont "encouraged that"
-	cont "you attempt this,"
-	cont "greater rewards"
+	cont "you attempt this."
+	cont "Greater rewards"
 	cont "will be offered."
 
 	para "Join me when"
@@ -120,8 +120,8 @@ _SilphCoB1FTimeWarpActivationText::
 	cont "you like, but it"
 	cont "is strongly"
 	cont "encouraged that"
-	cont "you attempt this,"
-	cont "greater rewards"
+	cont "you attempt this."
+	cont "Greater rewards"
 	cont "will be offered."
 
 	para "Join me when"
@@ -160,7 +160,7 @@ _SilphCoB1FFinalLanceReactionText::
 
 _SilphCoB1FFinalLanceHoldOffText::
 	text "LANCE: I'll hold"
-	line "them off, you"
+	line "them off! You"
 	cont "take care of that"
 	cont "machine!"
 	done
