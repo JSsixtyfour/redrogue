@@ -17,3 +17,8 @@
 	const ICON_TRADEBUBBLE ; $e
 
 DEF ICONOFFSET EQU $40 ; difference between alternating icon frames' tile IDs
+
+; Species-specific party icons (gfx/party_mon_icons.asm): Pokedex 1-151,
+; eight tiles each (frame 1's 2x2 tiles, then frame 2's).
+DEF NUM_KANTO_PARTY_ICONS EQU DEX_MEW
+DEF PARTY_MON_ICON_SIZE EQU $80 ; 8 tiles

@@ -111,6 +111,19 @@ class CemeteryChannelerTest(unittest.TestCase):
             self.press_until(button, lambda to=to: (h.read8("wXCoord"), h.read8("wYCoord")) == to,
                              f"step to {to}")
 
+    def follower_sheet_tiles(self, picture: int) -> list[int]:
+        """The 12 standing-frame tiles (192 bytes) of a SpriteSheetPointerTable entry."""
+        memory = self.h.pyboy.memory
+        table_bank = self.h.symbols.bank("SpriteSheetPointerTable")
+        entry = self.h.address("SpriteSheetPointerTable") + (picture - 1) * 4
+        low, high, _length, bank = (memory[table_bank, entry + i] for i in range(4))
+        bank &= ~(1 << self.sprites.get("SPRITE_SHEET_STAND_ONLY_F", 7)) & 0xFF
+        return [memory[bank, (low | high << 8) + i] for i in range(192)]
+
+    def follower_vram_tiles(self) -> list[int]:
+        # Image base 2 = vNPCSprites tile 12.
+        return [self.h.pyboy.memory[0, 0x80C0 + i] for i in range(192)]
+
     def talk_up(self) -> None:
         h = self.h
         h.move_tile("up")
@@ -157,11 +170,30 @@ class CemeteryChannelerTest(unittest.TestCase):
             h.tick(20)
         self.assertEqual(h.read8("hIsInBattle"), 0, "declining started a battle")
 
-        # Accept and win; his lead's HP is 1 so the heal shows.
+        # Accept and win. The lead is fainted and slot 2 is a Pikachu (its own
+        # overworld sheet), so slot 2 follows into the heal and the heal must
+        # bring slot 1 back as the follower, drawn with its own tiles, before
+        # his "fully healed" line (old code showed slot 2's tiles until it closed).
+        lead_picture = h.read8("wSprite15StateData1PictureID")
+        self.assertNotEqual(lead_picture, 0, "no follower out in the Cemetery")
+        pokemon = parse_rgbds_constants(ROOT / "constants/pokemon_constants.asm")
+        h.write8("wPartySpecies", pokemon["PIKACHU"], offset=1)
+        h.write8("wPartyMon2", pokemon["PIKACHU"])
         h.write8("wPartyMon1HP", 0)
-        h.write8("wPartyMon1HP", 1, offset=1)
+        h.write8("wPartyMon1HP", 0, offset=1)
         battle_count = h.read8("wBattleCount")
-        seen = {"step": [], "payout": [], "themed": 0}
+        seen = {"step": [], "payout": [], "themed": 0, "before_heal": [], "healed": []}
+        healed_text = h.address("CemChannelerHealedText")
+
+        def before_heal(_c):
+            seen["before_heal"].append(h.read8("wSprite15StateData1PictureID"))
+
+        def healed_line(_c):
+            if (h.pyboy.register_file.HL == healed_text and not seen["healed"]
+                    and h.read8("hLoadedROMBank") == h.symbols.bank("CemChannelerHealedText")):
+                seen["healed"].append((h.read8("wSprite15StateData1PictureID"),
+                                       h.read8("wSprite15StateData1ImageIndex"),
+                                       self.follower_vram_tiles()))
 
         def ko(_c):
             h.write8("wEnemyMonHP", 0)
@@ -180,7 +212,8 @@ class CemeteryChannelerTest(unittest.TestCase):
             seen["themed"] += 1
 
         hooks = (("MainInBattleLoop", ko), ("GainExperience", no_exp), ("GetRandRoster.stepReady", step),
-                 ("MoneyMatchApplyPayout", payout), ("AIMoveChoiceModification5", themed))
+                 ("MoneyMatchApplyPayout", payout), ("AIMoveChoiceModification5", themed),
+                 ("CemChannelerHeal", before_heal), ("PrintText", healed_line))
         for label, cb in hooks:
             h.register_hook(label, cb)
         try:
@@ -213,6 +246,15 @@ class CemeteryChannelerTest(unittest.TestCase):
         hp = (h.read8("wPartyMon1HP") << 8) | h.read8("wPartyMon1HP", offset=1)
         max_hp = (h.read8("wPartyMon1MaxHP") << 8) | h.read8("wPartyMon1MaxHP", offset=1)
         self.assertEqual(hp, max_hp, "he did not heal the party")
+        slot2_picture = seen["before_heal"][0] if seen["before_heal"] else None
+        self.assertNotIn(slot2_picture, (None, lead_picture), "slot 2 was not following into the heal")
+        self.assertNotEqual(self.follower_sheet_tiles(slot2_picture), self.follower_sheet_tiles(lead_picture))
+        self.assertTrue(seen["healed"], "his healed line was never printed")
+        picture, image, tiles = seen["healed"][0]
+        self.assertEqual(picture, lead_picture, "slot 1 is not the follower again after his heal")
+        self.assertNotEqual(image, 0xFF, "the follower is hidden during his healed line")
+        self.assertEqual(tiles, self.follower_sheet_tiles(lead_picture),
+                         "the follower is drawn with the wrong tiles during his healed line")
         self.assertFalse(self.hidden("TOGGLE_CEMETERY_1_CHANNELER"), "he left after the fight")
 
         # Talking again: his after line, no battle.

@@ -132,12 +132,22 @@ MACRO load_bills_pc_box_symmetric_icon_to_scratch
 	call CopyFlippedBillsPCBoxIconTile
 ENDM
 
-; The six Yellow Legacy icon assets are 16x32px: four raw tiles for the
-; initial 2x2 frame followed by four raw tiles for its alternate frame.
+; Point de/bc at tiles of a species icon (gfx/party_mon_icons.asm): 16x32px,
+; four raw tiles for the initial 2x2 frame followed by four for its alternate
+; frame. \1 = Pokedex number (1-151), \2 = first tile, \3 = tile count.
+MACRO ld_kanto_party_icon
+	IF (\1 - 1) * PARTY_MON_ICON_SIZE < $4000
+		ld de, PartyMonIcons1 + (\1 - 1) * PARTY_MON_ICON_SIZE + (\2) * TILE_SIZE
+		lb bc, BANK(PartyMonIcons1), \3
+	ELSE
+		ld de, PartyMonIcons2 + (\1 - 1) * PARTY_MON_ICON_SIZE - $4000 + (\2) * TILE_SIZE
+		lb bc, BANK(PartyMonIcons2), \3
+	ENDC
+ENDM
+
 MACRO load_bills_pc_unique_icon_to_scratch
-	ld de, \1 tile 4
+	ld_kanto_party_icon \1, 4, 4
 	ld hl, vChars2 tile BILLS_PC_ICON_SCRATCH_TILE
-	lb bc, BANK(\1), 4
 	call CopyVideoData
 ENDM
 
@@ -1190,22 +1200,22 @@ LoadBillsPCSelectedAlternateFrame:
 	scf
 	ret
 .uniqueExeggutor
-	load_bills_pc_unique_icon_to_scratch YellowLegacyIconExeggutor
+	load_bills_pc_unique_icon_to_scratch DEX_EXEGGUTOR
 	ret
 .uniqueMew
-	load_bills_pc_unique_icon_to_scratch YellowLegacyIconMew
+	load_bills_pc_unique_icon_to_scratch DEX_MEW
 	ret
 .uniqueJolteon
-	load_bills_pc_unique_icon_to_scratch YellowLegacyIconJolteon
+	load_bills_pc_unique_icon_to_scratch DEX_JOLTEON
 	ret
 .uniqueDugtrio
-	load_bills_pc_unique_icon_to_scratch YellowLegacyIconDugtrio
+	load_bills_pc_unique_icon_to_scratch DEX_DUGTRIO
 	ret
 .uniqueArticuno
-	load_bills_pc_unique_icon_to_scratch YellowLegacyIconArticuno
+	load_bills_pc_unique_icon_to_scratch DEX_ARTICUNO
 	ret
 .uniquePikachu
-	load_bills_pc_unique_icon_to_scratch YellowLegacyIconPikachu
+	load_bills_pc_unique_icon_to_scratch DEX_PIKACHU
 	ret
 .monster
 	load_bills_pc_box_icon_to_scratch MonsterSprite, 0
@@ -1717,13 +1727,11 @@ MACRO load_bills_pc_box_symmetric_icon
 	call CopyFlippedBillsPCBoxIconTile
 ENDM
 
-; Copy the first four raw tiles (one 2x2 frame) of a Yellow Legacy icon into
-; its reserved BG-tile base. The source bank is explicit so this remains safe
-; when the icon section is not colocated with Bill's PC.
+; Copy the first four raw tiles (one 2x2 frame) of a species icon into its
+; reserved BG-tile base. \1 = Pokedex number, \2 = BG tile.
 MACRO load_bills_pc_unique_icon
-	ld de, \1
+	ld_kanto_party_icon \1, 0, 4
 	ld hl, vChars2 tile \2
-	lb bc, BANK(\1), 4
 	call CopyVideoData
 ENDM
 
@@ -1744,12 +1752,12 @@ LoadBillsPCBoxIconTilePatterns:
 	load_bills_pc_box_symmetric_icon QuadrupedIconFrame1, 0, ICON_QUADRUPED
 	load_bills_pc_box_icon PikachuSprite, 12, ICON_PIKACHU
 	load_bills_pc_box_icon ChanseySprite, 0, ICON_CHANSEY
-	load_bills_pc_unique_icon YellowLegacyIconExeggutor, BILLS_PC_ICON_EXEGGUTOR_TILE
-	load_bills_pc_unique_icon YellowLegacyIconMew,       BILLS_PC_ICON_MEW_TILE
-	load_bills_pc_unique_icon YellowLegacyIconJolteon,   BILLS_PC_ICON_JOLTEON_TILE
-	load_bills_pc_unique_icon YellowLegacyIconDugtrio,   BILLS_PC_ICON_DUGTRIO_TILE
-	load_bills_pc_unique_icon YellowLegacyIconArticuno,  BILLS_PC_ICON_ARTICUNO_TILE
-	load_bills_pc_unique_icon YellowLegacyIconPikachu,   BILLS_PC_ICON_PIKACHU_TILE
+	load_bills_pc_unique_icon DEX_EXEGGUTOR, BILLS_PC_ICON_EXEGGUTOR_TILE
+	load_bills_pc_unique_icon DEX_MEW,       BILLS_PC_ICON_MEW_TILE
+	load_bills_pc_unique_icon DEX_JOLTEON,   BILLS_PC_ICON_JOLTEON_TILE
+	load_bills_pc_unique_icon DEX_DUGTRIO,   BILLS_PC_ICON_DUGTRIO_TILE
+	load_bills_pc_unique_icon DEX_ARTICUNO,  BILLS_PC_ICON_ARTICUNO_TILE
+	load_bills_pc_unique_icon DEX_PIKACHU,   BILLS_PC_ICON_PIKACHU_TILE
 	ret
 
 ; Copy one icon tile through existing text scratch while reversing each row.

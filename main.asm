@@ -788,9 +788,7 @@ INCLUDE "engine/gfx/palettes.asm"
 INCLUDE "engine/menus/save.asm"
 
 
-SECTION "Yellow Legacy Unique Icons", ROMX
-
-INCLUDE "gfx/unique_party_icons.asm"
+INCLUDE "gfx/party_mon_icons.asm"
 
 
 SECTION "Animated Tiles", ROMX

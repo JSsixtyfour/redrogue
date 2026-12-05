@@ -221,6 +221,8 @@ The is the most advanced RBY Trainer AI that actually plays in the game itself, 
 - Learnsets/TMs
 
 ### Code Credits:
+- dannye:
+    - [Add All Unique Party Menu Sprite Icons](https://github.com/pret/pokered/wiki/Add-All-Unique-Party-Menu-Sprite-Icons) (pret wiki): the 151 species party icons and their layout. Icon art by Blue Emerald, Chamber_, Soloo993, et al. (see Yellow Legacy's sprite artists above); tutorial screenshots by FrenchOrange.
 - PlagueVonKarma:
     - [Already Caught Icon](https://github.com/PlagueVonKarma/kep-hack/commit/00efe3c6b461773a20b424fbf548cb38c880c9ac)
     - [Move Relearner & Move Deleter](https://github.com/pret/pokered/wiki/Adding-a-Move-Relearner-&-Move-Deleter)

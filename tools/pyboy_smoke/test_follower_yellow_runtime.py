@@ -205,6 +205,77 @@ class YellowFollowerRuntimeTest(unittest.TestCase):
         self.assertTrue(hidden)
         self.assertEqual(set(hidden), {0xFF})
 
+    def follower_sheet_tiles(self, picture: int) -> list[int]:
+        """The 12 standing-frame tiles (192 bytes) of a SpriteSheetPointerTable entry."""
+        constants = parse_rgbds_constants(ROOT / "constants" / "sprite_constants.asm")
+        stand_only = constants.get("SPRITE_SHEET_STAND_ONLY_F", 7)
+        memory = self.harness.pyboy.memory
+        table_bank = self.harness.symbols.bank("SpriteSheetPointerTable")
+        entry = self.harness.address("SpriteSheetPointerTable") + (picture - 1) * 4
+        low, high, _length, bank = (memory[table_bank, entry + i] for i in range(4))
+        bank &= ~(1 << stand_only) & 0xFF
+        source = low | high << 8
+        return [memory[bank, source + i] for i in range(192)]
+
+    def follower_vram_tiles(self) -> list[int]:
+        # Image base 2 = vNPCSprites tile 12.
+        return [self.harness.pyboy.memory[0, 0x80C0 + i] for i in range(192)]
+
+    def test_nurse_heal_shows_revived_lead_during_farewell_text(self) -> None:
+        # A fainted slot 1 leaves slot 2 following. After the heal, slot 1 must
+        # be drawn with its own tiles while the farewell text is up; the old
+        # code swapped the picture id but left slot 2's tiles in VRAM until the
+        # textbox closed (measured 2026-12-05: Pikachu tiles under a slot-1 id).
+        pokemon = parse_rgbds_constants(ROOT / "constants" / "pokemon_constants.asm")
+        self.harness.boot_to_lobby(battle_count=1)
+        lead_picture = self.harness.read8("wSprite15StateData1PictureID")
+        self.assertNotEqual(lead_picture, 0)
+        for _ in range(8):
+            y = self.harness.read8("wYCoord")
+            self.harness.move_tile("up")
+            self.harness.tick(16)
+            if self.harness.read8("wYCoord") == y:
+                break
+
+        self.harness.write8("wPartySpecies", pokemon["PIKACHU"], 1)
+        self.harness.write8("wPartyMon2", pokemon["PIKACHU"])
+        self.harness.write8("wPartyMon1HP", 0)
+        self.harness.write8("wPartyMon1HP", 0, 1)
+        self.harness.tap("start", 2)
+        self.harness.tick(40)
+        self.harness.tap("b", 2)
+        self.harness.tick(60)
+        slot2_picture = self.harness.read8("wSprite15StateData1PictureID")
+        self.assertNotEqual(slot2_picture, lead_picture, "slot 2 should be following")
+        self.assertNotEqual(
+            self.follower_sheet_tiles(slot2_picture),
+            self.follower_sheet_tiles(lead_picture),
+            "the two leads need distinct sheets for this test to mean anything",
+        )
+        self.assertEqual(self.follower_vram_tiles(), self.follower_sheet_tiles(slot2_picture))
+
+        farewell = self.harness.address("PokemonCenterFarewellText")
+        seen = []
+
+        def on_print(_context) -> None:
+            if self.harness.pyboy.register_file.HL == farewell and not seen:
+                seen.append({
+                    "picture": self.harness.read8("wSprite15StateData1PictureID"),
+                    "image": self.harness.read8("wSprite15StateData1ImageIndex"),
+                    "tiles": self.follower_vram_tiles(),
+                })
+
+        self.harness.register_hook("PrintText", on_print)
+        for _ in range(400):
+            if seen:
+                break
+            self.harness.tap("a", 2)
+            self.harness.tick(6)
+        self.assertTrue(seen, "the nurse's farewell text was never printed")
+        self.assertEqual(seen[0]["picture"], lead_picture)
+        self.assertNotEqual(seen[0]["image"], 0xFF, "the follower should be visible again")
+        self.assertEqual(seen[0]["tiles"], self.follower_sheet_tiles(lead_picture))
+
     def test_debug2_first_crowded_indoor_group_spawns_reserved_follower(self) -> None:
         maps = parse_map_constants(ROOT / "constants" / "map_constants.asm")
         for map_name in ("POWER_PLANT", "MT_MOON_1F", "VICTORY_ROAD_1F"):

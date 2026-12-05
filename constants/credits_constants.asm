@@ -139,6 +139,8 @@
 	const CRED_RR_BGB
 	const CRED_RR_PYBOY
 	const CRED_RR_KEP_2
+	const CRED_RR_QUICKSLASH
+	const CRED_RR_SOPE
 DEF NUM_CRED_STRINGS EQU const_value
 
 	const_def -1, -1

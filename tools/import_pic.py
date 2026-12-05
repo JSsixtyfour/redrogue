@@ -26,9 +26,8 @@ Rules enforced (see the LZ pic pipeline and 28x28 back memories):
              (standing only: must never walk, see data/sprites/facings.asm) or
              16x16 (prop: STAY, NONE). White is transparent on objects.
   icon       8x32 category icon or 16x32 species icon (two 16x16 frames).
-             Colour-indexed icons the Makefile builds with preserved indices
-             (yellow_legacy_menu_icons) are refused: greying them changes how
-             they build.
+             Species icons for Pokedex 1-151 are 32-row blocks of
+             gfx/icons/party_mon_icons.png, in Pokedex order.
   all        at most 4 shades after compositing any transparency over white.
 
 New sprites: --new allows a destination that doesn't exist yet and prints the
@@ -112,7 +111,8 @@ WIRING = {
     ],
     "icon": [
         "8x32 category: a const in constants/icon_constants.asm (nybble: 16 max) + engine work",
-        "16x32 species icon: INCBIN in gfx/unique_party_icons.asm + a branch in engine/gfx/mon_icons.asm",
+        "16x32 species icon, Pokedex 1-151: replace rows (dex-1)*32.. of gfx/icons/party_mon_icons.png; "
+        "past 151 needs a larger sheet (gfx/party_mon_icons.asm, NUM_KANTO_PARTY_ICONS)",
     ],
 }
 

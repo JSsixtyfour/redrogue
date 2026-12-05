@@ -146,42 +146,29 @@ DEF YELLOW_LEGACY_ICON_VRAM_TILE EQU $00
 DEF YELLOW_LEGACY_ICON_SLOT_TILES EQU 8
 
 ; Input: a = internal species ID.
-; Output when supported: carry set, a = source bank, hl = eight-tile icon.
-; Unsupported species return carry clear and continue using the category atlas.
-GetYellowLegacyUniqueIcon:
-	cp EXEGGUTOR
-	jr z, .exeggutor
-	cp MEW
-	jr z, .mew
-	cp JOLTEON
-	jr z, .jolteon
-	cp DUGTRIO
-	jr z, .dugtrio
-	cp ARTICUNO
-	jr z, .articuno
-	cp PIKACHU
-	jr z, .pikachu
-	and a
-	ret
-.exeggutor
-	ld hl, YellowLegacyIconExeggutor
-	jr .found
-.mew
-	ld hl, YellowLegacyIconMew
-	jr .found
-.jolteon
-	ld hl, YellowLegacyIconJolteon
-	jr .found
-.dugtrio
-	ld hl, YellowLegacyIconDugtrio
-	jr .found
-.articuno
-	ld hl, YellowLegacyIconArticuno
-	jr .found
-.pikachu
-	ld hl, YellowLegacyIconPikachu
-.found
-	ld a, BANK(YellowLegacyIconExeggutor)
+; Output for Pokedex 1-151: carry set, a = source bank, hl = eight-tile icon.
+; Other species return carry clear and use the category atlas.
+; Clobbers bc, de and wPokedexNum (as GetPartyMonSpriteID always has).
+GetUniquePartyIcon:
+	ld [wPokedexNum], a
+	predef IndexToPokedex
+	ld a, [wPokedexNum]
+	dec a ; Pokedex 0 wraps to $ff and is rejected below
+	cp NUM_KANTO_PARTY_ICONS
+	ret nc
+	; hl = (Pokedex number - 1) * PARTY_MON_ICON_SIZE ($80)
+	ld h, a
+	ld l, 0
+	srl h
+	rr l
+	; Offsets from $4000 up are in the next bank (see gfx/party_mon_icons.asm).
+	ld a, BANK(PartyMonIcons1)
+	bit 6, h
+	jr z, .gotBank
+	inc a
+	res 6, h
+.gotBank
+	set 6, h ; both sections start at $4000
 	scf
 	ret
 
@@ -211,7 +198,7 @@ LoadPartyIconsBySlot:
 
 ; Input: a = internal species ID, hPartyMonIndex = destination slot.
 LoadPartyIconForSpecies:
-	call GetYellowLegacyUniqueIcon
+	call GetUniquePartyIcon
 	jr nc, .category
 	ld d, h
 	ld e, l
@@ -357,7 +344,7 @@ WriteMonPartySpriteOAMByPartyIndex:
 	ld d, 0
 	add hl, de
 	ld a, [hl]
-	call GetYellowLegacyUniqueIcon
+	call GetUniquePartyIcon
 	jr c, .unique
 	ldh a, [hPartyMonIndex]
 	ld hl, wPartySpecies
@@ -388,7 +375,7 @@ WriteMonPartySpriteOAMBySpecies:
 	xor a
 	ldh [hPartyMonIndex], a
 	ld a, [wMonPartySpriteSpecies]
-	call GetYellowLegacyUniqueIcon
+	call GetUniquePartyIcon
 	jr c, .unique
 	ld a, [wMonPartySpriteSpecies]
 	call GetPartyMonSpriteID

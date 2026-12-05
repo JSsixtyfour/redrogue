@@ -246,10 +246,6 @@ ROMX $23
 	"Text 4"
 ROMX $24
 	"Text 5"
-	; Six initial species-specific menu icons imported from Yellow Legacy.
-	; Every consumer uses BANK(label) and a far-copy path, so the assets are
-	; pinned together in this bank instead of floating between build variants.
-	"Yellow Legacy Unique Icons"
 	; LZ pics (2026-10-07): species pairs moved out of full pic banks; see
 	; SPRITE_DECOMPRESSION_PLAN.md. Front+back stay together (one BASE_PIC_BANK).
 	"Pics 18"
@@ -598,6 +594,15 @@ ROMX $3F
 	; Its ladders and their state (custom_functions/cave_subroom.asm).
 	; farcall-only. 2026-10-14.
 	"Cave Subroom"
+; Banks $40+ (2026-12-05) make the ROM 2 MiB. MBC3 switches 128 banks on every
+; Game Boy model; bit 7 of a bank byte stays free (SPRITE_SHEET_STAND_ONLY uses it).
+ROMX $40
+	; Species icons for Pokedex 1-128. GetUniquePartyIcon needs both icon
+	; sections at $4000 and in consecutive banks (asserted in the gfx file).
+	"Party Mon Icons 1"
+ROMX $41
+	; Pokedex 129-151.
+	"Party Mon Icons 2"
 WRAM0
 	"Audio RAM"
 	org $c100
