@@ -63,5 +63,44 @@ class HealBagOrderTest(unittest.TestCase):
         self.assertEqual(agent.event.call_args.args[0], "heal_abandoned")
 
 
+class HealingBlockedTest(unittest.TestCase):
+    """Under NO HEALING the game refuses medicine outside battle, so a heal plan
+    retried the refused POTION until the stall check fired (Claude-plays L7
+    run 1, 2026-12-05). Both ways to get the rule must switch the plan off."""
+
+    RUN_BIT, ACCEPTED_BIT, NO_HEALING = 8, 3, 15
+
+    def agent(self, run_mask=0, flags=0, witch=0):
+        ram = {"wRunChallengesExt": run_mask >> 16, "wRogueFlagsBitfield": flags, "wWitchChallenge": witch}
+        agent = AutoplayAgent.__new__(AutoplayAgent)
+        agent.h = SimpleNamespace(read8=ram.__getitem__,
+                                  read_bytes=lambda name, count: bytes([run_mask & 0xFF, run_mask >> 8 & 0xFF]))
+        agent.no_healing_constants = (self.RUN_BIT, self.ACCEPTED_BIT, self.NO_HEALING)
+        agent.heal_plan = Mock(return_value={"kind": "heal"})
+        return agent
+
+    def test_the_constants_match_the_source(self):
+        from autoplay import ROOT
+        from source_constants import parse_rgbds_constants
+        ram = parse_rgbds_constants(ROOT / "constants/ram_constants.asm")
+        self.assertEqual((ram["RUN_CH_NO_HEALING"], ram["BIT_WITCH_ACCEPTED"], ram["CHALLENGE_NO_HEALING"]),
+                         (self.RUN_BIT, self.ACCEPTED_BIT, self.NO_HEALING))
+
+    def test_each_source_of_the_rule_blocks_the_plan(self):
+        accepted = 1 << self.ACCEPTED_BIT
+        cases = {
+            "nothing": (self.agent(), False),
+            "dorm pc": (self.agent(run_mask=1 << self.RUN_BIT), True),
+            "witch bargain": (self.agent(flags=accepted, witch=self.NO_HEALING), True),
+            "bargain declined": (self.agent(witch=self.NO_HEALING), False),
+            "another bargain": (self.agent(flags=accepted, witch=self.NO_HEALING - 1), False),
+            "another dorm pc challenge": (self.agent(run_mask=1 << (self.RUN_BIT + 1)), False),
+        }
+        for name, (agent, blocked) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(agent.healing_blocked(), blocked)
+                self.assertEqual(agent.choose_heal(), None if blocked else {"kind": "heal"})
+
+
 if __name__ == "__main__":
     unittest.main()

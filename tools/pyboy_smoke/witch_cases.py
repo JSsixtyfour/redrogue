@@ -1133,12 +1133,11 @@ def blackout(run: Run) -> None:
 # ---- 15 No healing outside battle --------------------------------------------------
 
 def c15(run: Run) -> None:
-    from autoplay import AutoplayAgent
     h, agent = run.h, run.agent
     lobby = agent.lobby_map
     blocks = h.hook_flag("RogueWitchBlockHealing")
     uses = h.hook_flag("ItemUseMedicine")
-    before = talk_and_verify(run, "No medicine")
+    before = talk_and_verify(run, "No healing items")
     limit = h.pyboy.frame_count + 6000
     while h.read8("hCurMap") == lobby and h.pyboy.frame_count < limit:
         agent.step()
@@ -1154,7 +1153,7 @@ def c15(run: Run) -> None:
     run.log_intervention("setup", recovery_item=item, count=3, lead_hp=maximum // 5)
     hp_before = bcd2(h, "wPartyMon1HP")
     count_before = agent.recovery_counts().get(item, 0)
-    agent.plan = AutoplayAgent.choose_heal(agent)
+    agent.plan = agent.heal_plan()
     run.must_reach("a heal plan for the staged potion", agent.plan is not None)
     end = h.pyboy.frame_count + 4000
     while agent.plan is not None and h.pyboy.frame_count < end:
@@ -1540,7 +1539,6 @@ def _c11m(run: Run) -> None:
 
 def c11d(run: Run, answer: str, quote: str = "DOOR 1") -> None:
     """Door Dice after any bargain: the warning, then YES breaks it and NO spends nothing."""
-    from autoplay import AutoplayAgent
     h, agent = run.h, run.agent
     challenge = run.case.challenge
     before = talk_and_verify(run, quote)
@@ -1571,7 +1569,7 @@ def c11d(run: Run, answer: str, quote: str = "DOOR 1") -> None:
     h.register_hook("ItemUseMedicine", use_the_dice)
     charges = h.read8("wDiceCharges") & 3
     rolled_before = rolled["count"]
-    agent.plan = AutoplayAgent.choose_heal(agent)
+    agent.plan = agent.heal_plan()
     run.must_reach("a plan to open the bag", agent.plan is not None)
     end = h.pyboy.frame_count + 4000
     while agent.plan is not None and h.pyboy.frame_count < end:
@@ -1963,7 +1961,7 @@ def c15x(run: Run) -> None:
     """Allowed under no-healing: the nurse before the door, and a healing move in battle."""
     h, agent = run.h, run.agent
     lobby = agent.lobby_map
-    before = talk_and_verify(run, "No medicine")
+    before = talk_and_verify(run, "No healing items")
     maximum = bcd2(h, "wPartyMon1MaxHP")
     poke_party_state(run, 0, hp=maximum // 5)
     run.log_intervention("setup", lead_hp=maximum // 5, moves="Recover, then Tackle")
@@ -2007,7 +2005,7 @@ def c15b(run: Run) -> None:
     medicine can reach ItemUseMedicine in battle through the menu: the routine is the
     only way to exercise the allowance."""
     h = run.h
-    talk_and_verify(run, "No medicine")
+    talk_and_verify(run, "No healing items")
     allowed = h.hook_flag("RogueWitchBlockHealing.allow")
     h.park_before_hijack()
     saved = h.read8("hIsInBattle")
@@ -2318,7 +2316,6 @@ def p04s(run: Run) -> None:
 def gift_door(run: Run) -> None:
     """A Door Dice after a bargain lands on a gift room. A gift room returns straight to the
     lobby, so a bargain still up would pay a prize for nothing: rolling must end it first."""
-    from autoplay import AutoplayAgent
     h, agent = run.h, run.agent
     before = talk_and_verify(run)
     h.write8("wDiceCharges", (h.read8("wDiceCharges") & 0b11111100) | 1)  # one roll: the plan retries while the lead is hurt
@@ -2345,7 +2342,7 @@ def gift_door(run: Run) -> None:
     h.register_hook("ItemUseMedicine", use_the_dice)
     run.log_intervention("replay", dispatch="ItemUseMedicine redirected to ItemUseDoorDice",
                          draw="the gift-room roll forced to fire once")
-    agent.plan = AutoplayAgent.choose_heal(agent)
+    agent.plan = agent.heal_plan()
     run.must_reach("a plan to open the bag", agent.plan is not None)
     end = h.pyboy.frame_count + 4000
     while agent.plan is not None and h.pyboy.frame_count < end:

@@ -293,7 +293,9 @@ class AutoplayAgent:
         if menu_input not in MENU_INPUTS:
             raise ValueError(f"unknown menu input {menu_input!r}")
         self.h = harness
-        self.disable_joypad_mask = 1 << parse_rgbds_constants(ROOT / 'constants/ram_constants.asm')['BIT_DISABLE_JOYPAD']
+        ram = parse_rgbds_constants(ROOT / 'constants/ram_constants.asm')
+        self.disable_joypad_mask = 1 << ram['BIT_DISABLE_JOYPAD']
+        self.no_healing_constants = (ram["RUN_CH_NO_HEALING"], ram["BIT_WITCH_ACCEPTED"], ram["CHALLENGE_NO_HEALING"])
         self.active_save_pending = capture_active_save
         self.capture_active_save = capture_active_save
         # --ai-telemetry: ai_telemetry.BattleAITelemetry, read-only; one record per trainer battle.
@@ -1525,10 +1527,26 @@ class AutoplayAgent:
         # The lobby nurse heals for free, and between runs the bag is moot.
         return {self.lobby_map, *self.hub_route}
 
+    def healing_blocked(self) -> bool:
+        """RogueWitchBlockHealing's test: medicine is refused outside battle
+        under the Dorm PC's NO HEALING challenge, or an accepted Witch bargain
+        whose challenge is NO_HEALING. A heal plan would then retry the refused
+        item until the stall check fired (Claude-plays L7 run 1, 2026-12-05)."""
+        run_bit, accepted_bit, challenge = self.no_healing_constants
+        if challenge_mask(self.h) >> run_bit & 1:
+            return True
+        return bool(self.h.read8("wRogueFlagsBitfield") >> accepted_bit & 1
+                    and self.h.read8("wWitchChallenge") == challenge)
+
     def choose_heal(self) -> dict[str, object] | None:
+        """heal_plan(), or None while the game refuses medicine outside battle."""
+        return None if self.healing_blocked() else self.heal_plan()
+
+    def heal_plan(self) -> dict[str, object] | None:
         """The item and party slot to heal between fights, or None. Revive a
         fainted mon first; else heal the living mon lowest on HP, if it is
-        under HEAL_BELOW, with the smallest item that covers what it lacks."""
+        under HEAL_BELOW, with the smallest item that covers what it lacks.
+        Cases that test the game's refusal call this directly."""
         owned = self.recovery_counts()
         party = self.party_hp()
         revives = [item for item in owned if item in self.revives]

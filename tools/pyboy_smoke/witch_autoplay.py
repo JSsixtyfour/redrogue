@@ -145,16 +145,6 @@ class WitchAgent(AutoplayAgent):
         texts = self.h.read_bytes("wMapSpriteData", 2 * autoplay.SPRITE_SLOTS)
         return next((slot for slot in sprites if texts[2 * (slot - 1) + 1] == self.witch_text), None)
 
-    def choose_heal(self):
-        # Challenge 15 refuses medicine outside battle, so the base agent's heal plan
-        # would retry forever. A player reads the refusal and stops. Cases that test
-        # the refusal drive the menu themselves.
-        h = self.h
-        if (h.read8("wRogueFlagsBitfield") & ACCEPTED
-                and h.read8("wWitchChallenge") == RAM["CHALLENGE_NO_HEALING"]):
-            return None
-        return super().choose_heal()
-
     def goal_groups(self, grid):
         groups = super().goal_groups(grid)
         if self.witch_pending and self.h.read8("hCurMap") == self.lobby_map:
