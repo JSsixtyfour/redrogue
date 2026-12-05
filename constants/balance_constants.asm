@@ -231,14 +231,17 @@ DEF DIFF_LEVEL_PCT_VERY_HARD EQU 10
 ; Re-solved 2026-10-10 on the ROM's Curve G (L8 start, routes 4 and 7 skipped, EXP
 ; Share 68.75%): HARD ends at the pre-pass run's end-of-run money (b6025506 measured
 ; with today's model: 185,321 spendable) +5%; each easier tier really ends
-; x1.1/1.2/1.3 of HARD despite its lower enemy levels. VERY HARD keeps HARD's bonus
-; and ends ~8% richer (FOLLOWUPS #63). Phase 0's 40/71/111/16 came from the model
-; before its quota fix.
-DEF DIFF_PRIZE_BONUS_PCT_NORMAL    EQU 41  ; x1.41 (was 40)
-DEF DIFF_PRIZE_BONUS_PCT_EASY      EQU 74  ; x1.74 (was 71)
-DEF DIFF_PRIZE_BONUS_PCT_VERY_EASY EQU 115 ; x2.15 (was 111)
-DEF DIFF_PRIZE_BONUS_PCT_HARD      EQU 18  ; x1.18 (was 16)
-DEF DIFF_PRIZE_BONUS_PCT_VERY_HARD EQU 18  ; x1.18 (was 16)
+; x1.1/1.2/1.3 of HARD despite its lower enemy levels. Phase 0's 40/71/111/16 came
+; from the model before its quota fix.
+; Re-solved 2026-12-05 after the level caps (DIFF_LEVEL_CAP_*) raised the easier
+; settings' enemy levels, and so their prize money, to x1.13/1.30/1.50 of HARD
+; (model, 2000 runs, Champion spendable; HARD 191,592): back to x1.10/1.20/1.30.
+; VERY HARD now ends level with HARD (x1.00) instead of ~8% richer (FOLLOWUPS #63).
+DEF DIFF_PRIZE_BONUS_PCT_NORMAL    EQU 37  ; x1.37 (was 41)
+DEF DIFF_PRIZE_BONUS_PCT_EASY      EQU 60  ; x1.60 (was 74)
+DEF DIFF_PRIZE_BONUS_PCT_VERY_EASY EQU 86  ; x1.86 (was 115)
+DEF DIFF_PRIZE_BONUS_PCT_HARD      EQU 18  ; x1.18
+DEF DIFF_PRIZE_BONUS_PCT_VERY_HARD EQU 9   ; x1.09 (was 18)
 ; Moveset strength (MOVESET_DIFFICULTY_ANALYSIS_2026-10-27.md R2.3). The
 ; MovesetMixTable as written is VERY HARD; each easier setting subtracts from it.
 ; Read through DifficultyMovesetMods (rogue_build_party.asm).
