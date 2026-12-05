@@ -128,7 +128,7 @@ _VioletGymTrainer3BattleText::
 	done
 
 _VioletGymTrainer3EndBattleText::
-	text "Well"
+	text "Well,"
 	line "FALKNER will have"
 	cont "his hands full"
 	cont "with you."
@@ -138,7 +138,7 @@ _VioletGymTrainer3AfterBattleText::
 	text "Beware, Ground"
 	line "types can't even"
 	cont "touch a flying"
-	cont "#MON"
+	cont "#MON."
 	done
 
 _VioletGymGuideAdviceText::

@@ -111,7 +111,7 @@ _SilphCoB1FTimeWarpActivationText::
 
 	para "I've upgraded our"
 	line "system with"
-	cont "Pokemon from"
+	cont "#MON from"
 	cont "beyond our space"
 	cont "and time."
 

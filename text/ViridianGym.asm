@@ -19,7 +19,7 @@ _ViridianGymGiovanniReceivedEarthBadgeText::
 	text_end
 
 _ViridianGymGiovanniPostBattleAdviceText::
-	text "Be seeing you"
+	text "Be seeing you."
 	line "Fwahahaha!"
 	text_end
 

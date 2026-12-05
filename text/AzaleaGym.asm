@@ -111,7 +111,7 @@ _AzaleaGymTrainer2AfterBattleText::
 	done
 
 _AzaleaGymTrainer3BattleText::
-	text "You look strong"
+	text "You look strong."
 	line "But my grown-up"
 	cont "#MON are"
 	cont "pretty tough too!"

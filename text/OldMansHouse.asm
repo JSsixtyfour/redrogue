@@ -8,7 +8,7 @@ _OldMansHouseBaldingGuyAlreadyGotText::
 	text "Come back soon!"
 	line "I'll teach you"
 	cont "how to catch a"
-	cont "#MON"
+	cont "#MON."
 	done
 
 _OldManGift1Desc::

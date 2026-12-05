@@ -92,7 +92,7 @@ _MrFujisHouseMrFujiKind::
 	text "MR.FUJI: Please"
 	line "be kind to the"
     cont "#MON on your"
-    cont "journey"
+    cont "journey."
 	done
     
 _MrFujiGift1Desc::

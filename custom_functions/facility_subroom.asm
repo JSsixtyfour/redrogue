@@ -752,8 +752,9 @@ FacSuperNerdWonText:
 
 ; The PokeManiac's placeholder lines (2026-10-14).
 FacManiacOfferText:
-	text "Best me and one my"
-	line "#MON is yours."
+	text "Best me and one"
+	line "of my #MON is"
+	cont "yours."
 
 	para "Ready?"
 	done

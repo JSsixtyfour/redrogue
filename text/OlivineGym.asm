@@ -111,7 +111,7 @@ _OlivineGymGuideAdviceText::
 	text "JASMINE seems"
 	line "to use ROCK"
 	cont "type #MON, but"
-    cont "it's hard to say"
+    cont "it's hard to say."
 	done
 
 _OlivineGymGuideVictoryText::

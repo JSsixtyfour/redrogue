@@ -32,7 +32,7 @@
 _StageEventArrivalJessieJamesText::
 	text "Stop right there!"
 	line "That #MON is"
-	cont "Team Rocket's!"
+	cont "TEAM ROCKET's!"
     
 	para "Don't come"
 	line "looking for us"
@@ -191,7 +191,7 @@ _StageEventDefeatJoyText::
 	line "Looks like I need"
 	cont "to head back to"
 	cont "the #MON"
-	cont "center."
+	cont "CENTER."
 	prompt
 
 _StageEventDefeatJennyText::

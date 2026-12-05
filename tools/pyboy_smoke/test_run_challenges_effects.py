@@ -4,6 +4,8 @@ Where a witch twin exists the effect code is shared (the run bit sits beside the
 witch test), so these pin the new run-only sites and the run/witch stacking.
 Runs inside isolated_routine_calls, which restores the machine on exit.
 """
+from contextlib import contextmanager
+
 from routine_session import isolated_routine_calls
 from source_constants import parse_rgbds_constants
 from test_smoke import HarnessTestCase, REPO_ROOT
@@ -11,6 +13,9 @@ from test_smoke import HarnessTestCase, REPO_ROOT
 RAM = parse_rgbds_constants(REPO_ROOT / "constants" / "ram_constants.asm")
 ROUND_BATTLES = parse_rgbds_constants(REPO_ROOT / "constants" / "round_constants.asm")["ROUND_BATTLES"]
 MOVES = parse_rgbds_constants(REPO_ROOT / "constants" / "move_constants.asm")
+GROUPS = parse_rgbds_constants(REPO_ROOT / "constants" / "rogue_species_groups.asm")
+TYPES = parse_rgbds_constants(REPO_ROOT / "constants" / "type_constants.asm")
+TOGGLES = parse_rgbds_constants(REPO_ROOT / "constants" / "toggle_constants.asm")
 TRANSFORMED = 1 << parse_rgbds_constants(REPO_ROOT / "constants" / "battle_constants.asm")["TRANSFORMED"]
 
 
@@ -157,3 +162,149 @@ class RunChallengeEffectsTest(HarnessTestCase):
             h.write8("wPlayerBattleStatus3", TRANSFORMED)
             self.assertEqual(self.spend_pp(10), (8, 10))
             h.write8("wPlayerBattleStatus3", 0)
+
+    def carry_after(self, label: str) -> bool:
+        flags = self.harness.call_routine(label, capture=lambda h: h.pyboy.register_file.F)
+        return bool(flags & 0x10)
+
+    @contextmanager
+    def hooked(self, label: str, callback):
+        pyboy = self.harness.pyboy
+        bank, address = self.harness.symbols.get(label)
+        pyboy.hook_register(bank, address, callback, None)
+        try:
+            yield
+        finally:
+            pyboy.hook_deregister(bank, address)
+
+    def test_slowed_halves_player_speed_and_the_ai_knows(self) -> None:
+        h = self.harness
+        h.write8("wLinkState", 0)
+        for on in (False, True):
+            for start, halved in ((800, 400), (301, 150), (1, 1)):
+                with self.subTest(on=on, start=start):
+                    self.choose(*([RAM["RUN_CH_SLOWED"]] if on else []))
+                    h.write8("wBattleMonSpeed", start >> 8)
+                    h.write8("wBattleMonSpeed", start & 0xFF, offset=1)
+                    h.call_routine("HalvePlayerSpeedIfSluggish")
+                    got = int.from_bytes(bytes(h.read_bytes("wBattleMonSpeed", 2)), "big")
+                    self.assertEqual(got, halved if on else start)
+                    self.assertEqual(self.carry_after("AIPlayerSluggish"), on)
+
+    def test_no_healing_refuses_medicine_outside_battle_only(self) -> None:
+        h = self.harness
+        for on in (False, True):
+            for battle in (0, 1):
+                with self.subTest(on=on, battle=battle):
+                    self.choose(*([RAM["RUN_CH_NO_HEALING"]] if on else []))
+                    h.write8("hIsInBattle", battle)
+                    self.assertEqual(self.carry_after("RogueWitchBlockHealing"), on and battle == 0)
+        h.write8("hIsInBattle", 0)
+
+    def test_higher_levels_adds_about_a_tenth(self) -> None:
+        h = self.harness
+        for level, boosted in ((1, 2), (5, 6), (50, 55), (100, 110), (250, 255)):
+            for on in (False, True):
+                with self.subTest(level=level, on=on):
+                    self.choose(*([RAM["RUN_CH_HIGHER_LEVELS"]] if on else []))
+                    h.write8("wCurEnemyLevel", level)
+                    h.call_routine("RogueApplyWitchLevelBonus")
+                    self.assertEqual(h.read8("wCurEnemyLevel"), boosted if on else level)
+
+    def test_rarer_foes_rolls_one_class_rarer(self) -> None:
+        h = self.harness
+        top = GROUPS["RARITY_TIER_MASTERBALL"] + 1
+        h.write8("wEndlessDepth", 0)
+        regs = h.pyboy.register_file
+        seen: list[int] = []
+
+        def set_class(_context) -> None:              # call_routine itself uses b
+            regs.B = cls
+
+        with self.hooked("GetRandMon", set_class),                 self.hooked("RogueRollGroupForTier", lambda _: seen.append(regs.B)):
+            for on in (False, True):
+                self.choose(*([RAM["RUN_CH_RARER_FOES"]] if on else []))
+                for cls in (4, 3, 2, 1):          # 4 = pokeball .. 1 = masterball
+                    with self.subTest(on=on, cls=cls):
+                        seen.clear()
+                        regs.D = 1
+                        h.call_routine("GetRandMon", limit=200000)
+                        want = max(cls - 1, 1) if on else cls
+                        self.assertEqual(seen[:1], [top - want])
+
+    def test_reduced_rarity_takes_the_penalty_off_reward_luck(self) -> None:
+        h = self.harness
+        penalty = RAM["CHALLENGE_REDUCED_RARITY_PENALTY"]
+        for offset in range(2):
+            h.write8("wWitchPrizesEarned", 0, offset=offset)
+        down = h.symbols.get("RewardClassWidthsDown")[1]
+        regs = h.pyboy.register_file
+        seen: list[tuple[int, int]] = []
+        got = {}
+        with self.hooked("RollSpreadClass", lambda _: seen.append((regs.HL, regs.B))):
+            for on in (False, True):
+                self.choose(*([RAM["RUN_CH_REDUCED_RARITY"]] if on else []))
+                seen.clear()
+                regs.C = 0
+                h.call_routine("Random_Pokemon_Selection", limit=200000)
+                got[on] = seen[0]
+        base_table, base_bonus = got[False]
+        self.assertNotEqual(base_table, down, "the reverse ladder was used with the challenge off")
+        self.assertLess(base_bonus, penalty, "fixture drifted: the bonus now covers the penalty")
+        self.assertEqual(got[True], (down, penalty - base_bonus))
+
+    def test_no_random_item_hides_the_dojo_item(self) -> None:
+        h = self.harness
+        index = TOGGLES["TOGGLE_FIGHTING_DOJO_RANDOM_ITEM"]
+        byte, bit = index // 8, 1 << (index % 8)       # set bit = hidden
+        for on in (False, True):
+            with self.subTest(on=on):
+                self.choose(*([RAM["RUN_CH_NO_RANDOM_ITEM"]] if on else []))
+                before = h.read8("wToggleableObjectFlags", offset=byte)
+                # Start from the opposite state, so a routine that did nothing fails.
+                h.write8("wToggleableObjectFlags", (before & ~bit) if on else (before | bit), offset=byte)
+                h.call_routine("FightingDojoShowRandomItem", limit=200000)
+                self.assertEqual(bool(h.read8("wToggleableObjectFlags", offset=byte) & bit), on)
+
+    def self_damage(self, move_type: str, *, repeat: int, max_hp: int = 200) -> list[int]:
+        """HP amounts the post-move challenges take for one executed move that dealt
+        100 damage. ApplyWitchSelfDamage animates and prints, so it is intercepted
+        at entry: bc is recorded and it returns "still standing"."""
+        h = self.harness
+        h.write8("wLinkState", 0)
+        h.write8("wBridgeRepeatState", repeat)        # 1 = a new move, 2 = repeated
+        h.write8("wPlayerMoveType", TYPES[move_type])
+        h.write8("wMoveMissed", 0)
+        for label, value in (("wDamage", 100), ("wBattleMonMaxHP", max_hp), ("wBattleMonHP", max_hp)):
+            h.write8(label, value >> 8)
+            h.write8(label, value & 0xFF, offset=1)
+        taken: list[int] = []
+        regs = h.pyboy.register_file
+        ret_at = h.symbols.get("HandlePostPlayerMoveWitchEffects.noPostEffect")[1]
+
+        def intercept(_context) -> None:
+            taken.append(regs.B << 8 | regs.C)
+            regs.PC = ret_at
+
+        with self.hooked("ApplyWitchSelfDamage", intercept):
+            h.call_routine("HandlePostPlayerMoveWitchEffects", limit=200000)
+        return taken
+
+    def test_same_move_costs_an_eighth_on_a_repeat_only(self) -> None:
+        for on in (False, True):
+            self.choose(*([RAM["RUN_CH_SAME_MOVE"]] if on else []))
+            for repeat in (1, 2):
+                with self.subTest(on=on, repeat=repeat):
+                    want = [25] if on and repeat == 2 else []
+                    self.assertEqual(self.self_damage("NORMAL", repeat=repeat), want)
+        with self.subTest("minimum 1"):
+            self.assertEqual(self.self_damage("NORMAL", repeat=2, max_hp=7), [1])
+
+    def test_each_recoil_hits_only_its_own_category(self) -> None:
+        for name, hurts in (("RUN_CH_RECOIL_PHYSICAL", "NORMAL"), ("RUN_CH_RECOIL_SPECIAL", "FIRE")):
+            for on in (False, True):
+                self.choose(*([RAM[name]] if on else []))
+                for move_type in ("NORMAL", "FIRE"):
+                    with self.subTest(challenge=name, on=on, move_type=move_type):
+                        want = [25] if on and move_type == hurts else []
+                        self.assertEqual(self.self_damage(move_type, repeat=1), want)

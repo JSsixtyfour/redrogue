@@ -4,7 +4,7 @@ _CreditExchangeCooltrainerText::
     cont "the slot machine."
 
 	para "But, you only"
-	line "get three tries"
+	line "get three tries."
 	done
 
 _CreditExchangeScientistText::

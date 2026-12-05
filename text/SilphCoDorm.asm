@@ -33,8 +33,8 @@ _SilphCoDormClefairyText::
 
 _SilphCoDormChanseyText::
 	text "A CHANSEY plush"
-	line "with removable"
-	cont "egg pouch."
+	line "with a detachable"
+	cont "egg."
 	done
 
 _SilphCoDormSnorlaxText::
@@ -88,7 +88,7 @@ _SilphCoDormNidorinoText::
 _SilphCoDormKabutoText::
 	text "A KABUTO doll,"
 	line "much softer shell"
-	cont "that a real one."
+	cont "than a real one."
 	done
 
 _SilphCoDormSpearowText::
@@ -105,8 +105,8 @@ _SilphCoDormCuboneText::
 
 _SilphCoDormArticunoText::
 	text "An ARTICUNO plush"
-	line "looking regal as"
-	cont "the real thing."
+	line "looking as regal"
+	cont "as the real thing."
 	done
 
 _SilphCoDormZapdosText::
@@ -134,8 +134,8 @@ _SilphCoDormFearowText::
 	done
 
 _SilphCoDormKangaskhanText::
-	text "KANGASKHAN doll"
-	line "with detachable"
+	text "A KANGASKHAN doll"
+	line "with a detachable"
 	cont "infant."
 	done
 
@@ -247,7 +247,7 @@ _SilphCoDormSandshrewText::
 
 _SilphCoDormSeel2Text::
 	text "A SEEL doll"
-	line "looking like its"
+	line "looking like it's"
 	cont "ready to play."
 	done
 

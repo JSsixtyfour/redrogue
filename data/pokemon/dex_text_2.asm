@@ -987,7 +987,7 @@ _MrRimeDexEntry::
 
 	page "ice in time with"
 	next "its graceful"
-	next "movements."
+	next "movements"
 	dex
 
 _ElectivireDexEntry::

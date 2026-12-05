@@ -72,7 +72,7 @@ _OaksLabRivalGrampsIsntAroundText::
 _OaksLabRivalThanksText::
 	text "<RIVAL>: Thanks"
 	line "for saving the"
-	cont "best one for me"
+	cont "best one for me."
 	done
 
 _OaksLabRivalImpatientText::

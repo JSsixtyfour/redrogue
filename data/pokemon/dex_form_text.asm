@@ -12,7 +12,7 @@ _ARattataFormDexEntryText::
 
 	page "then steals"
 	next "whatever food it"
-	next "finds."
+	next "finds"
 	dex
 
 _ARaticateFormDexEntryText::
@@ -22,7 +22,7 @@ _ARaticateFormDexEntryText::
 
 	page "own territory, and"
 	next "disputes over food"
-	next "are common."
+	next "are common"
 	dex
 
 _ARaichuFormDexEntryText::
@@ -31,7 +31,7 @@ _ARaichuFormDexEntryText::
 	next "Alola. Its diet is"
 
 	page "one cause of the"
-	next "change."
+	next "change"
 	dex
 
 _ASandshrewFormDexEntryText::
@@ -41,7 +41,7 @@ _ASandshrewFormDexEntryText::
 
 	page "hard, it can't"
 	next "roll up into a"
-	next "ball."
+	next "ball"
 	dex
 
 _ASandslashFormDexEntryText::
@@ -51,7 +51,7 @@ _ASandslashFormDexEntryText::
 
 	page "mountain. It sends"
 	next "up sprays of snow"
-	next "as it races."
+	next "as it races"
 	dex
 
 _AVulpixFormDexEntryText::
@@ -61,7 +61,7 @@ _AVulpixFormDexEntryText::
 
 	page "Alola call it by"
 	next "an older name,"
-	next "Keokeo."
+	next "Keokeo"
 	dex
 
 _ANinetalesFormDexEntryText::
@@ -71,7 +71,7 @@ _ANinetalesFormDexEntryText::
 
 	page "coat. Anyone it"
 	next "angers is frozen"
-	next "in an instant."
+	next "in an instant"
 	dex
 
 _ScreamTailFormDexEntryText::
@@ -81,7 +81,7 @@ _ScreamTailFormDexEntryText::
 
 	page "creature in an old"
 	next "expedition"
-	next "journal."
+	next "journal"
 	dex
 
 _ADiglettFormDexEntryText::
@@ -91,7 +91,7 @@ _ADiglettFormDexEntryText::
 
 	page "They wobble to and"
 	next "fro when it"
-	next "communicates."
+	next "communicates"
 	dex
 
 _WiglettFormDexEntryText::
@@ -100,7 +100,7 @@ _WiglettFormDexEntryText::
 	next "feet away and will"
 
 	page "hide itself in the"
-	next "sand."
+	next "sand"
 	dex
 
 _ADugtrioFormDexEntryText::
@@ -110,7 +110,7 @@ _ADugtrioFormDexEntryText::
 
 	page "fallen hairs is"
 	next "said to bring bad"
-	next "luck."
+	next "luck"
 	dex
 
 _WugtrioFormDexEntryText::
@@ -120,7 +120,7 @@ _WugtrioFormDexEntryText::
 
 	page "long bodies and"
 	next "drags it into its"
-	next "den."
+	next "den"
 	dex
 
 _AMeowthFormDexEntryText::
@@ -130,7 +130,7 @@ _AMeowthFormDexEntryText::
 
 	page "caused a surge in"
 	next "their numbers, and"
-	next "they went feral."
+	next "they went feral"
 	dex
 
 _GMeowthFormDexEntryText::
@@ -140,7 +140,7 @@ _GMeowthFormDexEntryText::
 
 	page "toughened its"
 	next "body, turning"
-	next "parts to iron."
+	next "parts to iron"
 	dex
 
 _APersianFormDexEntryText::
@@ -150,7 +150,7 @@ _APersianFormDexEntryText::
 
 	page "high-class velvet,"
 	next "have made it very"
-	next "popular in Alola."
+	next "popular in Alola"
 	dex
 
 _PerrserkerFormDexEntryText::
@@ -160,7 +160,7 @@ _PerrserkerFormDexEntryText::
 
 	page "hair. It lives for"
 	next "the thrill of"
-	next "battle."
+	next "battle"
 	dex
 
 _HGrowlitheFormDexEntryText::
@@ -170,7 +170,7 @@ _HGrowlitheFormDexEntryText::
 
 	page "likely comes from"
 	next "volcanic activity"
-	next "in their habitat."
+	next "in their habitat"
 	dex
 
 _HArcanineFormDexEntryText::
@@ -180,7 +180,7 @@ _HArcanineFormDexEntryText::
 
 	page "its bulk, it"
 	next "deftly feints"
-	next "every which way."
+	next "every which way"
 	dex
 
 _ToedscoolFormDexEntryText::
@@ -189,7 +189,7 @@ _ToedscoolFormDexEntryText::
 	next "that fall from its"
 
 	page "body are chewy and"
-	next "very delicious."
+	next "very delicious"
 	dex
 
 _ToedscruelFormDexEntryText::
@@ -199,7 +199,7 @@ _ToedscruelFormDexEntryText::
 
 	page "absolutely hate it"
 	next "when strangers"
-	next "approach."
+	next "approach"
 	dex
 
 _AGeodudeFormDexEntryText::
@@ -208,7 +208,7 @@ _AGeodudeFormDexEntryText::
 	next "Iron sand attaches"
 
 	page "firmly to its most"
-	next "magnetic parts."
+	next "magnetic parts"
 	dex
 
 _AGravelerFormDexEntryText::
@@ -217,7 +217,7 @@ _AGravelerFormDexEntryText::
 	next "it forms crystals"
 
 	page "inside that rise"
-	next "to its surface."
+	next "to its surface"
 	dex
 
 _AGolemFormDexEntryText::
@@ -227,7 +227,7 @@ _AGolemFormDexEntryText::
 
 	page "opponent causes"
 	next "numbness and"
-	next "fainting."
+	next "fainting"
 	dex
 
 _GPonytaFormDexEntryText::
@@ -237,7 +237,7 @@ _GPonytaFormDexEntryText::
 
 	page "from the horn will"
 	next "heal any slight"
-	next "wound."
+	next "wound"
 	dex
 
 _GRapidashFormDexEntryText::
@@ -246,7 +246,7 @@ _GRapidashFormDexEntryText::
 	next "cut, which punches"
 
 	page "a hole through"
-	next "thick metal sheet."
+	next "thick metal sheet"
 	dex
 
 SECTION "Form Dex Text B", ROMX
@@ -258,7 +258,7 @@ _GSlowpokeFormDexEntryText::
 
 	page "abruptly sharpens"
 	next "at times. Its diet"
-	next "seems the cause."
+	next "seems the cause"
 	dex
 
 _GSlowbroFormDexEntryText::
@@ -267,7 +267,7 @@ _GSlowbroFormDexEntryText::
 	next "with the spices in"
 
 	page "its body, making"
-	next "it a Poison type."
+	next "it a Poison type"
 	dex
 
 _SandyShocksFormDexEntryText::
@@ -277,7 +277,7 @@ _SandyShocksFormDexEntryText::
 
 	page "traits match a"
 	next "creature in an old"
-	next "journal."
+	next "journal"
 	dex
 
 _GFarfetchdFormDexEntryText::
@@ -286,7 +286,7 @@ _GFarfetchdFormDexEntryText::
 	next "warriors that"
 
 	page "wield thick, tough"
-	next "leeks in battle."
+	next "leeks in battle"
 	dex
 
 _AGrimerFormDexEntryText::
@@ -296,7 +296,7 @@ _AGrimerFormDexEntryText::
 
 	page "developed over"
 	next "time into this"
-	next "form."
+	next "form"
 	dex
 
 _AMukFormDexEntryText::
@@ -306,7 +306,7 @@ _AMukFormDexEntryText::
 
 	page "changes, producing"
 	next "its vivid"
-	next "coloration."
+	next "coloration"
 	dex
 
 _HVoltorbFormDexEntryText::
@@ -316,7 +316,7 @@ _HVoltorbFormDexEntryText::
 
 	page "discharges its"
 	next "stored current,"
-	next "then laughs."
+	next "then laughs"
 	dex
 
 _HElectrodeFormDexEntryText::
@@ -326,7 +326,7 @@ _HElectrodeFormDexEntryText::
 
 	page "lets loose current"
 	next "equal to 20"
-	next "lightning bolts."
+	next "lightning bolts"
 	dex
 
 _AExeggutorFormDexEntryText::
@@ -335,7 +335,7 @@ _AExeggutorFormDexEntryText::
 	next "it. Locals take"
 
 	page "pride in its"
-	next "looks."
+	next "looks"
 	dex
 
 _AMarowakFormDexEntryText::
@@ -345,7 +345,7 @@ _AMarowakFormDexEntryText::
 
 	page "regrets became a"
 	next "vengeful spirit"
-	next "protecting it."
+	next "protecting it"
 	dex
 
 _GWeezingFormDexEntryText::
@@ -355,7 +355,7 @@ _GWeezingFormDexEntryText::
 
 	page "air. It expels"
 	next "clean air, not"
-	next "droppings."
+	next "droppings"
 	dex
 
 _GMrMimeFormDexEntryText::
@@ -364,7 +364,7 @@ _GMrMimeFormDexEntryText::
 	next "makes a floor of"
 
 	page "ice and kicks it"
-	next "up as a barrier."
+	next "up as a barrier"
 	dex
 
 _PTaurosCombatFormDexEntryText::
@@ -374,7 +374,7 @@ _PTaurosCombatFormDexEntryText::
 
 	page "combat. It strikes"
 	next "weak spots with"
-	next "its short horns."
+	next "its short horns"
 	dex
 
 _PTaurosBlazeFormDexEntryText::
@@ -383,7 +383,7 @@ _PTaurosBlazeFormDexEntryText::
 	next "1,800 F. Those it"
 
 	page "gores suffer"
-	next "wounds and burns."
+	next "wounds and burns"
 	dex
 
 _PTaurosAquaFormDexEntryText::
@@ -392,7 +392,7 @@ _PTaurosAquaFormDexEntryText::
 	next "horn tips. The"
 
 	page "jets pierce right"
-	next "through enemies."
+	next "through enemies"
 	dex
 
 _GlaceonFormDexEntryText::
@@ -402,7 +402,7 @@ _GlaceonFormDexEntryText::
 
 	page "its fur to make"
 	next "its hairs stand"
-	next "like needles."
+	next "like needles"
 	dex
 
 _SylveonFormDexEntryText::
@@ -411,7 +411,7 @@ _SylveonFormDexEntryText::
 	next "its ribbonlike"
 
 	page "feelers to calm"
-	next "fights."
+	next "fights"
 	dex
 
 _EspeonFormDexEntryText::
@@ -421,7 +421,7 @@ _EspeonFormDexEntryText::
 
 	page "air currents and"
 	next "predict its"
-	next "enemy's actions."
+	next "enemy's actions"
 	dex
 
 _UmbreonFormDexEntryText::
@@ -431,7 +431,7 @@ _UmbreonFormDexEntryText::
 
 	page "spraying poisonous"
 	next "sweat from its"
-	next "pores."
+	next "pores"
 	dex
 
 _LeafeonFormDexEntryText::
@@ -441,7 +441,7 @@ _LeafeonFormDexEntryText::
 
 	page "a result, it is"
 	next "always enveloped"
-	next "in clear air."
+	next "in clear air"
 	dex
 
 _GArticunoFormDexEntryText::
@@ -450,7 +450,7 @@ _GArticunoFormDexEntryText::
 	next "energy and shear"
 
 	page "through thick iron"
-	next "sheets like paper."
+	next "sheets like paper"
 	dex
 
 _GZapdosFormDexEntryText::
@@ -460,7 +460,7 @@ _GZapdosFormDexEntryText::
 
 	page "electricity. That"
 	next "is why it's called"
-	next "ZAPDOS."
+	next "ZAPDOS"
 	dex
 
 _GMoltresFormDexEntryText::
@@ -469,7 +469,7 @@ _GMoltresFormDexEntryText::
 	next "consumes the"
 
 	page "spirit of any"
-	next "creature it hits."
+	next "creature it hits"
 	dex
 
 _PWooperFormDexEntryText::
@@ -479,7 +479,7 @@ _PWooperFormDexEntryText::
 
 	page "took to land and"
 	next "developed a"
-	next "poisonous film."
+	next "poisonous film"
 	dex
 
 _ClodsireFormDexEntryText::
@@ -489,7 +489,7 @@ _ClodsireFormDexEntryText::
 
 	page "spines out from"
 	next "its body. It's a"
-	next "risky move."
+	next "risky move"
 	dex
 
 _GSlowkingFormDexEntryText::
@@ -498,7 +498,7 @@ _GSlowkingFormDexEntryText::
 	next "made SHELLDER so"
 
 	page "smart that it now"
-	next "controls SLOWKING."
+	next "controls SLOWKING"
 	dex
 
 _HonchkrowFormDexEntryText::
@@ -508,7 +508,7 @@ _HonchkrowFormDexEntryText::
 
 	page "forgives the"
 	next "mistakes of its"
-	next "MURKROW followers."
+	next "MURKROW followers"
 	dex
 
 _UrsalunaFormDexEntryText::
@@ -517,7 +517,7 @@ _UrsalunaFormDexEntryText::
 	next "burly body and the"
 
 	page "power to control"
-	next "peat at will."
+	next "peat at will"
 	dex
 
 _HQwilfishFormDexEntryText::
@@ -526,7 +526,7 @@ _HQwilfishFormDexEntryText::
 	next "poison from its"
 
 	page "spines, getting it"
-	next "everywhere."
+	next "everywhere"
 	dex
 
 _OverqwilFormDexEntryText::
@@ -536,5 +536,5 @@ _OverqwilFormDexEntryText::
 
 	page "it the nickname"
 	next "SEA FIEND. It"
-	next "slurps up poison."
+	next "slurps up poison"
 	dex

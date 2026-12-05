@@ -88,7 +88,7 @@ _Route1Youngster6BattleText::
 	done
 
 _Route1Youngster6EndBattleText::
-	text "Dang"
+	text "Dang!"
 	line "Guess we need"
 	cont "more training."
 	prompt
@@ -106,7 +106,7 @@ _Route1JrTrainerMBattleText::
 	done
 
 _Route1JrTrainerMEndBattleText::
-	text "Oh"
+	text "Oh,"
 	line "Guess I have more"
     cont "to learn."
 	prompt

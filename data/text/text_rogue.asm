@@ -105,7 +105,7 @@ _KODefianceActivatedText::
 _ShinyCharmDescriptionText::
 	text "Ups the odds"
 	line "of finding"
-	cont "shiny Pokémon."
+	cont "shiny #MON."
 	prompt
 
 _AmuletCoinDescriptionText::
@@ -135,7 +135,7 @@ _RareLensDescriptionText::
 _DVBoosterDescriptionText::
 	text "Increases DVs"
 	line "of reward"
-	cont "Pokémon."
+	cont "#MON."
 	prompt
 
 _StatBoosterDescriptionText::

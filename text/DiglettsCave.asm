@@ -41,7 +41,7 @@ _DiglettsCaveSuperNerdBattleText::
 	done
 
 _DiglettsCaveSuperNerdEndBattleText::
-	text "Huh"
+	text "Huh!"
 	line "Time to get back"
 	cont "to work!"
 	prompt

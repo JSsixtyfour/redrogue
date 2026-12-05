@@ -29,7 +29,7 @@ _PowerPlantPokemaniac1BattleText::
 	done
 
 _PowerPlantPokemaniac1EndBattleText::
-	text "Wow"
+	text "Wow!"
 	line "I'm shocked."
 	prompt
 
@@ -52,7 +52,7 @@ _PowerPlantPokemaniac2EndBattleText::
 _PowerPlantPokemaniac2AfterBattleText::
 	text "I'm here to help"
 	line "contain all the"
-	cont "wild #MON"
+	cont "wild #MON."
 	done
 
 _PowerPlantScientist4BattleText::
