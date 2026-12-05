@@ -908,6 +908,7 @@ INCLUDE "custom_functions/procedural_forest_gen.asm"
 ; generator, whose PF_* and wPF* constants it uses; pinned to $1A by its SECTION.
 INCLUDE "custom_functions/forest_generic_trainer.asm"
 INCLUDE "custom_functions/procedural_facility_gen.asm"
+INCLUDE "custom_functions/procedural_overlap_fallbacks.asm"
 INCLUDE "custom_functions/procedural_stage_hooks.asm"
 INCLUDE "custom_functions/room_decor.asm"
 INCLUDE "custom_functions/room_pc.asm"

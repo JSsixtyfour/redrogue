@@ -2105,8 +2105,9 @@ PFScanForBall:
     ; accepted ball cells (wPFAcceptedXY) to reject a collision, and not
     ; later, because that copy is about to overwrite the packed candidates
     ; this reads. The boss's own cell is already excluded (Phase 1, above),
-    ; so this only has to avoid the 4 balls.
-    call PFPickForestHideout
+    ; so this only has to avoid the 4 balls. In bank $2A since 2026-12-05
+    ; (procedural_overlap_fallbacks.asm): $3F is full.
+    farcall PFPickForestHideout
     ; The generic trainer's dead end, from the same intact list, clear of the
     ; balls and the hideout (forest_generic_trainer.asm). Draws no Random.
     farcall ForestGenericPick
@@ -2215,94 +2216,6 @@ PFScanForBall:
     inc de                     ; skip high byte of each dw slot
     dec b
     jr nz, .sfbWriteItemsLoop
-    ret
-
-; ============================================================
-; PFPickForestHideout  (Phase 7 rollout)
-; Picks the stage-event hideout from the dead-end candidate list
-; PFScanForBall just built (sProcForestGenScratch[0..candCount-1], packed
-; col|row<<4), called right after all 4 balls are accepted and BEFORE the
-; caller's own copy overwrites offsets 0-7 with their block-XY pairs.
-;
-; The boss's own cell is already excluded at collection time (Phase 1), so
-; this only has to avoid the 4 accepted ball cells, which live in
-; wBuffer + wPFAcceptedXY in the same block-XY format this routine's own
-; decode produces - a plain byte-pair compare, no further conversion needed.
-;
-; Bounded retry, same shape as the ball spacing/item-dedup loops above:
-; accept the last draw anyway once the budget is spent, rather than spin.
-; wPFCurX/Y/wPFSpaceRetry are dead by this point (the ball-picking loop that
-; owns them has already finished), so this reuses them rather than costing
-; new wBuffer bytes - the overlay is fully allocated, 0-29 (see the ASSERTs
-; at this file's top).
-;
-; SRAM is assumed open (RAMG_SRAM_ENABLE, bank 0) on entry - true here
-; because .sfbRollItem's own re-assert (immediately before this is called)
-; leaves it that way - and is re-asserted defensively before the write
-; anyway, matching this file's own established paranoia about RARE LENS/
-; GetKeyItemPower silently disabling SRAM.
-; Clobbers a/bc/de/hl.
-; ============================================================
-PFPickForestHideout:
-    ld a, 8
-    ld [wBuffer + wPFSpaceRetry], a
-.pfhRetry
-    ld a, [wBuffer + wPFCandCount]
-    ld c, a
-    call Rangerandom           ; a = 0..candCount-1
-    ld e, a
-    ld d, 0
-    ld hl, sProcForestGenScratch
-    add hl, de
-    ld a, [hl]                 ; packed col|row<<4
-    ld b, a
-    and $0F
-    add a, a
-    inc a
-    ld [wBuffer + wPFCurX], a  ; candidate block X = 2*col+1
-    ld a, b
-    swap a
-    and $0F
-    add a, a
-    inc a
-    ld [wBuffer + wPFCurY], a  ; candidate block Y = 2*row+1
-
-    ; reject if it matches any of the 4 accepted ball cells
-    ld b, 4
-    ld hl, wBuffer + wPFAcceptedXY
-.pfhCheckLoop
-    ld a, [hl]                 ; ball X
-    ld c, a
-    inc hl
-    ld a, [hl]                 ; ball Y
-    ld d, a
-    inc hl
-    ld a, [wBuffer + wPFCurX]
-    cp c
-    jr nz, .pfhCheckNext
-    ld a, [wBuffer + wPFCurY]
-    cp d
-    jr z, .pfhCollision
-.pfhCheckNext
-    dec b
-    jr nz, .pfhCheckLoop
-    jr .pfhAccept
-.pfhCollision
-    ld a, [wBuffer + wPFSpaceRetry]
-    dec a
-    ld [wBuffer + wPFSpaceRetry], a
-    jr nz, .pfhRetry
-    ; budget exhausted — accept anyway (established pattern in this file)
-.pfhAccept
-    ld a, RAMG_SRAM_ENABLE
-    ld [rRAMG], a
-    ASSERT BANK("Sprite Buffers") == 0
-    xor a
-    ld [rRAMB], a
-    ld a, [wBuffer + wPFCurX]
-    ld [sStageEventHideoutX], a
-    ld a, [wBuffer + wPFCurY]
-    ld [sStageEventHideoutY], a
     ret
 
 ; ============================================================

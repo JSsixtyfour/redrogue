@@ -127,7 +127,7 @@ TurnRewindSnapshot::
 ; TurnRewindRestore — called by BattleKeyItemGate when TURN REWIND is picked
 ; from the battle ITEM list. The list only shows active key items, so the item
 ; is known to be active; this only checks whether a usable snapshot exists.
-; OUTPUT: Z set = refused (no snapshot yet, or switched since it was taken),
+; OUTPUT: Z set = refused (no snapshot, different party slot, or transformation),
 ;         Z clear (NZ) = restored. Flags survive the farcall back to the
 ;         caller (Bankswitch preserves flags).
 ; CLOBBERS: af, bc, de, hl
@@ -147,6 +147,12 @@ TurnRewindRestore::
 	ld a, [wPlayerMonNumber]
 	cp b
 	jp nz, .refuse                 ; switched mons since the snapshot was taken
+	; The snapshot cannot restore species, moves, types, or max HP.
+	ld hl, wPlayerBattleStatus3
+	ld a, [sTurnRewindBuf + 26]
+	xor [hl]
+	and 1 << TRANSFORMED
+	jp nz, .refuse
 
 	ld a, [sTurnRewindBuf + 1]
 	ld [wBattleMonHP], a

@@ -82,74 +82,14 @@ LogOffPCText:     db "LOG OFF@"
 DEF BILLS_PC_BOX_COLUMNS EQU 5
 DEF BILLS_PC_BOX_ROWS    EQU 4
 DEF BILLS_PC_ICON_ANIM_DELAY EQU 6
-DEF BILLS_PC_ICON_SCRATCH_TILE EQU $30
-
-; The category atlas occupies $00-$2f and the selected-icon animation scratch
-; occupies $30-$33. Keep six species-specific first frames in the intervening
-; free BG-tile range; each entry is four tiles (one 2x2 frame).
-DEF BILLS_PC_ICON_EXEGGUTOR_TILE EQU $34
-DEF BILLS_PC_ICON_MEW_TILE       EQU $38
-DEF BILLS_PC_ICON_JOLTEON_TILE   EQU $3c
-DEF BILLS_PC_ICON_DUGTRIO_TILE   EQU $40
-DEF BILLS_PC_ICON_ARTICUNO_TILE  EQU $44
-DEF BILLS_PC_ICON_PIKACHU_TILE   EQU $48
-
-MACRO load_bills_pc_box_icon_to_scratch
-	ld de, \1 tile \2
-	ld hl, vChars2 tile BILLS_PC_ICON_SCRATCH_TILE
-	lb bc, BANK(\1), 1
-	call CopyVideoData
-	ld de, \1 tile \2
-	ld hl, vChars2 tile (BILLS_PC_ICON_SCRATCH_TILE + 1)
-	ld a, BANK(\1)
-	call CopyFlippedBillsPCBoxIconTile
-	ld de, \1 tile (\2 + 2)
-	ld hl, vChars2 tile (BILLS_PC_ICON_SCRATCH_TILE + 2)
-	lb bc, BANK(\1), 1
-	call CopyVideoData
-	ld de, \1 tile (\2 + 2)
-	ld hl, vChars2 tile (BILLS_PC_ICON_SCRATCH_TILE + 3)
-	ld a, BANK(\1)
-	call CopyFlippedBillsPCBoxIconTile
-ENDM
-
-MACRO load_bills_pc_box_symmetric_icon_to_scratch
-	ld de, \1 tile \2
-	ld hl, vChars2 tile BILLS_PC_ICON_SCRATCH_TILE
-	lb bc, BANK(\1), 1
-	call CopyVideoData
-	ld de, \1 tile \2
-	ld hl, vChars2 tile (BILLS_PC_ICON_SCRATCH_TILE + 1)
-	ld a, BANK(\1)
-	call CopyFlippedBillsPCBoxIconTile
-	ld de, \1 tile (\2 + 1)
-	ld hl, vChars2 tile (BILLS_PC_ICON_SCRATCH_TILE + 2)
-	lb bc, BANK(\1), 1
-	call CopyVideoData
-	ld de, \1 tile (\2 + 1)
-	ld hl, vChars2 tile (BILLS_PC_ICON_SCRATCH_TILE + 3)
-	ld a, BANK(\1)
-	call CopyFlippedBillsPCBoxIconTile
-ENDM
-
-; Point de/bc at tiles of a species icon (gfx/party_mon_icons.asm): 16x32px,
-; four raw tiles for the initial 2x2 frame followed by four for its alternate
-; frame. \1 = Pokedex number (1-151), \2 = first tile, \3 = tile count.
-MACRO ld_kanto_party_icon
-	IF (\1 - 1) * PARTY_MON_ICON_SIZE < $4000
-		ld de, PartyMonIcons1 + (\1 - 1) * PARTY_MON_ICON_SIZE + (\2) * TILE_SIZE
-		lb bc, BANK(PartyMonIcons1), \3
-	ELSE
-		ld de, PartyMonIcons2 + (\1 - 1) * PARTY_MON_ICON_SIZE - $4000 + (\2) * TILE_SIZE
-		lb bc, BANK(PartyMonIcons2), \3
-	ENDC
-ENDM
-
-MACRO load_bills_pc_unique_icon_to_scratch
-	ld_kanto_party_icon \1, 4, 4
-	ld hl, vChars2 tile BILLS_PC_ICON_SCRATCH_TILE
-	call CopyVideoData
-ENDM
+; Each occupied box slot owns four BG tiles (one 2x2 frame): slot n uses tiles
+; 4n..4n+3, so the 20 slots fill $00-$4f. The selected box icon's alternate frame
+; goes to the four scratch tiles after them; $54-$5f stay free (HP-bar and border
+; tiles start at $62, and $78 is ChangeBox's Poke Ball). Party icons are not BG
+; tiles: they are the party menu's own OAM, loaded into vSprites.
+DEF BILLS_PC_ICON_SCRATCH_TILE EQU BILLS_PC_BOX_COLUMNS * BILLS_PC_BOX_ROWS * 4
+ASSERT BILLS_PC_BOX_COLUMNS * BILLS_PC_BOX_ROWS == MONS_PER_BOX
+ASSERT BILLS_PC_ICON_SCRATCH_TILE + 4 <= $60
 
 ; Yume's 5x4 BG-icon storage screen, reconciled with Red Rogue's compact box
 ; representation. Party slots are 0..5 and box slots are 6..25. Box mutations
@@ -258,6 +198,9 @@ BillsPC_::
 	push af
 	ld hl, wStatusFlags5
 	res BIT_NO_TEXT_DELAY, [hl]
+	; ChangeBox's box list covers the top-left corner, where the party icons
+	; are OAM drawn above every BG tile; the redraw below brings them back.
+	call ClearSprites
 	farcall ChangeBox
 	ld hl, wStatusFlags5
 	set BIT_NO_TEXT_DELAY, [hl]
@@ -454,6 +397,7 @@ BillsPC_::
 
 ExitBillsPC:
 	call GBPalWhiteOutWithDelay3
+	call ClearSprites ; the party icons' OAM
 	ld hl, wMiscFlags
 	res BIT_NO_MENU_BUTTON_SOUND, [hl]
 	call ReloadTilesetTilePatterns
@@ -839,7 +783,6 @@ RedrawBillsPCBoxScreenCommon:
 	xor a
 	ldh [hAutoBGTransferEnabled], a
 	ld [wAnimCounter], a
-	call LoadBillsPCBoxIconTilePatterns
 	call ClearScreen
 	call ClearSprites
 
@@ -853,14 +796,17 @@ RedrawBillsPCBoxScreenCommon:
 	hlcoord 4, 0
 	ld de, BillsPCChangeBoxText
 	call PlaceString
-	call DrawBillsPCPartyMons
 	jp DrawBillsPCBoxMons
 
 FinishRedrawingBillsPCBoxScreen:
 	ld a, 1
 	ldh [hAutoBGTransferEnabled], a
 	call ApplyBillsPCBoxPalette
-	jp Delay3
+	call Delay3
+	; OAM reaches the screen at the next VBlank, but the new tilemap takes the
+	; three frames above; drawn earlier, the party icons would sit on top of the
+	; previous screen (e.g. STATS) for those frames.
+	jp DrawBillsPCPartyMons
 
 ApplyBillsPCBoxPalette:
 	; InitCGBPalettes transforms base colors through the live DMG registers.
@@ -879,7 +825,36 @@ ApplyBillsPCBoxPalette:
 	; the fixed palette pointer while this carries the following ATTR_BLK packet.
 	ld de, wTextBoxBuffer + (BillsPCPalPacketEnd - BillsPCPalPacket)
 	farcall SendBillsPCPackets
-	jp GBPalNormal
+	call GBPalNormal
+	; The party icons are OAM: draw them through the BG's shades, as when they
+	; were BG tiles. GBPalNormal on exit restores the register.
+	ld a, %11100100
+	ldh [rOBP0], a
+	call UpdateGBCPal_OBP0
+	; CGB ignores rOBP0, and its object palettes are the map's own (enhanced
+	; colors never build them from this packet), so copy BG palette 1
+	; (PAL_BILLS_PC, the party column's) into object palette 1 verbatim. On
+	; exit GBPalNormal changes rOBP0 again, which rebuilds the map's palettes.
+	ldh a, [hGBC]
+	and a
+	ret z
+	ld c, 0
+.copyColorByte
+	ld a, 1 * 8 ; palette 1, eight bytes
+	add c
+	ldh [rBGPI], a
+	ldh [rOBPI], a
+.waitPaletteRAM
+	ldh a, [rSTAT]
+	and %10 ; palette RAM is locked in Mode 3
+	jr nz, .waitPaletteRAM
+	ldh a, [rBGPD]
+	ldh [rOBPD], a
+	inc c
+	ld a, c
+	cp 8
+	jr c, .copyColorByte
+	ret
 
 BillsPCPalPacket:
 	db $51 ; PAL_SET, one 16-byte packet
@@ -1006,12 +981,12 @@ GetBillsPCBoxRowAndColumn:
 	inc b
 	jr .loop
 
-; The party menu's icons animate only while the cursor is over a Pokemon. The
-; PC uses BG tiles instead of OAM, so the selected icon's alternate four tiles
-; are copied into a temporary tile range and its tilemap entries point there.
-; wAnimCounter is already a generic one-byte animation counter and is not live
-; for any other system while Bill's PC is open. Bit 7 records the displayed
-; frame; the lower seven bits pace the change.
+; Box icons are BG tiles: the selected one's alternate frame is copied into the
+; scratch tiles and its tilemap entries point there. Party icons are the party
+; menu's OAM, and their alternate frame is an edit of that OAM, undone by the
+; opposite edit (ShiftBillsPCPartyIconFrame). wAnimCounter is a generic one-byte
+; animation counter, not live for any other system while Bill's PC is open.
+; Bit 7 records the displayed frame; the lower seven bits pace the change.
 AnimateBillsPCSelectedIcon:
 	call DelayFrame
 	ld a, [wAnimCounter]
@@ -1019,231 +994,129 @@ AnimateBillsPCSelectedIcon:
 	jr nz, .alternateFrame
 	inc a
 	cp BILLS_PC_ICON_ANIM_DELAY
-	jr c, .storeBaseTimer
+	jr c, .storeTimer
 	ld a, $80
 	ld [wAnimCounter], a
-	call GetBillsPCSelectedIconCategory
-	ret c
-	call LoadBillsPCSelectedAlternateFrame
-	ret c
-	jp PlaceBillsPCSelectedScratchIcon
-
-.storeBaseTimer
-	ld [wAnimCounter], a
-	ret
-
-.alternateFrame
-	and $7f
-	inc a
-	cp BILLS_PC_ICON_ANIM_DELAY
-	jr c, .storeAlternateTimer
-	xor a
-	ld [wAnimCounter], a
-	call GetBillsPCSelectedIconCategory
-	ret c
-	jp PlaceBillsPCSelectedBaseIcon
-
-.storeAlternateTimer
-	or $80
-	ld [wAnimCounter], a
-	ret
-
-; Return the selected mon's category in e. Carry means that the selected
-; position is empty. The helper accepts the full PC menu index in a.
-GetBillsPCIconCategoryForMenuItem:
-	cp PARTY_LENGTH
-	jr c, .party
-	sub PARTY_LENGTH
-	call BillsPCBoxSlotHasMon
-	jr z, .empty
-	jr .gotSpecies
-.party
-	ld c, a
-	ld b, 0
-	ld hl, wPartySpecies
-	add hl, bc
-	ld a, [hl]
-	cp $ff
-	jr z, .empty
-.gotSpecies
-	ld [wCurPartySpecies], a
-	; Six debug-party species have Yellow Legacy's two-frame, eight-tile
-	; icons. All other species retain the category atlas path.
-	jp GetBillsPCIconTileBase
-.empty
-	scf
-	ret
-
-; Input: wCurPartySpecies = internal species ID. Output: e = the four-tile
-; first-frame BG base; carry clear. The fallback is bank-safe because
-; GetCurPartyMonSpriteID returns its category in e after its farcall.
-GetBillsPCIconTileBase:
-	ld a, [wCurPartySpecies]
-	cp EXEGGUTOR
-	jr z, .exeggutor
-	cp MEW
-	jr z, .mew
-	cp JOLTEON
-	jr z, .jolteon
-	cp DUGTRIO
-	jr z, .dugtrio
-	cp ARTICUNO
-	jr z, .articuno
-	cp PIKACHU
-	jr z, .pikachu
-	farcall GetCurPartyMonSpriteID
-	and a
-	ret
-.exeggutor
-	ld e, BILLS_PC_ICON_EXEGGUTOR_TILE
-	and a
-	ret
-.mew
-	ld e, BILLS_PC_ICON_MEW_TILE
-	and a
-	ret
-.jolteon
-	ld e, BILLS_PC_ICON_JOLTEON_TILE
-	and a
-	ret
-.dugtrio
-	ld e, BILLS_PC_ICON_DUGTRIO_TILE
-	and a
-	ret
-.articuno
-	ld e, BILLS_PC_ICON_ARTICUNO_TILE
-	and a
-	ret
-.pikachu
-	ld e, BILLS_PC_ICON_PIKACHU_TILE
-	and a
-	ret
-
-GetBillsPCSelectedIconCategory:
 	ldh a, [hCurrentMenuItem]
-	jr GetBillsPCIconCategoryForMenuItem
-
-; Restore the old cursor's icon after a cursor move. Full redraws already write
-; the normal tile IDs, but this is also needed for movement-only redraws.
-RestoreBillsPCPreviousIcon:
-	ld a, [wLastMenuItem]
-	call GetBillsPCIconCategoryForMenuItem
-	ret c
-	ld a, e
-	push af
-	ld a, [wLastMenuItem]
-	call GetBillsPCIconCoordForMenuItem
-	pop af
-	jp PlaceBillsPCBoxIcon
-
-GetBillsPCIconCoordForMenuItem:
 	cp PARTY_LENGTH
-	jr c, .party
-	sub PARTY_LENGTH
-	ld hl, BillsPCBoxIconCoords
-	jp GetBillsPCIconCoord
-.party
-	ld hl, BillsPCPartyIconCoords
-	jp GetBillsPCIconCoord
-
-PlaceBillsPCSelectedScratchIcon:
+	ld b, 1
+	jr c, ShiftBillsPCPartyIconFrame
+	call GetBillsPCIconTileForMenuItem
+	ret c
+	ld hl, vChars2 tile BILLS_PC_ICON_SCRATCH_TILE
+	ld d, 4
+	call LoadBillsPCIconFrame
+	ret c ; no alternate frame: Poke Ball, Helix and Chansey stay still
 	ldh a, [hCurrentMenuItem]
 	call GetBillsPCIconCoordForMenuItem
 	ld a, BILLS_PC_ICON_SCRATCH_TILE
 	jp PlaceBillsPCBoxIcon
 
-PlaceBillsPCSelectedBaseIcon:
-	push de
+.alternateFrame
+	and $7f
+	inc a
+	cp BILLS_PC_ICON_ANIM_DELAY
+	jr nc, .showFrame1
+	or $80
+.storeTimer
+	ld [wAnimCounter], a
+	ret
+
+.showFrame1
+	xor a
+	ld [wAnimCounter], a
 	ldh a, [hCurrentMenuItem]
+	jr RestoreBillsPCIcon
+
+; Restore the old cursor's icon after a cursor move. Full redraws already draw
+; frame 1, but movement-only redraws need this.
+RestoreBillsPCPreviousIcon:
+	ld a, [wLastMenuItem]
+	cp PARTY_LENGTH
+	jr nc, RestoreBillsPCIcon
+	; An OAM icon is only edited while the alternate frame shows.
+	ld b, a
+	ld a, [wAnimCounter]
+	bit 7, a
+	ret z
+	ld a, b
+	; fallthrough
+
+; Show frame 1 of menu item a's icon.
+RestoreBillsPCIcon:
+	cp PARTY_LENGTH
+	ld b, -1
+	jr c, ShiftBillsPCPartyIconFrame
+	push af
+	call GetBillsPCIconTileForMenuItem
+	pop bc ; b = menu item; the carry from above survives
+	ret c
+	push de
+	ld a, b
 	call GetBillsPCIconCoordForMenuItem
 	pop de
 	ld a, e
 	jp PlaceBillsPCBoxIcon
 
-; Load the PartyMenu-equivalent alternate frame into the four-tile scratch
-; range. Carry means this category has no safe BG equivalent. Poké Ball and
-; Helix move by one pixel in PartyMenu OAM and therefore remain static here;
-; BG tilemaps cannot express that sub-tile movement without an OAM overlay.
-LoadBillsPCSelectedAlternateFrame:
-	ld a, e
-	cp BILLS_PC_ICON_EXEGGUTOR_TILE
-	jr z, .uniqueExeggutor
-	cp BILLS_PC_ICON_MEW_TILE
-	jr z, .uniqueMew
-	cp BILLS_PC_ICON_JOLTEON_TILE
-	jr z, .uniqueJolteon
-	cp BILLS_PC_ICON_DUGTRIO_TILE
-	jr z, .uniqueDugtrio
-	cp BILLS_PC_ICON_ARTICUNO_TILE
-	jr z, .uniqueArticuno
-	cp BILLS_PC_ICON_PIKACHU_TILE
-	jr z, .uniquePikachu
-	cp ICON_MON << 2
-	jr z, .monster
-	cp ICON_FAIRY << 2
-	jp z, .fairy
-	cp ICON_BIRD << 2
-	jp z, .bird
-	cp ICON_WATER << 2
-	jp z, .water
-	cp ICON_BUG << 2
-	jp z, .bug
-	cp ICON_GRASS << 2
-	jp z, .grass
-	cp ICON_SNAKE << 2
-	jp z, .snake
-	cp ICON_QUADRUPED << 2
-	jp z, .quadruped
-	cp ICON_PIKACHU << 2
-	jp z, .pikachu
-	; ICON_BALL, ICON_HELIX, and ICON_CHANSEY have no alternate tile frame.
+; Move party icon a between its two OAM frames the way AnimatePartyMon does:
+; b = 1 shows the alternate frame, b = -1 restores frame 1. Poke Ball and Helix
+; (first tile at offset 1 within their slot) bob one pixel instead.
+ShiftBillsPCPartyIconFrame:
+	ld hl, wPartyCount
+	cp [hl]
+	ret nc
+	swap a ; OBJ_SIZE * 4 bytes per icon
+	ASSERT LOW(wShadowOAM) == 0 && OBJ_SIZE * 4 == $10
+	ld l, a
+	ld h, HIGH(wShadowOAM)
+	inc l
+	inc l ; tile ID
+	ld a, [hl]
+	and 7
+	cp 1
+	jr z, .bob
+	ld a, b
+	add a
+	add a ; four tiles further on
+	ld b, a
+	jr .edit
+.bob
+	dec l
+	dec l ; Y coordinate
+.edit
+	ld c, 4
+	ld de, OBJ_SIZE
+.loop
+	ld a, [hl]
+	add b
+	ld [hl], a
+	add hl, de
+	dec c
+	jr nz, .loop
+	ret
+
+; Input: a = PC menu item. Output for an occupied box slot: e = its first BG
+; tile, wCurPartySpecies = its species, carry clear. Carry for a party slot
+; (those are OAM) or an empty box slot.
+GetBillsPCIconTileForMenuItem:
+	sub PARTY_LENGTH
+	ret c
+	call BillsPCBoxSlotHasMon ; c = slot, a = species
 	scf
+	ret z
+	ld [wCurPartySpecies], a
+	ld a, c
+	add a
+	add a
+	ld e, a
+	and a
 	ret
-.uniqueExeggutor
-	load_bills_pc_unique_icon_to_scratch DEX_EXEGGUTOR
-	ret
-.uniqueMew
-	load_bills_pc_unique_icon_to_scratch DEX_MEW
-	ret
-.uniqueJolteon
-	load_bills_pc_unique_icon_to_scratch DEX_JOLTEON
-	ret
-.uniqueDugtrio
-	load_bills_pc_unique_icon_to_scratch DEX_DUGTRIO
-	ret
-.uniqueArticuno
-	load_bills_pc_unique_icon_to_scratch DEX_ARTICUNO
-	ret
-.uniquePikachu
-	load_bills_pc_unique_icon_to_scratch DEX_PIKACHU
-	ret
-.monster
-	load_bills_pc_box_icon_to_scratch MonsterSprite, 0
-	ret
-.fairy
-	load_bills_pc_box_icon_to_scratch FairySprite, 0
-	ret
-.bird
-	load_bills_pc_box_icon_to_scratch BirdSprite, 0
-	ret
-.water
-	load_bills_pc_box_icon_to_scratch SeelSprite, 12
-	ret
-.bug
-	load_bills_pc_box_symmetric_icon_to_scratch BugIconFrame1, 0
-	ret
-.grass
-	load_bills_pc_box_symmetric_icon_to_scratch PlantIconFrame1, 0
-	ret
-.snake
-	load_bills_pc_box_symmetric_icon_to_scratch SnakeIconFrame2, 0
-	ret
-.quadruped
-	load_bills_pc_box_symmetric_icon_to_scratch QuadrupedIconFrame2, 0
-	ret
-.pikachu
-	load_bills_pc_box_icon_to_scratch PikachuSprite, 0
-	ret
+
+; Input: a = PC menu item of a box slot. Output: hl = its icon's BG coord.
+GetBillsPCIconCoordForMenuItem:
+	sub PARTY_LENGTH
+	ld hl, BillsPCBoxIconCoords
+	jp GetBillsPCIconCoord
 
 DrawBillsPCCursor:
 	call RestoreBillsPCPreviousIcon
@@ -1551,28 +1424,40 @@ BuildBillsPCBoxNumString:
 	ld [hl], '@'
 	ret
 
+; Party icons are the party menu's OAM at the party menu's positions, which are
+; this screen's party column: column 1, every second row from the top.
 DrawBillsPCPartyMons:
-	ld hl, wPartySpecies
-	ld b, 0
+	farcall LoadPartyIconsBySlot
+	xor a
 .loop
-	ld a, [hli]
+	ldh [hPartyMonIndex], a
+	ld hl, wPartySpecies
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
 	cp $ff
 	ret z
-	ld [wCurPartySpecies], a
-	push hl
-	push bc
-	call GetBillsPCIconTileBase
-	pop bc
-	ld c, e
-	ld a, b
-	ld hl, BillsPCPartyIconCoords
-	call GetBillsPCIconCoord
-	ld a, c
-	call PlaceBillsPCBoxIcon
-	pop hl
-	inc b
+	farcall WriteMonPartySpriteOAMByPartyIndex
+	; CGB object palette 1 is this screen's PAL_BILLS_PC, the palette its
+	; party column had as BG tiles (ApplyBillsPCBoxPalette); DMG ignores it.
+	ldh a, [hPartyMonIndex]
+	swap a ; OBJ_SIZE * 4 bytes per icon
+	add OAMA_FLAGS
+	ld l, a
+	ld h, HIGH(wShadowOAM)
+	ld de, OBJ_SIZE
+	ld b, 4
+.palette
+	set 0, [hl]
+	add hl, de
+	dec b
+	jr nz, .palette
+	ldh a, [hPartyMonIndex]
+	inc a
 	jr .loop
 
+; Each occupied box slot n loads its own icon into BG tiles 4n..4n+3.
 DrawBillsPCBoxMons:
 	ld hl, wBoxSpecies
 	ld b, 0
@@ -1583,13 +1468,24 @@ DrawBillsPCBoxMons:
 	ld [wCurPartySpecies], a
 	push hl
 	push bc
-	call GetBillsPCIconTileBase
+	ld l, b
+	ld h, 0
+	REPT 6 ; 4 tiles = $40 bytes per slot
+		add hl, hl
+	ENDR
+	ld de, vChars2
+	add hl, de
+	ld d, 0
+	call LoadBillsPCIconFrame
 	pop bc
-	ld c, e
+	push bc
 	ld a, b
 	ld hl, BillsPCBoxIconCoords
 	call GetBillsPCIconCoord
-	ld a, c
+	pop bc
+	ld a, b
+	add a
+	add a
 	call PlaceBillsPCBoxIcon
 	pop hl
 	inc b
@@ -1628,14 +1524,6 @@ PlaceBillsPCBoxIcon:
 	inc a
 	ld [hl], a
 	ret
-
-BillsPCPartyIconCoords:
-	dwcoord 1,  0
-	dwcoord 1,  2
-	dwcoord 1,  4
-	dwcoord 1,  6
-	dwcoord 1,  8
-	dwcoord 1, 10
 
 BillsPCPartyCursorCoords:
 	dwcoord 0,  1
@@ -1689,75 +1577,161 @@ BillsPCBoxIconCoords:
 	dwcoord 14,  7
 	dwcoord 17,  7
 
-MACRO load_bills_pc_box_icon
-	ld de, \1 tile \2
-	ld hl, vChars2 tile (\3 << 2)
-	lb bc, BANK(\1), 1
-	call CopyVideoData
-	ld de, \1 tile \2
-	ld hl, vChars2 tile ((\3 << 2) + 1)
-	ld a, BANK(\1)
-	call CopyFlippedBillsPCBoxIconTile
-	ld de, \1 tile (\2 + 2)
-	ld hl, vChars2 tile ((\3 << 2) + 2)
-	lb bc, BANK(\1), 1
-	call CopyVideoData
-	ld de, \1 tile (\2 + 2)
-	ld hl, vChars2 tile ((\3 << 2) + 3)
-	ld a, BANK(\1)
-	call CopyFlippedBillsPCBoxIconTile
+; Category icons are built from overworld sprite tiles: a frame is a left-column
+; tile and the tile `step` tiles below it, and the right column mirrors them.
+; Per category: frame 1, then frame 2 (dw source tile, db bank, db step); a
+; step of 0 means the category has no such frame.
+MACRO bills_pc_icon_frame
+	IF _NARG == 0
+		dw 0
+		db 0, 0
+	ELSE
+		dw \1 tile \2
+		db BANK(\1), \3
+	ENDC
 ENDM
 
-MACRO load_bills_pc_box_symmetric_icon
-	ld de, \1 tile \2
-	ld hl, vChars2 tile (\3 << 2)
-	lb bc, BANK(\1), 1
-	call CopyVideoData
-	ld de, \1 tile \2
-	ld hl, vChars2 tile ((\3 << 2) + 1)
-	ld a, BANK(\1)
-	call CopyFlippedBillsPCBoxIconTile
-	ld de, \1 tile (\2 + 1)
-	ld hl, vChars2 tile ((\3 << 2) + 2)
-	lb bc, BANK(\1), 1
-	call CopyVideoData
-	ld de, \1 tile (\2 + 1)
-	ld hl, vChars2 tile ((\3 << 2) + 3)
-	ld a, BANK(\1)
-	call CopyFlippedBillsPCBoxIconTile
-ENDM
+BillsPCCategoryIconFrames:
+	; ICON_MON
+	bills_pc_icon_frame MonsterSprite, 12, 2
+	bills_pc_icon_frame MonsterSprite, 0, 2
+	; ICON_BALL (the party menu bobs it instead)
+	bills_pc_icon_frame PokeBallSprite, 0, 2
+	bills_pc_icon_frame
+	; ICON_HELIX (the party menu bobs it instead)
+	bills_pc_icon_frame FossilSprite, 0, 2
+	bills_pc_icon_frame
+	; ICON_FAIRY
+	bills_pc_icon_frame FairySprite, 12, 2
+	bills_pc_icon_frame FairySprite, 0, 2
+	; ICON_BIRD
+	bills_pc_icon_frame BirdSprite, 12, 2
+	bills_pc_icon_frame BirdSprite, 0, 2
+	; ICON_WATER
+	bills_pc_icon_frame SeelSprite, 0, 2
+	bills_pc_icon_frame SeelSprite, 12, 2
+	; ICON_BUG
+	bills_pc_icon_frame BugIconFrame2, 0, 1
+	bills_pc_icon_frame BugIconFrame1, 0, 1
+	; ICON_GRASS
+	bills_pc_icon_frame PlantIconFrame2, 0, 1
+	bills_pc_icon_frame PlantIconFrame1, 0, 1
+	; ICON_SNAKE
+	bills_pc_icon_frame SnakeIconFrame1, 0, 1
+	bills_pc_icon_frame SnakeIconFrame2, 0, 1
+	; ICON_QUADRUPED
+	bills_pc_icon_frame QuadrupedIconFrame1, 0, 1
+	bills_pc_icon_frame QuadrupedIconFrame2, 0, 1
+	; ICON_PIKACHU
+	bills_pc_icon_frame PikachuSprite, 12, 2
+	bills_pc_icon_frame PikachuSprite, 0, 2
+	; ICON_CHANSEY
+	bills_pc_icon_frame ChanseySprite, 0, 2
+	bills_pc_icon_frame
+	ASSERT @ - BillsPCCategoryIconFrames == (ICON_CHANSEY + 1) * 8
 
-; Copy the first four raw tiles (one 2x2 frame) of a species icon into its
-; reserved BG-tile base. \1 = Pokedex number, \2 = BG tile.
-MACRO load_bills_pc_unique_icon
-	ld_kanto_party_icon \1, 0, 4
-	ld hl, vChars2 tile \2
-	call CopyVideoData
-ENDM
+; Input: wCurPartySpecies. Output for Pokedex 1-151: carry set, b = bank and
+; de = frame 1 of its icon in gfx/party_mon_icons.asm (as GetUniquePartyIcon,
+; which is out of reach in bank $1c and returns in a and hl).
+GetBillsPCUniqueIconSource:
+	ld a, [wCurPartySpecies]
+	ld [wPokedexNum], a
+	predef IndexToPokedex
+	ld a, [wPokedexNum]
+	dec a ; Pokedex 0 wraps to $ff and is rejected below
+	cp NUM_KANTO_PARTY_ICONS
+	ret nc
+	ld d, a
+	ld e, 0
+	srl d
+	rr e ; de = (Pokedex number - 1) * PARTY_MON_ICON_SIZE
+	ld b, BANK(PartyMonIcons1)
+	bit 6, d
+	jr z, .gotBank
+	inc b
+	res 6, d
+.gotBank
+	set 6, d ; both sections start at $4000
+	scf
+	ret
 
-; Load all 12 species icon categories as BG tiles. Chansey extends Yume's 44
-; tiles to 48, occupying tile IDs $00-$2f and preserving Red Rogue's icon set.
-; The six reserved bases in $34-$4b hold first frames for the debug-party
-; species; every other species resolves to the category atlas above.
-LoadBillsPCBoxIconTilePatterns:
-	load_bills_pc_box_icon MonsterSprite, 12, ICON_MON
-	load_bills_pc_box_icon PokeBallSprite, 0, ICON_BALL
-	load_bills_pc_box_icon FossilSprite, 0, ICON_HELIX
-	load_bills_pc_box_icon FairySprite, 12, ICON_FAIRY
-	load_bills_pc_box_icon BirdSprite, 12, ICON_BIRD
-	load_bills_pc_box_icon SeelSprite, 0, ICON_WATER
-	load_bills_pc_box_symmetric_icon BugIconFrame2, 0, ICON_BUG
-	load_bills_pc_box_symmetric_icon PlantIconFrame2, 0, ICON_GRASS
-	load_bills_pc_box_symmetric_icon SnakeIconFrame1, 0, ICON_SNAKE
-	load_bills_pc_box_symmetric_icon QuadrupedIconFrame1, 0, ICON_QUADRUPED
-	load_bills_pc_box_icon PikachuSprite, 12, ICON_PIKACHU
-	load_bills_pc_box_icon ChanseySprite, 0, ICON_CHANSEY
-	load_bills_pc_unique_icon DEX_EXEGGUTOR, BILLS_PC_ICON_EXEGGUTOR_TILE
-	load_bills_pc_unique_icon DEX_MEW,       BILLS_PC_ICON_MEW_TILE
-	load_bills_pc_unique_icon DEX_JOLTEON,   BILLS_PC_ICON_JOLTEON_TILE
-	load_bills_pc_unique_icon DEX_DUGTRIO,   BILLS_PC_ICON_DUGTRIO_TILE
-	load_bills_pc_unique_icon DEX_ARTICUNO,  BILLS_PC_ICON_ARTICUNO_TILE
-	load_bills_pc_unique_icon DEX_PIKACHU,   BILLS_PC_ICON_PIKACHU_TILE
+; Copy one frame of wCurPartySpecies's icon into four BG tiles.
+; Input: hl = destination, d = 0 for frame 1 or 4 for frame 2.
+; Carry: the icon has no such frame (Poke Ball, Helix and Chansey frame 2).
+LoadBillsPCIconFrame:
+	push hl
+	push de
+	call GetBillsPCUniqueIconSource
+	jr nc, .category
+	pop af ; a = frame
+	pop hl
+	and a
+	jr z, .copy
+	ld a, e
+	add 4 * TILE_SIZE ; frame 2 follows frame 1's four tiles
+	ld e, a
+.copy
+	ld c, 4
+	call CopyVideoData
+	and a
+	ret
+
+.category
+	farcall GetCurPartyMonSpriteID ; e = ICON_* << 2
+	pop af ; a = frame
+	sla e ; 8 bytes per category
+	add e
+	ld e, a
+	ld d, 0
+	ld hl, BillsPCCategoryIconFrames
+	add hl, de
+	ld a, [hli]
+	ld e, a
+	ld a, [hli]
+	ld d, a
+	ld a, [hli]
+	ld b, a
+	ld c, [hl]
+	pop hl
+	ld a, c
+	and a
+	scf
+	ret z
+	; fallthrough
+
+; Input: de = left-column source tile, b = bank, c = rows apart in tiles (1 or
+; 2), hl = destination. Writes that tile, its mirror, the tile c below, and its
+; mirror. Returns carry clear.
+LoadBillsPCMirroredIcon:
+	call .row
+	ld a, c
+	swap a ; c tiles in bytes
+	add e
+	ld e, a
+	adc d
+	sub e
+	ld d, a
+	push bc
+	ld bc, 2 * TILE_SIZE
+	add hl, bc
+	pop bc
+	call .row
+	and a
+	ret
+
+.row
+	push bc
+	push de
+	push hl
+	ld c, 1
+	call CopyVideoData ; keeps bc, de and hl
+	ld a, b
+	ld bc, TILE_SIZE
+	add hl, bc
+	call CopyFlippedBillsPCBoxIconTile
+	pop hl
+	pop de
+	pop bc
 	ret
 
 ; Copy one icon tile through existing text scratch while reversing each row.

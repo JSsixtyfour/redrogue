@@ -293,7 +293,7 @@ Ghost variants have Ghost as their second type.
 | Item | Effect |
 |---|---|
 | KO Defiance | When your **last** Pokémon faints, it returns at half HP with status and stat stages cleared. Limited charges. Not in the first rival fight. Revived from sleep, it does not act that turn |
-| Turn Rewind | Restores only *your* active Pokémon's HP, PP, status and stages from the start of last turn. The enemy keeps its state. Not after switching |
+| Turn Rewind | Restores only *your* active Pokémon's HP, PP, status and stages from the start of last turn. The enemy keeps its state. A rewind across a switch or transformation is refused without spending a charge |
 | Element Boy | +10 / 15 / 20% damage for one chosen type |
 | Stat Booster | 2x to 4x stat experience by tier |
 | DV Booster | Pokémon you receive have every DV at least 6 / 10 / 13 by tier |
@@ -423,8 +423,9 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-04 | - | **Running no longer avoids wild Pokémon.** Holding B to run used to skip the wild encounter check on every running step. Only the first step after each turn (a walking step) could start a wild battle, so running through grass or caves met about a tenth as many wild Pokémon. Running steps now roll for encounters at the same rate as walking |
-| 2026-12-04 | - | **The first gym leader is one level higher: levels 12 and 14,** up from 11 and 13. The ace now sits about two levels above a typical starter at that point instead of one. Levels are at Hard; lower difficulties scale them down as usual |
+| 2026-12-05 | - | **Turn Rewind no longer undoes a Transform or Super Transform.** Rewinding to the turn before your Pokémon transformed used to give back its old HP while it kept the copied Pokémon's maximum, so it could stand above its maximum HP (161/51 in one test). That rewind is now refused with "Can't rewind right now!" and costs no charge. Rewinds that do not cross a transformation work as before |
+| 2026-12-04 | [`d93438de`](https://github.com/JSsixtyfour/redrogue/commit/d93438de) | **Running no longer avoids wild Pokémon.** Holding B to run used to skip the wild encounter check on every running step. Only the first step after each turn (a walking step) could start a wild battle, so running through grass or caves met about a tenth as many wild Pokémon. Running steps now roll for encounters at the same rate as walking |
+| 2026-12-04 | [`d93438de`](https://github.com/JSsixtyfour/redrogue/commit/d93438de) | **The first gym leader is one level higher: levels 12 and 14,** up from 11 and 13. The ace now sits about two levels above a typical starter at that point instead of one. Levels are at Hard; lower difficulties scale them down as usual |
 | 2026-12-04 | [`0faf65de`](https://github.com/JSsixtyfour/redrogue/commit/0faf65de) | **Vitamins work up to the stat experience maximum.** HP Up, Protein, Iron, Carbos and Calcium used to stop at 25,600 stat experience (about +40 to the stat at level 100). They now keep adding 2,560 per dose up to 65,535. 25 doses of one vitamin from zero give the full +63; a 26th fills the last bit with no further gain, after which the vitamin has no effect |
 | 2026-12-04 | [`f6efd929`](https://github.com/JSsixtyfour/redrogue/commit/f6efd929) | **Transform and Super Transform fail against a Pokémon in the air or underground** (mid Fly or Dig), for you and for the enemy. They used to work, because the check looked at the wrong Pokémon |
 | 2026-12-03 | [`3aef52ed`](https://github.com/JSsixtyfour/redrogue/commit/3aef52ed) | **Battle music:** a round's last route trainer and last gym trainer no longer play the two Trading Card Game duel themes. They now play the same theme as any other trainer at that point in the run (the Johto trainer theme in a Johto gym) |

@@ -1987,6 +1987,10 @@ PCPlaceWildAreaItems:
 	dec a
 	ld [wBuffer + wProcCaveIncludeRocks], a
 	jp nz, .spacingRetry   ; jp: the exit-distance check above pushed this past jr range
+	; Budget spent: spacing is waived, an exact overlap is not. Rolling again
+	; from 0 wraps the budget to 255, a fresh round (procedural_overlap_fallbacks.asm).
+	farcall PCBallCellTaken
+	jp c, .spacingRetry
 .accept
 	; record position for future spacing checks
 	ld a, [wBuffer + wProcCaveItemCounter]

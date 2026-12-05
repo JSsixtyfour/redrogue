@@ -267,6 +267,15 @@ class ChargedKeyItemEffectTest(HarnessTestCase):
                 before=image(); use()
                 self.assertEqual(image(),before)
                 self.assertEqual(h.read8('wTurnRewindUsages'),1)
+                # The active slot is the same, but Super Transform changed its HP pool.
+                h.write8('wPlayerMonNumber',0)
+                h.write8('wPlayerBattleStatus3',1 << 3)  # TRANSFORMED
+                h.write8('wBattleMonMaxHP',0)
+                h.write8('wBattleMonMaxHP',20,1)
+                before=image(); use()
+                self.assertEqual(image(),before)
+                self.assertEqual(h.read_bytes('wBattleMonMaxHP',2),[0,20])
+                self.assertEqual(h.read8('wTurnRewindUsages'),1)
             self.assertEqual(h.hook_errors,[])
 
     def test_three_dice_real_rerolls_final_charge_exhaustion_and_location_gates(self):

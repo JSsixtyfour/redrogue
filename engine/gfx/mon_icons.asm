@@ -181,7 +181,7 @@ LoadMonPartySpriteGfxWithLCDDisabled:
 
 ; The guide's slot layout uses exactly tiles $00-$2f. This is below the font at
 ; $80 and gives each party member four tiles for each of two frames.
-LoadPartyIconsBySlot:
+LoadPartyIconsBySlot::
 	ld hl, wPartySpecies
 	xor a
 .loop
@@ -333,7 +333,7 @@ ReloadYellowLegacyPartyIcons::
 
 INCLUDE "data/icon_pointers.asm"
 
-WriteMonPartySpriteOAMByPartyIndex:
+WriteMonPartySpriteOAMByPartyIndex::
 ; Write OAM blocks for the party mon in [hPartyMonIndex].
 	push hl
 	push de

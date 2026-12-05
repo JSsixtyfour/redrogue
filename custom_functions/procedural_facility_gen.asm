@@ -7312,6 +7312,16 @@ PFacHideoutFindFloor:
     pop de
     pop hl
     jr nc, .probe
+    ; Not a ball's block: the hideout is picked after the balls, and the NPC
+    ; stood on one in 200 of 1,000 armed layouts (2026-12-05).
+    push hl
+    push de
+    push bc
+    farcall PFacCellHoldsBall
+    pop bc
+    pop de
+    pop hl
+    jr c, .probe
     ld a, [wBuffer + wPFacCurX]
     ld d, a
     ld a, [wBuffer + wPFacCurY]

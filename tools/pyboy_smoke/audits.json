@@ -21,6 +21,8 @@
      "guards": "Bill's PC losing, duplicating or altering a mon, or giving one mon another's nickname or OT, under random input (RELEASE and CHANGE BOX included) on party sizes 1-6 and box sizes 0-20"},
     {"script": "audit_boss_ball_overlap.py", "args": ["--layouts", "200"], "kind": "guard",
      "guards": "pokeball placed on the procedural boss's own cell (forest/cave). CLAUDE.md: run first on any forest failure."},
+    {"script": "audit_object_overlap.py", "args": ["--layouts", "60"], "kind": "guard",
+     "guards": "two shown objects on one tile on any procedural floor 1 (cave/forest/Facility/cemetery): stage-event NPC on a ball, two balls stacked (fixed 2026-12-05, procedural_overlap_fallbacks.asm)"},
     {"script": "audit_cave_boss_distance.py", "args": [], "kind": "guard",
      "guards": "cave boss placed too close to the entrance"},
     {"script": "audit_cave_deep_floor.py", "args": [], "kind": "guard",
