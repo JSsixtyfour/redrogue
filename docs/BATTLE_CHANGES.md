@@ -423,7 +423,7 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-04 | - | **Running no longer avoids wild Pokémon.** Holding B to run used to skip the wild encounter check on every step, so running through grass or caves never started a wild battle. Running steps now roll for encounters at the same rate as walking |
+| 2026-12-04 | - | **Running no longer avoids wild Pokémon.** Holding B to run used to skip the wild encounter check on every running step. Only the first step after each turn (a walking step) could start a wild battle, so running through grass or caves met about a tenth as many wild Pokémon. Running steps now roll for encounters at the same rate as walking |
 | 2026-12-04 | - | **The first gym leader is one level higher: levels 12 and 14,** up from 11 and 13. The ace now sits about two levels above a typical starter at that point instead of one. Levels are at Hard; lower difficulties scale them down as usual |
 | 2026-12-04 | [`0faf65de`](https://github.com/JSsixtyfour/redrogue/commit/0faf65de) | **Vitamins work up to the stat experience maximum.** HP Up, Protein, Iron, Carbos and Calcium used to stop at 25,600 stat experience (about +40 to the stat at level 100). They now keep adding 2,560 per dose up to 65,535. 25 doses of one vitamin from zero give the full +63; a 26th fills the last bit with no further gain, after which the vitamin has no effect |
 | 2026-12-04 | [`f6efd929`](https://github.com/JSsixtyfour/redrogue/commit/f6efd929) | **Transform and Super Transform fail against a Pokémon in the air or underground** (mid Fly or Dig), for you and for the enemy. They used to work, because the check looked at the wrong Pokémon |

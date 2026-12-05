@@ -239,17 +239,19 @@ class CreditsMenuRollTest(unittest.TestCase):
                     else ord(char) - ord("A") + 0x80
                     for char in value]
 
-        for screen_index, y, value in ((2, 6, "LEAD MUSICIAN"),
-                                       (2, 8, "PUN"),
-                                       (2, 10, "MUSICIAN"),
-                                       (2, 12, "1UPSHYGUY"),
-                                       (3, 6, "BUILT FROM WORK"),
-                                       (3, 8, "IN THESE PROJECTS"),
-                                       (13, 8, "POKEFAN MARCEL"),
-                                       (15, 6, "KANTO"),
-                                       (15, 8, "EXPANSION PAK"),
-                                       (15, 10, "MEMENTOMARTHA"),
-                                       (15, 12, "ALBATROSS")):
+        for screen_index, y, value in ((2, 6, "SPRITE ARTISTS"),
+                                       (2, 8, "THEQUICKSLASH"),
+                                       (3, 6, "LEAD MUSICIAN"),
+                                       (3, 8, "PUN"),
+                                       (3, 10, "MUSICIAN"),
+                                       (3, 12, "1UPSHYGUY"),
+                                       (4, 6, "BUILT FROM WORK"),
+                                       (4, 8, "IN THESE PROJECTS"),
+                                       (14, 8, "POKEFAN MARCEL"),
+                                       (16, 6, "KANTO"),
+                                       (16, 8, "EXPANSION PAK"),
+                                       (16, 10, "MEMENTOMARTHA"),
+                                       (16, 12, "ALBATROSS")):
             row = screens[screen_index][y * 20:(y + 1) * 20]
             start = (20 - len(value)) // 2
             self.assertEqual(row, [0x7f] * start + encoded(value)
