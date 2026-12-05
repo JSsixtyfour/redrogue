@@ -512,7 +512,8 @@ RogueApplyWitchLevelBonus::
 	ret
 
 ; Adjusts wCurEnemyLevel by the player's LEVELS setting (wOptions2 bits 0-2):
-; level +/- level*|pct|//100 with pct = DifficultyLevelPct[setting] (signed),
+; level +/- min(level*|pct|//100, DifficultyLevelCap[setting]) with
+; pct = DifficultyLevelPct[setting] (signed),
 ; then clamps it to 1..ENEMY_MAX_LEVEL on every path. The 0% baseline used to
 ; return unclamped, which was safe only while no base reached the cap; Endless
 ; growth and the witch bonus (saturating at 255) can now push one past it.
@@ -557,6 +558,20 @@ RogueApplyDifficulty::
 	call Divide
 	ldh a, [hQuotient + 3]
 	ld c, a                      ; c = delta
+; Cap the delta (DIFF_LEVEL_CAP_PER_10PCT). Multiply and Divide preserve hl, so
+; it still points at this setting's DifficultyLevelPct byte; its cap sits
+; NUM_AI_DIFFICULTY_ROWS bytes on, in DifficultyLevelCap.
+	ld a, l
+	add NUM_AI_DIFFICULTY_ROWS
+	ld l, a
+	jr nc, .capPtrOk
+	inc h
+.capPtrOk
+	ld a, [hl]                   ; a = cap
+	cp c
+	jr nc, .deltaOk
+	ld c, a                      ; delta = cap
+.deltaOk
 
 	bit 7, e
 	jr z, .harder
@@ -615,6 +630,25 @@ DifficultyLevelPct:
 	db LOW(DIFF_LEVEL_PCT_VERY_HARD)
 	assert @ - DifficultyLevelPct == NUM_AI_DIFFICULTY_ROWS, \
 		"DifficultyLevelPct must have one entry per difficulty"
+; Largest level change per setting, |pct| / 10 * DIFF_LEVEL_CAP_PER_10PCT. Must
+; follow DifficultyLevelPct directly: RogueApplyDifficulty steps its table
+; pointer NUM_AI_DIFFICULTY_ROWS bytes forward to reach it.
+MACRO diff_level_cap
+	DEF _pct = \1
+	IF _pct < 0
+		DEF _pct = -_pct
+	ENDC
+	db _pct * DIFF_LEVEL_CAP_PER_10PCT / 10
+ENDM
+DifficultyLevelCap:
+	assert DifficultyLevelCap == DifficultyLevelPct + NUM_AI_DIFFICULTY_ROWS
+	diff_level_cap DIFF_LEVEL_PCT_NORMAL
+	diff_level_cap DIFF_LEVEL_PCT_EASY
+	diff_level_cap DIFF_LEVEL_PCT_VERY_EASY
+	diff_level_cap DIFF_LEVEL_PCT_HARD
+	diff_level_cap DIFF_LEVEL_PCT_VERY_HARD
+	assert @ - DifficultyLevelCap == NUM_AI_DIFFICULTY_ROWS, \
+		"DifficultyLevelCap must have one entry per difficulty"
 
 ; ============================================================================
 ; Mid-battle evolution (Extreme Yellow import).

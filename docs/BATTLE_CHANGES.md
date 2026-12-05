@@ -233,7 +233,10 @@ Gym leaders (the next round's tier, plus one):
 | Hard | 1 | 2 | 2 | 3 | 3 | 3 | 3 | 3 |
 | Very Hard | 2 | 2 | 3 | 3 | 3 | 3 | 3 | 3 |
 
-Difficulty also changes enemy levels: -30%, -20%, -10%, 0%, +10% in the order above.
+Difficulty also changes enemy levels: -30%, -20%, -10%, 0%, +10% in the order above, but never by more than
+6, 4, 2, 0 and 2 levels. The percentage decides below level 20 and the limit decides from there on, so each
+difficulty stays about the same distance from Hard for the whole run. A level 50 enemy is level 44, 46, 48,
+50 or 52.
 
 | Tier | Plays like | DVs (Atk/Def/Spd/Spc) | Stat experience, every stat |
 |---|---|---|---|
@@ -423,7 +426,8 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-05 | - | **Turn Rewind no longer undoes a Transform or Super Transform.** Rewinding to the turn before your Pokémon transformed used to give back its old HP while it kept the copied Pokémon's maximum, so it could stand above its maximum HP (161/51 in one test). That rewind is now refused with "Can't rewind right now!" and costs no charge. Rewinds that do not cross a transformation work as before |
+| 2026-12-05 | - | **Easier and harder difficulties change enemy levels by at most 2 levels per 10%:** Normal -2, Easy -4, Very Easy -6, Very Hard +2. They used to take a straight percentage, which grew with level: by the Champion, Normal's enemies were 6 levels under Hard's and a typical team out-levelled them by about one. Below level 20 nothing changes. Measured in the balance model over 2,000 runs, the Champion's ace now sits about 2.3 levels above a typical starter on Normal (was 0.8 below), 1.6 on Easy (was 4.1 below), 0.9 on Very Easy (was 7.2 below) and 3.9 on Very Hard (was 7.0 above). Hard is unchanged at 3.1 |
+| 2026-12-05 | [`b8658da7`](https://github.com/JSsixtyfour/redrogue/commit/b8658da7) | **Turn Rewind no longer undoes a Transform or Super Transform.** Rewinding to the turn before your Pokémon transformed used to give back its old HP while it kept the copied Pokémon's maximum, so it could stand above its maximum HP (161/51 in one test). That rewind is now refused with "Can't rewind right now!" and costs no charge. Rewinds that do not cross a transformation work as before |
 | 2026-12-04 | [`d93438de`](https://github.com/JSsixtyfour/redrogue/commit/d93438de) | **Running no longer avoids wild Pokémon.** Holding B to run used to skip the wild encounter check on every running step. Only the first step after each turn (a walking step) could start a wild battle, so running through grass or caves met about a tenth as many wild Pokémon. Running steps now roll for encounters at the same rate as walking |
 | 2026-12-04 | [`d93438de`](https://github.com/JSsixtyfour/redrogue/commit/d93438de) | **The first gym leader is one level higher: levels 12 and 14,** up from 11 and 13. The ace now sits about two levels above a typical starter at that point instead of one. Levels are at Hard; lower difficulties scale them down as usual |
 | 2026-12-04 | [`0faf65de`](https://github.com/JSsixtyfour/redrogue/commit/0faf65de) | **Vitamins work up to the stat experience maximum.** HP Up, Protein, Iron, Carbos and Calcium used to stop at 25,600 stat experience (about +40 to the stat at level 100). They now keep adding 2,560 per dose up to 65,535. 25 doses of one vitamin from zero give the full +63; a 26th fills the last bit with no further gain, after which the vitamin has no effect |

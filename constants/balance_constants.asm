@@ -209,6 +209,14 @@ DEF MONEY_BASE_MINIBOSS_KARATE EQU 150
 ;
 ; DIFF_LEVEL_PCT_*: enemy levels change by level*|pct|//100, signed (negative =
 ; lower), floor 1, cap 100. Read by RogueApplyDifficulty (func_enc_gen.asm).
+; The change is capped at DIFF_LEVEL_CAP_PER_10PCT levels per 10% (NORMAL -2,
+; EASY -4, VERY EASY -6, VERY HARD +2), reached at level 20; below that the
+; percent alone applies. Added 2026-12-05: an uncapped percent grows with level,
+; so every setting drifted away from HARD as a run went on (balance model, 2000
+; runs: NORMAL's leader gap fell from +1.1 at Gym 1 to -0.9 at the Champion,
+; VERY EASY's to -7.2, VERY HARD's rose to +7.0). Capped, each setting holds a
+; steady distance from HARD after round 3 (NORMAL Champion +2.2, HARD +3.1).
+DEF DIFF_LEVEL_CAP_PER_10PCT EQU 2
 DEF DIFF_LEVEL_PCT_NORMAL    EQU -10
 DEF DIFF_LEVEL_PCT_EASY      EQU -20
 DEF DIFF_LEVEL_PCT_VERY_EASY EQU -30

@@ -40,6 +40,11 @@ DIFFICULTIES = ("normal", "easy", "very_easy", "hard", "very_hard")   # DIFFICUL
 _KNOBS = parse.load_knobs()
 DIFFICULTY_LEVEL_PCT = {d: _KNOBS[f"DIFF_LEVEL_PCT_{d.upper()}"] for d in DIFFICULTIES}
 DIFFICULTY_PRIZE_PCT = {d: _KNOBS[f"DIFF_PRIZE_BONUS_PCT_{d.upper()}"] for d in DIFFICULTIES}
+# DifficultyLevelCap (2026-12-05): the most a named setting moves a level,
+# |pct| // 10 * DIFF_LEVEL_CAP_PER_10PCT (rgbds: |pct| * cap / 10, the same for
+# multiples of 10).
+DIFFICULTY_LEVEL_CAP = {d: abs(p) * _KNOBS["DIFF_LEVEL_CAP_PER_10PCT"] // 10
+                        for d, p in DIFFICULTY_LEVEL_PCT.items()}
 GYM_BAND_ROUNDS = 2  # party_specs.asm
 KANTO_LEADERS = ("Brock", "Misty", "LtSurge", "Erika", "Koga", "Blaine", "Sabrina", "Giovanni")
 KANTO_E4 = ("Lorelei", "Bruno", "Agatha", "Lance")
@@ -147,12 +152,15 @@ PROPOSED_TIERS = {
 
 def apply_difficulty(level: int, difficulty: str, bonus: int = 0) -> int:
     """The level funnel (func_enc_gen.asm): the Endless bonus (EndlessLevelBonus,
-    saturating at 255), then RogueApplyDifficulty's level +/- level*|pct|//100,
+    saturating at 255), then RogueApplyDifficulty's level +/- level*|pct|//100
+    capped at DIFFICULTY_LEVEL_CAP,
     floor 1, then the 1..ENEMY_MAX_LEVEL clamp it applies on every path. A named setting reads
     DIFFICULTY_LEVEL_PCT; "pct:N" is a what-if."""
     level = min(level + bonus, 255)
     p = int(difficulty[4:]) if difficulty.startswith("pct:") else DIFFICULTY_LEVEL_PCT[difficulty]
     delta = level * abs(p) // 100
+    if not difficulty.startswith("pct:"):  # the ROM's cap; "pct:N" what-ifs predate it
+        delta = min(delta, DIFFICULTY_LEVEL_CAP[difficulty])
     if p < 0:
         return min(max(1, level - delta), ENEMY_MAX_LEVEL)
     return min(level + delta, ENEMY_MAX_LEVEL)
@@ -1207,14 +1215,18 @@ def selfcheck(g: GameData, runs: int) -> list[str]:
     check("share equal max", exp_share_split("equal", 255, 6), (174, 174))  # 128 + 31 + 15, no overflow
     check("share equal625 odd", exp_share_split("equal625", 55, 6), (34, 34))  # 28 + 6 (before 2026-10-10)
 
-    # Difficulty: RogueApplyDifficulty, the 2026-10-09 ladder, on L43 (30% truncates).
-    for diff, want in (("hard", 43), ("normal", 39), ("easy", 35), ("very_easy", 31), ("very_hard", 47)):
+    # Difficulty: RogueApplyDifficulty, the 2026-10-09 ladder with the 2026-12-05
+    # cap (2 levels per 10%). L43: every setting is at its cap.
+    for diff, want in (("hard", 43), ("normal", 41), ("easy", 39), ("very_easy", 37), ("very_hard", 45)):
         check(f"difficulty {diff}", apply_difficulty(43, diff), want)
+    # Below the cap the percent alone applies: L15 -10% = 1, -30% = 4 (cap 6).
+    check("difficulty under cap normal", apply_difficulty(15, "normal"), 14)
+    check("difficulty under cap very_easy", apply_difficulty(15, "very_easy"), 11)
     check("difficulty floor", apply_difficulty(1, "very_easy"), 1)
-    # Enemies are no longer held at 100 (checkpoint G): 95 + 9% passes it, and
+    # Enemies are no longer held at 100 (checkpoint G): 95 + 2 passes it, and
     # only ENEMY_MAX_LEVEL stops the level.
-    check("difficulty past 100", apply_difficulty(95, "very_hard"), 104)
-    check("difficulty cap", apply_difficulty(240, "very_hard"), ENEMY_MAX_LEVEL)
+    check("difficulty past 100", apply_difficulty(99, "very_hard"), 101)
+    check("difficulty cap", apply_difficulty(254, "very_hard"), ENEMY_MAX_LEVEL)  # 254 + 2
 
     # Money: route trainer base x last level; Amulet Coin tier 3 (+20%).
     b = Battle("route", 1, [("PIDGEY", 4)], True, g.knobs["MONEY_BASE_TRAINER"])
