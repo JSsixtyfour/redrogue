@@ -162,6 +162,13 @@ BillsPC_::
 	push af
 	xor a
 	ldh [hUpdateSpritesEnabled], a
+	; The icon atlas lives in BG tiles $00-$4b, which overlap the overworld's
+	; animated flower ($03) and water ($14) tiles. Rooms on an animated tileset
+	; (Gym, Dojo, Overworld) would keep rewriting those two icon quarters.
+	ldh a, [hTileAnimations]
+	push af
+	xor a
+	ldh [hTileAnimations], a
 
 	ld a, [wMiscFlags]
 	bit BIT_USING_GENERIC_PC, a
@@ -464,6 +471,8 @@ ExitBillsPC:
 	ld [wPlayerMonNumber], a
 	ld [wMonDataLocation], a
 
+	pop af
+	ldh [hTileAnimations], a ; tileset tiles were reloaded above, so resuming is safe
 	pop af
 	ldh [hUpdateSpritesEnabled], a
 	pop af

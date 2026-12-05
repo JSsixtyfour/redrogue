@@ -125,6 +125,10 @@ DEF PFAC_J_RIGHT_S  EQU $5A
 ; same lost-arm rule to them that it applies to $58/$57.
 DEF PFAC_J_AUTHORED_W EQU $2A
 DEF PFAC_J_AUTHORED_E EQU $2B
+; An internal divider's lower end: wall in its top-left quadrant only, hanging
+; from the corner block above it. 8x6_rock_combinedroom's north socket sits on
+; that corner, so the carve left this quadrant floating under the doorway.
+DEF PFAC_J_AUTHORED_N EQU $70
 
 ; Ring-corner end caps, three per corner: arm 1 alone, arm 2 alone, both.
 ; GENERATED into facility.bst from the corner plus the matching straight-wall
@@ -4883,7 +4887,8 @@ DEF PFAC_STRANDED_ARM_STRIDE EQU 4   ; PFacStrandedArmTable
 DEF PFAC_STRANDED_KEEPER_COUNT EQU 8 ; PFacStrandedKeepers
 PFacRemoveStrandedJambs:
     pfac_scan_cells .cell, PFAC_J_BOTTOM_W, PFAC_J_AUTHORED_W, PFAC_J_BOTTOM_E, PFAC_J_AUTHORED_E, \
-        PFAC_J_LEFT_N, PFAC_J_RIGHT_N, PFAC_J_LEFT_S, PFAC_J_RIGHT_S, PFAC_J_TOP_W, PFAC_J_TOP_E
+        PFAC_J_LEFT_N, PFAC_J_RIGHT_N, PFAC_J_LEFT_S, PFAC_J_RIGHT_S, PFAC_J_TOP_W, PFAC_J_TOP_E, \
+        PFAC_J_AUTHORED_N
     ret
 .cell
     ld hl, PFacStrandedArmTable
@@ -4972,6 +4977,7 @@ PFacStrandedArmTable:
     db PFAC_J_RIGHT_S,     0,  1, 1
     db PFAC_J_TOP_W,      -1,  0, 1  ; capped at the east, continues west
     db PFAC_J_TOP_E,       1,  0, 1  ; capped at the west, continues east
+    db PFAC_J_AUTHORED_N,  0, -1, 0  ; divider end, hangs from the north
 
 PFacStrandedNeighbours:
     db 0, -1,  0, 1,  -1, 0,  1, 0
