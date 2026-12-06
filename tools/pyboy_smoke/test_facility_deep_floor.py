@@ -126,16 +126,24 @@ class FacilityDeepFloorTest(unittest.TestCase):
         # (the block X7 gates) never ran and its test passed vacuously (measured
         # 2026-11-19, probe_facility_deep_* in the plan's Facility status).
         script = h.hook_flag("ProceduralFacility_Script")
-        h.wait_until(lambda: script["count"] > 0, f"{description}: the map script runs", 300)
-        h.write8("hWarpDestinationMap", FAC)
-        h.write8("wDestinationWarpID", FIRST_PAD + pad)
-        h.write8("wStatusFlags3", h.read8("wStatusFlags3") | 1 << 3)   # BIT_WARP_FROM_CUR_SCRIPT
-        seen = h.hook_flag("WarpFound2")
-        h.wait_until(lambda: seen["count"] > 0, f"{description}: the warp", 300)
-        h.wait_until(lambda: h.read8("hCurMap") == FAC and h.read8("hJoyIgnore") == 0,
-                     f"{description}: settled", 1500)
-        ran = script["count"]
-        h.wait_until(lambda: script["count"] > ran, f"{description}: the map script runs on arrival", 600)
+        seen = None
+        try:
+            h.wait_until(lambda: script["count"] > 0, f"{description}: the map script runs", 300)
+            h.write8("hWarpDestinationMap", FAC)
+            h.write8("wDestinationWarpID", FIRST_PAD + pad)
+            h.write8("wStatusFlags3", h.read8("wStatusFlags3") | 1 << 3)   # BIT_WARP_FROM_CUR_SCRIPT
+            seen = h.hook_flag("WarpFound2")
+            h.wait_until(lambda: seen["count"] > 0, f"{description}: the warp", 300)
+            h.wait_until(lambda: h.read8("hCurMap") == FAC and h.read8("hJoyIgnore") == 0,
+                         f"{description}: settled", 1500)
+            ran = script["count"]
+            h.wait_until(lambda: script["count"] > ran, f"{description}: the map script runs on arrival", 600)
+        finally:
+            # The map script runs every frame: left registered, each trip's
+            # callback slows every later one (harness.unhook_flag).
+            h.unhook_flag("ProceduralFacility_Script", script)
+            if seen is not None:
+                h.unhook_flag("WarpFound2", seen)
         h.tick(120)
         if zero_budget:
             h.write8("wProcFacilityWildBudget", 0)
@@ -149,15 +157,21 @@ class FacilityDeepFloorTest(unittest.TestCase):
         pick = next(i for i in range(FIRST_PAD, FIRST_PAD + NUM_PAD_SITES)
                     if i != FIRST_PAD + pad and entries[i][3] == FAC and entries[i][0] != 0xFF)
         script = h.hook_flag("ProceduralFacility_Script")
-        h.wait_until(lambda: script["count"] > 0, f"{description}: the map script runs", 300)
-        h.write8("hWarpDestinationMap", FAC)
-        h.write8("wDestinationWarpID", entries[pick][2])
-        h.write8("wStatusFlags3", h.read8("wStatusFlags3") | 1 << 3)   # BIT_WARP_FROM_CUR_SCRIPT
-        seen = h.hook_flag("WarpFound2")
-        h.wait_until(lambda: seen["count"] > 0, f"{description}: the warp", 300)
-        ran = script["count"]
-        h.wait_until(lambda: script["count"] > ran and h.read8("hJoyIgnore") == 0,
-                     f"{description}: arrived", 1500)
+        seen = None
+        try:
+            h.wait_until(lambda: script["count"] > 0, f"{description}: the map script runs", 300)
+            h.write8("hWarpDestinationMap", FAC)
+            h.write8("wDestinationWarpID", entries[pick][2])
+            h.write8("wStatusFlags3", h.read8("wStatusFlags3") | 1 << 3)   # BIT_WARP_FROM_CUR_SCRIPT
+            seen = h.hook_flag("WarpFound2")
+            h.wait_until(lambda: seen["count"] > 0, f"{description}: the warp", 300)
+            ran = script["count"]
+            h.wait_until(lambda: script["count"] > ran and h.read8("hJoyIgnore") == 0,
+                         f"{description}: arrived", 1500)
+        finally:
+            h.unhook_flag("ProceduralFacility_Script", script)
+            if seen is not None:
+                h.unhook_flag("WarpFound2", seen)
         h.tick(60)
         h.write8("wProcFacilityWildBudget", 0)
 

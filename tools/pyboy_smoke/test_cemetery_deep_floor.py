@@ -75,28 +75,39 @@ class CemeteryDeepFloorTest(unittest.TestCase):
         h = self.h
         src = h.read8("hCurMap")
         y, x, warp, dest = h.warp_entries()[entry]
-        script = h.hook_flag(f"ProceduralCemetery{FLOOR[src]}_Script")
-        h.wait_until(lambda: script["count"] > 0 and h.read8("hJoyIgnore") == 0,
-                     f"{description}: the map script runs", 900)
+        script_label = f"ProceduralCemetery{FLOOR[src]}_Script"
+        script = h.hook_flag(script_label)
+        try:
+            h.wait_until(lambda: script["count"] > 0 and h.read8("hJoyIgnore") == 0,
+                         f"{description}: the map script runs", 900)
+        finally:
+            # The map script runs every frame: a callback left here by each
+            # stair makes a long audit quadratic (harness.unhook_flag).
+            h.unhook_flag(script_label, script)
 
         def took(_context) -> None:
             h.write8("wWarpedFromWhichWarp", entry)
         h.register_hook("CemDeepSeam", took)
+        flags = []
         try:
             h.write8("hWarpDestinationMap", dest)
             h.write8("wDestinationWarpID", warp)
             h.write8("wStatusFlags3", h.read8("wStatusFlags3") | 1 << 3)   # BIT_WARP_FROM_CUR_SCRIPT
             seen = h.hook_flag("WarpFound2")
+            flags.append(("WarpFound2", seen))
             # hCurMap and hJoyIgnore read "arrived" before the arrival code has
             # run (measured: the seam ran after a wait on them alone returned),
             # so wait for the Cemetery load itself, which follows the seam.
             loaded = h.hook_flag("CemDeepFinalizeMap")
+            flags.append(("CemDeepFinalizeMap", loaded))
             h.wait_until(lambda: seen["count"] > 0, f"{description}: the warp", 300)
             h.wait_until(lambda: loaded["count"] > 0, f"{description}: the floor loads", 1500)
             h.wait_until(lambda: h.read8("hCurMap") == dest and h.read8("hJoyIgnore") == 0,
                          f"{description}: settled", 1500)
         finally:
             h.unregister_hook("CemDeepSeam", took)
+            for label, state in flags:
+                h.unhook_flag(label, state)
         h.tick(60)
         h.write8("wProcCemWildBudget", 0)
         self.assertEqual((h.read8("wYCoord"), h.read8("wXCoord")), tuple(h.warp_entries()[warp][:2]),

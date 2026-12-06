@@ -617,7 +617,16 @@ class RedRogueHarness:
                 action()
 
         self.register_hook(label, callback)
+        state["_callback"] = callback
         return state
+
+    def unhook_flag(self, label: str, state: dict) -> None:
+        """Remove a hook_flag subscriber. A loop that calls hook_flag on every
+        pass must call this, or each pass adds a callback that runs on every
+        later hit: on a label hit every frame (a map script) the run slows
+        quadratically (measured 2026-12-06: 4,000 callbacks after 800 Cemetery
+        layouts, 15 s per 100 rising to 58 s)."""
+        self.unregister_hook(label, state.pop("_callback"))
 
     def _record_hook(self, label: str) -> None:
         self._recent_hooks.append(

@@ -15,6 +15,11 @@ class CemeteryGhostBossTest(unittest.TestCase):
     def setUpClass(cls):
         cls.h = RedRogueHarness(ROOT, ROOT / 'tools/pyboy_smoke/artifacts')
         cls.h.boot_to_lobby()
+        # Park over an idle lobby, not its setup: measured 2026-12-06, a title
+        # screen change parked the boot 10 frames later, before the lobby wrote
+        # wRoguePokemon1, and the leftover frame overwrote the answer after the
+        # routine had returned it correctly.
+        cls.h.park_before_hijack(idle=True)
         cls.state = io.BytesIO()
         cls.h.save_state(cls.state)
 

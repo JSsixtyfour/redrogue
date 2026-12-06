@@ -55,6 +55,8 @@ class CemeteryResurrectorRestoreTest(unittest.TestCase):
     def setUp(self) -> None:
         self.h = RedRogueHarness(REPO_ROOT, ARTIFACTS)
         self.h.boot_to_lobby()
+        # Idle lobby, not its setup (see test_cemetery_ghost_boss, 2026-12-06).
+        self.h.park_before_hijack(idle=True)
         self.template = self.h.read_bytes("wPartyMons", PARTYMON_STRUCT_LENGTH)
         self.ot = self.h.read_bytes("wPartyMonOT", NAME_LENGTH)
         self.reward = self.reward_level()
@@ -68,9 +70,9 @@ class CemeteryResurrectorRestoreTest(unittest.TestCase):
     # --- helpers -------------------------------------------------------------
 
     def reward_level(self) -> int:
-        self.h.park_before_hijack()
-        self.h.call_routine("GetRewardMonLevel")
-        return self.h.read8("wCurEnemyLevel")
+        self.h.park_before_hijack(idle=True)
+        return self.h.call_routine("GetRewardMonLevel",
+                                   capture=lambda h: h.read8("wCurEnemyLevel"))
 
     def make_entry(self, level: int, marker: int, stamp: int = FALLEN_STAMP) -> list[int]:
         mon = list(self.template)
