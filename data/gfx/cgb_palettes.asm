@@ -22,11 +22,9 @@
 ;   branch; this project never defines _GREEN, so the ELSE branch is used
 ;   here, unconditionally (this matches how PAL_SLOTS1 is already a single
 ;   unconditional entry in data/sgb/sgb_palettes.asm).
-; - shinpokered's PAL_LOGO1 has separate IF DEF(_BLUE) / IF DEF(_RED) / IF
-;   DEF(_GREEN) branches. This project only ever builds _RED or _BLUE (see
-;   Makefile), so the _GREEN branch is dropped and the _RED/_BLUE branches
-;   are kept, mirroring the IF DEF(_RED) / IF DEF(_BLUE) shape already used
-;   for PAL_LOGO1 in data/sgb/sgb_palettes.asm.
+; - PAL_LOGO1 no longer follows shinpokered: it colours this project's
+;   REDROGUE title graphic and is the same in every build, matching
+;   PAL_LOGO1 in data/sgb/sgb_palettes.asm.
 ; - shinpokered's PAL_LOGO2 branches on IF DEF(_RED)+_JPLOGO / _GREEN+
 ;   _JPLOGO / _BLUE+_JPLOGO / ELSE (non-JP logo). This project never
 ;   defines _JPLOGO, so the ELSE (non-JP) branch always applies regardless
@@ -122,25 +120,11 @@ CGBPalettes:
 	RGB 10, 28,  0
 	RGB  1,  1,  1
 
-	; PAL_LOGO1
-IF DEF(_BLUE)
+	; PAL_LOGO1 (title screen REDROGUE version graphic)
 	RGB 31, 31, 31	;white bg
-	RGB 31, 31,  0	;unused yellow logo text
-	RGB 21,  0,  4	;unused on title screen
-	RGB  3,  3, 23	;version subtitle text color
-ENDC
-IF DEF(_RED)
-	RGB 31, 31, 31	;white bg
-	RGB 31, 31,  0	;unused yellow logo text
-	RGB 17, 23, 10	;unused on title screen
-	RGB 23,  3,  3	;version subtitle text color
-ENDC
-IF DEF(_GREEN)
-	RGB 31, 31, 31	;white bg
-	RGB 31, 31,  0	;unused yellow logo text
-	RGB 17, 23, 10	;unused on title screen
-	RGB  3, 23,  3	;version subtitle text color
-ENDC
+	RGB 31, 28, 17	;yellow
+	RGB 31, 20, 16	;peach
+	RGB 30,  8,  9	;red
 
 	; PAL_LOGO2
 IF (DEF(_RED) && DEF(_JPLOGO))

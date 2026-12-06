@@ -49,7 +49,7 @@ _TitleScroll:
 
 .loop
 	ld h, d
-	ld l, $48
+	ld l, $50 ; row 10: the version graphic (rows 7-9) stays put
 	call .ScrollBetween
 
 	ld h, $00

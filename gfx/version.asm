@@ -1,8 +1,8 @@
+; "REDROGUE" title-screen version graphic: 16x3 tiles, 2bpp, row-major.
+; DMG shows it in the source grays; SGB/CGB colour it with PAL_LOGO1
+; (BlkPacket_Titlescreen gives it rows 7-9).
+SECTION "Title Version GFX", ROMX, BANK[$2E]
+
 Version_GFX:
-IF DEF(_RED)
-	INCBIN "gfx/title/red_version.1bpp" ; 10 tiles
-ENDC
-IF DEF(_BLUE)
-	INCBIN "gfx/title/blue_version.1bpp" ; 8 tiles
-ENDC
+	INCBIN "gfx/title/red_rogue_version.2bpp" ; 48 tiles
 Version_GFXEnd:

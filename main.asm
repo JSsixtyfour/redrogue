@@ -772,6 +772,7 @@ SECTION "Battle Engine 11", ROMX
 
 INCLUDE "engine/battle/decrement_pp.asm"
 INCLUDE "engine/battle/enemy_move_pp.asm"
+
 INCLUDE "gfx/version.asm"
 
 

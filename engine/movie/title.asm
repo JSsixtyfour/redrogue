@@ -1,3 +1,11 @@
+; Version graphic: 16x3 tiles in BG tiles $4F-$7E (vChars2), between the
+; copyright tiles ($41-$4E) and the space tile ($7F). Not PlaceString:
+; $49-$5F are text control codes.
+DEF TITLE_VERSION_FIRST_TILE EQU $4F
+DEF TITLE_VERSION_WIDTH EQU 16
+DEF TITLE_VERSION_HEIGHT EQU 3
+	ASSERT TITLE_VERSION_FIRST_TILE + TITLE_VERSION_WIDTH * TITLE_VERSION_HEIGHT == $7F
+
 CopyDebugName:
 	ld bc, NAME_LENGTH
 	jp CopyData
@@ -57,14 +65,16 @@ DisplayTitleScreen:
 	ld a, BANK(PokemonLogoGraphics)
 	call FarCopyData2          ; second chunk
 	ld hl, Version_GFX
-	ld de, vChars2 tile $60 + (10 tiles - (Version_GFXEnd - Version_GFX) * 2) / 2
+	ld de, vChars2 tile TITLE_VERSION_FIRST_TILE
 	ld bc, Version_GFXEnd - Version_GFX
 	ld a, BANK(Version_GFX)
-	call FarCopyDataDouble
+	call FarCopyData2
 	call ClearBothBGMaps
 
 ; place tiles for pokemon logo (except for the last row)
-	hlcoord 2, 1
+; The logo sits one row higher than vanilla (rows 0-6) so the three-row
+; version graphic fits in rows 7-9, above the title mon at rows 10-16.
+	hlcoord 2, 0
 	ld a, $80
 	ld de, SCREEN_WIDTH
 	ld c, 6
@@ -82,7 +92,7 @@ DisplayTitleScreen:
 	jr nz, .pokemonLogoTileLoop
 
 ; place tiles for the last row of the pokemon logo
-	hlcoord 2, 7
+	hlcoord 2, 6
 	ld a, $31
 	ld b, $10
 .pokemonLogoLastTileRowLoop
@@ -199,7 +209,7 @@ ENDC
 	ld d, 144
 .scrollTitleScreenGameVersionLoop
 	ld h, d
-	ld l, 64
+	ld l, 7 * 8 ; first line of the version graphic (row 7)
 	call ScrollTitleScreenGameVersion
 	ld h, 0
 	ld l, 80
@@ -422,20 +432,25 @@ CopyrightTextString:
 
 INCLUDE "data/pokemon/title_mons.asm"
 
-; prints version text (red, blue)
+; places the version graphic (rows 7-9, under the logo)
 PrintGameVersionOnTitleScreen:
-	hlcoord 7, 8
-	ld de, VersionOnTitleScreenText
-	jp PlaceString
-
-; these point to special tiles specifically loaded for that purpose and are not usual text
-VersionOnTitleScreenText:
-IF DEF(_RED)
-	db $60,$61,$7F,$60,$66,$68,$68,$61,"@" ; "Red Version"
-ENDC
-IF DEF(_BLUE)
-	db $61,$62,$63,$64,$65,$66,$67,$68,"@" ; "Blue Version"
-ENDC
+	hlcoord 2, 7
+	ld a, TITLE_VERSION_FIRST_TILE
+	ld c, TITLE_VERSION_HEIGHT
+.rowLoop
+	ld b, TITLE_VERSION_WIDTH
+	push hl
+.tileLoop
+	ld [hli], a
+	inc a
+	dec b
+	jr nz, .tileLoop
+	pop hl
+	ld de, SCREEN_WIDTH
+	add hl, de
+	dec c
+	jr nz, .rowLoop
+	ret
 
 DebugNewGamePlayerName:
 	db "NINTEN@"
