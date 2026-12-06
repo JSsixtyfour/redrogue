@@ -9,7 +9,7 @@ from harness import RedRogueHarness
 from source_constants import parse_map_constants,parse_rgbds_constants
 from test_forest_grotto import ROOT,ARTIFACTS,cells_for_grid
 from audit_forest_clearings import flood
-from test_cave_subroom import TAIL,SITES
+from test_cave_subroom import TAIL,SITES,DYN_1,DYN_2
 
 
 def interval(k,n):
@@ -85,10 +85,10 @@ def main():
                     if species:assert theme==1 and package in (2,3),(seed,'warm rare',identity)
                     raw=h.read_sram_bytes('sProcCaveStagingBuffer',TAIL+2,bank=0)
                     ladder_a,ladder_b=raw[TAIL:]
-                    accessible=ladder_a<len(SITES)
+                    accessible=ladder_a<len(SITES) or ladder_a==DYN_1  # fresh caves draw dynamic ladders ($FD/$FC)
                     armed=[i for i,w in enumerate(h.warp_entries()[2:32],2) if w[0]!=255]
                     assert len(armed)==(2 if accessible else 0),(seed,'ladder arming',armed,ladder_a,ladder_b)
-                    if accessible:assert ladder_b<len(SITES) or ladder_b==254
+                    if accessible:assert ladder_b<len(SITES) or ladder_b in (254,DYN_2),(seed,"second ladder",ladder_b)
                 records.append(dict(kind=kind,seed=seed,theme=theme,species=species,package=package,
                                     level=level,accessible=accessible,a=ladder_a,b=ladder_b))
                 # Leave a readable progress breadcrumb even for a long corpus.

@@ -25,6 +25,9 @@ import test_facility_deep_floor as t  # noqa: E402
 from harness import RedRogueHarness  # noqa: E402
 
 ROOT, ART, FAC, SUBROOM = t.ROOT, t.ARTIFACTS, t.FAC, t.SUBROOM
+from source_constants import parse_rgbds_constants  # noqa: E402
+OPTIONAL_PACKAGE_PSYCHIC = parse_rgbds_constants(ROOT / "constants/ram_constants.asm")["OPTIONAL_PACKAGE_PSYCHIC"]
+met_on_arrival = 0      # descents a wandering encounter opened its battle before
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--facilities", type=int, default=300)
@@ -84,6 +87,20 @@ try:
             try:
                 case.trip("down")
             except AssertionError as error:
+                # A wandering (Psychic package) encounter battles a player who
+                # stands beside it, by design (OptionalEncounterContact). This
+                # audit waits at the entrance, so one placed near it can walk
+                # up and open its battle before the descent: measured
+                # 2026-12-06, facility 235 on 35f0c672, PSYDUCK from block
+                # (9,18) to the tile beside the arrival. Count it, not fail it.
+                ex = h.read8(f"wSprite{t.ENC_SLOT:02d}StateData2MapX") - 4
+                ey = h.read8(f"wSprite{t.ENC_SLOT:02d}StateData2MapY") - 4
+                beside = abs(ex - h.read8("wXCoord")) + abs(ey - h.read8("wYCoord")) == 1
+                if (h.read8("wOptionalEncounterPackage") >= OPTIONAL_PACKAGE_PSYCHIC
+                        and case.picture(t.ENC_SLOT) and beside):
+                    met_on_arrival += 1
+                    descended -= 1               # take the descent from a later Facility
+                    continue
                 problems.append((n, f"descent failed: {error}"))
                 continue
             x, y = case.spot(t.NERD_SLOT)
@@ -120,8 +137,15 @@ print(f"resident tiles: {len(spots)} distinct in {sum(spots.values())} floors 2,
 # must not collapse onto a few tiles.
 if sum(spots.values()) >= 30 and min(bands) * 8 < sum(spots.values()):
     problems.append(("-", f"the resident favours part of the map: row bands {bands}"))
-if sum(spots.values()) >= 30 and len(spots) * 3 < sum(spots.values()):
-    problems.append(("-", f"the resident stands on only {len(spots)} tiles in {sum(spots.values())} floors 2"))
+# Distinct tiles saturate at the number he can stand on, so "a third of the
+# samples" only holds for small runs: at 10,000 facilities (2026-12-06) it
+# failed on 286 tiles in 3,609 floors 2 with the commonest tile at 1.8%.
+# Cap the distinct-tile bar and bound the commonest tile's share instead.
+total = sum(spots.values())
+if total >= 30 and len(spots) * 3 < min(total, 600):
+    problems.append(("-", f"the resident stands on only {len(spots)} tiles in {total} floors 2"))
+if total >= 300 and commonest * 20 > total:
+    problems.append(("-", f"the resident's commonest tile holds {commonest} of {total} floors 2 (over 5%)"))
 for p in problems[:20]:
     print("PROBLEM", p)
 ok = not problems and 26.0 <= rate <= 46.0
