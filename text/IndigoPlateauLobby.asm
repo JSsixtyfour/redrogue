@@ -65,13 +65,13 @@ _WitchChallenge2Text::
 
 _WitchChallenge3Text::
 	text "No trainer payouts"
-	line "from this door."
+	line "in the next door."
 	prompt
 
 _WitchChallenge4Text::
 	text "Less rare reward"
-	line "#MON for this"
-	cont "door."
+	line "#MON in the"
+	cont "next door."
 	prompt
 
 _WitchChallenge5Text::
@@ -87,11 +87,11 @@ _WitchChallenge6Text::
 
 ; wPartyLimit is precomputed at roll time (WitchPrepChallengeParams).
 _WitchChallenge7Text::
-	text "Enter this door"
-	line "with at most @"
+	text "Take at most @"
 	text_decimal wPartyLimit, 1, 1
-	text_start ; back to characters: a bare `cont` here runs as sound commands
-	cont "#MON."
+	text_start ; back to characters: a bare `line` here runs as sound commands
+	line "#MON into the"
+	cont "next door."
 
 	para "Bring more and"
 	line "the deal fails!"
@@ -117,8 +117,8 @@ _WitchChallenge8Text::
 
 _WitchChallenge9Text::
 	text "Your TEAM stays"
-	line "poisoned in this"
-	cont "door."
+	line "poisoned in the"
+	cont "next door."
 	prompt
 
 ; wBattleTurnLimit is precomputed at roll time (WitchPrepChallengeParams).
@@ -153,7 +153,7 @@ _WitchChallenge14Text::
 
 _WitchChallenge15Text::
 	text "No healing items"
-	line "in this door."
+	line "in the next door."
 	prompt
 
 _WitchChallenge16Text::
