@@ -131,10 +131,10 @@ DisplayTitleScreen:
 	call EnableLCD
 
 IF DEF(_RED)
-	ld a, CHARMANDER ; which Pokemon to show first on the title screen
+	ld a, PORYGON ; which Pokemon to show first on the title screen
 ENDC
 IF DEF(_BLUE)
-	ld a, SQUIRTLE ; which Pokemon to show first on the title screen
+	ld a, PORYGON ; which Pokemon to show first on the title screen
 ENDC
 	ld [wTitleMonSpecies], a
 	call LoadTitleMonSprite
