@@ -11,7 +11,9 @@ audit_forest_clearings.py) this checks:
   * exactly that spot's door warp is armed;
   * the cell in front of the door is reachable from the entrance under the
     full collision model (walkable quadrants plus FOREST's elevation pairs),
-    and no object stands on the tile the player steps out onto;
+    and no object stands on the tile the player steps out onto, except a ball
+    put there by PFPlaceHouse's fallback, which must be reachable to pick up;
+  * at most 1 forest in 1,000 has no house (no site free even for the fallback);
   * every ball and the exit are still reachable (the house cut nothing).
 
 Usage:
@@ -51,7 +53,7 @@ def main() -> int:
     blockset, walk_tiles = fc.BLOCKSET.read_bytes(), fc.walkable_tiles()
     forest = parse_map_constants(REPO_ROOT / "constants" / "map_constants.asm")["PROCEDURAL_FOREST"]
     used: Counter = Counter()
-    problems = errors_run = 0
+    problems = errors_run = fallback_houses = 0
     for seed in range(args.seeds):
         h = RedRogueHarness(REPO_ROOT, ARTIFACTS)
         try:
@@ -89,16 +91,24 @@ def main() -> int:
         site = (got & SITE_MASK) - 1
         if site < 0:
             used["(none)"] += 1
-            found.append("no house")
+            print(f"seed {seed}: no house")
         else:
             used[site] += 1
             x, y = sites[site]
             if (playable[y * 20 + x], playable[y * 20 + x + 1]) != HOUSE:
                 found.append(f"site {site} {(x, y)} holds {playable[y * 20 + x]:02X} {playable[y * 20 + x + 1]:02X}")
             front = (2 * x + 1, 2 * y + 2)
-            if front not in reach:
+            # PFPlaceHouse's fallback (2026-12-06) may put a ball on the front:
+            # picked up from beside it, it leaves the door clear for good.
+            ball_front = front in ball_tiles
+            if ball_front:
+                fallback_houses += 1
+                if not any((front[0] + dx, front[1] + dy) in reach
+                           for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                    found.append(f"the ball on door front {front} cannot be picked up")
+            elif front not in reach:
                 found.append(f"door front {front} unreachable")
-            if front in objects:
+            if front in objects and not ball_front:
                 found.append(f"an object stands on the door front {front}")
         for n in range(len(sites)):
             armed = warps[FIRST_HOUSE_WARP + n][0] != 0xFF
@@ -121,7 +131,14 @@ def main() -> int:
         problems += len(found)
 
     housed = args.seeds - errors_run - used["(none)"]
-    print(f"forests {args.seeds}: with a house {housed}, problems {problems}, harness errors {errors_run}")
+    # A forest with every door spot taken has no house, by design (PFPlaceHouse).
+    # Measured 2026-12-06: 3 in 10,000 (seeds 2950, 3907, 6339). Allow 1 in 1,000.
+    allowed = max(1, args.seeds // 1000)
+    if used["(none)"] > allowed:
+        print(f"PROBLEM {used['(none)']} forests without a house, over the {allowed} allowed")
+        problems += 1
+    print(f"forests {args.seeds}: with a house {housed} ({fallback_houses} with a ball on the door front), "
+          f"problems {problems}, harness errors {errors_run}")
     print(f"sites used {len([k for k in used if k != '(none)'])}/{len(sites)}:",
           dict(sorted((k, v) for k, v in used.items() if k != "(none)")))
     return 1 if problems or errors_run else 0

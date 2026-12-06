@@ -82,6 +82,8 @@ DEF wPFHuntRow      EQU 19  ; reuses wPFBraidCol (braid/ball passes set it befor
                             ; use, after the maze): PFHuntAndKill's first row that
                             ; may still hold an unvisited cell
 DEF wPFBallIdx      EQU 20  ; PFScanForBall Phase 2: current ball index (0-3)
+DEF wPFHouseAnyBall EQU 20  ; reuses wPFBallIdx: PFPlaceHouse runs after the balls are placed;
+                            ; nonzero = its fallback pass (a ball may stand on the door front)
 ; PFScanForBall Phase 2 scratch — all alias offsets confirmed UNTOUCHED by
 ; PFScanWallPassOnly during Phase 1's per-cell scan (verified: that function
 ; only reads/writes wPFCellCol/Row, wPFCurX/Y, wPFPassCount), so reusing them
@@ -3534,6 +3536,23 @@ PFPlaceHouse:
     ld a, [sProcForestItemGot]
     and ~PF_HOUSE_SITE_MASK
     ld [sProcForestItemGot], a
+    xor a
+    call .collect
+    jr nz, .pick
+    ; Fallback (2026-12-06): no spot is free in a few braided forests in
+    ; 10,000. Then a ball may stand on the door's front cell: the player
+    ; picks it up to reach the door, and the door is clear from then on.
+    ld a, 1
+    call .collect
+    jr nz, .pick
+    xor a                       ; still none: no house in this forest
+    ld [wBuffer + wPFHouseAnyBall], a
+    ret
+
+; In: a = 1 to let a ball stand on the front cell. Out: z = no spot found,
+; else c = how many are listed at PF_HOUSE_LIST.
+.collect
+    ld [wBuffer + wPFHouseAnyBall], a
     ld de, PF_HOUSE_LIST
     ld c, 0                     ; site index
 .site
@@ -3558,8 +3577,11 @@ PFPlaceHouse:
     jr c, .site
     ld a, e
     sub LOW(PF_HOUSE_LIST)      ; count (mod 256, so a page crossing is fine)
-    ret z                       ; no free spot: no house in this forest
     ld c, a
+    ret
+.pick
+    xor a
+    ld [wBuffer + wPFHouseAnyBall], a ; back to 0 (it is wPFBallIdx's byte)
     call Rangerandom            ; a = 0..count-1
     ld e, a
     ld d, 0
@@ -3619,6 +3641,10 @@ PFHouseSiteValid:
     cp d
     jr nz, .floor
     ; The four balls, still block X,Y pairs in scratch 0-7 before the bake.
+    ; PFPlaceHouse's fallback pass lets one stand on the front cell.
+    ld a, [wBuffer + wPFHouseAnyBall]
+    and a
+    jr nz, .notBall
     ld hl, sProcForestGenScratch
     ld d, 4
 .ball
@@ -3631,6 +3657,7 @@ PFHouseSiteValid:
 .nextBall
     dec d
     jr nz, .ball
+.notBall
     call PFBossCell
     ld a, d
     cp b

@@ -101,12 +101,7 @@ DisplayTitleScreen:
 	dec b
 	jr nz, .pokemonLogoLastTileRowLoop
 
-	call DrawPlayerCharacter
-
-; put a pokeball in the player's hand
-	ld hl, wShadowOAMSprite10
-	ld a, $74
-	ld [hl], a
+	farcall DrawTitlePlayerCharacter ; the saved player character
 
 ; place tiles for title screen copyright
 	hlcoord 2, 17
@@ -260,6 +255,9 @@ ENDC
 	call WaitForSoundToFinish
 	call GBPalWhiteOutWithDelay3
 	call ClearSprites
+	ldh a, [rLCDC]
+	res B_LCDC_OBJ_SIZE, a ; a title portrait used 8x16 objects
+	ldh [rLCDC], a
 	xor a
 	ldh [hWY], a
 	ld [wMapPalOffset], a ; reset any saved/random dark-map fade offset before LoadGBPal
@@ -343,53 +341,6 @@ ScrollTitleScreenGameVersion:
 	ldh a, [rLY]
 	cp h
 	jr z, .wait2
-	ret
-
-DrawPlayerCharacter:
-	ld hl, PlayerCharacterTitleGraphics
-	ld de, vSprites
-	ld bc, PlayerCharacterTitleGraphicsEnd - PlayerCharacterTitleGraphics
-	ld a, BANK(PlayerCharacterTitleGraphics)
-	call FarCopyData2
-	call ClearSprites
-	xor a
-	ld [wPlayerCharacterOAMTile], a
-	ld hl, wShadowOAM
-	lb de, $60, $5a
-	ld b, 7
-.loop
-	push de
-	ld c, 5
-.innerLoop
-	ld a, d
-	ld [hli], a ; Y
-	ld a, e
-	ld [hli], a ; X
-	add 8
-	ld e, a
-	ld a, [wPlayerCharacterOAMTile]
-	ld [hli], a ; tile
-    ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-;gbcnote - set the palette for the player tiles
-;These bits only work on the GBC
-	push af
-	ld a, [hl]	;Attributes/Flags
-	and %11111000
-	or  %00000010
-	ld [hl], a
-	pop af
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-	inc a
-	ld [wPlayerCharacterOAMTile], a
-	inc hl
-	dec c
-	jr nz, .innerLoop
-	pop de
-	ld a, 8
-	add d
-	ld d, a
-	dec b
-	jr nz, .loop
 	ret
 
 ClearBothBGMaps:

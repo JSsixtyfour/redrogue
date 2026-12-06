@@ -39,7 +39,7 @@ class OptionalEncounterOddsTest(unittest.TestCase):
     def test_every_forest_and_cave_bin(self):
         h=RedRogueHarness(ROOT,ARTIFACTS)
         try:
-            h.boot_to_lobby();h.park_before_hijack();base=io.BytesIO();h.save_state(base)
+            h.boot_to_lobby();h.park_before_hijack(idle=True);base=io.BytesIO();h.save_state(base)
             maps=parse_map_constants(ROOT/'constants/map_constants.asm');context={}
             def input_bin(_):
                 h.pyboy.memory[0x0000]=10;h.pyboy.memory[0x4000]=0
@@ -75,7 +75,7 @@ class OptionalEncounterOddsTest(unittest.TestCase):
     def test_warm_cave_clears_old_assignment_without_rolling(self):
         h=RedRogueHarness(ROOT,ARTIFACTS)
         try:
-            h.boot_to_lobby();h.park_before_hijack()
+            h.boot_to_lobby();h.park_before_hijack(idle=True)
             flags=parse_rgbds_constants(ROOT/'constants/ram_constants.asm')
             h.write8('wStatusFlags6',h.read8('wStatusFlags6')&~(1<<flags['BIT_DEBUG2_MODE']))
             for i in range(7):h.write8('wOptionalEncounterSpecies',165,offset=i)

@@ -605,6 +605,21 @@ class AutoplayAgent:
         return self.line_button(self.h.read8("hCurrentMenuItem"), want_row)
 
     def _on_move_menu(self, _context) -> None:
+        # MoveSelectionMenu also draws the "which technique?" list of a PP item
+        # or the relearner (wMoveMenuType 2, "above the message box"). That list
+        # is the CHOSEN party mon's moves, not the battle mon's: measured
+        # 2026-12-06 (L5 seed 920033 CGB), a PP Up on a 3-move mon while the
+        # stale battle mon knew 4 sent the cursor after a 4th row that is not
+        # there. Take its first move; only the FIGHT menu is a battle decision.
+        if self.h.read8("wMoveMenuType") == 2:
+            if self.menu_input == "cursor":
+                self.h.write8("wPlayerMoveListIndex", 0)
+            else:
+                self.set_menu_goal("move_menu", ("SelectMenuItem",), 0,
+                                   lambda: self.line_button(self.h.read8("hCurrentMenuItem") - 1,
+                                                            self.menu_goal.target),
+                                   chaos=("up", "down", "b"))
+            return
         # Open the move menu with the cursor on the policy's move, as
         # run_ai_benchmark.py does.
         state = benchmark_policies.read_state(self.h)

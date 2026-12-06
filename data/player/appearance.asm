@@ -49,11 +49,11 @@ PlayerAppearanceTable::
 	player_appearance HikerSprite,        HikerPic,        HikerPicBack,  .hiker
 	player_appearance CooltrainerMSprite, JrTrainerMPic,   JrTrainerMPicBack, .jrTrainerM
 	player_appearance SuperNerdSprite,    JugglerPic,      JugglerPicBack, .juggler
-	player_appearance SuperNerdSprite,    PokemaniacPic,   RedPicBack,    .pokemaniac
+	player_appearance SuperNerdSprite,    PokemaniacPic,   PokemaniacPicBack, .pokemaniac
 	player_appearance YoungsterSprite,    PsychicPic,      PsychicPicBack, .psychic
 	player_appearance RockerSprite,       RockerPic,       RedPicBack,    .rocker
 	player_appearance RocketSprite,       RocketPic,       RocketPicBack, .rocket
-	player_appearance SailorSprite,       SailorPic,       RedPicBack,    .sailor
+	player_appearance SailorSprite,       SailorPic,       SailorPicBack, .sailor
 	player_appearance ScientistSprite,    ScientistPic,    ScientistPicBack, .scientist
 	player_appearance SuperNerdSprite,    SuperNerdPic,    RedPicBack,    .superNerd
 	player_appearance CooltrainerMSprite, SwimmerPic,      SwimmerPicBack, .swimmer      ; SwimmerSprite depicts swimming, not walking
@@ -145,6 +145,9 @@ JoeyOwnLookMaps:
 ; Returns hl = &PlayerAppearanceTable[GetEffectivePlayerAppearance].
 GetPlayerAppearanceEntry:
 	call GetEffectivePlayerAppearance
+; The same for appearance a, with no JOEY or range check (the title screen's
+; saved choice, already range-checked). Clobbers af, bc.
+GetPlayerAppearanceEntryForIndex:
 	ld hl, PlayerAppearanceTable
 	ld bc, PLAYER_APPEARANCE_ENTRY_SIZE
 	and a
@@ -154,6 +157,15 @@ GetPlayerAppearanceEntry:
 	dec a
 	jr nz, .loop
 	ret
+
+; de = the front pic of appearance a, which must be in range: the title
+; screen's saved choice, not the effective look. Bank is always
+; BANK(RedPicFront). Clobbers af, bc, hl.
+GetPlayerFrontPicForIndex:
+	call GetPlayerAppearanceEntryForIndex
+	inc hl
+	inc hl ; front pic field
+	jr GetPlayerAppearanceField.read
 
 ; Each of these returns its pointer in de, and nothing else. de is the only
 ; register pair Bankswitch preserves, so they are safe to reach by farcall.
@@ -180,6 +192,7 @@ GetPlayerAppearanceField:
 	ld c, a
 	ld b, 0
 	add hl, bc
+.read
 	ld a, [hli]
 	ld e, a
 	ld d, [hl]

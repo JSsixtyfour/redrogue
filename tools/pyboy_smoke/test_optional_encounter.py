@@ -165,11 +165,15 @@ class OptionalEncounterTest(ForestWalk, unittest.TestCase):
         finally:reboot.close()
 
     def test_request_scope_and_one_shot(self):
-        h=self.h;h.boot_to_lobby();h.park_before_hijack()
+        # Let the lobby finish its setup first: the boot ends at a frame that moves
+        # with the title screen (2026-12-06), and parked mid-setup the lobby's
+        # leftover frames cleared the forced encounter (flags 0, not 8).
+        h=self.h;h.boot_to_lobby();h.tick(300);h.park_before_hijack()
         h.call_routine('OptionalForcePink')
         state=io.BytesIO();h.save_state(state)
         for map_id,species,battle,expected in ((71,125,1,8),(242,125,1,0),(71,1,1,0),(71,125,2,0)):
             h.load_state(state)
+            true_map,true_battle=h.read8('hCurMap'),h.read8('hIsInBattle')
             h.write8('hCurMap',map_id);h.write8('wEnemyMonSpecies',species)
             h.write8('hIsInBattle',battle);h.write8('wOptionalEncounterBattle',1)
             def inject(_):h.pyboy.register_file.E=0
@@ -177,13 +181,20 @@ class OptionalEncounterTest(ForestWalk, unittest.TestCase):
             flags=[]
             capture=lambda _:flags.append(h.pyboy.register_file.E)
             h.register_hook('OptionalEncounterEnemyFlags.done',capture)
-            h.call_routine('OptionalEncounterEnemyFlags')
+            # Read at the callee's return, then put the true map and battle state
+            # back before the parked lobby finishes its frame: run on a faked
+            # hCurMap/hIsInBattle that frame hung PyBoy (2026-12-06).
+            def restore(hh):
+                armed=hh.read8('wOptionalEncounterBattle')
+                hh.write8('hCurMap',true_map);hh.write8('hIsInBattle',true_battle)
+                return armed
+            armed=h.call_routine('OptionalEncounterEnemyFlags',capture=restore)
             h.unregister_hook('OptionalEncounterEnemyFlags',inject);h.unregister_hook('OptionalEncounterEnemyFlags.done',capture)
             self.assertEqual(flags[-1],expected,(map_id,species,battle))
             # A valid flags request stays armed until the COMPLETE enemy load.
             # Its positive consumption is exercised by real battle tests; this
             # synthetic context has no initialized enemy stats/moves or speed.
-            self.assertEqual(h.read8('wOptionalEncounterBattle'),1 if expected else 0)
+            self.assertEqual(armed,1 if expected else 0)
         h.load_state(state) # actual overworld, not a fabricated battle context
         h.write8('wOptionalEncounterBattle',1)
         h.call_routine('OptionalEncounterAfterEnemyLoad')

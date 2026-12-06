@@ -97,7 +97,15 @@ TitleScreenAnimateBallIfStarterOut:
 	cp STARTER3
 	ret nz
 .ok
-	ld e, 1 ; animate titleball
+; Red's title art (8x8 objects) holds the ball; a player character's portrait
+; (8x16, see DrawTitlePlayerCharacter) has none, and only waits the same time.
+	ldh a, [rLCDC]
+	cpl
+	ASSERT B_LCDC_OBJ_SIZE == 2
+	rrca
+	rrca
+	and 1
+	ld e, a ; 1 = animate titleball, 0 = don't
 	ld bc, TitleScroll_WaitBall
 	ld d, 0
 	jp _TitleScroll

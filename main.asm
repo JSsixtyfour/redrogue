@@ -255,6 +255,7 @@ INCLUDE "engine/menus/pc.asm"
 SECTION "Player Appearance", ROMX
 
 INCLUDE "data/player/appearance.asm"
+INCLUDE "engine/movie/title_player.asm"
 
 
 ; New-game difficulty screen. Floating: entered only by farcall from OakSpeech,

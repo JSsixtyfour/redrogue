@@ -56,6 +56,13 @@ DEF FACSUB_FALLBACK     EQU $80
 DEF FACSUB_FALLBACK_ROW EQU $40
 DEF FACSUB_FALLBACK_TOP EQU 3   ; rows 0-2 hold the exit and the boss, as for pad sites
 DEF FACSUB_FALLBACK_MAX EQU 18  ; the block's E/S/SE neighbours stay on the map
+; The fixed south entrance block (procedural_facility_gen.asm), and how far from
+; it, in blocks (|dx| + dy), the optional encounter may start. A wanderer battles
+; a player standing beside it; one started a block above the entrance reached a
+; player who had not yet moved (measured 2026-12-06, facility seed 235).
+DEF FACILITY_ENTRANCE_BLOCK_X EQU 9
+DEF FACILITY_ENTRANCE_BLOCK_Y EQU 19
+DEF FACILITY_OPTIONAL_MON_ENTRANCE_ROOM EQU 4
 ; The Super Nerd's object slot in the Facility, used only when a Facility got no
 ; subroom pad (custom_functions/facility_subroom.asm, the fallback). The
 ; objects file ASSERTs it. Named like an object const on purpose: the save

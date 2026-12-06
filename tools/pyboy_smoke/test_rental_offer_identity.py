@@ -19,6 +19,7 @@ class RentalOfferIdentityTest(unittest.TestCase):
     def setUp(self):
         self.h = RedRogueHarness(ROOT, ARTIFACTS)
         self.h.boot_to_lobby()
+        self.h.park_before_hijack(idle=True)  # idle lobby: the boot park moves (2026-12-06)
         self.h.call_routine("RentalResetRecord")
         self.h.write8("hIsInBattle", 0)
         self.species = self.h.read8("wPartyMon1Species")

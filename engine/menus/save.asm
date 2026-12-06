@@ -114,7 +114,10 @@ WriteSaveHeader:
 	ld bc, SAVE_HEADER_SIZE - 1
 	jp CopyData
 
-LoadMainData:
+; Opens SRAM on the save bank, then compares the sum of sGameData with
+; sMainDataCheckSum: z = they match. SRAM is left open for the caller to read
+; and close (GoodCheckSum/CheckSumFailed). Clobbers af, bc, d, hl; keeps e.
+OpenSaveDataAndCheckSum:
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
 	ld a, BMODE_ADVANCED
@@ -122,23 +125,44 @@ LoadMainData:
 	ASSERT BANK("Save Data") == BMODE_ADVANCED
 	ld [rRAMB], a
 ; This vc_hook does not have to be in any particular location.
-; It is defined here because it refers to the same labels as the two lines below.
+; It is defined here because it refers to the same labels as the lines below.
 	vc_hook Unknown_save_limit
+CheckSaveDataSum:
 	ld hl, sGameData
 	ld bc, sGameDataEnd - sGameData
 	call CalcCheckSum
 	ld c, a
 	ld a, [sMainDataCheckSum]
 	cp c
+	ret
+
+; e = the player appearance held by a committed, current-schema save whose
+; checksum is good, else PLAYER_APPEARANCE_RED (no save, an erased, older or
+; interrupted one, a bad sum, or an out-of-range index). The raw saved choice,
+; so the JOEY challenge does not change it. For the title screen, which runs
+; before any save is loaded: it only reads SRAM, closing it again, and changes
+; no state, so the main menu still validates and reports the save as before.
+GetSavedTitleAppearance::
+	call SaveHeaderIsCurrent ; closes SRAM
+	ld e, PLAYER_APPEARANCE_RED
+	ret nc
+	call OpenSaveDataAndCheckSum
+	call nz, CheckSaveDataSum ; one retry, as LoadMainData
+	jr nz, .close
+	ASSERT wPlayerAppearance >= wMainDataStart && wPlayerAppearance < wMainDataEnd
+	ld a, [sMainData + (wPlayerAppearance - wMainDataStart)]
+	cp NUM_PLAYER_APPEARANCES
+	jr nc, .close
+	ld e, a
+.close
+	jp GoodCheckSum
+
+LoadMainData:
+	call OpenSaveDataAndCheckSum
 	jp z, .checkSumMatched
 
 ; If the computed checksum didn't match the saved on, try again.
-	ld hl, sGameData
-	ld bc, sGameDataEnd - sGameData
-	call CalcCheckSum
-	ld c, a
-	ld a, [sMainDataCheckSum]
-	cp c
+	call CheckSaveDataSum
 	jp nz, CheckSumFailed
 
 .checkSumMatched
@@ -203,18 +227,7 @@ LoadMainData:
 	jp GoodCheckSum
 
 LoadCurrentBoxData:
-	ld a, RAMG_SRAM_ENABLE
-	ld [rRAMG], a
-	ld a, BMODE_ADVANCED
-	ld [rBMODE], a
-	ASSERT BANK("Save Data") == BMODE_ADVANCED
-	ld [rRAMB], a
-	ld hl, sGameData
-	ld bc, sGameDataEnd - sGameData
-	call CalcCheckSum
-	ld c, a
-	ld a, [sMainDataCheckSum]
-	cp c
+	call OpenSaveDataAndCheckSum
 	jr nz, CheckSumFailed
 	ld hl, sCurBoxData
 	ld de, wBoxDataStart
@@ -224,18 +237,7 @@ LoadCurrentBoxData:
 	jp GoodCheckSum
 
 LoadPartyAndDexData:
-	ld a, RAMG_SRAM_ENABLE
-	ld [rRAMG], a
-	ld a, BMODE_ADVANCED
-	ld [rBMODE], a
-	ASSERT BANK("Save Data") == BMODE_ADVANCED
-	ld [rRAMB], a
-	ld hl, sGameData
-	ld bc, sGameDataEnd - sGameData
-	call CalcCheckSum
-	ld c, a
-	ld a, [sMainDataCheckSum]
-	cp c
+	call OpenSaveDataAndCheckSum
 	jp nz, CheckSumFailed
 	ld hl, sPartyData
 	ld de, wPartyDataStart
@@ -514,18 +516,39 @@ CopySaveDataAndSum:
 	jr nz, .batch4
 	ret
 
+; a = the complemented 8-bit sum of the bc bytes at hl; hl ends just past them.
+; Clobbers bc, d. Four bytes per pass: about 5 cycles a byte against the old
+; byte loop's 11 (the 3,703-byte sGameData: ~2.3 DMG frames -> ~1).
 CalcCheckSum:
-;Check Sum (result[1 byte] is complemented)
-	ld d, 0
-.loop
-	ld a, [hli]
-	add d
-	ld d, a
-	dec bc
-	ld a, b
-	or c
-	jr nz, .loop
-	ld a, d
+	ld a, c
+	and 3
+	ld d, a ; bytes left over after the passes of four
+	srl b
+	rr c
+	srl b
+	rr c ; bc = passes of four
+	xor a
+	inc d
+	jr .oddCheck
+.odd
+	add [hl]
+	inc hl
+.oddCheck
+	dec d
+	jr nz, .odd
+	inc b ; with dec c / dec b below, runs exactly bc passes
+	inc c
+	jr .fourCheck
+.four
+	REPT 4
+	add [hl]
+	inc hl
+	ENDR
+.fourCheck
+	dec c
+	jr nz, .four
+	dec b
+	jr nz, .four
 	cpl
 	ret
 

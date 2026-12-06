@@ -54,7 +54,7 @@ class FacilityAssignmentTest(unittest.TestCase):
         self.h = h = RedRogueHarness(ROOT, ARTIFACTS)
         self.addCleanup(h.close)
         h.boot_to_lobby()
-        h.park_before_hijack()
+        h.park_before_hijack(idle=True)  # idle lobby: the boot park moves with the title (2026-12-06)
         self.maps = fs.parse_map_constants(ROOT / "constants/map_constants.asm")
         self.base = io.BytesIO()
         h.save_state(self.base)

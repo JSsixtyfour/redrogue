@@ -126,7 +126,8 @@ finally:
 
 rate = 100.0 * deep / args.facilities
 print(f"facilities {args.facilities}, deep {deep} ({rate:.1f}%), demotions {sum(f['count'] for f in demotions)}, "
-      f"descended {descended}, encounters in deep {encounters_deep}, ordinary {encounters_ordinary}")
+      f"descended {descended}, encounters in deep {encounters_deep}, ordinary {encounters_ordinary}, "
+      f"wanderer met on arrival {met_on_arrival}")
 commonest = max(spots.values()) if spots else 0
 bands = [0, 0, 0, 0]                           # block rows 3-6, 7-10, 11-14, 15-18
 for (x, y), count in spots.items():

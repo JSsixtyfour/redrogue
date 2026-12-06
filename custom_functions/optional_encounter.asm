@@ -171,6 +171,20 @@ OptionalFacilityFindSpot:
 	farcall PFacPadBlockValid       ; carry = it passes; keeps d/e
 	pop bc                          ; keeps the carry
 	jr nc, .next
+	; Breathing room: at least FACILITY_OPTIONAL_MON_ENTRANCE_ROOM blocks from
+	; the entrance, so a wanderer cannot start beside a player who just arrived.
+	ld a, d
+	sub FACILITY_ENTRANCE_BLOCK_X
+	jr nc, .dxKnown
+	cpl
+	inc a
+.dxKnown
+	ld c, a                         ; |dx|; c is reloaded from b before use
+	ld a, FACILITY_ENTRANCE_BLOCK_Y
+	sub e                           ; e <= FACSUB_FALLBACK_MAX: always positive
+	add c
+	cp FACILITY_OPTIONAL_MON_ENTRANCE_ROOM
+	jr c, .next
 	ld a, [sProcFacilityGenScratch + FACSUB_SCRATCH_PIECE]
 	xor FACSUB_FALLBACK
 	cp d
