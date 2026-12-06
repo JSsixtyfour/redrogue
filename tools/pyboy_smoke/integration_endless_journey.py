@@ -104,11 +104,17 @@ class JourneyAgent(autoplay.AutoplayAgent):
 
 class EndlessJourneyIntegrationTest(unittest.TestCase):
     def setUp(self):
+        self.prepare(31)
+
+    def prepare(self, seed):
+        self.seed = seed
         self.output = OUTPUT / self._testMethodName
+        if self._testMethodName == 'test_two_acceptances_with_natural_intervening_circuit':
+            self.output /= f'seed_{seed}'
         self.output.mkdir(parents=True, exist_ok=True)
         self.h = RedRogueHarness(ROOT, self.output)
         self.addCleanup(self.h.close)
-        autoplay.boot(self.h, 31, battle_count=73, difficulty='VERY_EASY')
+        autoplay.boot(self.h, seed, battle_count=73, difficulty='VERY_EASY')
         self.h.set_event(EVENTS['EVENT_AI_DEFEATED'])
         # The only navigation fixture: re-point the current arrival warp to
         # Hall of Fame. The engine then owns entry, scripts, prompt and exit.
@@ -117,7 +123,7 @@ class EndlessJourneyIntegrationTest(unittest.TestCase):
 
     def journey(self, accept, target_continuations=1, later_blackout=False):
         h = self.h
-        agent = JourneyAgent(h, accept=accept, target_continuations=target_continuations)
+        agent = JourneyAgent(h, accept=accept, target_continuations=target_continuations, seed=self.seed)
         baseline = io.BytesIO()
         h.save_state(baseline)
         (self.output / 'initial.state').write_bytes(baseline.getvalue())
@@ -152,7 +158,14 @@ class EndlessJourneyIntegrationTest(unittest.TestCase):
                         break
                     if ((agent.report.runs and (not later_blackout or len(agent.report.runs) > 1))
                             or agent.checks.crash or h.hook_errors):
-                        agent.finish('incomplete', 'blackout, crash or hook failure before target circuit')
+                        if agent.checks.crash:
+                            agent.finish('crash', str(agent.checks.crash))
+                        elif h.hook_errors:
+                            agent.finish('hook_error', str(h.hook_errors))
+                        elif agent.report.runs[-1]['outcome'] == 'blackout':
+                            agent.finish('blackout', 'party fainted before target circuit')
+                        else:
+                            agent.finish('incomplete', 'run ended before target circuit')
                         break
                     if h.pyboy.frame_count - agent.last_progress_frame > agent.stall_frames:
                         agent.finish('stalled', 'no progress before target circuit')
@@ -193,6 +206,7 @@ class EndlessJourneyIntegrationTest(unittest.TestCase):
         self.assertIsNotNone(agent.offer_before, 'never reached actual Endless offer')
         self.assertEqual(h.hook_errors, [])
         self.assertEqual(agent.checks.anomalies, [])
+        self.assertIsNone(agent.checks.crash)
         return agent
 
     def test_accept_reaches_and_exits_playable_stage(self):
@@ -216,6 +230,15 @@ class EndlessJourneyIntegrationTest(unittest.TestCase):
     def test_two_acceptances_with_natural_intervening_circuit(self):
         """First HOF entry is configured; all intervening stages use real input."""
         agent = self.journey(True, target_continuations=2)
+        # Retry only clean gameplay losses. Stalls, crashes, hook errors and
+        # invariant failures must never be hidden by a successful later seed.
+        for seed in (32, 33):
+            if agent.report.outcome != 'blackout':
+                break
+            print(f'seed {self.seed}: ordinary blackout; trying seed {seed}', flush=True)
+            self.doCleanups()
+            self.prepare(seed)
+            agent = self.journey(True, target_continuations=2)
         self.assertEqual(agent.report.outcome, 'completed', agent.report.detail)
         self.assertEqual(len(agent.continuation_frames), 2)
         self.assertEqual(len(agent.champion_entries), 1)

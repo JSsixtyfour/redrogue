@@ -99,10 +99,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cgb", action="store_true")
     args = parser.parse_args(argv)
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
-    by_file = watched_labels()
     findings: dict[str, list[int]] = {}
     outcomes, hit, frames, started = Counter(), set(), 0, time.monotonic()
-    for row in run_autoplay.run_all(run_autoplay.parse_seeds(args.seeds),
+    seeds = run_autoplay.parse_seeds(args.seeds)
+    completed = []
+    def checkpoint():
+        path = ARTIFACTS / f"start_menu_fuzz{'_cgb' if args.cgb else ''}.json"
+        temp = path.with_suffix('.tmp')
+        temp.write_text(json.dumps({"outcomes": dict(outcomes), "findings": findings,
+            "hit": sorted(hit), "completed_seeds": completed,
+            "unfinished_seeds": [s for s in seeds if s not in completed],
+            "frames": frames}, indent=1) + '\n', encoding='utf-8')
+        temp.replace(path)
+    checkpoint()
+    by_file = watched_labels()
+    for row in run_autoplay.run_all(seeds,
                                     {"cgb_mode": args.cgb, "frames": args.frames}, args.jobs, args.timeout,
                                     worker=_worker, timeout_row=_hung):
         outcomes[row["outcome"]] += 1
@@ -113,6 +124,8 @@ def main(argv: list[str] | None = None) -> int:
             found.append(f"{row['outcome']}: {row['detail'].strip().splitlines()[-1] if row['detail'] else ''}")
         for item in found:
             findings.setdefault(item, []).append(row["seed"])
+        completed.append(row['seed'])
+        checkpoint()
         if found:
             print(f"seed {row['seed']}: {'; '.join(found)[:400]}", flush=True)
     print(f"{sum(outcomes.values())} seeds {dict(outcomes)}, {frames} frames, {time.monotonic() - started:.0f}s")
@@ -121,8 +134,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  {file}: {len(labels) - len(missed)}/{len(labels)} routines" + (f", never {missed[:8]}" if missed else ""))
     for item, seeds in sorted(findings.items(), key=lambda kv: -len(kv[1])):
         print(f"  {len(seeds)}x {item[:220]}  seeds {seeds[:6]}")
-    (ARTIFACTS / f"start_menu_fuzz{'_cgb' if args.cgb else ''}.json").write_text(json.dumps(
-        {"outcomes": dict(outcomes), "findings": findings, "hit": sorted(hit)}, indent=1) + "\n", encoding="utf-8")
+    checkpoint()
     return 1 if findings else 0
 
 

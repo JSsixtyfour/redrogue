@@ -491,6 +491,12 @@ def menu_fuzz_findings(path: Path) -> dict[str, object]:
                          "replay": None})
     for what, seeds in report["findings"].items():
         tool, _, detail = what.partition(": ")
+        if not seeds and detail.startswith('incomplete batch'):
+            progress = report.get('tools', {}).get(tool, {})
+            unfinished = progress.get('unfinished_seeds')
+            if unfinished is not None:
+                what += (f"; {len(progress.get('completed_seeds') or [])} completed, "
+                         f"{len(unfinished)} unfinished; unfinished seeds {unfinished}")
         findings.append({"seed": seeds[0] if seeds else None, "kind": f"{tool} {detail.split(':')[0]}", "what": what,
                          "replay": f"python3 tools/pyboy_smoke/{tool}.py --seeds {seeds[0]} --jobs 1" if seeds else None})
     return {"findings": findings, "exposure": {"seeds": sum(row["seeds"] for row in report["tools"].values())}}

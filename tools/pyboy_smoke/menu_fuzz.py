@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -47,18 +48,29 @@ def main(argv: list[str] | None = None) -> int:
         report.unlink(missing_ok=True)
         started = time.monotonic()
         try:
-            code: object = subprocess.run(
+            process = subprocess.Popen(
                 [sys.executable, str(HERE / f"{tool}.py"), "--seeds", ",".join(map(str, share)), "--jobs", str(args.jobs)],
-                timeout=args.timeout).returncode
+                start_new_session=os.name == 'posix')
+            code: object = process.wait(timeout=args.timeout)
         except subprocess.TimeoutExpired:
+            # Workers belong to this tool's session, not the nightly runner.
+            if os.name == 'posix':
+                os.killpg(process.pid, signal.SIGKILL)
+            else:
+                process.kill()
+            process.wait()
             code = "timeout"
         data = json.loads(report.read_text(encoding="utf-8")) if report.exists() else None
         for what, hit in (data or {}).get("findings", {}).items():
             findings[f"{tool}: {what}"] = hit
         if data is None or code not in (0, 1) or code == 1 and not data["findings"]:
-            findings[f"{tool}: no result (exit {code})"] = share[:1]
+            findings[f"{tool}: incomplete batch (exit {code})"] = []
+        if (data or {}).get('unfinished_seeds') and code in (0, 1):
+            findings[f"{tool}: incomplete batch (unfinished seeds)"] = []
         tools[tool] = {"exit": code, "seeds": len(share), "seconds": round(time.monotonic() - started),
-                       "outcomes": (data or {}).get("outcomes", {})}
+                       "outcomes": (data or {}).get("outcomes", {}),
+                       "completed_seeds": (data or {}).get("completed_seeds"),
+                       "unfinished_seeds": (data or {}).get("unfinished_seeds", share if data is None else None)}
         checkpoint()
         print(f"{tool}: exit {code}, {tools[tool]}", flush=True)
     (ARTIFACTS / "menu_fuzz.json").write_text(json.dumps(

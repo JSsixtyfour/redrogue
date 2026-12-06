@@ -16,8 +16,8 @@ class MenuFuzzCheckpointTest(unittest.TestCase):
                 if tool == "start_menu_fuzz":
                     raise KeyboardInterrupt
                 (root / f"{tool}.json").write_text(json.dumps({"findings": {}, "outcomes": {"ok": 1}}))
-                return type("Result", (), {"returncode": 0})()
-            with patch.object(menu_fuzz, "ARTIFACTS", root), patch.object(menu_fuzz.subprocess, "run", run):
+                return type("Result", (), {"wait": lambda self, timeout=None: 0})()
+            with patch.object(menu_fuzz, "ARTIFACTS", root), patch.object(menu_fuzz.subprocess, "Popen", run):
                 with self.assertRaises(KeyboardInterrupt):
                     menu_fuzz.main(["--seeds", "1", "--jobs", "1"])
             path = root / "menu_fuzz.json"
