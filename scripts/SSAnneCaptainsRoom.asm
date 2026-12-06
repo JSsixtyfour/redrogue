@@ -5,7 +5,7 @@
 ; X,Y = the step the player faces (they stand at X,Y+1). Block (bx,by) of
 ; maps/SSAnneCaptainsRoom.blk
 ; covers steps x = 2bx..2bx+1, y = 2by..2by+1. Rules: "BRIDGE ROOM PCs" there.
-; PLACEHOLDER at (4,0): no PC drawn yet.
+; The bridge PC interaction is at (5,5).
 ; -------------------------------------------------------------------------
 ; Repurposed as a bridge gift room
 ; is replaced by the standard bridge-gift dispatch (HM CUT is now one of the

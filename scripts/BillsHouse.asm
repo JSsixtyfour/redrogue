@@ -5,7 +5,7 @@
 ; X,Y = the step the player faces (they stand at X,Y+1). Block (bx,by) of
 ; maps/BillsHouse.blk
 ; covers steps x = 2bx..2bx+1, y = 2by..2by+1. Rules: "BRIDGE ROOM PCs" there.
-; PLACEHOLDER at (4,0): no PC drawn yet.
+; The bridge PC interaction is at (6,6).
 ; -------------------------------------------------------------------------
 BillsHouse_Script:
     CheckEvent EVENT_ENTER_ROOM
