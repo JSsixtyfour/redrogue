@@ -1,10 +1,10 @@
-; Version graphic: 16x3 tiles in BG tiles $4F-$7E (vChars2), between the
-; copyright tiles ($41-$4E) and the space tile ($7F). Not PlaceString:
+; Version graphic: 13x3 tiles from BG tile $4F (vChars2), after the
+; copyright tiles ($41-$4E) and below the space tile ($7F). Not PlaceString:
 ; $49-$5F are text control codes.
 DEF TITLE_VERSION_FIRST_TILE EQU $4F
-DEF TITLE_VERSION_WIDTH EQU 16
+DEF TITLE_VERSION_WIDTH EQU 13
 DEF TITLE_VERSION_HEIGHT EQU 3
-	ASSERT TITLE_VERSION_FIRST_TILE + TITLE_VERSION_WIDTH * TITLE_VERSION_HEIGHT == $7F
+	ASSERT TITLE_VERSION_FIRST_TILE + TITLE_VERSION_WIDTH * TITLE_VERSION_HEIGHT <= $7F
 
 CopyDebugName:
 	ld bc, NAME_LENGTH
@@ -434,7 +434,7 @@ INCLUDE "data/pokemon/title_mons.asm"
 
 ; places the version graphic (rows 7-9, under the logo)
 PrintGameVersionOnTitleScreen:
-	hlcoord 2, 7
+	hlcoord 4, 7
 	ld a, TITLE_VERSION_FIRST_TILE
 	ld c, TITLE_VERSION_HEIGHT
 .rowLoop
