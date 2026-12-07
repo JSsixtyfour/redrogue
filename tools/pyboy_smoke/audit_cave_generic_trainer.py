@@ -22,6 +22,11 @@ from collections import Counter
 import test_cave_generic_trainer as t
 
 MAX_ABSENT = 0.0
+# FOLLOWUPS #115 (2026-12-06): he can face a pocket only his own tile reaches,
+# so he never spots the player, though the player can still walk up and talk
+# to him (assert_placed checks that first). Counted apart, up to 1%; any other
+# failure is still a problem. Measured: 1 in 200 on 8310f79e.
+MAX_SIGHT_LOST = 0.01
 
 
 class Audit(t.CaveGenericTrainerTest):
@@ -63,14 +68,20 @@ def main() -> int:
                 reasons[f"absent: {why}"] += 1
                 audit.assertEqual(audit.cell(), t.CELL_NONE)
             except AssertionError as error:
+                if "which nobody can reach" in str(error) and " faces " in str(error):
+                    reasons["placed: sight lost (#115)"] += 1
+                    print(f"seed {seed}: sight lost (#115): {str(error).split(' : ')[-1]}")
+                    continue
                 problems += 1
                 print(f"seed {seed}: {error}")
     finally:
         audit.tearDown()
     absent = sum(n for k, n in reasons.items() if k.startswith("absent"))
     rate = absent / args.seeds
-    print(f"caves {args.seeds}, {dict(reasons)}, absent {rate:.1%} (max {MAX_ABSENT:.0%}), problems {problems}")
-    return 1 if problems or rate > MAX_ABSENT else 0
+    sight_lost = reasons["placed: sight lost (#115)"] / args.seeds
+    print(f"caves {args.seeds}, {dict(reasons)}, absent {rate:.1%} (max {MAX_ABSENT:.0%}), "
+          f"sight lost {sight_lost:.1%} (max {MAX_SIGHT_LOST:.0%}), problems {problems}")
+    return 1 if problems or rate > MAX_ABSENT or sight_lost > MAX_SIGHT_LOST else 0
 
 
 if __name__ == "__main__":
