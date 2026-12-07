@@ -148,4 +148,5 @@ SpriteSheetPointerTable:
 	overworld_sprite RaticateSprite, 12         ; SPRITE_RATICATE
 	overworld_sprite RattataSprite, 12          ; SPRITE_RATTATA
 	overworld_sprite SandslashSprite, 12        ; SPRITE_SANDSLASH
+	overworld_sprite CharizardSprite, 12        ; SPRITE_CHARIZARD
 	assert_table_length NUM_SPRITES

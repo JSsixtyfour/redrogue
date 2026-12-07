@@ -900,6 +900,7 @@ PCGetDedicatedPokemonSprite::
 	db RATICATE, SPRITE_RATICATE   ; 2026-11-27
 	db SANDSHREW, SPRITE_SANDSHREW ; 2026-12-07
 	db SANDSLASH, SPRITE_SANDSLASH ; 2026-12-07
+	db CHARIZARD, SPRITE_CHARIZARD ; 2026-12-07
 .speciesSpritesEnd
 
 ; Forms that share an overworld sheet: db species, form index, SPRITE_*.

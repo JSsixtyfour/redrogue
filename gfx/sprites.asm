@@ -311,3 +311,6 @@ SandshrewSprite:: ; full walking sheet; every Sandshrew form
 SandslashSprite:: ; full walking sheet; every Sandslash form
 	INCBIN "gfx/sprites/sandslash.2bpp"
 	ASSERT @ - SandslashSprite == 24 tiles
+CharizardSprite:: ; full walking sheet (2026-12-07); every Charizard form
+	INCBIN "gfx/sprites/charizard.2bpp"
+	ASSERT @ - CharizardSprite == 24 tiles

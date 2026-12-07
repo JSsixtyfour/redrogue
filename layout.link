@@ -607,6 +607,10 @@ ROMX $41
 	; Sandshrew and Sandslash walking sheets (2026-12-07); $3E was full.
 	; Reached only through SpriteSheetPointerTable, which carries BANK().
 	"Pokemon Sprites 5"
+	; Pinned here 2026-12-07 to free $05 for SpriteSheetPointerTable rows
+	; (Charizard's row needed 4 B; $05 had 0). Floating before; reached only by
+	; the hidden_text_predef rows, which carry BANK(). Keep the file whole.
+	"School Notebooks"
 WRAM0
 	"Audio RAM"
 	org $c100

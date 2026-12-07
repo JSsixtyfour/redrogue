@@ -132,6 +132,7 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_RATICATE                ; $7A full walking sheet (2026-11-27); every Raticate form
 	const SPRITE_RATTATA                 ; $7B full walking sheet (2026-11-30); every Rattata form
 	const SPRITE_SANDSLASH               ; $7C full walking sheet (2026-12-07); every Sandslash form
+	const SPRITE_CHARIZARD               ; $7D full walking sheet (2026-12-07); every Charizard form
 DEF NUM_SPRITES EQU const_value - 1
 
 ; SpriteSheetPointerTable bank byte, bit 7: a 12-tile sheet with standing poses
