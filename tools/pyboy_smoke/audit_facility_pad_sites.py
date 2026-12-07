@@ -376,7 +376,11 @@ def main() -> int:
     blockset = BLOCKSET.read_bytes()
     harness = RedRogueHarness(REPO_ROOT, ARTIFACTS)
     harness.boot_to_lobby()
+    # Hijack an idle lobby, not its setup: the boot's park moves with the title
+    # screen (2026-12-06, 51b4b736 made 80 of 300 layouts disagree with the model).
+    harness.park_before_hijack(idle=True)
     harness.call_routine("PFacPreload", limit=60000)
+    harness.park_before_hijack(idle=True)   # every layout hijacks from this baseline
     baseline = io.BytesIO()
     harness.save_state(baseline)
 

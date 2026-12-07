@@ -39,6 +39,7 @@ class LaterCircuitAudioIntegrationTest(unittest.TestCase):
 
     def play_on_harness(self,seed):
         h=self.h
+        self.seed=seed  # journey() reads self.seed for its agent, as the endless test's prepare() sets it
         autoplay.boot(h,seed,battle_count=73,difficulty='VERY_EASY')
         h.set_event(endless.EVENTS['EVENT_AI_DEFEATED'])
         h.write8('wWarpEntries',0,2)
