@@ -97,8 +97,6 @@ class BattleMusicRoutingTest(HarnessTestCase):
         self.assertEqual(self.song(opponent=OPP["FINAL_AI"]), MUSIC["MUSIC_FINAL_BATTLE"])
         self.assertEqual(self.song(opponent=OPP["PROF_OAK"], map_name="CHAMPIONS_ROOM"),
                          MUSIC["MUSIC_FINAL_BATTLE"])
-        self.assertEqual(self.song(opponent=OPP["LANCE"], map_name="LANCES_ROOM"),
-                         MUSIC["MUSIC_GYM_LEADER_BATTLE"])
         for e4 in ("LORELEI", "BRUNO", "AGATHA", "KOGA_E4"):
             with self.subTest(e4=e4):
                 self.assertEqual(self.song(opponent=OPP[e4]), MUSIC["MUSIC_TRAINER_BATTLE"])
@@ -229,17 +227,20 @@ class BattleMusicRoutingTest(HarnessTestCase):
         self.assertEqual(self.song(opponent=OPP["GIOVANNI_MINIBOSS"], johto=True,
                                    party=[SPECIES["MEWTWO"]]), MUSIC["MUSIC_MEWTWO_BATTLE"])
 
-    def test_trainer_bands_2_and_3_play_their_themes(self) -> None:
+    def test_trainer_bands_play_their_themes(self) -> None:
         # A band's routes and gym trainers are the rounds before its leaders'
         # wins: gyms 3-4 are rounds 2-3, gyms 5-6 rounds 4-5 (leader battles
         # land on multiples of ROUND_BATTLES and have their own category).
         trainer = MUSIC["MUSIC_TRAINER_BATTLE"]
         pika = MUSIC["MUSIC_PIKA_CUP_BATTLE"]
         petit = MUSIC["MUSIC_PETIT_CUP_BATTLE"]
+        prime = MUSIC["MUSIC_PRIME_CUP_BATTLE"]
+        # Band 5 is round 8: Victory Road and the first three Elite Four.
         cases = {1: trainer, 2 * ROUND_BATTLES - 1: trainer,
                  2 * ROUND_BATTLES + 1: pika, 4 * ROUND_BATTLES - 1: pika,
                  4 * ROUND_BATTLES + 1: petit, 6 * ROUND_BATTLES - 1: petit,
-                 6 * ROUND_BATTLES + 1: trainer, 255: trainer}
+                 6 * ROUND_BATTLES + 1: trainer, 8 * ROUND_BATTLES - 1: trainer,
+                 8 * ROUND_BATTLES + 1: prime, 255: prime}
         for count, expected in cases.items():
             with self.subTest(battle_count=count):
                 self.assertEqual(self.song(opponent=OPP["YOUNGSTER"], battle_count=count),
@@ -279,8 +280,9 @@ class BattleMusicRoutingTest(HarnessTestCase):
         # never carry the bit, so the E4 keep their themes
         e4_third = ROUND["E4_FIRST_BATTLECOUNT"] + 2
         self.assertEqual(e4_third % ROUND_BATTLES, FINAL_GYM_TRAINER_STEP)
-        self.assertEqual(self.song(opponent=OPP["AGATHA"], battle_count=e4_third),
-                         MUSIC["MUSIC_TRAINER_BATTLE"])
+        self.assertEqual(self.song(opponent=OPP["AGATHA"], map_name="AGATHAS_ROOM",
+                                   battle_count=e4_third, final=True),
+                         MUSIC["MUSIC_PRIME_CUP_BATTLE"])
         # Rocket grunts, Mewtwo and the finale keep outranking it
         self.assertEqual(self.song(opponent=OPP["ROCKET"], johto=True,
                                    battle_count=FINAL_ROUTE_STEP, final=True),
@@ -290,6 +292,58 @@ class BattleMusicRoutingTest(HarnessTestCase):
                          MUSIC["MUSIC_MEWTWO_BATTLE"])
         self.assertEqual(self.song(opponent=OPP["RIVAL3"], battle_count=FINAL_ROUTE_STEP,
                                    final=True), MUSIC["MUSIC_FINAL_BATTLE"])
+
+    def test_elite_four_seat_decides_the_song(self) -> None:
+        """The Elite Four are drawn in a random order, so the song follows the
+        seat: the first three play the last trainer band, the fourth the gym
+        leader theme, whoever sits there (Will and Karen the Johto one). Lance
+        as Champion keeps his own."""
+        prime = MUSIC["MUSIC_PRIME_CUP_BATTLE"]
+        leader = MUSIC["MUSIC_GYM_LEADER_BATTLE"]
+        johto_leader = MUSIC["MUSIC_JOHTO_GYM_BATTLE"]
+        first = ROUND["E4_FIRST_BATTLECOUNT"]
+        last = first + ROUND["NUM_E4_BATTLES"] - 1
+        rooms = {"LORELEI": "LORELEIS_ROOM", "BRUNO": "BRUNOS_ROOM",
+                 "AGATHA": "AGATHAS_ROOM", "LANCE": "LANCES_ROOM", "KOGA_E4": "KOGAS_ROOM",
+                 "WILL": "WILLS_ROOM", "KAREN": "KARENS_ROOM"}
+        for member, room in rooms.items():
+            for johto in (False, True):
+                for count in range(first, last + 1):
+                    if count < last:
+                        expected = prime
+                    elif member in ("WILL", "KAREN"):
+                        expected = johto_leader
+                    else:
+                        expected = leader
+                    with self.subTest(member=member, johto=johto, battle_count=count):
+                        self.assertEqual(self.song(opponent=OPP[member], map_name=room,
+                                                   johto=johto, battle_count=count),
+                                         expected)
+        # a rematch after a loss is fought at the same count
+        self.assertEqual(self.song(opponent=OPP["LANCE"], map_name="LANCES_ROOM",
+                                   battle_count=last), leader)
+        # Victory Road's trainers, just before the Elite Four
+        self.assertEqual(self.song(opponent=OPP["COOLTRAINER_M"], map_name="VICTORY_ROAD_2F",
+                                   battle_count=first - 1), prime)
+        # the gym 8 leader and its gym trainers are not in the band
+        self.assertEqual(self.song(opponent=OPP["COOLTRAINER_M"],
+                                   battle_count=8 * ROUND_BATTLES - 1),
+                         MUSIC["MUSIC_TRAINER_BATTLE"])
+        self.assertEqual(self.song(opponent=OPP["BROCK"], gym_leader=1, map_name="PEWTER_GYM",
+                                   battle_count=8 * ROUND_BATTLES), leader)
+        # the Champion is not in an Elite Four room
+        self.assertEqual(self.song(opponent=OPP["LANCE"], map_name="CHAMPIONS_ROOM",
+                                   johto=True, battle_count=last + 1),
+                         MUSIC["MUSIC_CHAMPION_BATTLE"])
+        self.assertEqual(self.song(opponent=OPP["RIVAL3"], map_name="CHAMPIONS_ROOM",
+                                   battle_count=last + 1), MUSIC["MUSIC_FINAL_BATTLE"])
+        # Mewtwo and Ho-Oh still outrank the seat
+        self.assertEqual(self.song(opponent=OPP["LORELEI"], map_name="LORELEIS_ROOM",
+                                   battle_count=first, party=[SPECIES["MEWTWO"]]),
+                         MUSIC["MUSIC_MEWTWO_BATTLE"])
+        self.assertEqual(self.song(opponent=OPP["KAREN"], map_name="KARENS_ROOM",
+                                   battle_count=last, party=[SPECIES["HO_OH"]]),
+                         MUSIC["MUSIC_HO_OH_BATTLE"])
 
     def test_reward_room_plays_johto_game_corner(self) -> None:
         h = self.harness

@@ -173,7 +173,31 @@ GetBaseBattleMusicCategory:
 	jr nz, .gymLeader
 	ld a, [wIsTrainerBattle]
 	and a
-	jr z, .wildBattle
+	jp z, .wildBattle
+	; The Elite Four are a random draw in room order, so a member's song is
+	; set by when they are fought, not who they are: the last member plays the
+	; gym leader theme (Will and Karen the Johto one) and the rest are trainer
+	; battles (the last trainer band, with Victory Road). Lance as Champion is
+	; in CHAMPIONS_ROOM, not here.
+	ldh a, [hCurMap]
+	cp LANCES_ROOM
+	jr z, .eliteFour
+	sub LORELEIS_ROOM
+	cp KARENS_ROOM - LORELEIS_ROOM + 1
+	jr nc, .notEliteFour
+.eliteFour
+	ld a, [wBattleCount]
+	cp E4_FIRST_BATTLECOUNT + NUM_E4_BATTLES - 1
+	ld a, BMUSIC_TRAINER
+	ret c
+	ld a, [wCurOpponent]
+	cp OPP_WILL
+	jr z, .johtoLeader
+	cp OPP_KAREN
+	jr z, .johtoLeader
+	ld a, BMUSIC_GYM_LEADER
+	ret
+.notEliteFour
 	ld a, [wCurOpponent]
 	cp OPP_RIVAL3
 	jr z, .finalBattle
@@ -315,6 +339,12 @@ IsStageBossBattle:
 	scf
 	ret
 
+; GetBaseBattleMusicCategory's Elite Four room test: Lance's room, plus a
+; contiguous run of the other six.
+	ASSERT BRUNOS_ROOM == LORELEIS_ROOM + 1 && AGATHAS_ROOM == LORELEIS_ROOM + 2
+	ASSERT KOGAS_ROOM == LORELEIS_ROOM + 3 && WILLS_ROOM == LORELEIS_ROOM + 4
+	ASSERT KARENS_ROOM == LORELEIS_ROOM + 5
+
 JohtoGymMaps:
 	db VIOLET_GYM
 	db AZALEA_GYM
@@ -355,12 +385,17 @@ BattleMusicRampWild:
 ; Bands 2 (gyms 3-4) and 3 (gyms 5-6, GYM_BAND_ROUNDS) have their own themes.
 ; A band's battles are rounds (first gym - 1) to (last gym - 1): a gym's route
 ; and gym trainers are fought in the round before its leader's win.
+; Round 8 (NUM_ROGUE_ROUNDS) is Victory Road and the first three Elite Four
+; members; the last member is routed to the gym leader theme by room.
 BattleMusicRampTrainer:
 	db 0, MUSIC_TRAINER_BATTLE
 	db 2, MUSIC_PIKA_CUP_BATTLE
 	db 4, MUSIC_PETIT_CUP_BATTLE
 	db 6, MUSIC_TRAINER_BATTLE
+	db NUM_ROGUE_ROUNDS, MUSIC_PRIME_CUP_BATTLE
 	db -1
+	ASSERT (E4_FIRST_BATTLECOUNT + NUM_E4_BATTLES - 2) / ROUND_BATTLES == NUM_ROGUE_ROUNDS
+	ASSERT (NUM_ROGUE_ROUNDS * ROUND_BATTLES + 1) / ROUND_BATTLES == NUM_ROGUE_ROUNDS
 BattleMusicRampGymLeader:
 	db 0, MUSIC_GYM_LEADER_BATTLE
 	db -1

@@ -1072,10 +1072,12 @@ ASSERT MUSIC_LOOK_ROCKET == MUSIC_MEET_JESSIE_JAMES + 9
 ASSERT MUSIC_MEWTWO_BATTLE == MUSIC_MEET_JESSIE_JAMES + 10
 ASSERT MUSIC_HO_OH_BATTLE == MUSIC_MEET_JESSIE_JAMES + 11
 ASSERT MUSIC_PIKA_CUP_BATTLE == MUSIC_MEET_JESSIE_JAMES + 14
+ASSERT MUSIC_PRIME_CUP_BATTLE == MUSIC_MEET_JESSIE_JAMES + 15
 DebugSongNames:
 	dw .jessieJames, .johtoGameCorner, .johtoGym, .tcgClub, .tcg2Gr
 	dw .johtoTrainer, .champion, .rocket, .suicune, .lookRocket
 	dw .mewtwo, .hoOh, .pokeCup, .petitCup, .pikaCup
+	dw .primeCup
 .end:
 .jessieJames:  db "MEET JESSIE JAMES@"
 .johtoGameCorner:  db "JOHTO GAME CORNER@"
@@ -1092,6 +1094,7 @@ DebugSongNames:
 .pokeCup:      db "POKE CUP 4-6@"
 .petitCup:     db "PETIT CUP 1-3@"
 .pikaCup:      db "PIKA CUP 1-3@"
+.primeCup:     db "PRIME CUP 1-3@"
 	POPS
 
 ENDC
