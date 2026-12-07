@@ -903,8 +903,18 @@ PCGetDedicatedPokemonSprite::
 .speciesSpritesEnd
 
 ; Forms that share an overworld sheet: db species, form index, SPRITE_*.
+; A form can also name a different stand-in than its base species' category.
+; Only SPRITE_MONSTER, SPRITE_BIRD, SPRITE_SEEL and SPRITE_FAIRY may be used
+; that way: they are the same sheet for followers and bosses, while the
+; Poke Ball, Snorlax and Fossil categories map to different sheets per consumer.
 .formSprites
 	db MR_MIME, 1, SPRITE_MR_MIME  ; Galarian Mr. Mime
+	db SLOWPOKE, 1, SPRITE_SLOWPOKE ; Galarian Slowpoke
+	db RAICHU, 1, SPRITE_FAIRY     ; Alolan Raichu (Raichu is Monster)
+	db TENTACOOL, 1, SPRITE_MONSTER ; Toedscool (Tentacool is Seel)
+	db TENTACRUEL, 1, SPRITE_MONSTER ; Toedscruel (Tentacruel is Seel)
+	db VULPIX, 1, SPRITE_FAIRY     ; Alolan Vulpix (Vulpix is Monster)
+	db NINETALES, 1, SPRITE_FAIRY  ; Alolan Ninetales
 .formSpritesEnd
 
 ; ============================================================
@@ -984,7 +994,7 @@ PokemonSpriteCategoryTable:
 	db $00 ; $01,$02 RHYDON,KANGASKHAN
 	db $03 ; $03,$04 NIDORAN_M,CLEFAIRY
 	db $14 ; $05,$06 SPEAROW,VOLTORB
-	db $02 ; $07,$08 NIDOKING,SLOWBRO
+	db $00 ; $07,$08 NIDOKING,SLOWBRO
 	db $00 ; $09,$0A IVYSAUR,EXEGGUTOR
 	db $00 ; $0B,$0C LICKITUNG,EXEGGCUTE
 	db $00 ; $0D,$0E GRIMER,GENGAR
@@ -1012,43 +1022,43 @@ PokemonSpriteCategoryTable:
 	db $02 ; $39,$3A MANKEY,SEEL
 	db $00 ; $3B,$3C DIGLETT,TAUROS
 	db $00 ; $3D,$3E QUILAVA,TYPHLOSION
-	db $00 ; $3F,$40 TOTODILE,FARFETCHD
+	db $01 ; $3F,$40 TOTODILE,FARFETCHD (bird sprite for Farfetch'd)
 	db $00 ; $41,$42 VENONAT,DRAGONITE
 	db $00 ; $43,$44 CROCONAW,FERALIGATR
 	db $00 ; $45,$46 SENTRET,DODUO
-	db $20 ; $47,$48 POLIWAG,JYNX
+	db $00 ; $47,$48 POLIWAG,JYNX
 	db $11 ; $49,$4A MOLTRES,ARTICUNO
 	db $10 ; $4B,$4C ZAPDOS,DITTO
-	db $02 ; $4D,$4E MEOWTH,KRABBY
+	db $00 ; $4D,$4E MEOWTH,KRABBY
 	db $01 ; $4F,$50 FURRET,HOOTHOOT (bird sprite for Hoothoot, matches Pidgey/Fearow)
 	db $10 ; $51,$52 NOCTOWL,VULPIX (bird sprite for Noctowl)
 	db $07 ; $53,$54 NINETALES,PIKACHU
 	db $00 ; $55,$56 RAICHU,LEDYBA
 	db $00 ; $57,$58 LEDIAN,DRATINI
-	db $26 ; $59,$5A DRAGONAIR,KABUTO
+	db $06 ; $59,$5A DRAGONAIR,KABUTO
 	db $02 ; $5B,$5C KABUTOPS,HORSEA
-	db $00 ; $5D,$5E SEADRA,SPINARAK
+	db $20 ; $5D,$5E SEADRA,SPINARAK (Seel sprite for Seadra)
 	db $00 ; $5F,$60 ARIADOS,SANDSHREW
 	db $06 ; $61,$62 SANDSLASH,OMANYTE
 	db $63 ; $63,$64 OMASTAR,JIGGLYPUFF
 	db $30 ; $65,$66 WIGGLYTUFF,EEVEE
 	db $00 ; $67,$68 FLAREON,JOLTEON
-	db $20 ; $69,$6A VAPOREON,MACHOP
+	db $00 ; $69,$6A VAPOREON,MACHOP
 	db $00 ; $6B,$6C ZUBAT,EKANS
-	db $02 ; $6D,$6E PARAS,POLIWHIRL
-	db $20 ; $6F,$70 POLIWRATH,WEEDLE
+	db $00 ; $6D,$6E PARAS,POLIWHIRL
+	db $00 ; $6F,$70 POLIWRATH,WEEDLE
 	db $00 ; $71,$72 KAKUNA,BEEDRILL
 	db $00 ; $73,$74 CROBAT,DODRIO
 	db $00 ; $75,$76 PRIMEAPE,DUGTRIO
 	db $02 ; $77,$78 VENOMOTH,DEWGONG
-	db $00 ; $79,$7A CHINCHOU,LANTURN
+	db $22 ; $79,$7A CHINCHOU,LANTURN
 	db $00 ; $7B,$7C CATERPIE,METAPOD
 	db $00 ; $7D,$7E BUTTERFREE,MACHAMP
-	db $00 ; $7F,$80 TOGEPI,GOLDUCK
+	db $30 ; $7F,$80 TOGEPI,GOLDUCK (fairy sprite for Togepi)
 	db $00 ; $81,$82 HYPNO,GOLBAT
 	db $05 ; $83,$84 MEWTWO,SNORLAX
-	db $00 ; $85,$86 MAGIKARP,TOGETIC
-	db $00 ; $87,$88 NATU,MUK
+	db $23 ; $85,$86 MAGIKARP,TOGETIC
+	db $10 ; $87,$88 NATU,MUK (bird sprite for Natu)
 	db $10 ; $89,$8A XATU,KINGLER (bird sprite for Xatu)
 	db $00 ; $8B,$8C CLOYSTER,MAREEP
 	db $43 ; $8D,$8E ELECTRODE,CLEFABLE
@@ -1058,7 +1068,7 @@ PokemonSpriteCategoryTable:
 	db $01 ; $95,$96 ALAKAZAM,PIDGEOTTO
 	db $16 ; $97,$98 PIDGEOT,STARMIE
 	db $00 ; $99,$9A BULBASAUR,VENUSAUR
-	db $00 ; $9B,$9C TENTACRUEL,AMPHAROS
+	db $20 ; $9B,$9C TENTACRUEL,AMPHAROS (Seel sprite for Tentacruel)
 	db $22 ; $9D,$9E GOLDEEN,SEAKING
 	db $00 ; $9F,$A0 BELLOSSOM,MARILL
 	db $00 ; $A1,$A2 AZUMARILL,SUDOWOODO
@@ -1067,11 +1077,11 @@ PokemonSpriteCategoryTable:
 	db $00 ; $A7,$A8 NIDORINO,NIDORINA
 	db $00 ; $A9,$AA GEODUDE,PORYGON
 	db $00 ; $AB,$AC AERODACTYL,POLITOED
-	db $00 ; $AD,$AE MAGNEMITE,HOPPIP
-	db $00 ; $AF,$B0 SKIPLOOM,CHARMANDER
+	db $43 ; $AD,$AE MAGNEMITE,HOPPIP (Poke Ball, fairy)
+	db $30 ; $AF,$B0 SKIPLOOM,CHARMANDER (fairy sprite for Skiploom)
 	db $00 ; $B1,$B2 SQUIRTLE,CHARMELEON
 	db $00 ; $B3,$B4 WARTORTLE,CHARIZARD
-	db $00 ; $B5,$B6 JUMPLUFF,AIPOM
+	db $30 ; $B5,$B6 JUMPLUFF,AIPOM (fairy sprite for Jumpluff)
 	db $00 ; $B7,$B8 SUNKERN,SUNFLORA (was: free hole, MON_GHOST)
 	db $00 ; $B9,$BA ODDISH,GLOOM
 	db $00 ; $BB,$BC VILEPLUME,BELLSPROUT
@@ -1089,26 +1099,26 @@ PokemonSpriteCategoryTable:
 	db $00 ; $C9,$CA PINECO,FORRETRESS
 	db $00 ; $CB,$CC DUNSPARCE,GLIGAR
 	db $00 ; $CD,$CE STEELIX,SNUBBULL
-	db $00 ; $CF,$D0 GRANBULL,QWILFISH
+	db $02 ; $CF,$D0 GRANBULL,QWILFISH (Seel sprite for Qwilfish)
 	db $00 ; $D1,$D2 SCIZOR,SHUCKLE
 	db $00 ; $D3,$D4 HERACROSS,SNEASEL
 	db $00 ; $D5,$D6 TEDDIURSA,URSARING
 	db $00 ; $D7,$D8 SLUGMA,MAGCARGO
 	db $00 ; $D9,$DA SWINUB,PILOSWINE
-	db $00 ; $DB,$DC CORSOLA,REMORAID
-	db $00 ; $DD,$DE OCTILLERY,MANTINE
+	db $22 ; $DB,$DC CORSOLA,REMORAID
+	db $02 ; $DD,$DE OCTILLERY,MANTINE (Seel sprite for Mantine)
 	db $10 ; $DF,$E0 SKARMORY,HOUNDOUR (bird sprite for Skarmory)
-	db $00 ; $E1,$E2 HOUNDOOM,KINGDRA
+	db $02 ; $E1,$E2 HOUNDOOM,KINGDRA (Seel sprite for Kingdra)
 	db $00 ; $E3,$E4 PHANPY,DONPHAN
 	db $00 ; $E5,$E6 PORYGON2,STANTLER
 	db $00 ; $E7,$E8 HITMONTOP,MILTANK
-	db $00 ; $E9,$EA BLISSEY,RAIKOU
+	db $80 ; $E9,$EA BLISSEY,RAIKOU (Chansey sprite for Blissey)
 	db $00 ; $EB,$EC ENTEI,SUICUNE
 	db $00 ; $ED,$EE LARVITAR,PUPITAR
 	db $01 ; $EF,$F0 TYRANITAR,LUGIA (bird sprite for Lugia)
-	db $10 ; $F1,$F2 HO_OH,CELEBI (bird sprite for Ho-oh)
+	db $13 ; $F1,$F2 HO_OH,CELEBI (bird sprite for Ho-oh, fairy for Celebi)
 	db $00 ; $F3,$F4 ANNIHILAPE,LICKILICKY
-	db $10 ; $F5,$F6 SIRFETCHD,MAGNEZONE (bird sprite for Sirfetch'd)
+	db $14 ; $F5,$F6 SIRFETCHD,MAGNEZONE (bird sprite for Sirfetch'd, Poke Ball for Magnezone)
 	db $00 ; $F7,$F8 TANGROWTH,RHYPERIOR
 	db $00 ; $F9,$FA KLEAVOR,MR_RIME
 	db $00 ; $FB,$FC ELECTIVIRE,MAGMORTAR

@@ -128,6 +128,85 @@ class FormOverworldSpritesTest(unittest.TestCase):
                     out = self.run_direct('PCGetSpeciesOWSprite', D=form, E=SPECIES[species])
                     self.assertEqual(out['E'], SPRITES[sprite])
 
+    def test_stand_in_assignments(self):
+        # 2026-12-07 stand-in review: species categories and form overrides,
+        # checked on the boss path (form index in D) and the follower path
+        # (form index in catch-rate bits 5-6).
+        cases = [
+            ('POLIWAG', 0, 'SPRITE_MONSTER'),
+            ('POLIWHIRL', 0, 'SPRITE_MONSTER'),
+            ('POLIWRATH', 0, 'SPRITE_MONSTER'),
+            ('SEADRA', 0, 'SPRITE_SEEL'),
+            ('TENTACRUEL', 0, 'SPRITE_SEEL'),
+            ('KRABBY', 0, 'SPRITE_MONSTER'),
+            ('FARFETCHD', 0, 'SPRITE_BIRD'),
+            ('FARFETCHD', 1, 'SPRITE_BIRD'),      # Galarian Farfetch'd follows its base
+            ('SLOWBRO', 0, 'SPRITE_MONSTER'),
+            ('SLOWBRO', 1, 'SPRITE_MONSTER'),     # Galarian Slowbro follows its base
+            ('NATU', 0, 'SPRITE_BIRD'),
+            ('RAICHU', 0, 'SPRITE_MONSTER'),
+            ('RAICHU', 1, 'SPRITE_FAIRY'),        # Alolan Raichu
+            ('SLOWPOKE', 1, 'SPRITE_SLOWPOKE'),   # Galarian Slowpoke
+            ('VAPOREON', 0, 'SPRITE_MONSTER'),
+            ('VAPOREON', 1, 'SPRITE_MONSTER'),    # Glaceon follows its base
+            ('VAPOREON', 2, 'SPRITE_MONSTER'),    # Sylveon follows its base
+            ('QWILFISH', 0, 'SPRITE_SEEL'),
+            ('QWILFISH', 1, 'SPRITE_SEEL'),       # Hisuian Qwilfish follows its base
+            ('QWILFISH', 2, 'SPRITE_SEEL'),       # Overqwil follows its base
+            ('TENTACOOL', 0, 'SPRITE_SEEL'),
+            ('TENTACOOL', 1, 'SPRITE_MONSTER'),   # Toedscool
+            ('TENTACRUEL', 1, 'SPRITE_MONSTER'),  # Toedscruel
+            ('VULPIX', 0, 'SPRITE_MONSTER'),
+            ('VULPIX', 1, 'SPRITE_FAIRY'),        # Alolan Vulpix
+            ('NINETALES', 1, 'SPRITE_FAIRY'),     # Alolan Ninetales
+            ('DRAGONAIR', 0, 'SPRITE_MONSTER'),
+            ('KINGDRA', 0, 'SPRITE_SEEL'),
+            ('MAGIKARP', 0, 'SPRITE_SEEL'),
+            ('CHINCHOU', 0, 'SPRITE_SEEL'),
+            ('LANTURN', 0, 'SPRITE_SEEL'),
+            ('REMORAID', 0, 'SPRITE_SEEL'),
+            ('MANTINE', 0, 'SPRITE_SEEL'),
+            ('CORSOLA', 0, 'SPRITE_SEEL'),
+            ('CLOYSTER', 0, 'SPRITE_MONSTER'),    # unchanged
+            ('HOPPIP', 0, 'SPRITE_FAIRY'),
+            ('SKIPLOOM', 0, 'SPRITE_FAIRY'),
+            ('JUMPLUFF', 0, 'SPRITE_FAIRY'),
+            ('TOGEPI', 0, 'SPRITE_FAIRY'),
+            ('TOGETIC', 0, 'SPRITE_FAIRY'),
+            ('CELEBI', 0, 'SPRITE_FAIRY'),
+            ('HO_OH', 0, 'SPRITE_BIRD'),          # shares Celebi's byte
+            ('SNUBBULL', 0, 'SPRITE_MONSTER'),    # unchanged
+            ('GRANBULL', 0, 'SPRITE_MONSTER'),    # unchanged, shares Qwilfish's byte
+            ('SIRFETCHD', 0, 'SPRITE_BIRD'),      # shares Magnezone's byte
+        ]
+        for species, form, sprite in cases:
+            with self.subTest(species=species, form=form, path='boss'):
+                out = self.run_direct('PCGetSpeciesOWSprite', D=form, E=SPECIES[species])
+                self.assertEqual(out['E'], SPRITES[sprite])
+            with self.subTest(species=species, form=form, path='follower'):
+                out = self.follower_picture(species, form << 5)
+                self.assertTrue(out['carry'])
+                self.assertEqual(out['E'], SPRITES[sprite])
+
+    def test_consumer_specific_stand_ins(self):
+        # Poke Ball and Chansey categories: bosses show the Poke Ball / Chansey,
+        # followers show the Voltorb doll for the ball and Chansey for Chansey.
+        cases = [
+            ('MAGNEMITE', 0, 'SPRITE_POKE_BALL', 'SPRITE_VOLTORB_DECO'),
+            ('MAGNETON', 0, 'SPRITE_POKE_BALL', 'SPRITE_VOLTORB_DECO'),
+            ('MAGNETON', 1, 'SPRITE_POKE_BALL', 'SPRITE_VOLTORB_DECO'),  # Sandy Shocks
+            ('MAGNEZONE', 0, 'SPRITE_POKE_BALL', 'SPRITE_VOLTORB_DECO'),
+            ('BLISSEY', 0, 'SPRITE_CHANSEY', 'SPRITE_CHANSEY'),
+        ]
+        for species, form, boss, follower in cases:
+            with self.subTest(species=species, form=form, path='boss'):
+                out = self.run_direct('PCGetSpeciesOWSprite', D=form, E=SPECIES[species])
+                self.assertEqual(out['E'], SPRITES[boss])
+            with self.subTest(species=species, form=form, path='follower'):
+                out = self.follower_picture(species, form << 5)
+                self.assertTrue(out['carry'])
+                self.assertEqual(out['E'], SPRITES[follower])
+
     def test_mewtwo_encounter_picture_uses_generic_monster(self):
         for form in (0, 1):
             with self.subTest(form=form):
