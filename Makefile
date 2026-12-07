@@ -182,10 +182,11 @@ public_patch:
 	python3 tools/public_patch.py --rom '$(PUBLIC_ROM)' $(foreach b,$(PUBLIC_BASES),--base '$(b)') --version '$(VERSION)' \
 	$(if $(PUBLIC_SHA256),--expect-sha256 $(PUBLIC_SHA256))
 
-# After the GitHub Release is live: add its package to the save converter page (site/,
-# tools/public_site.py). PACKAGE: builds/public/RedRogue_<version>_<commit>. Then commit site/.
+# Add a public package to the play page (patching + save converter): the redrogue-play repo
+# beside this one (tools/public_site.py). PACKAGE: builds/public/RedRogue_<version>_<commit>.
+# NOTES: the page's "What's new" text. Then commit and push redrogue-play.
 public_site:
-	python3 tools/public_site.py '$(PACKAGE)'
+	python3 tools/public_site.py '$(PACKAGE)' $(if $(PUBLIC_SITE),--site '$(PUBLIC_SITE)') $(if $(NOTES),--notes '$(NOTES)')
 
 # The save layout against tools/save_schemas/schema_<SAVE_SCHEMA_ID>.json: fails if a saved
 # field moved without a schema bump, or a persisted SRAM label has no policy

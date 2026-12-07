@@ -24,15 +24,15 @@ Writes builds/public/RedRogue_<version>_<commit>/:
                                         frozen tree's own tools/save_compat/build_package.py
     manifest.json                       commit, hashes, sizes, save schema and converter, verification
 
-After the Release is published, tools/public_site.py adds the package to the
-save converter page (site/, deployed to GitHub Pages).
+tools/public_site.py then adds the package to the play page (the redrogue-play
+repo, GitHub Pages): in-browser patching and the save converter.
 
 Each patch is encoded with the playtest bot's encoder and proved with
 release_patch_check.py's independent decoder: applying it to its base must give
 back the ROM byte for byte, or nothing is written. Run release_patch_check.py
 on each patch afterwards for the audit record, then boot its output.
 
-Publishing (owner): a GitHub Release tagged v<version> with every .bps attached
+Optional: a GitHub Release tagged v<version> with every .bps attached
 and RELEASE_NOTES.md as its description.
 """
 from __future__ import annotations
@@ -65,7 +65,7 @@ OUTPUT_NAME = "Pokemon Red Rogue.gbc"
 PATCHER_URL = "https://www.marcrobledo.com/RomPatcher.js/"
 FLIPS_URL = "https://github.com/Alcaro/Flips/releases"
 REPO_URL = "https://github.com/JSsixtyfour/redrogue"
-SITE_URL = "https://jssixtyfour.github.io/redrogue/"   # the save converter page (site/, tools/public_site.py)
+SITE_URL = "https://jssixtyfour.github.io/redrogue-play/"   # the play page: patch + save converter (tools/public_site.py)
 
 # --- BPS encoder: the playtest bot's (redrogue-playtest services/patch.py), unchanged ---
 # Greedy: runs matching the base at the same offset, then runs found elsewhere in
@@ -205,12 +205,9 @@ Each patch works only on that exact game and version, and refuses any other with
 
 ## How to play
 
-1. Download the patch for your game from **Assets** below.
-2. Open [Rom Patcher JS]({PATCHER_URL}) (it runs in your browser, on phones too; nothing is uploaded).
-3. Choose your game's ROM as the ROM file and the patch as the patch file, then **Apply patch**.
-4. Save the result as **{OUTPUT_NAME}** and open it in an emulator. See [Recommended Playing Methods]({REPO_URL}#recommended-playing-methods).
+The easiest way: open the **[Red Rogue page]({SITE_URL})**, pick your game, drop in your ROM and press **Apply patch**. It runs in your browser, on phones too; nothing is uploaded. Save the result as **{OUTPUT_NAME}** and open it in an emulator. See [Recommended Playing Methods]({REPO_URL}#recommended-playing-methods).
 
-On a computer you can use [Flips]({FLIPS_URL}) instead: **Apply Patch**, pick the patch, then your ROM.
+To patch it yourself instead, download the patch for your game, then apply it at [Rom Patcher JS]({PATCHER_URL}) or with [Flips]({FLIPS_URL}) (**Apply Patch**, pick the patch, then your ROM).
 
 Red Rogue runs on Game Boy, Super Game Boy and Game Boy Color. Game Boy Color is recommended: some features need it.
 
@@ -231,7 +228,7 @@ Your emulator keeps the save beside the ROM under the same name (for example `Po
 
 ### Updating from an earlier version
 
-Before loading an older save in this version, drop it into the [save converter]({SITE_URL}). It runs in your browser and tells you whether your save needs converting. If it does, you get a new save file to use and your old one is left untouched. Back up your save first.
+Before loading an older save in this version, drop it into **Convert your save** on the [Red Rogue page]({SITE_URL}). It runs in your browser and tells you whether your save needs converting. If it does, you get a new save file to use and your old one is left untouched. Back up your save first.
 
 Built from commit `{commit}`. Battle rules that differ from Red and Blue: [Battle changes]({REPO_URL}/blob/master/docs/BATTLE_CHANGES.md).
 """

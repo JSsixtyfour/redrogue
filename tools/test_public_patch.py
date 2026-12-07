@@ -43,7 +43,7 @@ class RoundTrip(unittest.TestCase):
         self.assertEqual(apply_bps(patch, source), bytes(target))
 
 
-class Package(unittest.TestCase):
+class Fixture(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
@@ -79,6 +79,8 @@ class Package(unittest.TestCase):
         return public_patch.build(self.rom, self.bases, kw.pop("version", "1.0.0"), kw.pop("expect", None),
                                   out_root=self.root / "out", **kw)
 
+
+class Package(Fixture):
     def test_writes_a_proven_package(self):
         out = self.build()
         patch = (out / "RedRogue_1.0.0_for_Red.bps").read_bytes()
@@ -153,47 +155,68 @@ class Package(unittest.TestCase):
             self.build(allow_dirty=True)
 
 
-class Site(Package):
-    """tools/public_site.py over packages built by public_patch."""
+class Site(Fixture):
+    """tools/public_site.py over packages built by public_patch, into a stand-in play page repo."""
 
-    def site_add(self, out):
-        return public_site.add(out, self.root / "site")
+    def setUp(self):
+        super().setUp()
+        self.site = self.root / "play"
+        self.site.mkdir()
+        (self.site / "index.html").write_text("<!DOCTYPE html>")
+
+    def site_add(self, out, notes=""):
+        return public_site.add(out, self.site, notes)
 
     def listing(self):
-        return public_site.json.loads((self.root / "site" / "releases.json").read_text(encoding="utf-8"))["releases"]
+        return public_site.json.loads((self.site / "builds.json").read_text(encoding="utf-8"))["builds"]
 
-    def test_lists_newest_first_and_copies_the_converter(self):
+    def test_lists_newest_first_with_patches_and_converter(self):
+        self.bases = [self.base, self.base2]
         first = self.build(version="1.0.0")
         self.site_add(first)
         self.rom.write_bytes(self.rom.read_bytes()[:-1] + b"\x07")
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "d"],
                        cwd=self.cand, check=True, capture_output=True)
-        self.site_add(self.build(version="1.1.0"))
-        releases = self.listing()
-        self.assertEqual([r["version"] for r in releases], ["1.1.0", "1.0.0"])
-        self.assertEqual(releases[0]["release_url"], public_site.REPO_URL + "/releases/tag/v1.1.0")
-        self.assertEqual(releases[0]["save"]["schema"], 27)
-        self.assertTrue((self.root / "site" / "save" / "save-convert-abc123.js").is_file())
+        self.site_add(self.build(version="1.1.0"), notes="New gym")
+        builds = self.listing()
+        self.assertEqual([b["id"] for b in builds], ["1.1.0", "1.0.0"])
+        newest = builds[0]
+        self.assertEqual(newest["notes"], "New gym")
+        self.assertEqual([p["game"] for p in newest["patches"]], ["red", "yellow"])
+        self.assertEqual(newest["patches"][0]["crc32"], public_patch.crc32(self.base.read_bytes()))
+        self.assertEqual(newest["save"]["schema"], 27)
+        self.assertEqual(newest["save"]["target_rom_sha256"], public_patch.hashlib.sha256(self.rom.read_bytes()).hexdigest())
+        # The listed patch, as the page serves it, rebuilds that version's ROM from the base.
+        patch = (self.site / newest["patches"][0]["file"]).read_bytes()
+        self.assertEqual(apply_bps(patch, self.base.read_bytes()), self.rom.read_bytes())
+        self.assertTrue((self.site / "save" / "save-convert-abc123.js").is_file())
         self.site_add(first)                             # the same package again: no change
         self.assertEqual(len(self.listing()), 2)
 
-    def test_refuses_a_tampered_converter(self):
+    def test_refuses_a_tampered_converter_or_patch(self):
         out = self.build()
         (out / "save" / "save-convert-abc123.js").write_text("evil")
         with self.assertRaisesRegex(public_site.SiteError, "SHA-256"):
             self.site_add(out)
+        out = self.build(version="1.0.1")
+        (out / "RedRogue_1.0.1_for_Red.bps").write_bytes(b"evil")
+        with self.assertRaisesRegex(public_site.SiteError, "SHA-256"):
+            self.site_add(out)
+        self.assertFalse((self.site / "builds.json").exists())   # nothing listed after a refusal
 
     def test_refuses_a_version_listed_with_other_contents(self):
-        self.site_add(self.build())
-        other = self.root / "other"
-        other.mkdir()
-        manifest = public_site.json.loads((self.build() / "manifest.json").read_text(encoding="utf-8"))
+        out = self.build()
+        self.site_add(out)
+        manifest = public_site.json.loads((out / "manifest.json").read_text(encoding="utf-8"))
         manifest["rom"]["sha256"] = "0" * 64
-        (other / "manifest.json").write_text(public_site.json.dumps(manifest))
-        (other / "save").mkdir()
-        (other / "save" / "save-convert-abc123.js").write_text("window.RRSaveConvert = {};")
+        (out / "manifest.json").write_text(public_site.json.dumps(manifest))
         with self.assertRaisesRegex(public_site.SiteError, "already listed"):
-            self.site_add(other)
+            self.site_add(out)
+
+    def test_refuses_a_folder_that_is_not_the_play_page(self):
+        (self.site / "index.html").unlink()
+        with self.assertRaisesRegex(public_site.SiteError, "not the play page"):
+            self.site_add(self.build())
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ Pokemon & Items are awarded based on a rarity system
 - Master Ball - Purple - Very Rare and highest value
 
 ## Download and Play
-Red Rogue is a patch for your own copy of Pokémon Red, Blue or Yellow (USA, Europe). Get the **.bps** patch for your game from [Releases](https://github.com/JSsixtyfour/redrogue/releases/latest), then apply it with [Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/), which runs in your browser. Every patch gives the same game. Each release lists step-by-step instructions and the checksums to expect. Updating from an earlier version? Run your save through the [save converter](https://jssixtyfour.github.io/redrogue/) first.
+Red Rogue is a patch for your own copy of Pokémon Red, Blue or Yellow (USA, Europe). Open the **[Red Rogue page](https://jssixtyfour.github.io/redrogue-play/)**, pick your game, drop in your ROM and press **Apply patch**: it all happens in your browser, and every game gives the same Red Rogue. Updating from an earlier version? Convert your save on the same page first.
 
 ## Recommended Playing Methods
 - Windows: [BGB](https://bgb.bircd.org/)
