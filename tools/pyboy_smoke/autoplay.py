@@ -97,6 +97,7 @@ PRICED_ITEM_LIST_MENU = 3  # PRICEDITEMLISTMENU, the mart's buy list
 NUDGE_FRAMES = 300  # with nothing polling for this long, press A anyway
 EXPLORE_AFTER_FRAMES = 3000  # without progress this long, talk to everyone first
 ITEM_BALL_ROUTINES = ("RandomPickUpItemText", "PickUpItemText")  # map texts of item balls
+BALL_TRIES = 3  # A presses at one item ball per visit (a full bag leaves it standing)
 INPUT_LOG_LENGTH = 200
 
 # Between runs the game leaves the player in the Silph Co hub (the dorm after a
@@ -431,6 +432,7 @@ class AutoplayAgent:
         self.last_stage: int | None = None
         self.warps_taken: set[tuple[int, int, int]] = set()  # (map, x, y) since the lobby
         self.talked: set[int] = set()  # talk-once sprite slots, this visit
+        self.ball_tries: dict[int, int] = {}  # A presses at each item ball, this visit
         self.blocked_steps: dict[tuple[int, int], int] = {}  # failed step attempts
         self.script_steps: dict[tuple[int, int], int] = {}  # steps that set off a script
         self.door_choice: int | None = None
@@ -1432,6 +1434,7 @@ class AutoplayAgent:
         self.script_steps.clear()
         self.hidden.clear()
         self.talked.clear()
+        self.ball_tries.clear()
         self.list_menu_presses = 0
         if self.arrival_map != current_map:
             self.arrival = None
@@ -1794,6 +1797,7 @@ class AutoplayAgent:
             self.plan = {"kind": "shop", "steps": 0, "done": False}
         elif kind == "special":
             self.talked.add(int(slot))
+            self.ball_tries[int(slot)] = self.ball_tries.get(int(slot), 0) + 1
         elif kind == "errand":
             self.errand_target = None  # done for this visit
             self.start_errand("npc", target=int(slot))
@@ -2016,7 +2020,12 @@ class AutoplayAgent:
         # Item balls, once each: a stage's RandomPickUpItemText ball holds the
         # item class its lobby door's sign promised, and a player picks it up.
         # Without this the bot left it on every stage (measured 2026-11-28).
-        items = {slot: sprites[slot] for slot in self.item_ball_slots(sprites) if slot not in self.talked}
+        # A ball still visible after the press was not picked up: the press can
+        # be eaten by a battle starting on that step (route facility 940017,
+        # 2026-12-07), so try again. A full bag also leaves the ball, so stop
+        # after BALL_TRIES presses.
+        items = {slot: sprites[slot] for slot in self.item_ball_slots(sprites)
+                 if self.ball_tries.get(slot, 0) < BALL_TRIES}
         if items:
             groups.append(self.talk_goal(grid, items, "special"))
         # Talk to everyone once: after the exits, for rooms whose exit cannot be

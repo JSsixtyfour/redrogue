@@ -1,6 +1,7 @@
 """Configured Hall of Fame entry, real prompt input, playable next-stage exit.
 
-The first Hall of Fame entry is configured. Subsequent circuits use real input;
+The first Hall of Fame entry and level-100 debug party are configured.
+Subsequent circuits use real input without further party edits;
 the fixture must not be described as an unmodified natural first Champion clear.
 Run explicitly with unittest; it is not part of the everyday smoke allocation.
 """
@@ -114,7 +115,19 @@ class EndlessJourneyIntegrationTest(unittest.TestCase):
         self.output.mkdir(parents=True, exist_ok=True)
         self.h = RedRogueHarness(ROOT, self.output)
         self.addCleanup(self.h.close)
-        autoplay.boot(self.h, seed, battle_count=73, difficulty='VERY_EASY')
+        # The generic debug party includes level-5 members. This is a lifecycle
+        # fixture, not a benchmark of that party's ability to win a circuit.
+        # Let AddPartyMon generate coherent stats, experience, moves and PP.
+        def champion_level(_context):
+            self.h.write8('wCurEnemyLevel', 100)
+        self.h.register_hook('_AddPartyMon', champion_level)
+        try:
+            autoplay.boot(self.h, seed, battle_count=73, difficulty='VERY_EASY')
+        finally:
+            self.h.unregister_hook('_AddPartyMon', champion_level)
+        self.assertEqual(self.h.read8('wPartyCount'), 6)
+        self.fixture_levels = [self.h.read8(f'wPartyMon{i}Level') for i in range(1, 7)]
+        self.assertEqual(self.fixture_levels, [100] * 6)
         self.h.set_event(EVENTS['EVENT_AI_DEFEATED'])
         # The only navigation fixture: re-point the current arrival warp to
         # Hall of Fame. The engine then owns entry, scripts, prompt and exit.
@@ -185,7 +198,10 @@ class EndlessJourneyIntegrationTest(unittest.TestCase):
                         break
         finally:
             data = {'provenance': {'natural_gameplay': False,
-                        'injected_fields': ['EVENT_AI_DEFEATED', 'wWarpEntries[2:4]'],
+                        'injected_fields': ['EVENT_AI_DEFEATED', 'wWarpEntries[2:4]',
+                                            'wCurEnemyLevel during initial _AddPartyMon'],
+                        'initial_party_levels': self.fixture_levels,
+                        'party_support_after_boot': False,
                         'boot': 'Debug 2 battle count 73 VERY_EASY',
                         'interaction': 'real joypad Hall of Fame presentation and prompt'},
                     'rom_sha256': h.rom_sha256, 'sym_sha256': h.sym_sha256,

@@ -317,7 +317,7 @@ class StageDoorHistoryTest(unittest.TestCase):
         agent.event = lambda *a, **k: None
         agent.map_name = str
         agent.checks = SimpleNamespace(on_map_change=lambda: None)
-        for name in ('blocked_steps', 'script_steps', 'hidden', 'choice_showings'):
+        for name in ('blocked_steps', 'script_steps', 'hidden', 'choice_showings', 'ball_tries'):
             setattr(agent, name, {})
         agent.talked = set()
         agent.report = SimpleNamespace(stages_cleared=0)
