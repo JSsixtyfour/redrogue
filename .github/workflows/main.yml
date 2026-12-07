@@ -60,7 +60,7 @@ jobs:
         run: make save_converter
 
       - name: Release and crash tool tests
-        run: python3 -m unittest tools/test_release.py tools/test_crash_lookup.py tools/test_repro_bundle.py
+        run: python3 -m unittest tools/test_release.py tools/test_crash_lookup.py tools/test_repro_bundle.py tools/test_public_patch.py
 
       - name: Set up Python
         uses: actions/setup-python@v5

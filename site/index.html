@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+
+<head>
+	<title>Pokémon Red Rogue: Save Converter</title>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<meta name="description" content="Download Pokémon Red Rogue and convert your save for a new version, all in your browser." />
+
+	<!-- The public counterpart of the playtest patch page's "Convert your save" section. releases.json
+	     is written by tools/public_site.py, newest release first; each converter is content-named and
+	     its SHA-256 is checked before it runs. -->
+	<style>
+		body { font: 15px 'Open Sans', system-ui, sans-serif; background-color: #31343a; color: #e4e4e6; margin: 0 16px; }
+		header, main, footer { max-width: 640px; margin: 0 auto; }
+		header { text-align: center; }
+		h1 { margin-bottom: .2em; }
+		a { color: #8ab4f8; }
+		.muted { color: #a9acb3; }
+		#status { color: #ff8080; text-align: center; margin: 1em auto; }
+		#download a.button { display: inline-block; font-weight: bold; padding: 10px 18px; border-radius: 6px;
+			border: 2px solid #e05050; background: #5a2626; color: #e4e4e6; text-decoration: none; }
+		#convert { margin-top: 2.5em; border-top: 1px solid #4a4d55; padding-top: 1em; }
+		#convert-drop { border: 2px dashed #5a5d66; border-radius: 8px; padding: 18px; text-align: center; margin: .8em 0; }
+		#convert-drop.over { border-color: #8ab4f8; background: #2a2c31; }
+		#convert .step { margin: .8em 0; }
+		#convert .result { background: #2a2c31; border-radius: 6px; padding: 8px 12px; white-space: pre-line; }
+		#convert .bad { color: #ff8080; }
+		#convert .good { color: #8fd18f; }
+		#convert button { font: inherit; font-weight: bold; padding: 8px 16px; border-radius: 6px; border: 2px solid #5a8f5a;
+			background: #263a26; color: #e4e4e6; cursor: pointer; }
+		#older { margin-top: 2em; }
+		footer { margin: 3em auto 2em; text-align: center; }
+	</style>
+
+	<script type="text/javascript">
+		const SAVE = { release: null, converter: null, save: null, saveName: '', needRom: false };
+
+		function text(id, value) { document.getElementById(id).textContent = value || ''; }
+		function fail(message) { text('status', message); }
+
+		function convertMessage(id, message, kind) {
+			const el = document.getElementById(id);
+			el.textContent = message || '';
+			el.className = kind || '';
+			el.hidden = !message;
+		}
+
+		async function sha256Hex(buffer) {
+			const digest = await crypto.subtle.digest('SHA-256', buffer);
+			return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+		}
+
+		async function start() {
+			let releases;
+			try {
+				const response = await fetch('releases.json?t=' + Date.now(), { cache: 'no-store' });
+				releases = (await response.json()).releases || [];
+			} catch (err) {
+				fail('Could not load the release list. Refresh the page to try again.');
+				return;
+			}
+			if (!releases.length) {
+				text('version', 'coming soon');
+				convertMessage('convert-intro', 'The first public release isn\'t out yet. Check back soon.', 'muted');
+				document.getElementById('convert-tools').hidden = true;
+				return;
+			}
+			const latest = releases[0];
+			SAVE.release = latest;
+			text('version', latest.version + (latest.date ? ' (' + latest.date + ')' : ''));
+			const link = document.getElementById('download-link');
+			link.href = latest.release_url;
+			document.getElementById('download').hidden = false;
+			text('convert-target', latest.version);
+
+			const older = document.getElementById('older-list');
+			for (const r of releases.slice(1)) {
+				const li = document.createElement('li');
+				const a = document.createElement('a');
+				a.href = r.release_url;
+				a.textContent = r.version;
+				li.appendChild(a);
+				if (r.date) li.appendChild(document.createTextNode(' (' + r.date + ')'));
+				older.appendChild(li);
+			}
+			document.getElementById('older').hidden = releases.length < 2;
+			setupConvert(latest);
+		}
+
+		async function loadConverter(info) {
+			if (SAVE.converter) return SAVE.converter;
+			const response = await fetch(info.converter, { cache: 'force-cache' });
+			if (!response.ok) throw new Error('The save converter could not be downloaded. Refresh and try again.');
+			const source = await response.text();
+			if (await sha256Hex(new TextEncoder().encode(source)) !== info.converter_sha256)
+				throw new Error('The save converter failed its integrity check, so it was not run.');
+			const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+			await new Promise(function (resolve, reject) {
+				const script = document.createElement('script');
+				script.src = url;
+				script.onload = resolve;
+				script.onerror = function () { reject(new Error('The save converter could not start.')); };
+				document.head.appendChild(script);
+			});
+			SAVE.converter = window.RRSaveConvert;
+			return SAVE.converter;
+		}
+
+		function setupConvert(release) {
+			if (!release.save || !release.save.converter) {
+				convertMessage('convert-intro', 'Save conversion isn\'t available for this version.', 'muted');
+				document.getElementById('convert-tools').hidden = true;
+				return;
+			}
+			const picker = document.getElementById('convert-save-input');
+			picker.addEventListener('change', function () { if (picker.files[0]) readSave(picker.files[0]); });
+			document.getElementById('convert-rom-input').addEventListener('change', function (e) {
+				if (e.target.files[0]) readOldRom(e.target.files[0]);
+			});
+			const zone = document.getElementById('convert');
+			zone.addEventListener('dragover', function (e) { e.preventDefault(); document.getElementById('convert-drop').classList.add('over'); });
+			zone.addEventListener('dragleave', function () { document.getElementById('convert-drop').classList.remove('over'); });
+		}
+
+		function looksLikeSaveFile(name) { return /\.(sav|srm)$/i.test(name || ''); }
+
+		// A file dropped anywhere on the page comes here instead of being opened by the browser.
+		window.addEventListener('dragover', function (e) { e.preventDefault(); });
+		window.addEventListener('drop', function (e) {
+			e.preventDefault();
+			const files = e.dataTransfer && e.dataTransfer.files;
+			if (!files || files.length !== 1 || !SAVE.release || !SAVE.release.save) return;
+			document.getElementById('convert-drop').classList.remove('over');
+			if (SAVE.save && SAVE.needRom && !looksLikeSaveFile(files[0].name)) readOldRom(files[0]);
+			else readSave(files[0]);
+			document.getElementById('convert').scrollIntoView({ behavior: 'smooth' });
+		});
+
+		async function readSave(file) {
+			convertMessage('convert-status', 'Reading ' + file.name + '…', 'muted');
+			document.getElementById('convert-rom-step').hidden = true;
+			document.getElementById('convert-result').hidden = true;
+			SAVE.needRom = false;
+			let api;
+			try { api = await loadConverter(SAVE.release.save); } catch (err) { convertMessage('convert-status', err.message, 'bad'); return; }
+			SAVE.save = new Uint8Array(await file.arrayBuffer());
+			SAVE.saveName = file.name;
+			const id = api.identify(SAVE.save, api.PACKAGE);
+			if (!id.ok) { convertMessage('convert-status', id.reason, 'bad'); return; }
+			if (id.tagged && id.source === String(api.PACKAGE.target.schema)) {
+				convertMessage('convert-status', 'This save already works with Red Rogue ' + SAVE.release.version +
+					'. Nothing to convert: load it with the new ROM and choose CONTINUE.', 'good');
+				return;
+			}
+			if (!id.tagged) {
+				SAVE.needRom = true;
+				convertMessage('convert-status', id.reason, 'muted');
+				document.getElementById('convert-rom-step').hidden = false;
+				return;
+			}
+			finish(api, null);
+		}
+
+		async function readOldRom(file) {
+			const api = SAVE.converter;
+			convertMessage('convert-status', 'Checking ' + file.name + '…', 'muted');
+			const hash = await sha256Hex(await file.arrayBuffer());
+			const source = api.sourceFromRom(hash, api.PACKAGE);
+			if (!source) {
+				convertMessage('convert-status', 'That ROM isn\'t a Red Rogue version this converter can read saves from. ' +
+					'Pick the exact patched ROM you played with, not the original Pokémon ROM.', 'bad');
+				return;
+			}
+			SAVE.needRom = false;
+			document.getElementById('convert-rom-step').hidden = true;
+			finish(api, source);
+		}
+
+		function finish(api, source) {
+			const result = api.convert(SAVE.save, api.PACKAGE, { source: source ? source.id : undefined, mode: 'continue' });
+			if (!result.ok) { convertMessage('convert-status', result.reason, 'bad'); return; }
+			const from = source ? source.label : 'save format ' + result.report.from;
+			convertMessage('convert-status', '', '');
+			document.getElementById('convert-result').hidden = false;
+			document.getElementById('convert-summary').textContent =
+				'From: ' + from + '\nTo: Red Rogue ' + SAVE.release.version + '\nResult: everything carries over (your run, ' +
+				'party, PC, items and progress).';
+			// Keep the uploaded file's extension: flash carts read battery saves as .srm and use .sav
+			// for their own save states (EverDrive), so a .srm handed back as .sav is ignored.
+			const ext = /\.srm$/i.test(SAVE.saveName || '') ? '.srm' : '.sav';
+			const name = 'Pokemon Red Rogue' + ext;   // matches the ROM name the release notes give
+			const link = document.getElementById('convert-download');
+			if (link.href) URL.revokeObjectURL(link.href);
+			link.href = URL.createObjectURL(new Blob([result.bytes], { type: 'application/octet-stream' }));
+			link.download = name;
+			text('convert-name', name);
+		}
+
+		window.addEventListener('load', function () {
+			start().catch(function (err) { fail(err.message); });
+		});
+	</script>
+</head>
+
+<body>
+	<header>
+		<h1>Pokémon Red Rogue</h1>
+		<p class="muted">Latest version: <strong id="version">loading…</strong></p>
+		<div id="download" hidden>
+			<p><a class="button" id="download-link" href="https://github.com/JSsixtyfour/redrogue/releases/latest">Get the patch</a></p>
+			<p class="muted">Red Rogue is a patch for your own Pokémon Red, Blue or Yellow (USA, Europe). The release page
+				says which patch to pick and how to apply it.</p>
+		</div>
+	</header>
+
+	<div id="status"></div>
+
+	<main>
+		<section id="convert">
+			<h2>Updating? Convert your save</h2>
+			<p id="convert-intro">A save from an earlier version may need converting before Red Rogue
+				<span id="convert-target"></span> can load it. Everything happens in your browser: your save is never
+				uploaded, and your original file is never changed. You get a new one to use instead.</p>
+			<div id="convert-tools">
+				<div id="convert-drop">
+					<p>Drop your save here (<strong>.sav</strong> or <strong>.srm</strong>), or pick it:</p>
+					<input type="file" id="convert-save-input" accept=".sav,.srm,application/octet-stream" />
+					<p class="muted">Use the game's own save file, not an emulator save state. Back it up first.</p>
+				</div>
+				<div id="convert-rom-step" class="step" hidden>
+					<p><strong>Then pick the patched Red Rogue ROM you played this save with.</strong> Very early saves
+						don't say which version made them; the ROM is only read to tell.</p>
+					<input type="file" id="convert-rom-input" accept=".gbc,.gb" />
+				</div>
+				<p id="convert-status" hidden></p>
+				<div id="convert-result" class="step" hidden>
+					<div class="result" id="convert-summary"></div>
+					<p><a id="convert-download"><button type="button">Download <span id="convert-name"></span></button></a></p>
+					<p class="muted">To use it: keep your old save somewhere safe, then give the new file the same name as
+						your patched ROM (most emulators load "Pokemon Red Rogue.sav" next to "Pokemon Red Rogue.gbc"), or use
+						your emulator's <em>Import save</em>. A flash cart such as an EverDrive wants <strong>.srm</strong>
+						(it uses .sav for save states), so convert your cart's .srm and copy the result back to its save
+						folder. Start the game and choose <strong>CONTINUE</strong>.</p>
+				</div>
+			</div>
+		</section>
+
+		<div id="older" hidden>
+			<p class="muted">Earlier versions:</p>
+			<ul id="older-list"></ul>
+		</div>
+	</main>
+
+	<footer class="muted">
+		<a href="https://github.com/JSsixtyfour/redrogue">Red Rogue on GitHub</a>
+	</footer>
+</body>
+
+</html>

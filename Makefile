@@ -84,6 +84,8 @@ RGBGFXFLAGS  ?= -Weverything
 	balance_report \
 	release \
 	release-skip \
+	public_patch \
+	public_site \
 	save_schema \
 	save_converter \
 	music_kit \
@@ -171,6 +173,19 @@ release:
 
 release-skip: override RELEASE_ARGS += --skip-prompts
 release-skip: release
+
+# The public release's BPS patches and GitHub Release package (tools/public_patch.py): one patch
+# per clean base, each giving the release Red ROM. PUBLIC_ROM: the frozen candidate's pokered.gbc.
+# PUBLIC_BASES: clean Red/Blue/Yellow (UE) paths, space-separated (pret/pokered's make red and
+# make blue, pret/pokeyellow's make). VERSION: e.g. 1.0.0. PUBLIC_SHA256: the audit's qualified hash.
+public_patch:
+	python3 tools/public_patch.py --rom '$(PUBLIC_ROM)' $(foreach b,$(PUBLIC_BASES),--base '$(b)') --version '$(VERSION)' \
+	$(if $(PUBLIC_SHA256),--expect-sha256 $(PUBLIC_SHA256))
+
+# After the GitHub Release is live: add its package to the save converter page (site/,
+# tools/public_site.py). PACKAGE: builds/public/RedRogue_<version>_<commit>. Then commit site/.
+public_site:
+	python3 tools/public_site.py '$(PACKAGE)'
 
 # The save layout against tools/save_schemas/schema_<SAVE_SCHEMA_ID>.json: fails if a saved
 # field moved without a schema bump, or a persisted SRAM label has no policy

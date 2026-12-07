@@ -603,6 +603,7 @@ ROMX $40
 ROMX $41
 	; Pokedex 129-151.
 	"Party Mon Icons 2"
+	"Song PrimeCupBattle" ; imported song, pinned by tools/music_kit/song_placement.py
 WRAM0
 	"Audio RAM"
 	org $c100

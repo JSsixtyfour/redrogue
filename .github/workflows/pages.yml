@@ -1,0 +1,56 @@
+# Publishes site/ (the public save converter page) to GitHub Pages.
+# One-time setup: repo Settings > Pages > Build and deployment > Source: GitHub Actions.
+# Runs only when site/ changes on master, or by hand from the Actions tab.
+name: Pages
+
+on:
+  push:
+    branches: [ master ]
+    paths: [ 'site/**' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-22.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Check releases.json and its converters
+        run: |
+          python3 - <<'EOF'
+          import hashlib, json, pathlib, sys
+          site = pathlib.Path("site")
+          releases = json.loads((site / "releases.json").read_text(encoding="utf-8"))["releases"]
+          for r in releases:
+              save = r.get("save") or {}
+              if save.get("converter"):
+                  data = (site / save["converter"]).read_bytes()
+                  if hashlib.sha256(data).hexdigest() != save["converter_sha256"]:
+                      sys.exit(f"{save['converter']}: SHA-256 does not match releases.json")
+          print(f"{len(releases)} release(s) listed; converters verified")
+          EOF
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
