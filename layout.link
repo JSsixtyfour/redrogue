@@ -604,6 +604,9 @@ ROMX $41
 	; Pokedex 129-151.
 	"Party Mon Icons 2"
 	"Song PrimeCupBattle" ; imported song, pinned by tools/music_kit/song_placement.py
+	; Sandshrew and Sandslash walking sheets (2026-12-07); $3E was full.
+	; Reached only through SpriteSheetPointerTable, which carries BANK().
+	"Pokemon Sprites 5"
 WRAM0
 	"Audio RAM"
 	org $c100

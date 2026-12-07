@@ -58,14 +58,23 @@ class FacilityWarpPadTest(unittest.TestCase):
         self.fail(f"no layout with warp pads in {ENTRY_ATTEMPTS} entries")
 
     def ride(self, start: int, end: int) -> None:
-        """Standing on pad `start`: step off west, step back on, land on `end`."""
+        """Standing on pad `start`: step off, step back on, land on `end`.
+
+        The terrain around a pad is always walkable, but a wandering wild mon
+        can stand on any one neighbour (2026-12-07: a Psyduck west of the pad),
+        so the first free side is used."""
         h = self.h
         facility = self.maps["PROCEDURAL_FACILITY"]
         y, x = self.pad_tile(start)
-        h.move_tile("left")
-        self.assertEqual((h.read8("wYCoord"), h.read8("wXCoord")), (y, x - 1),
-                         f"could not step off pad {start}")
-        h.pyboy.button_press("right")
+        sides = (("left", "right", 0, -1), ("up", "down", -1, 0),
+                 ("down", "up", 1, 0), ("right", "left", 0, 1))
+        for off, back, dy, dx in sides:
+            h.move_tile(off)
+            if (h.read8("wYCoord"), h.read8("wXCoord")) == (y + dy, x + dx):
+                break
+        else:
+            self.fail(f"could not step off pad {start} on any side")
+        h.pyboy.button_press(back)
         try:
             h.wait_until(
                 lambda: (h.read8("wYCoord"), h.read8("wXCoord")) == self.pad_tile(end)
@@ -74,7 +83,7 @@ class FacilityWarpPadTest(unittest.TestCase):
                 900,
             )
         finally:
-            h.pyboy.button_release("right")
+            h.pyboy.button_release(back)
         h.tick(120)
         self.assertEqual((h.read8("wYCoord"), h.read8("wXCoord")), self.pad_tile(end),
                          "the player moved after landing (a re-warp or a slide)")

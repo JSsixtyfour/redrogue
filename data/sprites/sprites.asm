@@ -131,7 +131,7 @@ SpriteSheetPointerTable:
 	overworld_sprite_stand_only OddishSprite, 12          ; SPRITE_ODDISH
 	overworld_sprite_stand_only PidgeotSprite, 12         ; SPRITE_PIDGEOT
 	overworld_sprite_stand_only PoliwrathSprite, 12       ; SPRITE_POLIWRATH
-	overworld_sprite_stand_only SandshrewSprite, 12       ; SPRITE_SANDSHREW
+	overworld_sprite SandshrewSprite, 12                  ; SPRITE_SANDSHREW
 	overworld_sprite_stand_only Seel2Sprite, 12           ; SPRITE_SEEL2
 	overworld_sprite JolteonSprite, 12         ; SPRITE_JOLTEON
 	overworld_sprite FlareonSprite, 12         ; SPRITE_FLAREON
@@ -147,4 +147,5 @@ SpriteSheetPointerTable:
 	overworld_sprite DragoniteSprite, 12        ; SPRITE_DRAGONITE
 	overworld_sprite RaticateSprite, 12         ; SPRITE_RATICATE
 	overworld_sprite RattataSprite, 12          ; SPRITE_RATTATA
+	overworld_sprite SandslashSprite, 12        ; SPRITE_SANDSLASH
 	assert_table_length NUM_SPRITES

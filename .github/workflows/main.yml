@@ -47,6 +47,19 @@ jobs:
           make all_roms -j"$(nproc)"
           .github/checkdiff.sh
 
+      # Before the audit: make audit ends with run_smoke.py --source-only, whose
+      # test discovery imports the harness, which imports pyboy.
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      # Pillow: a failing smoke test saves a screenshot to the failure
+      # artifacts, and without it PyBoy raises PyBoyDependencyError there,
+      # aborting the whole run and hiding the real failure.
+      - name: Install PyBoy
+        run: pip install pyboy==2.7.0 pillow
+
       - name: Static audit
         run: make audit
 
@@ -61,17 +74,6 @@ jobs:
 
       - name: Release and crash tool tests
         run: python3 -m unittest tools/test_release.py tools/test_crash_lookup.py tools/test_repro_bundle.py tools/test_public_patch.py
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.10"
-
-      # Pillow: a failing smoke test saves a screenshot to the failure
-      # artifacts, and without it PyBoy raises PyBoyDependencyError there,
-      # aborting the whole run and hiding the real failure.
-      - name: Install PyBoy
-        run: pip install pyboy==2.7.0 pillow
 
       - name: Smoke tests
         run: make smoke

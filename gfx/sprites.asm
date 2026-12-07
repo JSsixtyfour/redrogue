@@ -233,9 +233,6 @@ PidgeotSprite:: ; standing poses only (overworld_sprite_stand_only)
 PoliwrathSprite:: ; standing poses only (overworld_sprite_stand_only)
 	INCBIN "gfx/sprites/poliwrath.2bpp"
 	ASSERT @ - PoliwrathSprite == 12 tiles
-SandshrewSprite:: ; standing poses only (overworld_sprite_stand_only)
-	INCBIN "gfx/sprites/sandshrew.2bpp"
-	ASSERT @ - SandshrewSprite == 12 tiles
 Seel2Sprite:: ; standing poses only (overworld_sprite_stand_only)
 	INCBIN "gfx/sprites/seel2.2bpp"
 	ASSERT @ - Seel2Sprite == 12 tiles
@@ -302,3 +299,15 @@ RaticateSprite:: ; full walking sheet; every Raticate form
 RattataSprite:: ; full walking sheet (2026-11-30); every Rattata form
 	INCBIN "gfx/sprites/rattata.2bpp"
 	ASSERT @ - RattataSprite == 24 tiles
+
+; Sandshrew line walking sheets (2026-12-07). $3E had 191 B left, so this is its
+; own section, pinned to $41 in layout.link. Reached only through
+; SpriteSheetPointerTable, which carries BANK(). Sandshrew's sheet was a
+; standing-only 16x48 in "Yellow Legacy Pokemon Sprites" before.
+SECTION "Pokemon Sprites 5", ROMX
+SandshrewSprite:: ; full walking sheet; every Sandshrew form
+	INCBIN "gfx/sprites/sandshrew.2bpp"
+	ASSERT @ - SandshrewSprite == 24 tiles
+SandslashSprite:: ; full walking sheet; every Sandslash form
+	INCBIN "gfx/sprites/sandslash.2bpp"
+	ASSERT @ - SandslashSprite == 24 tiles

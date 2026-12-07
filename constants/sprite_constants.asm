@@ -115,7 +115,7 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_ODDISH                 ; $69
 	const SPRITE_PIDGEOT                ; $6a
 	const SPRITE_POLIWRATH              ; $6b
-	const SPRITE_SANDSHREW              ; $6c
+	const SPRITE_SANDSHREW              ; $6c full walking sheet since 2026-12-07; every Sandshrew form
 	const SPRITE_SEEL2                  ; $6d
 	const SPRITE_JOLTEON                ; $6e one pose: dolls, never walk
 	const SPRITE_FLAREON                ; $6f
@@ -131,6 +131,7 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_DRAGONITE               ; $79
 	const SPRITE_RATICATE                ; $7A full walking sheet (2026-11-27); every Raticate form
 	const SPRITE_RATTATA                 ; $7B full walking sheet (2026-11-30); every Rattata form
+	const SPRITE_SANDSLASH               ; $7C full walking sheet (2026-12-07); every Sandslash form
 DEF NUM_SPRITES EQU const_value - 1
 
 ; SpriteSheetPointerTable bank byte, bit 7: a 12-tile sheet with standing poses
