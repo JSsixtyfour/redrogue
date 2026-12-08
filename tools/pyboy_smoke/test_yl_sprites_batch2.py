@@ -27,7 +27,7 @@ ONE_POSE = ("JOLTEON", "FLAREON", "WIGGLYTUFF")
 BATCH = WALKING + STANDING + ONE_POSE
 # Batch members later replaced by full walking sheets. They keep their place in
 # BATCH (the id order above), but are tested as walking sheets.
-UPGRADED_TO_WALKING = ("MR_MIME", "SANDSHREW")  # 2026-10-27, 2026-12-07
+UPGRADED_TO_WALKING = ("MR_MIME", "SANDSHREW", "CLEFAIRY")  # 2026-10-27, 2026-12-07, 2026-12-07
 SHAPE = {**{n: (16, 96) for n in WALKING + UPGRADED_TO_WALKING},
          **{n: (16, 48) for n in STANDING if n not in UPGRADED_TO_WALKING},
          **{n: (16, 16) for n in ONE_POSE}}
@@ -130,7 +130,7 @@ class BatchTwoRuntimeTest(unittest.TestCase):
         ids = sprite_ids()
         pointers = (ROOT / "data" / "sprites" / "sprites.asm").read_text(encoding="utf-8")
         stand_only = re.findall(r"^\toverworld_sprite_stand_only \w+, 12 +; SPRITE_(\w+)$", pointers, re.M)
-        self.assertEqual(len(stand_only), 12, stand_only)
+        self.assertEqual(len(stand_only), 11, stand_only)
         names = stand_only + ["OFFICER_JENNY"]
         h.boot_debug1(self.maps["SILPH_CO_DORM"])
         for start in range(0, len(names), 4):

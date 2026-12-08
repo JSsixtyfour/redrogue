@@ -3,7 +3,7 @@
 
 PCGetDedicatedPokemonSprite resolves a form through its .formSprites
 list (Galarian Mr. Mime -> the Mr. Mime sheet), then its .anyFormSprites
-list, whose species (Rattata, Raticate, Sandshrew, Sandslash) use their sheet for every form. Base and Armored Mewtwo both
+list, whose species (Rattata, Raticate, Sandshrew, Sandslash, Charizard, Clefairy) use their sheet for every form. Base and Armored Mewtwo both
 use the generic monster, and every unlisted form keeps the category
 fallback. Driven through FollowerResolveLeadPicture so the follower's
 catch-rate bits -> form index normalisation is measured too.
@@ -114,7 +114,9 @@ class FormOverworldSpritesTest(unittest.TestCase):
         for species, sprite in [('RATTATA', 'SPRITE_RATTATA'),
                                 ('RATICATE', 'SPRITE_RATICATE'),
                                 ('SANDSHREW', 'SPRITE_SANDSHREW'),
-                                ('SANDSLASH', 'SPRITE_SANDSLASH')]:
+                                ('SANDSLASH', 'SPRITE_SANDSLASH'),
+                                ('CHARIZARD', 'SPRITE_CHARIZARD'),
+                                ('CLEFAIRY', 'SPRITE_CLEFAIRY')]:
             for bits in (0, FORM_1, FORM_1 | 0b00001000, 0b00000010, 0b00001000):
                 with self.subTest(species=species, follower_bits=bits):
                     out = self.follower_picture(species, bits)

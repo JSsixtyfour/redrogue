@@ -206,9 +206,6 @@ VaporeonSprite:: ; standing poses only (overworld_sprite_stand_only)
 BulbasaurSprite:: ; standing poses only (overworld_sprite_stand_only)
 	INCBIN "gfx/sprites/bulbasaur.2bpp"
 	ASSERT @ - BulbasaurSprite == 12 tiles
-ClefairySprite:: ; standing poses only (overworld_sprite_stand_only)
-	INCBIN "gfx/sprites/clefairy.2bpp"
-	ASSERT @ - ClefairySprite == 12 tiles
 JigglypuffSprite:: ; standing poses only (overworld_sprite_stand_only)
 	INCBIN "gfx/sprites/jigglypuff.2bpp"
 	ASSERT @ - JigglypuffSprite == 12 tiles
@@ -300,7 +297,7 @@ RattataSprite:: ; full walking sheet (2026-11-30); every Rattata form
 	INCBIN "gfx/sprites/rattata.2bpp"
 	ASSERT @ - RattataSprite == 24 tiles
 
-; Sandshrew line walking sheets (2026-12-07). $3E had 191 B left, so this is its
+; Sandshrew line walking sheets (2026-12-07); Charizard and Clefairy joined the same day. $3E had 191 B left, so this is its
 ; own section, pinned to $41 in layout.link. Reached only through
 ; SpriteSheetPointerTable, which carries BANK(). Sandshrew's sheet was a
 ; standing-only 16x48 in "Yellow Legacy Pokemon Sprites" before.
@@ -314,3 +311,6 @@ SandslashSprite:: ; full walking sheet; every Sandslash form
 CharizardSprite:: ; full walking sheet (2026-12-07); every Charizard form
 	INCBIN "gfx/sprites/charizard.2bpp"
 	ASSERT @ - CharizardSprite == 24 tiles
+ClefairySprite:: ; full walking sheet (2026-12-07); every Clefairy form. Was a 16x48 doll in "Yellow Legacy Pokemon Sprites"
+	INCBIN "gfx/sprites/clefairy.2bpp"
+	ASSERT @ - ClefairySprite == 24 tiles

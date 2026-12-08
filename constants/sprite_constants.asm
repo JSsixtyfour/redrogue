@@ -106,7 +106,7 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_SLOWPOKE               ; $60
 	const SPRITE_VAPOREON               ; $61 standing poses only: dolls, never walk
 	const SPRITE_BULBASAUR              ; $62
-	const SPRITE_CLEFAIRY               ; $63
+	const SPRITE_CLEFAIRY               ; $63 full walking sheet since 2026-12-07; every Clefairy form
 	const SPRITE_JIGGLYPUFF             ; $64
 	const SPRITE_MACHOKE                ; $65
 	const SPRITE_MEOWTH                 ; $66

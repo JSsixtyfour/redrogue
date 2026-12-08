@@ -122,7 +122,7 @@ SpriteSheetPointerTable:
 	overworld_sprite SlowpokeSprite, 12        ; SPRITE_SLOWPOKE
 	overworld_sprite_stand_only VaporeonSprite, 12        ; SPRITE_VAPOREON
 	overworld_sprite_stand_only BulbasaurSprite, 12       ; SPRITE_BULBASAUR
-	overworld_sprite_stand_only ClefairySprite, 12        ; SPRITE_CLEFAIRY
+	overworld_sprite ClefairySprite, 12                   ; SPRITE_CLEFAIRY
 	overworld_sprite_stand_only JigglypuffSprite, 12      ; SPRITE_JIGGLYPUFF
 	overworld_sprite_stand_only MachokeSprite, 12         ; SPRITE_MACHOKE
 	overworld_sprite_stand_only MeowthSprite, 12          ; SPRITE_MEOWTH
