@@ -51,7 +51,7 @@ PlayerAppearanceTable::
 	player_appearance SuperNerdSprite,    JugglerPic,      JugglerPicBack, .juggler
 	player_appearance SuperNerdSprite,    PokemaniacPic,   PokemaniacPicBack, .pokemaniac
 	player_appearance YoungsterSprite,    PsychicPic,      PsychicPicBack, .psychic
-	player_appearance RockerSprite,       RockerPic,       RedPicBack,    .rocker
+	player_appearance RockerSprite,       RockerPic,       RockerPicBack, .rocker
 	player_appearance RocketSprite,       RocketPic,       RocketPicBack, .rocket
 	player_appearance SailorSprite,       SailorPic,       SailorPicBack, .sailor
 	player_appearance ScientistSprite,    ScientistPic,    ScientistPicBack, .scientist
