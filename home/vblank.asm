@@ -51,9 +51,19 @@ VBlank::
 .skipDec
 ; The Crystal audio engine is the single owner of music, SFX, fades and the
 ; low-HP alarm (_UpdateSound calls PlayDanger), so this is its only tick.
-	call UpdateSound
+; Banks are switched directly from here on: UpdateSound's save/restore and
+; farcall's Bankswitch each restored a bank the next step replaced, and the
+; interrupted bank is restored once at the end (~240 clocks per frame,
+; 2026-12-09). hLoadedROMBank is always written before rROMB.
+	ld a, BANK(_UpdateSound)
+	ldh [hLoadedROMBank], a
+	ld [rROMB], a
+	call _UpdateSound
 
-	farcall TrackPlayTime ; keep track of time played
+	ld a, BANK(TrackPlayTime)
+	ldh [hLoadedROMBank], a
+	ld [rROMB], a
+	call TrackPlayTime ; keep track of time played
 
 	ldh a, [hDisableJoypadPolling]
 	and a
@@ -64,7 +74,10 @@ VBlank::
 	ldh a, [hVblankBackup]
 	and %11
 	jr z, .skipGBCEnhancedRedraw
-	farcall GBCEnhancedRedrawRowOrColumn
+	ld a, BANK(GBCEnhancedRedrawRowOrColumn)
+	ldh [hLoadedROMBank], a
+	ld [rROMB], a
+	call GBCEnhancedRedrawRowOrColumn
 .skipGBCEnhancedRedraw
 
 	ld a, [wVBlankSavedROMBank]

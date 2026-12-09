@@ -127,8 +127,16 @@ class StaleDamageTest(unittest.TestCase):
         self.assertEqual(seen["unleash"], [("enemy", sum(taken))], seen)
 
     def test_player_bide_counts_what_hit_it(self) -> None:
+        def stay_alive(h, _turn) -> None:
+            # Bide returns double the damage taken, and a high pair of Swift rolls
+            # makes that a KO before turn 4 (seen 2026-12-09 after a VBlank change
+            # moved the rolls). Bide's count is the subject, not the enemy's HP.
+            h.write8("wEnemyMonHP", 0x01)
+            h.write8("wEnemyMonHP", 0xF4, offset=1)
+
         seen = self.battle([("SNORLAX", "BIDE")], ("JOLTEON", "SWIFT"), turns=3,
-                           on_player=self.two_turn_bide("wPlayerNumAttacksLeft"))
+                           on_player=self.two_turn_bide("wPlayerNumAttacksLeft"),
+                           on_enemy=stay_alive)
         # The enemy is faster: its turn 1 hit lands before Bide starts, 2 and 3 after.
         taken = [damage for turn, damage in seen["enemy_hits"] if turn in (2, 3)]
         self.assertEqual(len(taken), 2, seen)

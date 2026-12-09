@@ -55,9 +55,21 @@ class GymChoiceLobbyTest(HarnessTestCase):
             ("PRYCE", "MAHOGANY_GYM"), ("CLAIR", "BLACKTHORN_GYM"))}
         return gym_by_leader[leader]
 
+    def reroll_without_bridge(self) -> None:
+        """The boot's own lobby roll can land a bridge visit, which takes both
+        doors while keeping the gym latch (FOLLOWUPS #67). Which roll the boot
+        gets moves with any cycle change (2026-12-09: a VBlank speedup turned
+        it into IGAS_DOJO / SS_ANNE_CAPTAINS_ROOM). Mark both gifts given and
+        roll the exit again so the doors show the latched gyms."""
+        h = self.harness
+        h.write8("wBridgeState", (h.read8("wBridgeState") & 0x3F) | (2 << 6))
+        h.park_before_hijack(idle=True)
+        h.call_routine("SelectAndPatchLobbyExit", limit=60000)
+
     def test_a_gym_cycle_offers_two_unbeaten_gyms(self) -> None:
         h = self.harness
         h.boot_to_lobby(battle_count=15)
+        self.reroll_without_bridge()
         choice = h.read8("wGymChoice")
         self.assertTrue(choice & LATCHED, f"nothing latched: {choice:#04x}")
         self.assertFalse(choice & REVEALED)
@@ -92,6 +104,7 @@ class GymChoiceLobbyTest(HarnessTestCase):
         """Re-entering (or a save) keeps the same two gyms until a badge is won."""
         h = self.harness
         h.boot_to_lobby(battle_count=15)
+        self.reroll_without_bridge()
         before = (h.read8("wGymChoice"), h.read8("wLobbyDoor1StageMap"), h.read8("wLobbyDoor2StageMap"))
         h.park_before_hijack()
         # Both gifts already given: a second roll may otherwise land a bridge visit,
