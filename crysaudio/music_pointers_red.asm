@@ -65,4 +65,5 @@ Music:
 	dba Music_PetitCupBattle
 	dba Music_PikaCupBattle
 	dba Music_PrimeCupBattle
+	dba Music_Magikarp
 	assert_table_length NUM_MUSIC_SONGS

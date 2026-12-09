@@ -364,6 +364,7 @@ ROMX $30
 	"Species Forms"
 	; Dex form collection core: plain-calls GetEnemySpawnForm in "Species Forms".
 	"Dex Forms"
+	"Song Magikarp" ; imported song, pinned by tools/music_kit/song_placement.py
 ROMX $31
 	; "Evos Moves" holds EvosMovesPointerTable AND the blocks it points at. Those
 	; pointers are bare 16-bit `dw`, so table and data must share one bank - this

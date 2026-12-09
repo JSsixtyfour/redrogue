@@ -122,15 +122,20 @@ class RentalOfferMovesTest(unittest.TestCase):
                       "RentalIsStadiumOrigin", "Rangerandom"):
             h.register_hook(label, lambda _: stack_min.__setitem__(
                 0, min(stack_min[0], h.pyboy.register_file.SP)))
-        h.call_routine("RentalPrepareOfferMoves")
+        # Read at the callee's own return: the parked lobby mainline runs out its
+        # frame afterwards and may rewrite wCurPartySpecies / wFormContext*
+        # (measured 2026-12-08, after a lobby-entry redraw moved the park).
+        after = h.call_routine("RentalPrepareOfferMoves", capture=lambda hh: (
+            {label: hh.read8(label) for label in contexts},
+            {label: hh.read_bytes(label, len(value)) for label, value in before.items()}))
         self.assertTrue(h.last_call_registers["F"] & 0x10)
         self.assertEqual(h.read8("wRentalOfferFlags"), 3)
         self.assertGreater(h.read8("wRentalOfferMoves"), 0)
         self.assertGreaterEqual(stack_min[0], 0xdf00)
         for label, value in contexts.items():
-            self.assertEqual(h.read8(label), value)
+            self.assertEqual(after[0][label], value, label)
         for label, value in before.items():
-            self.assertEqual(h.read_bytes(label, len(value)), value)
+            self.assertEqual(after[1][label], value, label)
 
     def test_generated_fallback_handles_missing_species_and_special_form(self):
         h = self.h

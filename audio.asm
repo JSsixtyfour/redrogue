@@ -290,3 +290,7 @@ INCLUDE "crysaudio/music/imported/pikacupbattle.asm"
 SECTION "Song PrimeCupBattle", ROMX
 
 INCLUDE "crysaudio/music/imported/primecupbattle.asm"
+
+SECTION "Song Magikarp", ROMX
+
+INCLUDE "crysaudio/music/imported/magikarp.asm"

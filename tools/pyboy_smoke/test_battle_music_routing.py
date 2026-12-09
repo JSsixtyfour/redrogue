@@ -20,6 +20,8 @@ ROUND_BATTLES = parse_rgbds_constants(
 RAM_CONSTANTS = parse_rgbds_constants(REPO_ROOT / "constants/ram_constants.asm")
 BIT_TALKED_TO_TRAINER = RAM_CONSTANTS["BIT_TALKED_TO_TRAINER"]
 BIT_ROGUE_FINAL_TRAINER = RAM_CONSTANTS["BIT_ROGUE_FINAL_TRAINER"]
+MONEY_MATCH_ACTIVE = 1 << RAM_CONSTANTS["BIT_MONEY_MATCH_ACTIVE"]
+MONEY_MATCH_NO_PAYOUT = 1 << RAM_CONSTANTS["BIT_MONEY_MATCH_NO_PAYOUT"]
 ROUND = parse_rgbds_constants(REPO_ROOT / "constants/round_constants.asm")
 FINAL_ROUTE_STEP, FINAL_GYM_TRAINER_STEP = ROUND["FINAL_ROUTE_STEP"], ROUND["FINAL_GYM_TRAINER_STEP"]
 JOHTO = EVENTS["EVENT_JOHTO_ACTIVATED"]
@@ -49,7 +51,7 @@ class BattleMusicRoutingTest(HarnessTestCase):
     def song(self, *, opponent=0, trainer=True, gym_leader=0, map_name="REDS_HOUSE_1F",
              johto=False, talked=False, sprite=0, cemetery_boss=False, depth=0,
              battle_count=1, fake_ramp=None, seed=None, party=(), party_count=None,
-             wild_species=None, final=False) -> int:
+             wild_species=None, final=False, money_match=0) -> int:
         h = self.harness
         self.baseline.seek(0)
         h.load_state(self.baseline)
@@ -77,6 +79,7 @@ class BattleMusicRoutingTest(HarnessTestCase):
         flags = h.read8("wRogueFlagsBitfield")
         bit = 1 << BIT_ROGUE_FINAL_TRAINER
         h.write8("wRogueFlagsBitfield", flags | bit if final else flags & ~bit)
+        h.write8("wMoneyMatchState", money_match)
         h.write8("wEndlessDepth", depth)
         h.write8("wBattleCount", battle_count)
         self.fake_ramp = fake_ramp
@@ -226,6 +229,30 @@ class BattleMusicRoutingTest(HarnessTestCase):
         # Mewtwo still outranks the Rocket theme
         self.assertEqual(self.song(opponent=OPP["GIOVANNI_MINIBOSS"], johto=True,
                                    party=[SPECIES["MEWTWO"]]), MUSIC["MUSIC_MEWTWO_BATTLE"])
+
+    def test_money_match_gambler(self) -> None:
+        magikarp = MUSIC["MUSIC_MAGIKARP"]
+        gambler = OPP["GAMBLER"]
+        forest = "PROCEDURAL_FOREST_REST_HOUSE"
+        # the bet: any turn count, any round, Johto on or off
+        for turns in (0, 5, 0x3F):
+            for count in (1, 4 * ROUND_BATTLES + 1):
+                for johto in (False, True):
+                    with self.subTest(turns=turns, battle_count=count, johto=johto):
+                        self.assertEqual(self.song(opponent=gambler, map_name=forest,
+                                                   battle_count=count, johto=johto,
+                                                   money_match=MONEY_MATCH_ACTIVE | turns),
+                                         magikarp)
+        # the no-bet fights (Facility Super Nerd, cemetery Channeler) keep their routing
+        self.assertEqual(self.song(opponent=OPP["SUPER_NERD"],
+                                   money_match=MONEY_MATCH_ACTIVE | MONEY_MATCH_NO_PAYOUT),
+                         MUSIC["MUSIC_TRAINER_BATTLE"])
+        # without the bet the same Gambler is an ordinary trainer
+        self.assertEqual(self.song(opponent=gambler, map_name=forest),
+                         MUSIC["MUSIC_TRAINER_BATTLE"])
+        # a stale bit 7 never reaches a wild battle
+        self.assertEqual(self.song(trainer=False, opponent=1, money_match=MONEY_MATCH_ACTIVE),
+                         MUSIC["MUSIC_WILD_BATTLE"])
 
     def test_trainer_bands_play_their_themes(self) -> None:
         # A band's routes and gym trainers are the rounds before its leaders'

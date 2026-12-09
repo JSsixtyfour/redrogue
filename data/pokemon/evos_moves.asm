@@ -2584,6 +2584,7 @@ EkansEvosMoves:
 	db 0
 ; Learnset
 	
+	db 10, BIND
 	db 12, BITE
 	db 15, ACID
 	db 20, WRAP

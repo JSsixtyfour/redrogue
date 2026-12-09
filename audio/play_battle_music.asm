@@ -21,6 +21,7 @@
 	const BMUSIC_KANTO_ROCKET   ; GIOVANNI_MINIBOSS always; ROCKET with Johto off
 	const BMUSIC_FINAL_ROUTE    ; a round's last route trainer (FINAL_ROUTE_STEP)
 	const BMUSIC_FINAL_GYM      ; the last gym trainer before the leader (FINAL_GYM_TRAINER_STEP)
+	const BMUSIC_MONEY_MATCH    ; the forest rest house Gambler's bet (not the no-bet fights)
 DEF NUM_BMUSIC_CATEGORIES EQU const_value
 
 PlayBattleMusic::
@@ -174,6 +175,14 @@ GetBaseBattleMusicCategory:
 	ld a, [wIsTrainerBattle]
 	and a
 	jp z, .wildBattle
+	; A Money Match with a bet on it: the Gambler. The Facility Super Nerd and
+	; the cemetery Channeler set NO_PAYOUT with ACTIVE, and keep their usual
+	; routing. EndOfBattle zeroes the state, so it never reaches another battle.
+	ld a, [wMoneyMatchState]
+	and (1 << BIT_MONEY_MATCH_ACTIVE) | (1 << BIT_MONEY_MATCH_NO_PAYOUT)
+	cp 1 << BIT_MONEY_MATCH_ACTIVE
+	ld a, BMUSIC_MONEY_MATCH
+	ret z
 	; The Elite Four are a random draw in room order, so a member's song is
 	; set by when they are fought, not who they are: the last member plays the
 	; gym leader theme (Will and Karen the Johto one) and the rest are trainer
@@ -373,6 +382,7 @@ BattleMusicRamps:
 	dw BattleMusicRampKantoRocket
 	dw BattleMusicRampFinalRoute
 	dw BattleMusicRampFinalGym
+	dw BattleMusicRampMoneyMatch
 	assert_table_length NUM_BMUSIC_CATEGORIES
 
 ; Each ramp: `db first round, song` rows in ascending round order, then -1.
@@ -434,4 +444,7 @@ BattleMusicRampFinalRoute:
 	db -1
 BattleMusicRampFinalGym:
 	db 0, MUSIC_TCG2_GR_LEADER_DUEL
+	db -1
+BattleMusicRampMoneyMatch:
+	db 0, MUSIC_MAGIKARP
 	db -1

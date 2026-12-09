@@ -10,7 +10,7 @@
 	INCBIN "gfx/pokemon/front/ekans.dim" ; sprite dimensions
 	dw EkansPicFront, EkansPicBack
 
-	db POISON_STING, LEER, BIND, CONSTRICT ; level 1 learnset
+	db POISON_STING, LEER, CONSTRICT, NO_MOVE ; level 1 learnset
 	db GROWTH_MEDIUM_FAST ; growth rate
 
 	; tm/hm learnset

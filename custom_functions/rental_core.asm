@@ -654,15 +654,13 @@ RentalSettleZoneReturn::
 	cp REWARD_ROOM
 	ret nz
 .settle
-	ld a, [wRentalState]
-	cp RENTAL_ACTIVE
-	jp nz, RentalAdvanceOpportunity
 	ldh a, [hCurMap]
 	cp INDIGO_PLATEAU_LOBBY
 	jr nz, .servicesHidden
 	; The lobby's rolled residents still carry the previous visit's toggles
-	; until PCPsychicSetup rerolls them after this popup. Hide them so the
-	; popup frame cannot show one who is about to vanish; every one of these
+	; until PCPsychicSetup rerolls them, several frames into the hub setup
+	; (and after the settlement popup below). Hide them on every fresh entry
+	; so no frame shows one who is about to vanish; every one of these
 	; toggles is rewritten explicitly by the hub setup that follows.
 	ASSERT TOGGLE_PC_RENTAL_OFFICIAL - TOGGLE_PC_PSYCHIC == 5
 	ld a, TOGGLE_PC_PSYCHIC
@@ -673,7 +671,11 @@ RentalSettleZoneReturn::
 	inc a
 	cp TOGGLE_PC_RENTAL_OFFICIAL + 1
 	jr nz, .hideService
+	call UpdateSprites
 .servicesHidden
+	ld a, [wRentalState]
+	cp RENTAL_ACTIVE
+	jp nz, RentalAdvanceOpportunity
 	call UpdateSprites
 	call RentalSettleAndSave
 	ret nc

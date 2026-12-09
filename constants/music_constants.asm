@@ -79,6 +79,7 @@ DEF NUM_RED_TIMING_SONGS EQU const_value
 	const MUSIC_PETIT_CUP_BATTLE ; imported: petit cup 1-3.mid, 2026-11-26 update ("Petit Cup Battles 1-3", Stadium; trainer band 3)
 	const MUSIC_PIKA_CUP_BATTLE ; imported: pika_cup.mid, 2026-11-29 update ("Pika Cup Battles 1-3", Stadium; trainer band 2)
 	const MUSIC_PRIME_CUP_BATTLE ; imported: prime_cup.mid, 2026-12-06 ("Prime Cup Battles 1-3", Stadium; trainer band 5: Victory Road + first 3 Elite Four)
+	const MUSIC_MAGIKARP ; imported: magikarp.mid, 2026-12-08 (Money Match Gambler battles)
 DEF NUM_MUSIC_SONGS EQU const_value
 
 	const_def

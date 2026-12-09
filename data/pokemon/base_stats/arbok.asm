@@ -10,7 +10,7 @@
 	INCBIN "gfx/pokemon/front/arbok.dim" ; sprite dimensions
 	dw ArbokPicFront, ArbokPicBack
 
-	db WRAP, LEER, POISON_STING, NO_MOVE ; level 1 learnset
+	db WRAP, LEER, POISON_STING, CONSTRICT ; level 1 learnset
 	db GROWTH_MEDIUM_FAST ; growth rate
 
 	; tm/hm learnset
