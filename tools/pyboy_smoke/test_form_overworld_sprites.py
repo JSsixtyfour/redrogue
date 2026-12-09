@@ -161,9 +161,9 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('VULPIX', 0, 'SPRITE_GENERIC_QUAD'),
             ('VULPIX', 1, 'SPRITE_FAIRY'),        # Alolan Vulpix
             ('NINETALES', 1, 'SPRITE_FAIRY'),     # Alolan Ninetales
-            ('DRAGONAIR', 0, 'SPRITE_MONSTER'),
+            ('DRAGONAIR', 0, 'SPRITE_DRAGONAIR'),  # own no-flip sheet 2026-12-09 (was MONSTER)
             ('KINGDRA', 0, 'SPRITE_SEEL'),
-            ('MAGIKARP', 0, 'SPRITE_SEEL'),
+            ('MAGIKARP', 0, 'SPRITE_MAGIKARP'),    # own no-flip sheet 2026-12-09 (was SEEL)
             ('CHINCHOU', 0, 'SPRITE_SEEL'),
             ('LANTURN', 0, 'SPRITE_SEEL'),
             ('REMORAID', 0, 'SPRITE_SEEL'),

@@ -136,6 +136,9 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_GENERIC_BUG             ; $7E generic walking sheets (2026-12-09) for
 	const SPRITE_GENERIC_PLANT           ; $7F species in the bug / plant / quad
 	const SPRITE_GENERIC_QUAD            ; $80 overworld categories
+	const SPRITE_DRATINI                 ; $81 no-flip walking sheets (2026-12-09):
+	const SPRITE_DRAGONAIR               ; $82 down/up walk is 1 4 1 4, never mirrored
+	const SPRITE_MAGIKARP                ; $83 (PrepareOAMNoFlip)
 DEF NUM_SPRITES EQU const_value - 1
 
 ; SpriteSheetPointerTable bank byte, bit 7: a 12-tile sheet with standing poses

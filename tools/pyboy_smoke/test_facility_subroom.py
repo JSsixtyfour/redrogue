@@ -299,6 +299,15 @@ class FacilitySuperNerdTest(FacilitySubroomTest):
         h.write8("wWarpEntries", facility, offset=3)
         self.press_until("down", lambda: (h.read8("wXCoord"), h.read8("wYCoord")) == (px, py),
                          "onto the subroom pad")
+        # Hold the Facility's wandering mons still for the step off and back on:
+        # while the player is off the pad, one can walk onto it and block the
+        # warp (2026-12-09: a Psyduck stood on the pad for the whole 600 frames
+        # after a ROM change shifted where wanderers roll). Slot 15 is the
+        # follower, which is not a map object.
+        state2 = h.address("wSpriteStateData2")
+        for slot in range(1, 15):
+            if h.pyboy.memory[state2 + slot * 16 + 6] == 0xFE:  # MOVEMENTBYTE1: WALK
+                h.pyboy.memory[state2 + slot * 16 + 6] = 0xFF  # STAY
         self.press_until("left", lambda: h.read8("wXCoord") == px - 1, "off the Facility pad")
         self.press_until("right", lambda: h.read8("hCurMap") == room, "into the subroom")
         return piece

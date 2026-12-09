@@ -894,6 +894,9 @@ PCGetDedicatedPokemonSprite::
 	db HITMONLEE, SPRITE_HITMONLEE
 	db HITMONCHAN, SPRITE_HITMONCHAN
 	db DRAGONITE, SPRITE_DRAGONITE
+	db DRATINI, SPRITE_DRATINI     ; 2026-12-09 no-flip walking sheets
+	db DRAGONAIR, SPRITE_DRAGONAIR
+	db MAGIKARP, SPRITE_MAGIKARP
 	; Every form of these uses the base sheet (base lookups reach them too).
 .anyFormSprites
 	db RATTATA, SPRITE_RATTATA     ; 2026-11-30

@@ -13,6 +13,10 @@ which transcribes the original layouts and attribute rewrite.
 Both directions were checked on 2026-12-09: the test passes on the pre-rewrite
 ROM (so the model is the old routine) and fails on the new ROM with the X flip
 removed from the facing table (so it can fail).
+
+No-flip sheets (PrepareOAMNoFlip, also 2026-12-09): for the pictures in
+NO_FLIP, rows 3 and 7 (walk down/up step 3) are drawn unmirrored, so their walk
+cycle is 1 4 1 4. Every other picture and row is unchanged.
 """
 from __future__ import annotations
 
@@ -22,6 +26,7 @@ import unittest
 from pathlib import Path
 
 from harness import RedRogueHarness
+from source_constants import parse_rgbds_constants
 
 ROOT = Path(__file__).resolve().parents[2]
 ARTIFACTS = ROOT / "tools/pyboy_smoke/artifacts"
@@ -29,6 +34,9 @@ SAMPLES = 120
 FILL = 0x55
 BIT_LEDGE_OR_FISHING = 6
 CLEAR_Y = 144 + 16  # SCREEN_HEIGHT_PX + OAM_Y_OFS
+_SPRITES = parse_rgbds_constants(ROOT / "constants/sprite_constants.asm")
+NO_FLIP = {_SPRITES[name] for name in ("SPRITE_DRATINI", "SPRITE_DRAGONAIR", "SPRITE_MAGIKARP")}
+NO_FLIP_ROWS = (3, 7)
 
 # The original data/sprites/facings.asm, transcribed.
 TILE_BASES = (0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120, 124, 108, 112)
@@ -62,6 +70,8 @@ def model(slots, grass, rarity, movement_flags):
             continue
         row = (image & 0xF) + (0x10 if image >= 0xA0 else 0)
         tiles, layout = FACINGS[row]
+        if picture in NO_FLIP and row in NO_FLIP_ROWS:
+            layout = "N"
         priority = grass[slot] & 0x80
         for tile, (dy, dx, attr) in zip(TILES[tiles], LAYOUTS[layout]):
             if attr & UNDER_GRASS:
@@ -104,7 +114,7 @@ class PrepareOAMFuzz:
             state1 = h.address("wSpriteStateData1")
             state2 = h.address("wSpriteStateData2")
             rng = random.Random(seed)
-            drawn = flipped = grassy = 0
+            drawn = flipped = grassy = no_flip = 0
             for sample in range(SAMPLES):
                 parked.seek(0)
                 h.load_state(parked)
@@ -119,6 +129,8 @@ class PrepareOAMFuzz:
                 for slot in range(16):
                     kind = rng.random()
                     picture = 0 if kind < 0.25 else rng.randrange(1, 256)
+                    if picture and rng.random() < 0.3:
+                        picture = rng.choice(sorted(NO_FLIP))
                     if picture and kind < 0.35:
                         image = 0xFF
                     else:
@@ -144,6 +156,7 @@ class PrepareOAMFuzz:
                         drawn += 1
                         row = (image & 0xF) + (0x10 if image >= 0xA0 else 0)
                         flipped += FACINGS[row][1] == "F"
+                        no_flip += picture in NO_FLIP and row in NO_FLIP_ROWS
                         grassy += bool(grass[-1] & 0x80)
                 sp = 0xDFF0
                 target = h.address("Bankswitch.Return")
@@ -168,6 +181,7 @@ class PrepareOAMFuzz:
             self.assertGreater(drawn, SAMPLES * 3)
             self.assertGreater(flipped, SAMPLES // 2)
             self.assertGreater(grassy, SAMPLES)
+            self.assertGreater(no_flip, SAMPLES // 10)
         finally:
             h.close()
 

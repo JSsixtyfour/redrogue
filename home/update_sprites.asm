@@ -15,3 +15,29 @@ LearnMoveOverMap::
 	ld hl, wStatusFlags7
 	res BIT_LEARN_MOVE_HIDES_SPRITES, [hl]
 	ret
+
+; PrepareOAMData calls this only for a facing row that mirrors (c has
+; OAM_XFLIP), with hl = that row's attribute byte in
+; SpriteFacingAndAnimationTable. A no-flip sheet draws its walk down and walk up
+; frames symmetric, so rows 3 and 7 (walk step 3, which mirrors the step 1 pose)
+; are drawn as is: the down cycle is 1 4 1 4 instead of 1 4 1 mirrored-4.
+; Facing right still mirrors the left frames.
+; Clobbers a and hl; keeps b, c (apart from the flip bit), d and e.
+PrepareOAMNoFlip::
+	ld a, l
+	sub LOW(SpriteFacingAndAnimationTable + 3 * 2 + 1) ; row 3 -> 0, row 7 -> 8
+	and ~8 ; rows 12-15, the other mirrored rows, stay nonzero
+	ret nz
+	ldh a, [hSpriteOffset2]
+	ld l, a
+	ld h, HIGH(wSpriteStateData1)
+	ld a, [hl] ; [x#SPRITESTATEDATA1_PICTUREID]
+	cp SPRITE_DRATINI
+	jr z, .noFlip
+	cp SPRITE_DRAGONAIR
+	jr z, .noFlip
+	cp SPRITE_MAGIKARP
+	ret nz
+.noFlip
+	res B_OAM_XFLIP, c
+	ret

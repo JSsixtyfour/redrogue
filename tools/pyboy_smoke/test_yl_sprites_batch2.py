@@ -151,6 +151,32 @@ class BatchTwoRuntimeTest(unittest.TestCase):
                     self.assertEqual(bytes(memory[standing:standing + 192]), sheet[:192], "standing half")
                     self.assertEqual(bytes(memory[walking:walking + 192]), sheet[192:], "walk half")
 
+    def test_picture_ids_past_80_load_their_own_sheet(self) -> None:
+        """The loader's SpriteSheetPointerTable index was 8-bit until 2026-12-09:
+        (id - 1) * 4 lost a carry, so ids $81+ read a row $200 bytes too early.
+        These four straddle that edge."""
+        h = self.harness
+        ids = sprite_ids()
+        chosen = ("GENERIC_QUAD", "DRATINI", "DRAGONAIR", "MAGIKARP")
+        self.assertEqual(ids["GENERIC_QUAD"], 0x80)
+        self.assertTrue(all(ids[n] > 0x80 for n in chosen[1:]), "no id past $80 to test")
+        h.boot_debug1(self.maps["SILPH_CO_DORM"])
+        for slot, name in enumerate(chosen, start=1):
+            h.write8(f"wSprite0{slot}StateData1", ids[name])
+        self.park()
+        h.call_routine("InitMapSprites")
+        memory = h.pyboy.memory
+        vram = h.address("vNPCSprites")
+        for slot, name in enumerate(chosen, start=1):
+            base = h.read8(f"wSprite0{slot}StateData2ImageBaseOffset")
+            with self.subTest(name=name, base=base):
+                self.assertTrue(1 <= base <= 10, "not given a walking VRAM slot")
+                standing = vram + (base - 1) * 192
+                walking = standing + 0x800
+                sheet = padded_sheet(name)
+                self.assertEqual(bytes(memory[standing:standing + 192]), sheet[:192], "standing half")
+                self.assertEqual(bytes(memory[walking:walking + 192]), sheet[192:], "walk half")
+
 
 if __name__ == "__main__":
     unittest.main()

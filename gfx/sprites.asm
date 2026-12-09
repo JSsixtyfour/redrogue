@@ -325,3 +325,14 @@ GenericPlantSprite::
 GenericQuadSprite::
 	INCBIN "gfx/sprites/generic_quad.2bpp"
 	ASSERT @ - GenericQuadSprite == 24 tiles
+; No-flip walking sheets (2026-12-09): the walk down/up frame is symmetric, so
+; PrepareOAMNoFlip draws step 3 unmirrored and the cycle is 1 4 1 4.
+DratiniSprite::
+	INCBIN "gfx/sprites/dratini.2bpp"
+	ASSERT @ - DratiniSprite == 24 tiles
+DragonairSprite::
+	INCBIN "gfx/sprites/dragonair.2bpp"
+	ASSERT @ - DragonairSprite == 24 tiles
+MagikarpSprite::
+	INCBIN "gfx/sprites/magikarp.2bpp"
+	ASSERT @ - MagikarpSprite == 24 tiles

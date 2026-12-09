@@ -66,14 +66,18 @@ def summary(values):
 class RoutineTimer:
     """Inclusive clocks per call, closed at the real return (SP matched), VBlank subtracted."""
 
-    def __init__(self, h, labels):
-        self.h, self.labels = h, [l for l in labels if l in h.symbols._symbols]
+    def __init__(self, h, labels, rom):
+        self.h, self.labels, self.rom = h, [l for l in labels if l in h.symbols._symbols], rom
         self.pending = defaultdict(list)
         self.returns = set()
         self.records = defaultdict(list)
         self.vblank = 0
         self._vblank_start = None
         self.enabled = False
+        # Calls whose return address holds a direct call/jp into another hooked
+        # routine: closed at that routine's entry instead of by a return hook.
+        self.chained = defaultdict(list)
+        self.unsafe_returns = Counter()
         for name in self.labels:
             h.register_hook(name, lambda _, name=name: self.enter(name))
         if "VBlank" not in self.labels:
@@ -101,34 +105,82 @@ class RoutineTimer:
             self._vblank_start = h.cycle_count()
             return
         sp = h.pyboy.register_file.SP
+        now = h.cycle_count()
+        here = h.symbols.get(name)
+        here = (0 if here[1] < 0x4000 else here[0], here[1])
+        # Close calls that returned onto the `call`/`jp` that brought us here.
+        waiting = self.chained.get(here)
+        if waiting:
+            keep = []
+            for item in waiting:
+                name0, ret_sp, start, vstart, transfer, cost = item
+                if ret_sp == sp + (2 if transfer == "call" else 0):
+                    self._record(name0, now - cost - start, vstart)
+                else:
+                    keep.append(item)
+            self.chained[here] = keep
         addr = h.pyboy.memory[sp] | h.pyboy.memory[sp + 1] << 8
         key = (0 if addr < 0x4000 else h.read8("hLoadedROMBank"), addr)
-        self.pending[key].append((name, sp + 2, h.cycle_count(), self.vblank))
+        # PyBoy 2.7 can re-fire a hook forever when the instruction run while
+        # stepping off another hook lands straight on a hook (measured
+        # 2026-12-09: VBlank's `call AutoBgMapTransfer / call VBlankCopyBgMap`
+        # wedged a cemetery run with ~186k hits/s at VBlankCopyBgMap). Never
+        # put a return hook where its instruction can land on a hook.
+        op = self._byte(key, 0)
+        hooked = self.h._hook_callbacks
+        if op in (0xCD, 0xC3):
+            target = self._byte(key, 1) | self._byte(key, 2) << 8
+            tkey = (0 if target < 0x4000 else key[0], target)
+            if tkey in hooked:
+                transfer, cost = ("call", 24) if op == 0xCD else ("jp", 16)
+                self.chained[tkey].append((name, sp + 2, now, self.vblank, transfer, cost))
+                return
+        nxt = (key[0], key[1] + opcode_length(op))
+        nxt = (0 if nxt[1] < 0x4000 else key[0], nxt[1])
+        branch = None
+        if op in (0x18, 0x20, 0x28, 0x30, 0x38):  # jr / jr cc
+            rel = self._byte(key, 1)
+            branch = key[1] + 2 + (rel - 256 if rel > 127 else rel)
+        elif op in (0xC2, 0xCA, 0xD2, 0xDA, 0xC4, 0xCC, 0xD4, 0xDC, 0xCD, 0xC3):
+            branch = self._byte(key, 1) | self._byte(key, 2) << 8
+        lands = branch is not None and (0 if branch < 0x4000 else key[0], branch) in hooked
+        if (op in (0xC9, 0xD9, 0xE9) or op & 0xC7 == 0xC7 or op in (0xC0, 0xC8, 0xD0, 0xD8)
+                or nxt in hooked or lands):
+            self.unsafe_returns[name] += 1
+            return
+        self.pending[key].append((name, sp + 2, now, self.vblank))
         if key not in self.returns:
             self.returns.add(key)
             h._register_at(key, lambda _, key=key: self.leave(key))
+
+    def _byte(self, key, offset):
+        bank, addr = key
+        addr += offset
+        index = addr if addr < 0x4000 else bank * 0x4000 + addr - 0x4000
+        return self.rom[index]
+
+    def _record(self, name, elapsed, vstart):
+        own = elapsed - (self.vblank - vstart)
+        if self.enabled:
+            self.records[name].append(own)
 
     def leave(self, key):
         stack = self.pending[key]
         sp = self.h.pyboy.register_file.SP
         while stack and stack[-1][1] == sp:
             name, _, start, vstart = stack.pop()
-            elapsed = self.h.cycle_count() - start
-            if name == "VBlank":
-                self.vblank += elapsed
-                own = elapsed
-            else:
-                own = elapsed - (self.vblank - vstart)
-            if self.enabled:
-                self.records[name].append(own)
+            self._record(name, self.h.cycle_count() - start, vstart)
 
     def reset(self):
         self.records = defaultdict(list)
 
     def report(self, frames):
-        return {name: summary(v) | {"per_frame": round(len(v) / max(frames, 1), 2),
-                                     "clocks_per_frame": round(sum(v) / max(frames, 1))}
-                for name, v in sorted(self.records.items(), key=lambda kv: -sum(kv[1]))}
+        out = {name: summary(v) | {"per_frame": round(len(v) / max(frames, 1), 2),
+                                    "clocks_per_frame": round(sum(v) / max(frames, 1))}
+               for name, v in sorted(self.records.items(), key=lambda kv: -sum(kv[1]))}
+        for name, count in self.unsafe_returns.items():
+            out.setdefault(name, {})["untimed_calls_unsafe_return"] = count
+        return out
 
 
 class FrameBudget:
@@ -360,7 +412,7 @@ def run(args):
         out["xy"] = (h.read8("wXCoord"), h.read8("wYCoord"))
         h.wait_until(lambda: not in_battle(h), "no battle", 600)
 
-        timer = RoutineTimer(h, ROUTINES)
+        timer = RoutineTimer(h, ROUTINES, rom)
         budget = FrameBudget(h)
         dispatch = DispatchCounter(h, rom)
         reti = next(a for a in range(*h.symbols.routine_range("VBlank")[1:]) if rom[a] == 0xD9)

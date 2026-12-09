@@ -14,7 +14,7 @@ DEF FACING_WALKING_UP    EQU $84
 DEF FACING_STANDING_LEFT EQU $08
 DEF FACING_WALKING_LEFT  EQU $88
 
-SpriteFacingAndAnimationTable:
+SpriteFacingAndAnimationTable:: ; also read by PrepareOAMNoFlip (HOME)
 ; This table is used for overworld sprites $1-$9.
 	facing FACING_STANDING_DOWN, 0         ; facing down, walk animation frame 0
 	facing FACING_WALKING_DOWN,  0         ; facing down, walk animation frame 1

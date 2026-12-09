@@ -70,6 +70,8 @@ PrepareOAMData::
 	add b
 	ld b, a                  ; b = top-left tile id
 	ld c, [hl]               ; c = top row attributes (0 or OAM_XFLIP)
+	bit B_OAM_XFLIP, c
+	call nz, PrepareOAMNoFlip ; no-flip sheets: rows 3 and 7 drawn as is
 
 ; get sprite priority
 	ASSERT HIGH(wSpriteStateData2) == HIGH(wSpriteStateData1) + 1

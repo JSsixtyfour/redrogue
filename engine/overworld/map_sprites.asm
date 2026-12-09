@@ -141,19 +141,16 @@ LoadMapSpriteTilePatterns:
 	ldh [hVRAMSlot], a ; used to determine if it's 4-tile sprite later
 	ld a, b ; a = current sprite picture ID
 	dec a
-	add a
-	add a
 	push bc
 	push hl
-	ld hl, SpriteSheetPointerTable
-	jr nc, .noCarry
-	inc h
-.noCarry
-	add l
+	; 16-bit index: (id - 1) * 4 overflows 8 bits from picture id $41, and the
+	; old add a / add a kept only the second carry, so $81+ read the wrong row.
 	ld l, a
-	jr nc, .noCarry2
-	inc h
-.noCarry2
+	ld h, 0
+	add hl, hl
+	add hl, hl
+	ld de, SpriteSheetPointerTable ; de is free: ReadSpriteSheetData sets it
+	add hl, de
 	push hl
 	call ReadSpriteSheetData
 	push af

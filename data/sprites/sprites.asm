@@ -152,4 +152,7 @@ SpriteSheetPointerTable:
 	overworld_sprite GenericBugSprite, 12       ; SPRITE_GENERIC_BUG
 	overworld_sprite GenericPlantSprite, 12     ; SPRITE_GENERIC_PLANT
 	overworld_sprite GenericQuadSprite, 12      ; SPRITE_GENERIC_QUAD
+	overworld_sprite DratiniSprite, 12          ; SPRITE_DRATINI
+	overworld_sprite DragonairSprite, 12        ; SPRITE_DRAGONAIR
+	overworld_sprite MagikarpSprite, 12         ; SPRITE_MAGIKARP
 	assert_table_length NUM_SPRITES
