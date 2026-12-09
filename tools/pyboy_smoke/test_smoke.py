@@ -930,6 +930,10 @@ class SaveLoadSmokeTest(HarnessTestCase):
     def test_run_state_survives_real_save_and_load(self) -> None:
         assert self.harness is not None
         self.harness.boot_to_lobby()
+        # boot_to_lobby returns before the lobby's wild-area preload finishes. A
+        # call made mid-PFacPreload resumes it with SRAM still enabled, so the
+        # sGameData reads below see bank 1 data instead of the closed-SRAM $FF.
+        self.harness.park_before_hijack(idle=True)
 
         sentinels = {
             "wVisitedStagesBitfield": [0xA5, 0x5A, 0x3C, 0xC3],

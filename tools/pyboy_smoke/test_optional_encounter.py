@@ -254,7 +254,9 @@ class OptionalEncounterTest(ForestWalk, unittest.TestCase):
         self.assertEqual(h.read8('wSprite01StateData1'),0)
 
     def test_level_latch_and_clear_preserve_main_boss_and_follower(self):
-        h=self.h;h.boot_to_lobby();h.park_before_hijack()
+        # idle: a plain park can land inside the lobby's wild-area preload, whose
+        # PFacPreload pops its saved wBattleCount over the count written below.
+        h=self.h;h.boot_to_lobby();h.park_before_hijack(idle=True)
         snapshot=io.BytesIO();h.save_state(snapshot)
         for count in (1,8,9,70,250):
             h.load_state(snapshot);h.write8('wBattleCount',count)
