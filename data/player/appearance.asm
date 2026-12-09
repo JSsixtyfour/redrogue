@@ -62,7 +62,7 @@ PlayerAppearanceTable::
 	; Female entries start here — see FIRST_FEMALE_APPEARANCE.
 	player_appearance GreenSprite,        GreenPicFront,   GreenPicBack,  .green
 	player_appearance BeautySprite,       BeautyPic,       BeautyPicBack, .beauty
-	player_appearance ChannelerSprite,    ChannelerPic,    GreenPicBack,  .channeler
+	player_appearance ChannelerSprite,    ChannelerPic,    ChannelerPicBack, .channeler
 	player_appearance CooltrainerFSprite, JrTrainerFPic,   JrTrainerFPicBack, .jrTrainerF
 	player_appearance CooltrainerFSprite, CooltrainerFPic, CooltrainerFPicBack, .coolTrainerF
 	player_appearance CooltrainerFSprite, LassPic,         GreenPicBack,  .lass
