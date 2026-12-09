@@ -30,6 +30,10 @@ class RunningWildEncounterTest(HarnessTestCase):
         debug_bit = 1 << ram["BIT_DEBUG_MODE"]
 
         h.boot_to_lobby(battle_count=11, encounter_kind=4, wild_type="cave")
+        # The lobby rolls a stage event with Random; an armed Burglar's arrival
+        # text holds the player still, so a cycle change anywhere can turn this
+        # walk into 0 steps (2026-12-09). The test is about running, not events.
+        h.write8("wStageEvent", 0)
         h.preload_and_enter_wild_area(maps["PROCEDURAL_CAVE_1"], "cave")
         h.write8("wStatusFlags6", h.read8("wStatusFlags6") & ~debug_bit & 0xFF)
         h.write8("wProcCaveWildBudget", 0)

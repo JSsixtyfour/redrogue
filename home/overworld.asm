@@ -45,7 +45,26 @@ OverworldLoop::
 	call Check60FPS
 	call z, DelayFrame
 OverworldLoopLessDelay::
+	; SetCPUSpeed only acts on CGB when the 60 FPS option disagrees with KEY1's
+	; current-speed bit. Test that here: the predef dispatch alone cost ~520
+	; clocks every overworld pass (measured 2026-12-08), almost always for
+	; nothing. Uses only a and flags; the predef also leaves bc/de/hl intact.
+	ldh a, [hGBC]
+	and a
+	jr z, .cpuSpeedSet               ; double speed is CGB-only
+	ld a, [wOptions2]
+	bit BIT_60_FPS, a                ; Z = single speed wanted
+	ldh a, [rKEY1]                   ; (ldh keeps the flags)
+	jr z, .wantSingleSpeed
+	bit 7, a                         ; KEY1 bit 7 = running at double speed
+	jr nz, .cpuSpeedSet
+	jr .setCPUSpeed
+.wantSingleSpeed
+	bit 7, a
+	jr z, .cpuSpeedSet
+.setCPUSpeed
 	predef SetCPUSpeed
+.cpuSpeedSet
 	; Shin Red import: spinner speedup, 2026-08-26. Was an unconditional
 	; DelayFrame here - CheckForSpinAndDelay skips it specifically on a frame
 	; where LoadSpinnerArrowTiles is about to run its own transfer, since that
