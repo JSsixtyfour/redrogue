@@ -349,6 +349,9 @@ FollowerResolveLeadPicture:
 	db SPRITE_OMANYTE_DECO
 	db SPRITE_PIKACHU
 	db SPRITE_CHANSEY
+	db SPRITE_GENERIC_BUG
+	db SPRITE_GENERIC_PLANT
+	db SPRITE_GENERIC_QUAD
 	assert @ - .categoryToWalkingSprite == NUM_MON_SPRITE_CATEGORIES
 
 ; Yellow also suppresses Pikachu during battle/transition lifecycle states.

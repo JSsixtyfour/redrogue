@@ -149,16 +149,16 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('RAICHU', 0, 'SPRITE_MONSTER'),
             ('RAICHU', 1, 'SPRITE_FAIRY'),        # Alolan Raichu
             ('SLOWPOKE', 1, 'SPRITE_SLOWPOKE'),   # Galarian Slowpoke
-            ('VAPOREON', 0, 'SPRITE_MONSTER'),
-            ('VAPOREON', 1, 'SPRITE_MONSTER'),    # Glaceon follows its base
-            ('VAPOREON', 2, 'SPRITE_MONSTER'),    # Sylveon follows its base
+            ('VAPOREON', 0, 'SPRITE_GENERIC_QUAD'), # quadruped party icon
+            ('VAPOREON', 1, 'SPRITE_GENERIC_QUAD'), # Glaceon follows its base
+            ('VAPOREON', 2, 'SPRITE_GENERIC_QUAD'), # Sylveon follows its base
             ('QWILFISH', 0, 'SPRITE_SEEL'),
             ('QWILFISH', 1, 'SPRITE_SEEL'),       # Hisuian Qwilfish follows its base
             ('QWILFISH', 2, 'SPRITE_SEEL'),       # Overqwil follows its base
             ('TENTACOOL', 0, 'SPRITE_SEEL'),
             ('TENTACOOL', 1, 'SPRITE_MONSTER'),   # Toedscool
             ('TENTACRUEL', 1, 'SPRITE_MONSTER'),  # Toedscruel
-            ('VULPIX', 0, 'SPRITE_MONSTER'),
+            ('VULPIX', 0, 'SPRITE_GENERIC_QUAD'),
             ('VULPIX', 1, 'SPRITE_FAIRY'),        # Alolan Vulpix
             ('NINETALES', 1, 'SPRITE_FAIRY'),     # Alolan Ninetales
             ('DRAGONAIR', 0, 'SPRITE_MONSTER'),
@@ -170,16 +170,28 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('MANTINE', 0, 'SPRITE_SEEL'),
             ('CORSOLA', 0, 'SPRITE_SEEL'),
             ('CLOYSTER', 0, 'SPRITE_MONSTER'),    # unchanged
-            ('HOPPIP', 0, 'SPRITE_FAIRY'),
+            ('HOPPIP', 0, 'SPRITE_FAIRY'),        # kept fairy over the generic plant sheet
             ('SKIPLOOM', 0, 'SPRITE_FAIRY'),
             ('JUMPLUFF', 0, 'SPRITE_FAIRY'),
             ('TOGEPI', 0, 'SPRITE_FAIRY'),
             ('TOGETIC', 0, 'SPRITE_FAIRY'),
             ('CELEBI', 0, 'SPRITE_FAIRY'),
             ('HO_OH', 0, 'SPRITE_BIRD'),          # shares Celebi's byte
-            ('SNUBBULL', 0, 'SPRITE_MONSTER'),    # unchanged
-            ('GRANBULL', 0, 'SPRITE_MONSTER'),    # unchanged, shares Qwilfish's byte
+            ('SNUBBULL', 0, 'SPRITE_GENERIC_QUAD'),
+            ('GRANBULL', 0, 'SPRITE_GENERIC_QUAD'), # shares Qwilfish's byte
             ('SIRFETCHD', 0, 'SPRITE_BIRD'),      # shares Magnezone's byte
+            # 2026-12-09 generic sheets; dedicated sheets still win over them.
+            ('BULBASAUR', 0, 'SPRITE_GENERIC_PLANT'),
+            ('CATERPIE', 0, 'SPRITE_GENERIC_BUG'),
+            ('SCIZOR', 0, 'SPRITE_GENERIC_BUG'),
+            ('ARCANINE', 0, 'SPRITE_GENERIC_QUAD'),
+            ('AIPOM', 0, 'SPRITE_GENERIC_QUAD'),     # shares Jumpluff's byte
+            ('CHARMANDER', 0, 'SPRITE_MONSTER'),     # shares Skiploom's byte
+            ('BUTTERFREE', 0, 'SPRITE_BUTTERFREE'),
+            ('RATTATA', 0, 'SPRITE_RATTATA'),
+            ('SLOWPOKE', 0, 'SPRITE_SLOWPOKE'),
+            ('CUBONE', 0, 'SPRITE_CUBONE'),
+            ('CHARIZARD', 0, 'SPRITE_CHARIZARD'),
         ]
         for species, form, sprite in cases:
             with self.subTest(species=species, form=form, path='boss'):

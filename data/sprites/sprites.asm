@@ -149,4 +149,7 @@ SpriteSheetPointerTable:
 	overworld_sprite RattataSprite, 12          ; SPRITE_RATTATA
 	overworld_sprite SandslashSprite, 12        ; SPRITE_SANDSLASH
 	overworld_sprite CharizardSprite, 12        ; SPRITE_CHARIZARD
+	overworld_sprite GenericBugSprite, 12       ; SPRITE_GENERIC_BUG
+	overworld_sprite GenericPlantSprite, 12     ; SPRITE_GENERIC_PLANT
+	overworld_sprite GenericQuadSprite, 12      ; SPRITE_GENERIC_QUAD
 	assert_table_length NUM_SPRITES

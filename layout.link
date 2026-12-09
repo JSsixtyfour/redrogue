@@ -612,6 +612,10 @@ ROMX $41
 	; (Charizard's row needed 4 B; $05 had 0). Floating before; reached only by
 	; the hidden_text_predef rows, which carry BANK(). Keep the file whole.
 	"School Notebooks"
+	; Pinned here 2026-12-09 to free $05 for the three generic category sheet
+	; rows in SpriteSheetPointerTable ($05 had 4 B; they need 12). Floating
+	; before; FollowerLoadStandingFrames is reached only by farcall.
+	"Follower Heal Frames"
 WRAM0
 	"Audio RAM"
 	org $c100

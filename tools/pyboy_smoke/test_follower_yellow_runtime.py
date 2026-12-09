@@ -9,6 +9,10 @@ from source_constants import parse_map_constants, parse_rgbds_constants
 
 
 ROOT = Path(__file__).resolve().parents[2]
+
+# The Debug1 fixture's lead is Exeggutor: grass party icon, no dedicated sheet,
+# so it follows as the generic plant sheet (SPRITE_MONSTER before 2026-12-09).
+LEAD_SHEET = "SPRITE_GENERIC_PLANT"
 ARTIFACTS = Path(__file__).resolve().parent / "artifacts"
 
 
@@ -449,7 +453,7 @@ class YellowFollowerRuntimeTest(unittest.TestCase):
         self.assertGreater(prepare["count"], 0, "FollowerPrepareMap was never reached")
         self.assertEqual(
             self.harness.read8("wSprite15StateData1PictureID"),
-            sprites["SPRITE_MONSTER"],
+            sprites[LEAD_SHEET],
         )
         self.assertEqual(self.harness.read8("wSprite15StateData2ImageBaseOffset"), 2)
 
@@ -624,7 +628,7 @@ class YellowFollowerRuntimeTest(unittest.TestCase):
                 self.harness.read8("wSprite15StateData1XPixels"),
             ),
             (
-                sprites["SPRITE_MONSTER"],
+                sprites[LEAD_SHEET],
                 2,
                 saved_map_y,
                 saved_map_x,
@@ -815,7 +819,7 @@ class YellowFollowerRuntimeTest(unittest.TestCase):
         )
         self.assertEqual(
             self.harness.read8("wSprite15StateData1PictureID"),
-            sprites["SPRITE_MONSTER"],
+            sprites[LEAD_SHEET],
         )
         self.assertEqual(self.harness.read8("wSprite15StateData2ImageBaseOffset"), 2)
         self.assertEqual(self.harness.read8("wFontLoaded") & 1, 0)
@@ -1025,7 +1029,7 @@ class YellowFollowerRuntimeTest(unittest.TestCase):
         )
         self.assertEqual(
             self.harness.read8("wSprite15StateData1PictureID"),
-            sprites["SPRITE_MONSTER"],
+            sprites[LEAD_SHEET],
         )
         self.assertEqual(self.harness.read8("wSprite15StateData2ImageBaseOffset"), 2)
 
@@ -1077,7 +1081,7 @@ class YellowFollowerRuntimeTest(unittest.TestCase):
                 self.harness.read8("wFollowerSpawnState"),
             ),
             (
-                sprites["SPRITE_MONSTER"],
+                sprites[LEAD_SHEET],
                 2,
                 self.harness.read8("wYCoord") + 4,
                 self.harness.read8("wXCoord") + 4,
@@ -1097,7 +1101,7 @@ class YellowFollowerRuntimeTest(unittest.TestCase):
             1200,
         )
         self.harness.tick(60)
-        self.assertEqual(self.harness.read8("wSprite15StateData1PictureID"), sprites["SPRITE_MONSTER"])
+        self.assertEqual(self.harness.read8("wSprite15StateData1PictureID"), sprites[LEAD_SHEET])
         self.assertEqual(self.harness.read8("wSprite15StateData2ImageBaseOffset"), 2)
         self.assertEqual(self.harness.read8("wFollowerSpawnState"), 0)
 
@@ -1176,7 +1180,7 @@ class YellowFollowerRuntimeTest(unittest.TestCase):
                 self.harness.read8("wSprite15StateData1PictureID"),
                 self.harness.read8("hCurMap"),
             ),
-            (0, 0, 1 << 2, 0, 0, sprites["SPRITE_MONSTER"], maps["SILPH_CO_DORM"]),
+            (0, 0, 1 << 2, 0, 0, sprites[LEAD_SHEET], maps["SILPH_CO_DORM"]),
         )
         append_commands = []
         append_bank, append_address = self.harness.symbols.get("FollowerAppendCommand")
@@ -1247,7 +1251,7 @@ class YellowFollowerRoute1CGBContract:
             sprites["SPRITE_OAK"],
             sprites["SPRITE_SWIMMER"],
         ]
-        self.assertEqual(fixed_set[0], sprites["SPRITE_MONSTER"])
+        self.assertEqual(fixed_set[0], sprites[LEAD_SHEET])
         self.assertEqual(len([p for p in original_walking if p in fixed_set[1:9]]), 8)
         self.assertEqual(
             fixed_set[9:],
@@ -1265,7 +1269,7 @@ class YellowFollowerRoute1CGBContract:
             )
         self.assertEqual(
             self.harness.read8("wSprite15StateData1PictureID"),
-            sprites["SPRITE_MONSTER"],
+            sprites[LEAD_SHEET],
         )
         self.assertEqual(self.harness.read8("wSprite15StateData2ImageBaseOffset"), 2)
 

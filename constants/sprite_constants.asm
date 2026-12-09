@@ -133,6 +133,9 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_RATTATA                 ; $7B full walking sheet (2026-11-30); every Rattata form
 	const SPRITE_SANDSLASH               ; $7C full walking sheet (2026-12-07); every Sandslash form
 	const SPRITE_CHARIZARD               ; $7D full walking sheet (2026-12-07); every Charizard form
+	const SPRITE_GENERIC_BUG             ; $7E generic walking sheets (2026-12-09) for
+	const SPRITE_GENERIC_PLANT           ; $7F species in the bug / plant / quad
+	const SPRITE_GENERIC_QUAD            ; $80 overworld categories
 DEF NUM_SPRITES EQU const_value - 1
 
 ; SpriteSheetPointerTable bank byte, bit 7: a 12-tile sheet with standing poses
@@ -153,4 +156,7 @@ DEF SPRITE_SHEET_STAND_ONLY   EQU 1 << SPRITE_SHEET_STAND_ONLY_F
 	const MON_SPRITE_CATEGORY_FOSSIL
 	const MON_SPRITE_CATEGORY_PIKACHU
 	const MON_SPRITE_CATEGORY_CHANSEY
+	const MON_SPRITE_CATEGORY_BUG       ; 2026-12-09 generic sheets: party icon
+	const MON_SPRITE_CATEGORY_PLANT     ; category bug / grass / quadruped
+	const MON_SPRITE_CATEGORY_QUAD
 DEF NUM_MON_SPRITE_CATEGORIES EQU const_value

@@ -985,6 +985,9 @@ PCBossSpriteCategoryTable:
 	db SPRITE_FOSSIL    ; MON_SPRITE_CATEGORY_FOSSIL
 	db SPRITE_PIKACHU   ; MON_SPRITE_CATEGORY_PIKACHU
 	db SPRITE_CHANSEY   ; MON_SPRITE_CATEGORY_CHANSEY
+	db SPRITE_GENERIC_BUG   ; MON_SPRITE_CATEGORY_BUG
+	db SPRITE_GENERIC_PLANT ; MON_SPRITE_CATEGORY_PLANT
+	db SPRITE_GENERIC_QUAD  ; MON_SPRITE_CATEGORY_QUAD
 	assert @ - PCBossSpriteCategoryTable == NUM_MON_SPRITE_CATEGORIES
 
 ; 95-byte nibble-packed species -> neutral overworld sprite category table.
@@ -992,69 +995,73 @@ PCBossSpriteCategoryTable:
 ; low nibble = second (even internal ID). e.g. $01 ; XATU,KINGLER makes KINGLER
 ; the bird, not XATU - this exact swap gave eight rows the wrong sprite.
 ; M=MONSTER(0) B=BIRD(1) S=SEEL(2) F=FAIRY(3) P=POKEBALL(4) N=SNORLAX(5) O=FOSSIL(6) K=PIKACHU(7) C=CHANSEY(8)
+; G=BUG(9) L=PLANT(A) Q=QUAD(B): since 2026-12-09 every species whose party icon
+; is the bug, grass or quadruped category (vanilla pret's icons for 1-151, whose
+; party icons are now species-unique) and that has no dedicated sheet, except
+; the Hoppip line, which keeps the fairy sheet by choice.
 PokemonSpriteCategoryTable:
 	db $00 ; $01,$02 RHYDON,KANGASKHAN
 	db $03 ; $03,$04 NIDORAN_M,CLEFAIRY
 	db $14 ; $05,$06 SPEAROW,VOLTORB
 	db $00 ; $07,$08 NIDOKING,SLOWBRO
-	db $00 ; $09,$0A IVYSAUR,EXEGGUTOR
-	db $00 ; $0B,$0C LICKITUNG,EXEGGCUTE
+	db $AA ; $09,$0A IVYSAUR,EXEGGUTOR
+	db $0A ; $0B,$0C LICKITUNG,EXEGGCUTE
 	db $00 ; $0D,$0E GRIMER,GENGAR
 	db $00 ; $0F,$10 NIDORAN_F,NIDOQUEEN
-	db $00 ; $11,$12 CUBONE,RHYHORN
-	db $20 ; $13,$14 LAPRAS,ARCANINE
+	db $0B ; $11,$12 CUBONE,RHYHORN
+	db $2B ; $13,$14 LAPRAS,ARCANINE
 	db $00 ; $15,$16 MEW,GYARADOS
 	db $62 ; $17,$18 SHELLDER,TENTACOOL
-	db $00 ; $19,$1A GASTLY,SCYTHER
+	db $09 ; $19,$1A GASTLY,SCYTHER
 	db $60 ; $1B,$1C STARYU,BLASTOISE
-	db $00 ; $1D,$1E PINSIR,TANGELA
-	db $00 ; $1F,$20 skip,CHIKORITA(M)
-	db $00 ; $21,$22 GROWLITHE,ONIX
+	db $9A ; $1D,$1E PINSIR,TANGELA
+	db $0A ; $1F,$20 skip,CHIKORITA(M)
+	db $B0 ; $21,$22 GROWLITHE,ONIX
 	db $11 ; $23,$24 FEAROW,PIDGEY
 	db $20 ; $25,$26 SLOWPOKE,KADABRA
 	db $08 ; $27,$28 GRAVELER,CHANSEY
 	db $00 ; $29,$2A MACHOKE,MR_MIME
 	db $00 ; $2B,$2C HITMONLEE,HITMONCHAN
-	db $00 ; $2D,$2E ARBOK,PARASECT
+	db $09 ; $2D,$2E ARBOK,PARASECT
 	db $20 ; $2F,$30 PSYDUCK,DROWZEE
-	db $00 ; $31,$32 GOLEM,BAYLEEF(M)
-	db $00 ; $33,$34 MAGMAR,MEGANIUM(M)
+	db $0B ; $31,$32 GOLEM,BAYLEEF(M)
+	db $0B ; $33,$34 MAGMAR,MEGANIUM(M)
 	db $04 ; $35,$36 ELECTABUZZ,MAGNETON
 	db $00 ; $37,$38 KOFFING,CYNDAQUIL
 	db $02 ; $39,$3A MANKEY,SEEL
-	db $00 ; $3B,$3C DIGLETT,TAUROS
+	db $0B ; $3B,$3C DIGLETT,TAUROS
 	db $00 ; $3D,$3E QUILAVA,TYPHLOSION
 	db $01 ; $3F,$40 TOTODILE,FARFETCHD (bird sprite for Farfetch'd)
-	db $00 ; $41,$42 VENONAT,DRAGONITE
+	db $90 ; $41,$42 VENONAT,DRAGONITE
 	db $00 ; $43,$44 CROCONAW,FERALIGATR
-	db $00 ; $45,$46 SENTRET,DODUO
+	db $B0 ; $45,$46 SENTRET,DODUO
 	db $00 ; $47,$48 POLIWAG,JYNX
 	db $11 ; $49,$4A MOLTRES,ARTICUNO
 	db $10 ; $4B,$4C ZAPDOS,DITTO
 	db $00 ; $4D,$4E MEOWTH,KRABBY
-	db $01 ; $4F,$50 FURRET,HOOTHOOT (bird sprite for Hoothoot, matches Pidgey/Fearow)
-	db $10 ; $51,$52 NOCTOWL,VULPIX (bird sprite for Noctowl)
-	db $07 ; $53,$54 NINETALES,PIKACHU
-	db $00 ; $55,$56 RAICHU,LEDYBA
-	db $00 ; $57,$58 LEDIAN,DRATINI
+	db $B1 ; $4F,$50 FURRET,HOOTHOOT (bird sprite for Hoothoot, matches Pidgey/Fearow)
+	db $1B ; $51,$52 NOCTOWL,VULPIX (bird sprite for Noctowl)
+	db $B7 ; $53,$54 NINETALES,PIKACHU
+	db $09 ; $55,$56 RAICHU,LEDYBA
+	db $90 ; $57,$58 LEDIAN,DRATINI
 	db $06 ; $59,$5A DRAGONAIR,KABUTO
 	db $02 ; $5B,$5C KABUTOPS,HORSEA
-	db $20 ; $5D,$5E SEADRA,SPINARAK (Seel sprite for Seadra)
-	db $00 ; $5F,$60 ARIADOS,SANDSHREW
+	db $29 ; $5D,$5E SEADRA,SPINARAK (Seel sprite for Seadra)
+	db $90 ; $5F,$60 ARIADOS,SANDSHREW
 	db $06 ; $61,$62 SANDSLASH,OMANYTE
 	db $63 ; $63,$64 OMASTAR,JIGGLYPUFF
-	db $30 ; $65,$66 WIGGLYTUFF,EEVEE
-	db $00 ; $67,$68 FLAREON,JOLTEON
-	db $00 ; $69,$6A VAPOREON,MACHOP
+	db $3B ; $65,$66 WIGGLYTUFF,EEVEE
+	db $BB ; $67,$68 FLAREON,JOLTEON
+	db $B0 ; $69,$6A VAPOREON,MACHOP
 	db $00 ; $6B,$6C ZUBAT,EKANS
-	db $00 ; $6D,$6E PARAS,POLIWHIRL
-	db $00 ; $6F,$70 POLIWRATH,WEEDLE
-	db $00 ; $71,$72 KAKUNA,BEEDRILL
+	db $90 ; $6D,$6E PARAS,POLIWHIRL
+	db $09 ; $6F,$70 POLIWRATH,WEEDLE
+	db $99 ; $71,$72 KAKUNA,BEEDRILL
 	db $00 ; $73,$74 CROBAT,DODRIO
 	db $00 ; $75,$76 PRIMEAPE,DUGTRIO
-	db $02 ; $77,$78 VENOMOTH,DEWGONG
+	db $92 ; $77,$78 VENOMOTH,DEWGONG
 	db $22 ; $79,$7A CHINCHOU,LANTURN
-	db $00 ; $7B,$7C CATERPIE,METAPOD
+	db $99 ; $7B,$7C CATERPIE,METAPOD
 	db $00 ; $7D,$7E BUTTERFREE,MACHAMP
 	db $30 ; $7F,$80 TOGEPI,GOLDUCK (fairy sprite for Togepi)
 	db $00 ; $81,$82 HYPNO,GOLBAT
@@ -1062,19 +1069,19 @@ PokemonSpriteCategoryTable:
 	db $23 ; $85,$86 MAGIKARP,TOGETIC
 	db $10 ; $87,$88 NATU,MUK (bird sprite for Natu)
 	db $10 ; $89,$8A XATU,KINGLER (bird sprite for Xatu)
-	db $00 ; $8B,$8C CLOYSTER,MAREEP
+	db $0B ; $8B,$8C CLOYSTER,MAREEP
 	db $43 ; $8D,$8E ELECTRODE,CLEFABLE
 	db $00 ; $8F,$90 WEEZING,PERSIAN
-	db $00 ; $91,$92 MAROWAK,FLAAFFY
+	db $0B ; $91,$92 MAROWAK,FLAAFFY
 	db $00 ; $93,$94 HAUNTER,ABRA
 	db $01 ; $95,$96 ALAKAZAM,PIDGEOTTO
 	db $16 ; $97,$98 PIDGEOT,STARMIE
-	db $00 ; $99,$9A BULBASAUR,VENUSAUR
-	db $20 ; $9B,$9C TENTACRUEL,AMPHAROS (Seel sprite for Tentacruel)
+	db $AA ; $99,$9A BULBASAUR,VENUSAUR
+	db $2B ; $9B,$9C TENTACRUEL,AMPHAROS (Seel sprite for Tentacruel)
 	db $22 ; $9D,$9E GOLDEEN,SEAKING
-	db $00 ; $9F,$A0 BELLOSSOM,MARILL
+	db $A0 ; $9F,$A0 BELLOSSOM,MARILL
 	db $00 ; $A1,$A2 AZUMARILL,SUDOWOODO
-	db $00 ; $A3,$A4 PONYTA,RAPIDASH
+	db $BB ; $A3,$A4 PONYTA,RAPIDASH
 	db $00 ; $A5,$A6 RATTATA,RATICATE
 	db $00 ; $A7,$A8 NIDORINO,NIDORINA
 	db $00 ; $A9,$AA GEODUDE,PORYGON
@@ -1083,46 +1090,46 @@ PokemonSpriteCategoryTable:
 	db $30 ; $AF,$B0 SKIPLOOM,CHARMANDER (fairy sprite for Skiploom)
 	db $00 ; $B1,$B2 SQUIRTLE,CHARMELEON
 	db $00 ; $B3,$B4 WARTORTLE,CHARIZARD
-	db $30 ; $B5,$B6 JUMPLUFF,AIPOM (fairy sprite for Jumpluff)
-	db $00 ; $B7,$B8 SUNKERN,SUNFLORA (was: free hole, MON_GHOST)
-	db $00 ; $B9,$BA ODDISH,GLOOM
-	db $00 ; $BB,$BC VILEPLUME,BELLSPROUT
-	db $00 ; $BD,$BE WEEPINBELL,VICTREEBEL
-	db $00 ; $BF,$C0 WEAVILE,MAMOSWINE
+	db $3B ; $B5,$B6 JUMPLUFF,AIPOM (fairy sprite for Jumpluff)
+	db $AA ; $B7,$B8 SUNKERN,SUNFLORA (was: free hole, MON_GHOST)
+	db $AA ; $B9,$BA ODDISH,GLOOM
+	db $AA ; $BB,$BC VILEPLUME,BELLSPROUT
+	db $AA ; $BD,$BE WEEPINBELL,VICTREEBEL
+	db $0B ; $BF,$C0 WEAVILE,MAMOSWINE
 	; $C1 MISMAGIUS (odd, no even partner yet) shares this byte with whatever
 	; species is next assigned internal id $C2 (an even index).
 	; EDIT this line's high nybble in place when that species is added - do NOT
 	; append a new db line, or every following pair shifts by one nybble and the
 	; table desyncs from PokemonSpriteCategoryTableEnd's own assert.
-	db $00 ; $C1,$C2 MISMAGIUS,YANMA
+	db $09 ; $C1,$C2 MISMAGIUS,YANMA
 	db $00 ; $C3,$C4 WOOPER,QUAGSIRE
 	db $10 ; $C5,$C6 MURKROW,SLOWKING (bird sprite for Murkrow)
-	db $00 ; $C7,$C8 MISDREAVUS,GIRAFARIG
+	db $0B ; $C7,$C8 MISDREAVUS,GIRAFARIG
 	db $00 ; $C9,$CA PINECO,FORRETRESS
 	db $00 ; $CB,$CC DUNSPARCE,GLIGAR
-	db $00 ; $CD,$CE STEELIX,SNUBBULL
-	db $02 ; $CF,$D0 GRANBULL,QWILFISH (Seel sprite for Qwilfish)
-	db $00 ; $D1,$D2 SCIZOR,SHUCKLE
-	db $00 ; $D3,$D4 HERACROSS,SNEASEL
-	db $00 ; $D5,$D6 TEDDIURSA,URSARING
+	db $0B ; $CD,$CE STEELIX,SNUBBULL
+	db $B2 ; $CF,$D0 GRANBULL,QWILFISH (Seel sprite for Qwilfish)
+	db $90 ; $D1,$D2 SCIZOR,SHUCKLE
+	db $9B ; $D3,$D4 HERACROSS,SNEASEL
+	db $BB ; $D5,$D6 TEDDIURSA,URSARING
 	db $00 ; $D7,$D8 SLUGMA,MAGCARGO
-	db $00 ; $D9,$DA SWINUB,PILOSWINE
+	db $BB ; $D9,$DA SWINUB,PILOSWINE
 	db $22 ; $DB,$DC CORSOLA,REMORAID
 	db $02 ; $DD,$DE OCTILLERY,MANTINE (Seel sprite for Mantine)
-	db $10 ; $DF,$E0 SKARMORY,HOUNDOUR (bird sprite for Skarmory)
-	db $02 ; $E1,$E2 HOUNDOOM,KINGDRA (Seel sprite for Kingdra)
-	db $00 ; $E3,$E4 PHANPY,DONPHAN
-	db $00 ; $E5,$E6 PORYGON2,STANTLER
-	db $00 ; $E7,$E8 HITMONTOP,MILTANK
-	db $80 ; $E9,$EA BLISSEY,RAIKOU (Chansey sprite for Blissey)
-	db $00 ; $EB,$EC ENTEI,SUICUNE
+	db $1B ; $DF,$E0 SKARMORY,HOUNDOUR (bird sprite for Skarmory)
+	db $B2 ; $E1,$E2 HOUNDOOM,KINGDRA (Seel sprite for Kingdra)
+	db $BB ; $E3,$E4 PHANPY,DONPHAN
+	db $0B ; $E5,$E6 PORYGON2,STANTLER
+	db $0B ; $E7,$E8 HITMONTOP,MILTANK
+	db $8B ; $E9,$EA BLISSEY,RAIKOU (Chansey sprite for Blissey)
+	db $BB ; $EB,$EC ENTEI,SUICUNE
 	db $00 ; $ED,$EE LARVITAR,PUPITAR
 	db $01 ; $EF,$F0 TYRANITAR,LUGIA (bird sprite for Lugia)
 	db $13 ; $F1,$F2 HO_OH,CELEBI (bird sprite for Ho-oh, fairy for Celebi)
 	db $00 ; $F3,$F4 ANNIHILAPE,LICKILICKY
 	db $14 ; $F5,$F6 SIRFETCHD,MAGNEZONE (bird sprite for Sirfetch'd, Poke Ball for Magnezone)
-	db $00 ; $F7,$F8 TANGROWTH,RHYPERIOR
-	db $00 ; $F9,$FA KLEAVOR,MR_RIME
+	db $A0 ; $F7,$F8 TANGROWTH,RHYPERIOR
+	db $90 ; $F9,$FA KLEAVOR,MR_RIME
 	db $00 ; $FB,$FC ELECTIVIRE,MAGMORTAR
 ; $FD PORYGON_Z (odd, the final species in the roster) shares this byte's
 ; high nybble with $FE, the one spare internal id that no species ever
