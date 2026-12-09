@@ -340,6 +340,10 @@ def run(args):
         elif fx in ("cave", "forest", "facility", "cemetery"):
             h.boot_to_lobby(encounter_kind=4, wild_type=fx)
             h.tick(60 + args.seed)
+            # The lobby rolls the stage event with Random, so any cycle change
+            # re-rolls it; an armed Burglar's arrival text then stalls the
+            # fixture (measured 2026-12-09). Pin "no event" for every build.
+            h.write8("wStageEvent", 0)
             warp = Warp(h)
             map_id = {"cave": "PROCEDURAL_CAVE_1", "forest": "PROCEDURAL_FOREST",
                       "facility": "PROCEDURAL_FACILITY", "cemetery": "PROCEDURAL_CEMETERY_1"}[fx]

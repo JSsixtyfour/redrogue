@@ -584,10 +584,10 @@ InitializeSpriteScreenPosition::
 
 ; tests if sprite is off screen or otherwise unable to do anything
 CheckSpriteAvailability:
-	; rfarcall, not predef: runs per sprite per overworld pass, and predef's
-	; dispatch cost ~170 more cycles each. IsObjectHidden reads no predef
-	; registers and answers in hIsToggleableObjectOff, which survives either way.
-	rfarcall IsObjectHidden
+	; Runs per sprite per overworld pass, so IsObjectHidden sits in this bank
+	; and is called directly (an rfarcall cost ~228 more clocks each).
+	ASSERT BANK(IsObjectHidden) == BANK(CheckSpriteAvailability)
+	call IsObjectHidden
 	ldh a, [hIsToggleableObjectOff]
 	and a
 	jp nz, .spriteInvisible
