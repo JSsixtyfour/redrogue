@@ -72,14 +72,34 @@ class RoutineTimer:
         self.returns = set()
         self.records = defaultdict(list)
         self.vblank = 0
+        self._vblank_start = None
         self.enabled = False
         for name in self.labels:
             h.register_hook(name, lambda _, name=name: self.enter(name))
         if "VBlank" not in self.labels:
             h.register_hook("VBlank", lambda _: self.enter("VBlank"))
 
+    def set_reti(self, addr):
+        # VBlank is an interrupt: its "return address" is whatever PC it
+        # interrupted. A PyBoy hook placed there can refire forever (measured
+        # 2026-12-09: ~400k hits/s at SetCurBank's ret with the LCD off, the
+        # frame never ending), so VBlank is closed at its reti instead.
+        self.h._register_at((0, addr), self._vblank_exit)
+
+    def _vblank_exit(self, _):
+        if self._vblank_start is None:
+            return
+        start, self._vblank_start = self._vblank_start, None
+        elapsed = self.h.cycle_count() - start
+        self.vblank += elapsed
+        if self.enabled:
+            self.records["VBlank"].append(elapsed)
+
     def enter(self, name):
         h = self.h
+        if name == "VBlank":
+            self._vblank_start = h.cycle_count()
+            return
         sp = h.pyboy.register_file.SP
         addr = h.pyboy.memory[sp] | h.pyboy.memory[sp + 1] << 8
         key = (0 if addr < 0x4000 else h.read8("hLoadedROMBank"), addr)
@@ -339,7 +359,9 @@ def run(args):
         timer = RoutineTimer(h, ROUTINES)
         budget = FrameBudget(h)
         dispatch = DispatchCounter(h, rom)
-        budget.set_reti(next(a for a in range(*h.symbols.routine_range("VBlank")[1:]) if rom[a] == 0xD9))
+        reti = next(a for a in range(*h.symbols.routine_range("VBlank")[1:]) if rom[a] == 0xD9)
+        budget.set_reti(reti)
+        timer.set_reti(reti)
         access = AccessCounter(h, rom, args.rom_root)
         out["access_check"] = access.check
         meters = (timer, budget, dispatch, access)

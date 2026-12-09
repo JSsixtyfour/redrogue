@@ -35,19 +35,19 @@ PrepareOAMData::
 	jp .nextSprite
 
 .visible
-	; All four OAM tiles share this base. Cache it once in this routine's
-	; existing scratch byte; bc/hl are not live until the facing-table lookup.
-	push af
+	; Every sprite is a 2x2 block of OBJs with tiles first..first+3 in reading
+	; order, mirrored left to right or not, and only the bottom row can go
+	; behind grass (data/sprites/facings.asm). Write that layout directly.
+	ld c, a                  ; c = image index
 	swap a
 	and $f
+	add LOW(.tileBases)
 	ld l, a
-	ld h, 0
-	ld bc, .tileBases
-	add hl, bc
-	ld a, [hl]
-	ld [wSavedSpriteImageIndex], a
-	pop af
-
+	adc HIGH(.tileBases)
+	sub l
+	ld h, a
+	ld b, [hl]               ; b = this sprite's first tile in VRAM
+	ld a, c
 	cp $a0 ; is the sprite unchanging like an item ball or boulder?
 	jr c, .usefacing
 
@@ -60,97 +60,114 @@ PrepareOAMData::
 	and $f
 
 .next
+	add a                    ; two bytes per facing row
+	add LOW(SpriteFacingAndAnimationTable)
 	ld l, a
+	adc HIGH(SpriteFacingAndAnimationTable)
+	sub l
+	ld h, a
+	ld a, [hli]
+	add b
+	ld b, a                  ; b = top-left tile id
+	ld c, [hl]               ; c = top row attributes (0 or OAM_XFLIP)
 
 ; get sprite priority
-	push de
-	inc d
+	ASSERT HIGH(wSpriteStateData2) == HIGH(wSpriteStateData1) + 1
+	ld h, d
+	inc h
 	ld a, e
 	add $5
-	ld e, a
-	ld a, [de] ; [x#SPRITESTATEDATA2_GRASSPRIORITY]
+	ld l, a
+	ld a, [hl] ; [x#SPRITESTATEDATA2_GRASSPRIORITY]
 	and $80
 	ldh [hSpritePriority], a ; temp store sprite priority
-	pop de
 
-; read the entry from the table
-	ld h, 0
-	ld bc, SpriteFacingAndAnimationTable
-	add hl, hl
-	add hl, hl
-	add hl, bc
-	ld a, [hli]
-	ld c, a
-	ld a, [hli]
-	ld b, a
-	ld a, [hli]
-	ld h, [hl]
+	call GetSpriteScreenXY   ; changes only a and e
+
+	; h = X of the first OBJ in each row, l = X of the second
+	ldh a, [hSpriteScreenX]
+	add $8                   ; X=8 is left of screen (X=0 is invisible)
+	ld h, a
+	add $8
 	ld l, a
-
-	call GetSpriteScreenXY
+	bit B_OAM_XFLIP, c
+	jr z, .columnsSet
+	ld l, h
+	ld h, a
+.columnsSet
 
 	ldh a, [hOAMBufferOffset]
 	ld e, a
 	ld d, HIGH(wShadowOAM)
 
-.tileLoop
-	ldh a, [hSpriteScreenY]   ; temp for sprite Y position
+	; top row
+	ldh a, [hSpriteScreenY]
 	add $10                  ; Y=16 is top of screen (Y=0 is invisible)
-	add [hl]                 ; add Y offset from table
-	ld [de], a               ; write new sprite OAM Y position
-	inc hl
-	ldh a, [hSpriteScreenX]   ; temp for sprite X position
-	add $8                   ; X=8 is left of screen (X=0 is invisible)
-	add [hl]                 ; add X offset from table
-	inc e
-	ld [de], a               ; write new sprite OAM X position
-	inc e
-	ld a, [bc]               ; read pattern number offset (accommodates orientation (offset 0,4 or 8) and animation (offset 0 or $80))
-	inc bc
-	push bc
-	ld b, a
-
-	ld a, [wSavedSpriteImageIndex]
-	add b ; add the tile offset from the table (based on frame and facing direction)
-	pop bc
-	ld [de], a ; tile id
-	inc hl
-	inc e
-	ld a, [hl]
-	bit BIT_SPRITE_UNDER_GRASS, a
-	jr z, .skipPriority
-	ldh a, [hSpritePriority]
-	or [hl]
-.skipPriority
-    ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-;gbcnote - handling GBC bits for object table attributes
-
-	;Let's do this bit check now instead of later.
-	;Then we'll push AF to preserve the flag register
-	bit 0, a ; OAMFLAG_ENDOFDATA
-	push af
-	
-	; Clear VRAM-bank, palette-index and table-control bits together.
-	and %11110000
-	bit 4, a ; 0=OBP0 or 1=OBP1
-	jr z, .spriteusesOBP0
-	set 2, a ; palette 4 is OBP1
- .spriteusesOBP0
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-	inc hl
 	ld [de], a
 	inc e
-	; Restore the end-of-entry flags saved before the CGB attribute rewrite.
-	; Without this pop, every rendered tile leaks two stack bytes per VBlank.
-	pop af
-	jr z, .tileLoop
+	ld a, h
+	ld [de], a
+	inc e
+	ld a, b
+	ld [de], a
+	inc e
+	inc b
+	ld a, c
+	ld [de], a
+	inc e
+	ldh a, [hSpriteScreenY]
+	add $10
+	ld [de], a
+	inc e
+	ld a, l
+	ld [de], a
+	inc e
+	ld a, b
+	ld [de], a
+	inc e
+	inc b
+	ld a, c
+	ld [de], a
+	inc e
+
+	; bottom row, behind grass when the sprite's priority bit is set
+	ldh a, [hSpritePriority]
+	or c
+	ld c, a
+	ldh a, [hSpriteScreenY]
+	add $18
+	ld [de], a
+	inc e
+	ld a, h
+	ld [de], a
+	inc e
+	ld a, b
+	ld [de], a
+	inc e
+	inc b
+	ld a, c
+	ld [de], a
+	inc e
+	ldh a, [hSpriteScreenY]
+	add $18
+	ld [de], a
+	inc e
+	ld a, l
+	ld [de], a
+	inc e
+	ld a, b
+	ld [de], a
+	inc e
+	ld a, c
+	ld [de], a
+	inc e
 
 	ld a, e
 	ldh [hOAMBufferOffset], a
 
 	; Rarity-colored Poke Balls: OR this slot's cached CGB palette (0-3) into
-	; the attribute bytes of the four entries just written. Every facing table
-	; row is four entries, and none sets OBP1, so the palette bits are 0 here.
+	; the attribute bytes of the four entries just written. Their palette bits
+	; are 0 here: the facing table never sets them.
 	; The cache is zero off CGB (where these bits are ignored anyway) and for
 	; every slot that is not a classified ball (custom_functions/ball_rarity.asm).
 	ldh a, [hSpriteOffset2]
