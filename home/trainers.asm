@@ -311,6 +311,33 @@ CheckForEngagingTrainers::
 	ld [wTrainerHeaderFlagBit], a
 	cp -1
 	ret z
+	; Pre-filter: TrainerEngage can only engage a trainer that is on screen and
+	; lined up with the player (screen Y $3c or X $40), and tests exactly that
+	; first. Skip the flag predef, header reads and TrainerEngage predef for the
+	; rest: this loop runs every overworld pass while the player stands still, and
+	; those cost ~3.3k cycles per trainer (26.9k per pass in the Facility on DMG,
+	; measured 2026-12-08). The skipped path leaves nothing another routine reads.
+	ASSERT LOW(wSpriteStateData1) == 0
+	ASSERT SPRITESTATEDATA1_YPIXELS == SPRITESTATEDATA1_IMAGEINDEX + 2
+	ASSERT SPRITESTATEDATA1_XPIXELS == SPRITESTATEDATA1_YPIXELS + 2
+	swap a                           ; a = sprite index from the header
+	add SPRITESTATEDATA1_IMAGEINDEX
+	ld l, a
+	ld h, HIGH(wSpriteStateData1)
+	ld a, [hl]
+	inc a
+	jr z, .continue                  ; off screen ($ff): never engages
+	inc l
+	inc l
+	ld a, [hl]                       ; x#SPRITESTATEDATA1_YPIXELS
+	cp $3c
+	jr z, .linedUp
+	inc l
+	inc l
+	ld a, [hl]                       ; x#SPRITESTATEDATA1_XPIXELS
+	cp $40
+	jr nz, .continue                 ; in neither the player's row nor column
+.linedUp
 	ld a, $2
 	call ReadTrainerHeaderInfo       ; read trainer flag's byte ptr
 	ld b, FLAG_TEST
