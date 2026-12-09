@@ -15,6 +15,9 @@ class RentalOfferMovesTest(unittest.TestCase):
     def setUp(self):
         self.h = RedRogueHarness(ROOT, Path(__file__).parent / "artifacts")
         self.h.boot_to_lobby()
+        # Chained call_routine hijacks need an idle park: parked over the lobby's
+        # reward roll, a resumed frame can run LoadMainData off the stack (SP $C398).
+        self.h.park_before_hijack(idle=True)
         self.h.call_routine("RentalResetRecord")
         self.h.write8("hIsInBattle", 0)
         self.species = parse_rgbds_constants(ROOT / "constants/pokemon_constants.asm")

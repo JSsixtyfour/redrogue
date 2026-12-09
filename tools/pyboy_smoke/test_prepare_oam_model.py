@@ -80,7 +80,10 @@ def model(slots, grass, rarity, movement_flags):
     return oam, adjusted, offset
 
 
-class PrepareOAMModelTest(unittest.TestCase):
+class PrepareOAMFuzz:
+    """Shared by this DMG test and test_cgb_prepare_oam_model (the smoke runner
+    gives CGB harnesses only to test_cgb_* modules)."""
+
     def fuzz(self, cgb: bool, seed: int):
         h = RedRogueHarness(ROOT, ARTIFACTS, cgb_mode=cgb)
         try:
@@ -168,11 +171,9 @@ class PrepareOAMModelTest(unittest.TestCase):
         finally:
             h.close()
 
+class PrepareOAMModelTest(PrepareOAMFuzz, unittest.TestCase):
     def test_dmg(self):
         self.fuzz(cgb=False, seed=0x0A11)
-
-    def test_cgb(self):
-        self.fuzz(cgb=True, seed=0x0C6B)
 
 
 if __name__ == "__main__":
