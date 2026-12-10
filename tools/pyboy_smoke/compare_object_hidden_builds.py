@@ -76,8 +76,9 @@ def run(root, cgb, cases):
             h.write8("hIsToggleableObjectOff", 0x5A)
             h.write8("wWarpedFromWhichMap", case["from"])
             h.write8("wObtainedBadges", case["badges"])
-            h.write8("wStageClassCache", 0)  # bit 7 clear: recompute for this map
-            h.write8("wStageClassCacheMap", 0xFF)
+            prefix = "h" if "hStageClassCache" in h.symbols._symbols else "w"
+            h.write8(prefix + "StageClassCache", 0)  # bit 7 clear: recompute for this map
+            h.write8(prefix + "StageClassCacheMap", 0xFF)
             base = h.address("wToggleableObjectList")
             for j, (slot, index) in enumerate(case["list"]):
                 h.pyboy.memory[base + 2 * j] = slot

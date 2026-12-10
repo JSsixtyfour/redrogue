@@ -117,8 +117,8 @@ class HiddenProbe(SpriteProbe):
             h.pyboy.memory[base:base+256] = [0] * 256
         h.write8("hCurMap", map_id)
         h.write8("hCurrentSpriteOffset", slot * 16)
-        h.write8("wStageClassCache", 0)
-        h.write8("wStageClassCacheMap", 255)
+        h.write8("hStageClassCache", 0)
+        h.write8("hStageClassCacheMap", 255)
         h.write8("wBattleCount", 29 if checkpoint else 11)
         h.write8("wObtainedBadges", 7 if checkpoint else 0)
         h.write8("wWarpedFromWhichMap", MAPS["REWARD_ROOM"])

@@ -1352,8 +1352,7 @@ wTextPredefFlag:: db
 
 wPredefParentBank:: db
 
-; movement byte 2 of current sprite
-wCurSpriteMovement2:: db
+	ds 1 ; former sprite movement scratch, now hCurSpriteMovement2
 
 	ds 2
 
@@ -2486,10 +2485,7 @@ wViridianCityCurScript:: db
 ; (project_wram_take_padding_not_append): saved, and zeroed at run boundaries
 ; with the rest of wGameProgressFlags. Net WRAM0 cost: 0 bytes.
 wTurnRewindUsages:: db
-; Stage-class cache, KEY half: the map GetCurMapStageClass (home) last classified.
-; The VALUE half is wStageClassCache, after wVictoryRoad1FCurScript. Each takes a
-; `ds 1` padding slot, never appended (project_wram_take_padding_not_append), so
-; no address moves. Zeroed with wGameProgressFlags, which reads as "invalid".
+; Legacy save slot. Live stage cache is entirely in HRAM.
 wStageClassCacheMap:: db
 wPewterCityCurScript:: db
 wRoute3CurScript:: db
@@ -2599,8 +2595,7 @@ wBrunosRoomCurScript:: db
 wAgathasRoomCurScript:: db
 wCeruleanCaveB1FCurScript:: db
 wVictoryRoad1FCurScript:: db
-; Stage-class cache, VALUE half (key: wStageClassCacheMap). Bit 7 = valid,
-; bit 0 = wild-area stage map, bit 1 = rogue stage map. Took this `ds 1` slot.
+; Legacy save slot. Live stage cache is entirely in HRAM.
 wStageClassCache:: db
 wLancesRoomCurScript:: db
 ; Phase 7 Elite Four room script bytes. Same rule as the Phase 6 gyms: these

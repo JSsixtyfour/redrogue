@@ -89,11 +89,12 @@ IsItemInBag::
 ; per pass in the lobby, enough to drop every third frame on DMG/SGB (measured
 ; 2026-09-24). The answer only depends on the map, so it is cached per map id.
 GetCurMapStageClass::
+	ldh a, [hStageClassCacheMap]
+	ld l, a
 	ldh a, [hCurMap]
-	ld hl, wStageClassCacheMap
-	cp [hl]
+	cp l
 	jr nz, .miss
-	ld a, [wStageClassCache]
+	ldh a, [hStageClassCache]
 	bit 7, a          ; valid? (zeroed RAM reads as invalid)
 	ret nz
 .miss

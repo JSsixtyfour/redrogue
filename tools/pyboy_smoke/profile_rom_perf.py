@@ -23,6 +23,24 @@ Per fixture:
 Idle and walking windows are reported separately. --seed ticks that many extra
 frames in the lobby before the stage is entered (or the window starts), which
 moves the RNG and so the layout, trainers and NPC movement.
+
+Wild-area fixtures also report two phases (added 2026-12-10, follow-up plan
+section 2), with the meters attached BEFORE the preload instead of after stage
+entry:
+  * preload: ProcPreloadAssignedWildArea's entry to ProcGenerationEndDoubleSpeed
+    (the generator runs in the lobby, hidden behind lobby frames);
+  * warp: WarpFound2 to the first JoypadOverworld after EnterMap.
+Each phase gives total clocks and frames, VBlank clocks (interrupt), halted
+clocks (explicit waits), mainline clocks (the rest), dispatches split by
+context (main/vblank), and inclusive clocks per call of the generator routines
+in PHASE_ROUTINES. Call counts above 1 for a top-level generator are retries.
+--pin-rng writes a CMWC state derived from its value at the preload's entry, so
+two builds start generation from the same RNG state. VBlank also calls Random
+every frame, so a build whose timing differs can still interleave differently:
+the "hashes" block (layout, objects, items, RNG after preload and after warp)
+says whether two runs did the same work. Compare only runs whose hashes match.
+--tm-inventory writes sTMBitfield before the stage is chosen (the Debug 2
+fixture owns every TM and HM, which is not a player's inventory).
 """
 from __future__ import annotations
 
@@ -50,6 +68,27 @@ ROUTINES = ("VBlank", "PrepareOAMData", "UpdateSound", "TrackPlayTime", "RedrawR
 
 # Phase 3 candidates: variable -> instruction sites in the source (all `ld a,[x]`,
 # `ld [x],a` or `ld hl,x`). The disassembly must find exactly this many.
+# Generator entry points and hotspots timed inside the preload and warp phases
+# (labels missing from a build are skipped).
+PHASE_ROUTINES = ("PCPreloadCave", "CaveDeepLobbyReset", "PFPreloadForest", "PFacPreload",
+                  "CemDeepGenerateMaps", "PCFinalizeCave", "CaveDeepAfterFinalize", "PFinalizeForest",
+                  "FGArmForestWarp", "ForestDeepAfterFinalize", "PFacFinalize",
+                  "FacilityDeepAfterFinalize", "CemDeepFinalizeMap", "PCAutotilePass",
+                  "OptionalFacilityFindSpot", "OptionalEncounterPlaceFacility", "PFacPadBlockValid",
+                  "HasTMHM", "LoadMapData", "LoadTilesetHeader", "LoadMapHeader",
+                  "InitMapSprites", "RunMapScript")
+
+# sTMBitfield patterns (7 bytes = TM01-TM50 then HM01-HM05, bit 0 of byte 0 is
+# TM01). "fixture" leaves the Debug 2 fill ($FF x 7) alone.
+TM_INVENTORIES = {
+    "empty": [0x00] * 7,
+    "early": [0x11, 0x00, 0x40, 0x00, 0x00, 0x00, 0x00],
+    "late": [0xFF, 0xDF, 0xFF, 0x7F, 0xFF, 0xF7, 0x5F],
+    "all": [0xFF] * 7,
+}
+BALL_ITEMS = {"cave": ("sProcCaveBallItems", 4), "forest": ("sProcForestBallItems", 4),
+              "facility": ("sProcFacilityBallItems", 4), "cemetery": ("sProcCemeteryItem", 4)}
+
 ACCESS_VARS = ("wCurSpriteMovement2", "wStageClassCacheMap", "wStageClassCache",
                "wVBlankSavedROMBank", "wDisableVBlankWYUpdate")
 
@@ -262,7 +301,15 @@ def find_access_sites(rom: bytes, symbols, variables):
                 if off + 2 >= len(rom):
                     break
                 op = rom[off]
-                if op in (0xFA, 0xEA, 0x21):
+                # Two-byte LDH patterns also occur in compressed graphics.
+                # Only decode them in the three owners, then check source counts.
+                if op in (0xF0, 0xE0) and label in (
+                        "UpdateNPCSprite", "GetCurMapStageClass", "ComputeCurMapStageClass"):
+                    operand = 0xFF00 | rom[off + 1]
+                    if operand in targets:
+                        kind = "read" if op == 0xF0 else "write"
+                        found[targets[operand]].append((bank, pc, kind, symbols.nearest(bank, pc)))
+                elif op in (0xFA, 0xEA, 0x21):
                     operand = rom[off + 1] | rom[off + 2] << 8
                     if operand in targets:
                         kind = {0xFA: "read", 0xEA: "write", 0x21: "ld hl"}[op]
@@ -272,7 +319,7 @@ def find_access_sites(rom: bytes, symbols, variables):
 
 
 def source_access_sites(root: Path, variable: str) -> int:
-    pattern = re.compile(r"^\s*ld\s+(a\s*,\s*\[\s*%s\s*\]|\[\s*%s\s*\]\s*,\s*a|hl\s*,\s*%s\b)" %
+    pattern = re.compile(r"^\s*ldh?\s+(a\s*,\s*\[\s*%s\s*\]|\[\s*%s\s*\]\s*,\s*a|hl\s*,\s*%s\b)" %
                          (variable, variable, variable))
     count = 0
     for folder in ("home", "engine", "custom_functions", "audio", "data", "scripts", "crysaudio"):
@@ -287,9 +334,11 @@ class AccessCounter:
         self.h = h
         self.enabled = False
         self.counts = Counter()
-        self.sites = find_access_sites(rom, h.symbols, ACCESS_VARS)
+        variables = tuple("h" + v[1:] if "h" + v[1:] in h.symbols._symbols else v
+                          for v in ACCESS_VARS)
+        self.sites = find_access_sites(rom, h.symbols, variables)
         self.check = {}
-        for var in ACCESS_VARS:
+        for var in variables:
             expected = source_access_sites(root, var)
             sites = self.sites.get(var, [])
             ok = len(sites) == expected
@@ -312,6 +361,18 @@ class AccessCounter:
         for (var, kind, routine), n in self.counts.items():
             by_var[var][f"{kind} {routine}"] = {"count": n, "per_frame": round(n / max(frames, 1), 2)}
         return dict(by_var)
+
+
+def make_meters(h, rom, args):
+    extra = tuple(x for x in args.extra_routines.split(",") if x)
+    timer = RoutineTimer(h, ROUTINES + PHASE_ROUTINES + extra, rom)
+    budget = FrameBudget(h)
+    dispatch = DispatchCounter(h, rom)
+    reti = next(a for a in range(*h.symbols.routine_range("VBlank")[1:]) if rom[a] == 0xD9)
+    budget.set_reti(reti)
+    timer.set_reti(reti)
+    access = AccessCounter(h, rom, args.rom_root)
+    return timer, budget, dispatch, access
 
 
 def step(h, direction, limit=60):
@@ -375,13 +436,117 @@ class Warp:
             self.result = {"frames": self.h.pyboy.frame_count - f, "clocks": self.h.cycle_count() - c}
 
 
+def sha(values) -> str:
+    return hashlib.sha1(bytes(values)).hexdigest()[:12]
+
+
+def rng_state(h):
+    return h.read_bytes("wRandomTable", 10) + [h.read8("hRandomAdd"), h.read8("hRandomSub")]
+
+
+def pin_rng(h, value):
+    """A legal CMWC state from `value`: index 1..8, carry < 253, any q bytes."""
+    import random
+    r = random.Random(value)
+    h.write8("wRandomIndex", 1 + r.randrange(8))
+    h.write8("wRandomCarry", r.randrange(253))
+    base = h.address("wRandomQ")
+    for i in range(8):
+        h.pyboy.memory[base + i] = r.randrange(256)
+    h.write8("hRandomAdd", r.randrange(256))
+    h.write8("hRandomSub", r.randrange(256))
+
+
+class Phases:
+    """Preload and warp windows over the shared meters (see the module docstring)."""
+
+    def __init__(self, h, timer, budget, dispatch, pin):
+        self.h, self.timer, self.budget, self.dispatch, self.pin = h, timer, budget, dispatch, pin
+        self.extra = set(timer.labels) - set(ROUTINES)
+        self.active = None
+        self.entered = False
+        self.results = {}
+        self.hashes = {}
+        h.register_hook("ProcPreloadAssignedWildArea", self._preload)
+        h.register_hook("ProcGenerationEndDoubleSpeed", self._gen_end)
+        h.register_hook("WarpFound2", self._warp)
+        h.register_hook("EnterMap", self._enter)
+        h.register_hook("JoypadOverworld", self._joypad)
+
+    def _start(self, name):
+        for m in (self.timer, self.budget, self.dispatch):
+            m.reset()
+            m.enabled = True
+        self.active = name
+        self.start = (self.h.pyboy.frame_count, self.h.cycle_count(), self.budget.vblank_total)
+
+    def _stop(self):
+        name, self.active = self.active, None
+        for m in (self.timer, self.budget, self.dispatch):
+            m.enabled = False
+        f0, c0, v0 = self.start
+        clocks = self.h.cycle_count() - c0
+        frames = self.h.pyboy.frame_count - f0
+        vblank = self.budget.vblank_total - v0
+        halted = sum(self.budget.idle)
+        disp = self.dispatch.report(20)
+        self.results[name] = {
+            "clocks": clocks, "frames": frames, "vblank_clocks": vblank, "halted_clocks": halted,
+            "mainline_clocks": clocks - vblank - halted,
+            "dispatch_by_kind": disp["by_kind"], "dispatch_top": disp["top_by_overhead"],
+            "routines": {k: v for k, v in self.timer.report(max(frames, 1)).items()
+                         if k in PHASE_ROUTINES or k in self.extra},
+        }
+        self.hashes[f"rng_after_{name}"] = sha(rng_state(self.h))
+
+    def _preload(self, _):
+        if "preload" in self.results or self.active:
+            return
+        if self.pin is not None:
+            pin_rng(self.h, self.pin)
+        self.hashes["rng_before_preload"] = sha(rng_state(self.h))
+        self._start("preload")
+
+    def _gen_end(self, _):
+        if self.active == "preload":
+            self._stop()
+
+    def _warp(self, _):
+        if "warp" not in self.results and self.active is None and "preload" in self.results:
+            self.entered = False
+            self._start("warp")
+
+    def _enter(self, _):
+        if self.active == "warp":
+            self.entered = True
+
+    def _joypad(self, _):
+        if self.active == "warp" and self.entered:
+            self._stop()
+
+    def layout_hashes(self, fx):
+        h = self.h
+        objects = []
+        s1, s2 = h.address("wSpriteStateData1"), h.address("wSpriteStateData2")
+        for slot in range(16):
+            objects += [h.pyboy.memory[s1 + slot * 16], h.pyboy.memory[s2 + slot * 16 + 4],
+                        h.pyboy.memory[s2 + slot * 16 + 5]]
+        label, n = BALL_ITEMS[fx]
+        items = h.read_sram_bytes(label, n, h.symbols.get(label)[0])
+        self.hashes.update(layout=sha(h.read_bytes("wOverworldMap", 1300)), objects=sha(objects),
+                           items=sha(items), item_ids=items)
+
+
 def run(args):
     rom = (args.rom_root / "pokeblue_debug.gbc").read_bytes()
     h = RedRogueHarness(args.rom_root, args.output, cgb_mode=args.cgb)
     out = {"rom_sha256": hashlib.sha256(rom).hexdigest(), "mode": "CGB" if args.cgb else "DMG",
            "fixture": args.fixture, "seed": args.seed}
+    out["harness_sha1"] = hashlib.sha1(Path(__file__).read_bytes()).hexdigest()[:12]
+    out["sym_sha1"] = hashlib.sha1((args.rom_root / "pokeblue_debug.sym").read_bytes()).hexdigest()[:12]
+    out["args"] = {"pin_rng": args.pin_rng, "tm_inventory": args.tm_inventory, "frames": args.frames}
     try:
-        warp = None
+        warp = phases = meters = None
         fx = args.fixture
         if fx.startswith("lobby") or fx == "menus":
             ns = argparse.Namespace(follower=fx == "lobby_crowded", checkpoint=fx == "lobby_crowded",
@@ -391,12 +556,20 @@ def run(args):
             h.tick(args.seed)
         elif fx in ("cave", "forest", "facility", "cemetery"):
             h.boot_to_lobby(encounter_kind=4, wild_type=fx)
+            if args.tm_inventory != "fixture":
+                label = "sTMBitfield"
+                bank = h.symbols.get(label)[0]
+                h.write_sram_bytes(label, TM_INVENTORIES[args.tm_inventory], bank)
+                out["tm_inventory"] = {"name": args.tm_inventory, "sram_bank": bank,
+                                       "readback": h.read_sram_bytes(label, 7, bank)}
             h.tick(60 + args.seed)
             # The lobby rolls the stage event with Random, so any cycle change
             # re-rolls it; an armed Burglar's arrival text then stalls the
             # fixture (measured 2026-12-09). Pin "no event" for every build.
             h.write8("wStageEvent", 0)
             warp = Warp(h)
+            meters = make_meters(h, rom, args)
+            phases = Phases(h, meters[0], meters[1], meters[2], args.pin_rng)
             map_id = {"cave": "PROCEDURAL_CAVE_1", "forest": "PROCEDURAL_FOREST",
                       "facility": "PROCEDURAL_FACILITY", "cemetery": "PROCEDURAL_CEMETERY_1"}[fx]
             h.preload_and_enter_wild_area(MAPS[map_id], fx)
@@ -408,19 +581,18 @@ def run(args):
             h.enter_stage_door1(MAPS[map_id], description=fx)
         if warp:
             out["warp"] = warp.result
+        if phases:
+            phases.layout_hashes(fx)
+            out["phases"] = phases.results
+            out["hashes"] = phases.hashes
         out["map"] = h.read8("hCurMap")
         out["xy"] = (h.read8("wXCoord"), h.read8("wYCoord"))
         h.wait_until(lambda: not in_battle(h), "no battle", 600)
 
-        timer = RoutineTimer(h, ROUTINES, rom)
-        budget = FrameBudget(h)
-        dispatch = DispatchCounter(h, rom)
-        reti = next(a for a in range(*h.symbols.routine_range("VBlank")[1:]) if rom[a] == 0xD9)
-        budget.set_reti(reti)
-        timer.set_reti(reti)
-        access = AccessCounter(h, rom, args.rom_root)
+        if meters is None:
+            meters = make_meters(h, rom, args)
+        timer, budget, dispatch, access = meters
         out["access_check"] = access.check
-        meters = (timer, budget, dispatch, access)
 
         def window(name, action):
             for m in meters:
@@ -507,12 +679,21 @@ def main():
     p.add_argument("--cgb", action="store_true")
     p.add_argument("--frames", type=int, default=600, help="frames per idle/walking window")
     p.add_argument("--trials", type=int, default=10, help="menu opens per menu")
+    p.add_argument("--pin-rng", type=int, default=None,
+                   help="wild areas: CMWC state derived from this value at the preload's entry")
+    p.add_argument("--tm-inventory", default="fixture", choices=("fixture",) + tuple(TM_INVENTORIES),
+                   help="wild areas: sTMBitfield before the stage is chosen")
+    p.add_argument("--tag", default="", help="suffix for the output file name")
+    p.add_argument("--extra-routines", default="",
+                   help="comma-separated labels to time inside the phases as well")
     args = p.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     out = run(args)
-    name = f"{args.fixture}_{'cgb' if args.cgb else 'dmg'}_s{args.seed}"
+    name = f"{args.fixture}_{'cgb' if args.cgb else 'dmg'}_s{args.seed}{args.tag}"
     (args.output / f"{name}.json").write_text(json.dumps(out, indent=1, default=list) + "\n")
     b = out.get("idle", out.get("menus", {})).get("budget", {})
+    ph = {k: (v["mainline_clocks"], v["frames"]) for k, v in out.get("phases", {}).items()}
+    print(name, "phases", ph, "hashes", {k: v for k, v in out.get("hashes", {}).items() if k != "item_ids"})
     print(name, "warp", out.get("warp"), "idle", b.get("idle_clocks", {}).get("mean"),
           "frame", b.get("frame_clocks", {}).get("mean"),
           "access_ok", all(v["hooked"] for v in out["access_check"].values()))

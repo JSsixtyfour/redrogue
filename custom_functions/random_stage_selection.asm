@@ -609,9 +609,9 @@ ComputeCurMapStageClass::
 	set 1, e
 .notRogue
 	ld a, e
-	ld [wStageClassCache], a
+	ldh [hStageClassCache], a
 	ldh a, [hCurMap]
-	ld [wStageClassCacheMap], a
+	ldh [hStageClassCacheMap], a
 	ret
 
 ; ============================================================

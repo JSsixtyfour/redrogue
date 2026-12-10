@@ -287,7 +287,7 @@ hTileAnimations:: db
 
 hMovingBGTilesCounter1:: db
 
-	ds 1
+hCurSpriteMovement2:: db
 
 hCurrentSpriteOffset:: db ; multiple of $10
 
@@ -347,10 +347,9 @@ hUnlockedSilphCoDoors::
 ; the first tile ID in a sequence of tile IDs that increase by 1 each step
 hStartTileID:: db
 
-; Free. Held hRandomLast (the xor-shift RNG's second state pair) from 2026-08-13
-; until the CMWC replacement of 2026-09-15, which keeps its whole 10-byte state
-; in WRAM as wRandomTable - see engine/math/random.asm.
-	ds 2
+; Derived only from map ID. Keep both halves together across save loads.
+hStageClassCacheMap:: db
+hStageClassCache:: db ; bit 7 valid, bit 0 wild area, bit 1 rogue stage
 
 hNewPartyLength:: db
 

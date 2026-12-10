@@ -171,7 +171,7 @@ UpdateNPCSprite:
 .mapSpriteDataNoCarry
 	ld l, a
 	ld a, [hl]        ; read movement byte 2
-	ld [wCurSpriteMovement2], a
+	ldh [hCurSpriteMovement2], a
 	ld h, HIGH(wSpriteStateData1)
 	ldh a, [hCurrentSpriteOffset]
 	ld l, a
@@ -244,7 +244,7 @@ UpdateNPCSprite:
 	call Random
 .determineDirection
 	ld b, a
-	ld a, [wCurSpriteMovement2]
+	ldh a, [hCurSpriteMovement2]
 	cp DOWN
 	jr z, .moveDown
 	cp UP
@@ -256,7 +256,7 @@ UpdateNPCSprite:
 	ld a, b
 	cp NPC_MOVEMENT_UP ; NPC_MOVEMENT_DOWN <= a < NPC_MOVEMENT_UP: down (or left)
 	jr nc, .notDown
-	ld a, [wCurSpriteMovement2]
+	ldh a, [hCurSpriteMovement2]
 	cp LEFT_RIGHT
 	jr z, .moveLeft
 .moveDown
@@ -268,7 +268,7 @@ UpdateNPCSprite:
 .notDown
 	cp NPC_MOVEMENT_LEFT ; NPC_MOVEMENT_UP <= a < NPC_MOVEMENT_LEFT: up (or right)
 	jr nc, .notUp
-	ld a, [wCurSpriteMovement2]
+	ldh a, [hCurSpriteMovement2]
 	cp LEFT_RIGHT
 	jr z, .moveRight
 .moveUp
@@ -280,7 +280,7 @@ UpdateNPCSprite:
 .notUp
 	cp NPC_MOVEMENT_RIGHT ; NPC_MOVEMENT_LEFT <= a < NPC_MOVEMENT_RIGHT: left (or up)
 	jr nc, .notLeft
-	ld a, [wCurSpriteMovement2]
+	ldh a, [hCurSpriteMovement2]
 	cp UP_DOWN
 	jr z, .moveUp
 .moveLeft
@@ -290,7 +290,7 @@ UpdateNPCSprite:
 	lb bc, 2, SPRITE_FACING_LEFT
 	jr TryWalking
 .notLeft               ; NPC_MOVEMENT_RIGHT <= a: right (or down)
-	ld a, [wCurSpriteMovement2]
+	ldh a, [hCurSpriteMovement2]
 	cp UP_DOWN
 	jr z, .moveDown
 .moveRight
