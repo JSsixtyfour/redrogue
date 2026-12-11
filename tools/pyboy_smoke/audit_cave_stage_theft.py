@@ -293,7 +293,7 @@ def main() -> int:
                              "almost never reaches (5 HMs against 50 TMs)")
     parser.add_argument("--force-party", type=int, default=0,
                         help="shrink wPartyCount to this before the theft, to "
-                             "exercise the >=2 guard (the plan's explicit test)")
+                             "exercise the >=3 guard (the plan's explicit test)")
     parser.add_argument("--hp-mask", default="",
                         help="one char per party slot (after --force-party): "
                              "'0' = fainted, '1' = conscious. e.g. 0100 puts the "

@@ -616,6 +616,7 @@ ROMX $41
 	; rows in SpriteSheetPointerTable ($05 had 4 B; they need 12). Floating
 	; before; FollowerLoadStandingFrames is reached only by farcall.
 	"Follower Heal Frames"
+	"Song PokeCup13Battle" ; imported song, pinned by tools/music_kit/song_placement.py
 WRAM0
 	"Audio RAM"
 	org $c100

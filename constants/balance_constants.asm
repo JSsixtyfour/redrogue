@@ -280,14 +280,20 @@ DEF START_MONEY EQU $3000
 
 ; --- Wild areas ---------------------------------------------------------
 ; Encounter chance per step = rate/256. Read by data/wild/maps/Procedural*.asm.
-DEF WILD_AREA_ENCOUNTER_RATE EQU 10 ; the Facility's rate, and the base the others scale from
+; 2026-12-11: all four rates cut ~15% (Facility 10->9, Cave 13->11, Forest
+; 25->21, Cemetery 15->13) because the areas played too busy once running steps
+; began rolling encounters (2026-12-04). The ~5-per-visit figures below are the
+; old rates' tuning; scale them by ~0.85 for the current rates. The balance
+; model (tools/balance/model.py) put the cost at ~0.1 level and 2 fewer wild
+; battles over a full run.
+DEF WILD_AREA_ENCOUNTER_RATE EQU 9 ; the Facility's rate, and the base the others scale from
 ; Per-stage rates are tuned so a visit that collects all four balls yields about
 ; the same number of wild encounters everywhere (~5). Measured 2026-11-21 over 60
 ; generated layouts per stage (shortest route entrance -> all balls -> exit, exact
 ; expected count): at rate 10 the Cave gave 4.1 and the Facility 5.0; Forest and
 ; Cemetery figures are with their own rates, below. The Cave's caverns route
 ; shorter (~106 steps vs the Facility's ~128), hence its higher rate: 13 -> ~5.4.
-DEF WILD_CAVE_ENCOUNTER_RATE EQU 13
+DEF WILD_CAVE_ENCOUNTER_RATE EQU 11
 ASSERT WILD_AREA_ENCOUNTER_RATE <= WILD_CAVE_ENCOUNTER_RATE && WILD_CAVE_ENCOUNTER_RATE < 256
 ; The Forest only rolls on grass tiles (FOREST tileset, see TryDoWildEncounter),
 ; while Cave/Facility/Cemetery roll on every floor tile. Measured 2026-11-21 in
@@ -303,7 +309,7 @@ ASSERT WILD_AREA_ENCOUNTER_RATE <= WILD_CAVE_ENCOUNTER_RATE && WILD_CAVE_ENCOUNT
 ; random walks: 90 of 252 steps were on $20 (~36%), so 20 was ~7/256 per step
 ; walked, below Viridian Forest's 8. At 25 that is ~9.
 ; Re-measure if the Forest generator's grass density changes.
-DEF WILD_FOREST_ENCOUNTER_RATE EQU 25
+DEF WILD_FOREST_ENCOUNTER_RATE EQU 21
 ASSERT WILD_AREA_ENCOUNTER_RATE <= WILD_FOREST_ENCOUNTER_RATE && WILD_FOREST_ENCOUNTER_RATE < 256
 ; The Cemetery rolls on every floor tile like Cave/Facility, but its floors are
 ; small (10x9 blocks): measured 2026-11-21 over 60 floor-1 layouts, ~109
@@ -315,7 +321,7 @@ ASSERT WILD_AREA_ENCOUNTER_RATE <= WILD_FOREST_ENCOUNTER_RATE && WILD_FOREST_ENC
 ; (floor 1 measured, x4 estimated: the harness cannot enter floors 2-4 directly).
 ; This is the figure the other stages' rates were tuned to.
 ; Its budget is shared across all four floors, so the cap is unchanged.
-DEF WILD_CEMETERY_ENCOUNTER_RATE EQU 15
+DEF WILD_CEMETERY_ENCOUNTER_RATE EQU 13
 ASSERT WILD_AREA_ENCOUNTER_RATE <= WILD_CEMETERY_ENCOUNTER_RATE && WILD_CEMETERY_ENCOUNTER_RATE < 256
 ; Per-visit random encounter budget: min(MAX, BASE + wBattleCount/DIVISOR).
 ; The divisor is half a round, so the budget grows by 2 per round whatever

@@ -290,7 +290,7 @@ ProcStageLoadDispatch::
 .notForestRestHouse
 	cp PROCEDURAL_CAVE_SUBROOM
 	jr nz, .notCaveSubroom
-	farcall CaveSubroomLoad         ; its ladders climb back onto the cave's
+	farcall CaveSubroomLoadWithSigns ; its ladders climb back onto the cave's
 	farcall OptionalEncounterPlaceCave
 	ret
 .notCaveSubroom

@@ -256,17 +256,19 @@ class BattleMusicRoutingTest(HarnessTestCase):
 
     def test_trainer_bands_play_their_themes(self) -> None:
         # A band's routes and gym trainers are the rounds before its leaders'
-        # wins: gyms 3-4 are rounds 2-3, gyms 5-6 rounds 4-5 (leader battles
+        # wins: gyms 3-4 are rounds 2-3, gyms 5-6 rounds 4-5, gyms 7-8 rounds
+        # 6-7 (leader battles
         # land on multiples of ROUND_BATTLES and have their own category).
         trainer = MUSIC["MUSIC_TRAINER_BATTLE"]
         pika = MUSIC["MUSIC_PIKA_CUP_BATTLE"]
         petit = MUSIC["MUSIC_PETIT_CUP_BATTLE"]
+        poke13 = MUSIC["MUSIC_POKE_CUP13_BATTLE"]
         prime = MUSIC["MUSIC_PRIME_CUP_BATTLE"]
         # Band 5 is round 8: Victory Road and the first three Elite Four.
         cases = {1: trainer, 2 * ROUND_BATTLES - 1: trainer,
                  2 * ROUND_BATTLES + 1: pika, 4 * ROUND_BATTLES - 1: pika,
                  4 * ROUND_BATTLES + 1: petit, 6 * ROUND_BATTLES - 1: petit,
-                 6 * ROUND_BATTLES + 1: trainer, 8 * ROUND_BATTLES - 1: trainer,
+                 6 * ROUND_BATTLES + 1: poke13, 8 * ROUND_BATTLES - 1: poke13,
                  8 * ROUND_BATTLES + 1: prime, 255: prime}
         for count, expected in cases.items():
             with self.subTest(battle_count=count):
@@ -352,10 +354,10 @@ class BattleMusicRoutingTest(HarnessTestCase):
         # Victory Road's trainers, just before the Elite Four
         self.assertEqual(self.song(opponent=OPP["COOLTRAINER_M"], map_name="VICTORY_ROAD_2F",
                                    battle_count=first - 1), prime)
-        # the gym 8 leader and its gym trainers are not in the band
+        # the gym 8 leader and its gym trainers are not in the band: they are band 4
         self.assertEqual(self.song(opponent=OPP["COOLTRAINER_M"],
                                    battle_count=8 * ROUND_BATTLES - 1),
-                         MUSIC["MUSIC_TRAINER_BATTLE"])
+                         MUSIC["MUSIC_POKE_CUP13_BATTLE"])
         self.assertEqual(self.song(opponent=OPP["BROCK"], gym_leader=1, map_name="PEWTER_GYM",
                                    battle_count=8 * ROUND_BATTLES), leader)
         # the Champion is not in an Elite Four room

@@ -31,6 +31,16 @@ ProceduralCaveSubroom_TextPointers:
 	dw_const CaveSubOptionalText, TEXT_CAVESUB_OPTIONAL
 	dw_const CaveSubPrizeText,     TEXT_CAVESUB_PRIZE
 	dw_const CaveSubOptionalOffer, TEXT_CAVESUB_OPTIONAL_OFFER
+	dw_const CaveSubSignItemsText, TEXT_CAVESUB_SIGN_ITEMS
+	dw_const CaveSubSignBossText,  TEXT_CAVESUB_SIGN_BOSS
+
+; The Lake2 room's two signs: the cave entrance sign's two texts, one each.
+CaveSubSignItemsText:
+	text_far _PCSignItemsText
+	text_end
+CaveSubSignBossText:
+	text_far _PCSignBossText
+	text_end
 
 CaveSubOptionalText:
 	text_far FGEncounterText

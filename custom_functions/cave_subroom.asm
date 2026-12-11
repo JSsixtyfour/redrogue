@@ -1041,3 +1041,28 @@ CaveFallbackShowOne:
 	ld c, TOGGLE_CAVE_SUPER_NERD
 	ld hl, wToggleableObjectFlags
 	predef_jump FlagActionPredef
+
+
+; ------------------------------------------------------------
+; The Lake2 room's two signs, kept out of bank $3F (full). Its own SECTION:
+; nothing else may be appended after it.
+; ------------------------------------------------------------
+SECTION "Cave Subroom Sign", ROMX
+
+; ProcStageLoadDispatch's subroom load: CaveSubroomLoad, then the signs. The
+; map's two bg_events are Lake2's; any other room drawn has none, and in
+; Mountains1 (23, 1) is a wall the player can face. wCaveSubRec still holds
+; the drawn room's record (a room past the table is drawn as the Lake).
+; Clobbers everything.
+CaveSubroomLoadWithSigns::
+	farcall CaveSubroomLoad
+	ld a, [wCaveSubRec + CSR_BLOCKS]
+	cp LOW(CaveSubRoomLake2)
+	jr nz, .noSigns
+	ld a, [wCaveSubRec + CSR_BLOCKS + 1]
+	cp HIGH(CaveSubRoomLake2)
+	ret z
+.noSigns
+	xor a
+	ld [wNumSigns], a
+	ret

@@ -134,7 +134,7 @@ StageEventDoTheft::
 	; FALL THROUGH, and this is the point of the chain: a mon thief who cannot
 	; find an eligible victim settles for an item rather than leaving
 	; empty-handed. Only when the bag is ALSO empty does nothing get stolen,
-	; which needs no eligible mon (one-mon party, or every mon fused or the
+	; which needs no eligible mon (party of 2 or fewer, or every mon fused or the
 	; last conscious one) AND not a single Recovery,
 	; Stat or Valuable item - rare enough to be a curiosity, but it is a
 	; defined outcome rather than an unhandled one.
@@ -145,10 +145,11 @@ StageEventDoTheft::
 ; Clobbers a/bc/de/hl.
 StageEventStealMon:
 	ld a, [wPartyCount]
-	cp 2
+	cp 3
 	jr nc, .partyBigEnough
-	; One mon left: never empty the party. Carry must be CLEARED before
-	; returning - `cp 2` on a party of 1 SETS it, and a bare `ret c` here
+	; Parties of 1 or 2 are never robbed of a mon (a design floor: a thief
+	; should not be able to cut a small team in half). Carry must be CLEARED
+	; before returning - `cp 3` on a party of 1-2 SETS it, and a bare `ret c` here
 	; returned "success" to the caller, which then skipped the item fallback
 	; entirely. Caught by audit_cave_stage_theft.py --force-party 1
 	; --expect-item; the earlier no-fallback build hid it, because "party of
@@ -550,7 +551,7 @@ StageEventSlotEligible:
 	ld hl, wPartyMon1HP
 	ld d, 0                       ; d = slot being scanned
 	ld a, [wPartyCount]
-	ld e, a                       ; e = slots left to scan (party >= 2 here)
+	ld e, a                       ; e = slots left to scan (party >= 3 here)
 .scanLoop
 	ld a, d
 	cp c

@@ -294,3 +294,7 @@ INCLUDE "crysaudio/music/imported/primecupbattle.asm"
 SECTION "Song Magikarp", ROMX
 
 INCLUDE "crysaudio/music/imported/magikarp.asm"
+
+SECTION "Song PokeCup13Battle", ROMX
+
+INCLUDE "crysaudio/music/imported/pokecup13battle.asm"

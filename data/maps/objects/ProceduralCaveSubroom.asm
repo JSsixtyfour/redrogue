@@ -21,6 +21,11 @@ ProceduralCaveSubroom_Object:
 	warp_event  3,  6, PROCEDURAL_CAVE_1, 1 ; 4: Mountains1
 
 	def_bg_events
+	; The Lake2 room's two signs (cavern block $75, its bottom-right quadrant).
+	; The other rooms have none: CaveSubroomLoad zeroes wNumSigns for them, as
+	; (23, 1) is a wall the player can face in Mountains1.
+	bg_event 23,  1, TEXT_CAVESUB_SIGN_ITEMS
+	bg_event  9, 15, TEXT_CAVESUB_SIGN_BOSS
 
 	def_object_events
 	; Every object is moved to its room's spot at load (CaveSubroomLoad); the

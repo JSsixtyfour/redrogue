@@ -392,7 +392,8 @@ BattleMusicRamps:
 BattleMusicRampWild:
 	db 0, MUSIC_WILD_BATTLE
 	db -1
-; Bands 2 (gyms 3-4) and 3 (gyms 5-6, GYM_BAND_ROUNDS) have their own themes.
+; Bands 2 (gyms 3-4), 3 (gyms 5-6, GYM_BAND_ROUNDS) and 4 (gyms 7-8) have their
+; own themes.
 ; A band's battles are rounds (first gym - 1) to (last gym - 1): a gym's route
 ; and gym trainers are fought in the round before its leader's win.
 ; Round 8 (NUM_ROGUE_ROUNDS) is Victory Road and the first three Elite Four
@@ -401,7 +402,7 @@ BattleMusicRampTrainer:
 	db 0, MUSIC_TRAINER_BATTLE
 	db 2, MUSIC_PIKA_CUP_BATTLE
 	db 4, MUSIC_PETIT_CUP_BATTLE
-	db 6, MUSIC_TRAINER_BATTLE
+	db 6, MUSIC_POKE_CUP13_BATTLE
 	db NUM_ROGUE_ROUNDS, MUSIC_PRIME_CUP_BATTLE
 	db -1
 	ASSERT (E4_FIRST_BATTLECOUNT + NUM_E4_BATTLES - 2) / ROUND_BATTLES == NUM_ROGUE_ROUNDS
