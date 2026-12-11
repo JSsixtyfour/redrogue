@@ -414,6 +414,31 @@ DEF TM_PRICE_B_BCD EQU $05
 DEF TM_PRICE_A_BCD EQU $09
 DEF TM_PRICE_S_BCD EQU $12
 
+; --- Random item tier ramp ---------------------------------------------------
+; Random_Item_Selection (engine/items/random_item_selection.asm): every stage,
+; wild-area, Dojo and gym item ball. The tier widths out of 256 (pokeball,
+; great, ultra; master is the rest) step up by round, the same round index as
+; wild_area_levels (run progress / ROUND_BATTLES, clamped to LAST_ROUND), so
+; early balls are stingier and round 7 on is the old fixed table (item_*_odds,
+; still what the lobby healing clerk reads). A gym leader's bonus is that
+; round's pokeball width, so a gym never gives a pokeball tier item.
+; Rows are rounds 0-8. Rarity bonuses cascade over these (home/rarity_class.asm).
+; 2026-12-10: added; was 52/77/76/51 in every round.
+MACRO item_class_width_rows
+	item_class_widths 60, 86, 76 ; master 34
+	item_class_widths 59, 85, 76 ; 36
+	item_class_widths 58, 83, 76 ; 39
+	item_class_widths 57, 82, 76 ; 41
+	item_class_widths 55, 81, 76 ; 44
+	item_class_widths 54, 80, 76 ; 46
+	item_class_widths 53, 78, 76 ; 49
+	item_class_widths 52, 77, 76 ; 51, the old table
+	item_class_widths 52, 77, 76 ; Victory Road, Elite Four, Endless
+ENDM
+; Witch prize b (PRIZE_RARITY_ITEM), added to every item tier roll for the rest
+; of the run. 2026-12-10: was 51, the whole round-7 pokeball band.
+DEF WITCH_ITEM_RARITY_BONUS EQU 34
+
 ; --- Lobby clerk (stat/TM) odds ----------------------------------------------
 ; Random_StatTM_Mart_Selection (engine/items/random_item_selection_mart.asm).
 ; Each slot is a stat item when a roll is below CLERK_STAT_SHARE, else a TM;

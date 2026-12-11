@@ -688,8 +688,9 @@ def rarity_prize(run: Run, source: str) -> None:
     for row in second:
         # Other live sources: the mini-boss's +51 (both kinds) and, for items, the gym bonus.
         others = 51 * row["miniboss"] + (row["gym_item_bonus"] if source == "item" else 0)
-        run.check(f"zone 2: prize adds 51 on top of the other sources ({others})",
-                  min(255, others + (51 if owned else 0)), row["bonus"])
+        prize = BAL["WITCH_ITEM_RARITY_BONUS"] if source == "item" else 51
+        run.check(f"zone 2: prize adds {prize} on top of the other sources ({others})",
+                  min(255, others + (prize if owned else 0)), row["bonus"])
     check_class_rows(run, rows)
     run.control_check("after the prize's zone")
 
@@ -704,6 +705,7 @@ def _p02(run: Run) -> None:
 
 # ---- 1 and 2 No reward Pokemon, no random item ------------------------------------
 
+BAL = parse_rgbds_constants(ROOT / "constants/balance_constants.asm")
 TOGGLES = parse_rgbds_constants(ROOT / "constants/toggle_constants.asm")
 EVENT_IDS = parse_rgbds_constants(ROOT / "constants/event_constants.asm")
 
@@ -1007,7 +1009,7 @@ def p08(run: Run) -> None:
     h.register_hook("ExecuteEnemyMove", enemy_move)
     h.register_hook("DisplayBattleMenu", next_menu)
     h.register_hook("RogueWitchResistSuperEffective", entry)
-    run.hook_after_call("RogueWitchResistSuperEffective", "TypeMatchupScan", scanned)
+    run.hook_after_call("RogueWitchResistSuperEffective", "TypeMatchupLookup", scanned)
     h.register_hook("RandomizeDamage", after)
     run.log_intervention("setup", player_types="enemy hits cycle natural / super-effective / 2x-then-0.5x / damage 1, "
                          "types poked at the scan and restored after")

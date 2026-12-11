@@ -134,6 +134,32 @@ class TMRewardFallbackTest(unittest.TestCase):
             self.assertNotEqual(item, flamethrower)
             self.assertEqual(item, self.pool[-1])
 
+    def test_tier_row_follows_the_round_and_gym_drains_its_pokeball_band(self):
+        """Random_Item_Selection hands RollSpreadClass this round's row (5 bytes
+        per round, clamped at round 8), and a gym's bonus is that row's pokeball
+        width. Read from the live call, not from the table alone."""
+        widths = [60, 59, 58, 57, 55, 54, 53, 52, 52]
+        bank, table = self.h.symbols.get('ItemClassWidths')
+        seen = []
+        hook = self.h.symbols.get('RollSpreadClass')
+        self.h.pyboy.hook_register(*hook, lambda _: seen.append(
+            (self.h.pyboy.register_file.HL, self.h.pyboy.register_file.B)), None)
+        try:
+            for count, row in ((1, 0), (7, 0), (8, 1), (29, 3), (63, 7), (64, 8), (71, 8), (200, 8)):
+                with self.subTest(battle_count=count):
+                    self.own_except(self.pool)
+                    self.h.write8('wBattleCount', count)
+                    self.h.write8('wEndlessDepth', 0)
+                    seen.clear()
+                    self.roll('Random_Item_Selection')
+                    self.assertEqual(seen[0], (table + 5 * row, 0))
+                    seen.clear()
+                    self.roll('GymLeaderRandomItem')
+                    self.assertEqual(seen[0], (table + 5 * row, widths[row]))
+                    self.assertEqual(self.h.read8('wItemBonusRarity'), 0)
+        finally:
+            self.h.pyboy.hook_deregister(*hook)
+
     def test_unowned_roll_does_not_use_fallback(self):
         self.own_except(self.pool)
         calls = []

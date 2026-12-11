@@ -1,16 +1,16 @@
-"""The type chart is grouped by attacking type (2026-09-29, AI review option 2).
+"""Packed ROM lookup against the readable type chart.
 
-TypeMatchupScan now skips whole groups, so two things must hold: every
-attacker has exactly ONE group (the scan stops at the first match), and the
-walk itself returns the engine's real dual-type multiplier. Regrouping was
-proven equivalent to the old flat Gen 1 order on all 4096 attacker/defender
-triples when it landed; these tests guard the grouped form from here on.
+Both the ROM table and the expected values here are built from
+data/types/type_matchups.asm, so this guards the packing and the lookup
+routine only. A wrong entry in the chart itself passes this test.
 """
+from itertools import product
 from pathlib import Path
 import re
 import unittest
 
 from harness import RedRogueHarness
+from benchmark_policies import load_rules
 from source_constants import parse_rgbds_constants
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -23,13 +23,44 @@ class TypeChartStructureTest(unittest.TestCase):
         self.assertEqual(len(attackers), len(set(attackers)), attackers)
         self.assertGreater(len(attackers), 10)
 
-    def test_every_group_is_closed_by_its_own_end_label(self):
-        text = CHART.read_text()
-        for attacker in re.findall(r"^\s*type_group\s+(\w+)", text, re.M):
-            self.assertRegex(text, rf"(?m)^\.end_{attacker}\s*$")
-
 
 class TypeChartRuntimeTest(unittest.TestCase):
+    def test_every_type_triple(self):
+        chart = load_rules(ROOT).chart
+        ids = [*range(9), *range(20, 27), 9, 19, 27, 255]
+        triples = list(product(ids, repeat=3))
+        h = RedRogueHarness(ROOT, ROOT / "tools/pyboy_smoke/artifacts")
+        try:
+            # Isolated CPU fixture. Run batches in scratch WRAM with interrupts
+            # disabled so no game code shares the scratch or changes the bank.
+            h.tick(100)
+            mem = h.pyboy.memory
+            mem[0xffff] = 0
+            bank, addr = h.symbols.get("TypeMatchupLookup")
+            mem[0x2000] = bank
+            h.write8("hLoadedROMBank", bank)
+            for start in range(0, len(triples), 32):
+                batch = triples[start:start + 32]
+                code = []
+                for i, (attack, first, second) in enumerate(batch):
+                    # ld bc, attack:20 / ld de, first:second / call lookup
+                    # ld a,c / ld [$cf00+i],a
+                    code.extend([0x01, 20, attack, 0x11, second, first,
+                                 0xcd, addr & 255, addr >> 8, 0x79, 0xea, i, 0xcf])
+                code.extend([0x18, 0xfe])  # jr to self once the batch finishes
+                mem[0xc400:0xc400 + len(code)] = code
+                h.pyboy.register_file.SP = 0xdff0
+                h.pyboy.register_file.PC = 0xc400
+                h.tick(2)
+                self.assertEqual(h.pyboy.register_file.PC, 0xc400 + len(code) - 2)
+                for i, (attack, first, second) in enumerate(batch):
+                    expected = 20 * chart.get((attack, first), 1)
+                    if second != first:
+                        expected *= chart.get((attack, second), 1)
+                    self.assertEqual(mem[0xcf00 + i], expected, batch[i])
+        finally:
+            h.close()
+
     # (attacking type, defender type 1, defender type 2, expected tenths)
     CASES = [
         ("GROUND", "FIRE", "FLYING", 0),         # Earthquake vs Charizard: immune
@@ -42,7 +73,7 @@ class TypeChartRuntimeTest(unittest.TestCase):
         ("BIRD", "NORMAL", "NORMAL", 10),        # attacker with no group: neutral
     ]
 
-    def test_grouped_walk_matches_the_real_multipliers(self):
+    def test_packed_lookup_matches_the_real_multipliers(self):
         types = parse_rgbds_constants(ROOT / "constants/type_constants.asm")
         species = parse_rgbds_constants(ROOT / "constants/pokemon_constants.asm")
         moves = parse_rgbds_constants(ROOT / "constants/move_constants.asm")

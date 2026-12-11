@@ -5854,7 +5854,7 @@ AdjustDamageForMoveType:
 	ld [wDamage + 1], a
 	ld hl, wDamageMultipliers
 	set BIT_STAB_DAMAGE, [hl]
-	; d/e still hold the defender's two types for the TypeEffects scan below.
+	; d/e still hold the defender's two types for the TypeEffects lookup below.
 	; The bridge helper uses both as scratch even when no STAB gift is active.
 	push de
 	farcall BridgeApplyStabDamageBoost
@@ -5870,7 +5870,7 @@ AdjustDamageForMoveType:
 	ld a, [wMoveType]
 	ld b, a
 	ld c, EFFECTIVE * 2 ; d/e still hold the defender's two types
-	call TypeMatchupScan ; c = 0, 5, 10, 20, 40 or 80 (twentieths)
+	call TypeMatchupLookup ; c = 0, 5, 10, 20, 40 or 80 (twentieths)
 	ld a, c
 	srl a ; -> tenths: 0, 2, 5, 10, 20, 40
 	ld b, a
@@ -5918,7 +5918,7 @@ AdjustDamageForMoveType:
 ;   PLAYER's turn -> ELEMENT BOY boost (custom_functions/element_boy.asm),
 ;                    if the move matches the equipped ELEMENT BOY's type.
 ;   ENEMY's turn  -> witch PRIZE_RESIST_SUPER, which softens super-effective
-;                    hits. It stays in this bank because it scans TypeEffects,
+;                    hits. It stays in this bank because it reads TypeEffects,
 ;                    which is bank $0F data - see its header.
 ; The whose-turn test used to live at the top of RogueElementBoyDamageBoost as a
 ; `ret nz`; it moved here so the enemy-turn path has somewhere to go.
@@ -5944,7 +5944,7 @@ BridgeTrySuperEffectiveDamageBoost:
 	ld e, a
 	ld a, [wPlayerMoveType]
 	ld b, a
-	call TypeMatchupScan
+	call TypeMatchupLookup
 	ld e, c
 	farcall BridgeApplySuperEffectiveDamageBoost
 	ret
@@ -5966,74 +5966,70 @@ PreviewTypeMatchup:
 	ld e, a                    ; defender type 2
 	ld a, [wPlayerMoveType]
 	ld b, a                    ; attacking move type
-	call TypeMatchupScan
+	call TypeMatchupLookup
 	ld e, c
 	ret
 
 ; ------------------------------------------------------------
-; TypeMatchupScan
-; The dual-type-aware TypeEffects walk, factored out of PreviewTypeMatchup so
-; RogueWitchResistSuperEffective below can share it instead of carrying a second
-; copy (~42 bytes saved in this bank, which is chronically tight).
-; Stays in bank $0F because TypeEffects is bank $0F data - a caller in another
-; bank must farcall in, never copy this loop.
-; INPUT:  b = attacking move type, d/e = defender's two types,
-;         c = accumulator seed (EFFECTIVE * 2 for a neutral start)
-; OUTPUT: c = accumulated multiplier in twentieths (0, 5, 10, 20, 40, 80)
-; Clobbers a, b, hl (every caller reads only c).
-; Kept in twentieths so two half-resistances land on x1/4 rather than
-; truncating 5 * 5 / 10 to an incorrect x0.2.
-; TypeEffects is grouped by attacking type (data/types/type_matchups.asm):
-; <attacker, row count, count x <defender, multiplier>>, $ff-terminated. Other
-; attackers' groups are skipped whole, so a lookup reads ~15 group headers plus
-; one group's rows instead of all 82 rows (2026-09-29, AI review option 2).
-; ------------------------------------------------------------
-TypeMatchupScan:
-	ld hl, TypeEffects
-.nextGroup
-	ld a, [hli]                 ; this group's attacking type
-	cp $ff
-	ret z                       ; no group for this attacker: c is unchanged
-	cp b
-	ld a, [hli]                 ; its row count; ld keeps the cp flags
-	jr z, .scanGroup
-	add a                       ; two bytes per row
-	add l
+; TypeMatchupLookup
+; b = attacking type, d/e = defender types, c = EFFECTIVE * 2.
+; Returns c in twentieths (0, 5, 10, 20, 40 or 80). Preserves de.
+; The packed table lives in this bank. Type IDs are sparse, so compact
+; them before indexing. Keep both factors in twentieths until the caller
+; converts the result to avoid truncating a double resistance.
+TypeMatchupLookup:
+	ld a, b
+	call .index
+	ret nc
+	add a
+	add a
+	add a
+	ld b, a ; eight bytes per attacking type
+	ld a, d
+	call .apply
+	ld a, e
+	cp d ; identical defender types apply only once
+	ret z
+.apply
+	call .index
+	ret nc
+	srl a
+	push af ; carry selects the high nibble
+	add b
+	add LOW(TypeEffects)
 	ld l, a
-	jr nc, .nextGroup
-	inc h
-	jr .nextGroup
-.scanGroup
-	ld b, a                     ; b = rows left; the attacker is found, and each
-	                            ; attacker has exactly one group
-.loop
-	ld a, [hli]                 ; defending type of this row
-	cp d
-	jr z, .matchingPair
-	cp e
-	jr z, .matchingPair
-	inc hl                      ; skip the multiplier
-	jr .nextRow
-.matchingPair
-	ld a, [hli]                 ; multiplier for this type pair
-	cp NO_EFFECT
+	adc HIGH(TypeEffects)
+	sub l
+	ld h, a
+	pop af
+	ld a, [hl]
+	jr nc, .low
+	swap a
+.low
+	and 15
 	jr z, .zero
-	cp NOT_VERY_EFFECTIVE
-	jr z, .half
-	cp SUPER_EFFECTIVE
-	jr nz, .nextRow             ; EFFECTIVE leaves the accumulated value unchanged
+	cp 2
+	ret z
+	jr c, .half
 	sla c
-	jr .nextRow
+	ret
 .half
 	srl c
-.nextRow
-	dec b
-	jr nz, .loop
 	ret
 .zero
-	xor a
 	ld c, a
 	ret
+.index
+; Return compact index with carry set. Gaps and invalid IDs are neutral.
+	cp UNUSED_TYPES
+	ret c
+	sub UNUSED_TYPES_END
+	cp NUM_TYPES - UNUSED_TYPES_END
+	ret nc
+	add UNUSED_TYPES
+	scf
+	ret
+
 
 ; ============================================================
 ; RogueWitchResistSuperEffective
@@ -6043,7 +6039,7 @@ TypeMatchupScan:
 ; boost) used to simply `ret nz`.
 ;
 ; WHY THIS LIVES IN BANK $0F AND NOT IN THE ROGUE BANK WITH THE OTHER WITCH CODE:
-; it has to scan TypeEffects, which is bank $0F data. A `ld hl, TypeEffects` /
+; it reads TypeEffects, which is bank $0F data. A `ld hl, TypeEffects` /
 ; `[hli]` loop running from bank $2F would read whatever happens to be mapped at
 ; that address instead - the cross-bank read bug this project keeps hitting. The
 ; plan for this prize assumed a $2F home and "zero Battle Core cost"; the bank
@@ -6070,7 +6066,7 @@ RogueWitchResistSuperEffective:
 	ld e, a                     ; defender type 2
 	ld a, [wEnemyMoveType]
 	ld b, a                     ; attacking move type
-	call TypeMatchupScan        ; shared with PreviewTypeMatchup above
+	call TypeMatchupLookup        ; shared with PreviewTypeMatchup above
 	ld a, c
 	cp EFFECTIVE * 2 + 1
 	ret c                       ; neutral, resisted, or immune (c = 0) - this
@@ -6116,7 +6112,7 @@ AIGetTypeEffectiveness:
 	ld d, a                    ; d = type 1 of player's pokemon
 	ld e, [hl]                 ; e = type 2 of player's pokemon
 	ld c, EFFECTIVE * 2
-	call TypeMatchupScan
+	call TypeMatchupLookup
 	srl c                      ; twentieths -> tenths
 	ld a, c
 	ld [wTypeEffectiveness], a

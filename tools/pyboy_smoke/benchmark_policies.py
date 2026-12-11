@@ -85,7 +85,7 @@ def load_rules(root: Path) -> Rules:
         if group:
             attacker = types[group.group(1)]
             continue
-        row = re.match(r"db\s+(\w+),\s*(\w+)$", line)
+        row = re.match(r"(?:type_pair|db)\s+(\w+),\s*(\w+)$", line)
         if row and attacker is not None and row.group(2) in MULTIPLIERS:
             chart[(attacker, types[row.group(1)])] = MULTIPLIERS[row.group(2)]
     return Rules(moves, chart, effects, move_ids, types)

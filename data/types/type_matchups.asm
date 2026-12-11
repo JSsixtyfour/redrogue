@@ -1,159 +1,168 @@
-; Type chart, GROUPED BY ATTACKING TYPE (2026-09-29, AI review option 2).
-; TypeMatchupScan (engine/battle/core.asm) reads each group's attacker and
-; row count, and jumps straight over every other attacker's rows, instead of
-; comparing all 82 rows on every lookup (measured ~8k cycles per call before).
-; Row order was the Gen 1 interleave; regrouping cannot change a result
-; because the scan multiplies (x0, x1/2, x2) and multiplication commutes.
-; Each attacker must appear in exactly ONE group: the scan stops at the first
-; group that matches.
+; Keep the readable groups as the single source for the ROM and benchmark policies.
+; Compact 0..8 and 20..26 into 16 indices, including the neutral BIRD row.
+; Two defenders per byte, even in the low nibble. Values are twice the
+; multiplier, so 0, 1, 2 and 4 mean immune, half, neutral and double.
+ASSERT UNUSED_TYPES + NUM_TYPES - UNUSED_TYPES_END == 16
+ASSERT NO_EFFECT == 0 && NOT_VERY_EFFECTIVE == 5 && EFFECTIVE == 10 && SUPER_EFFECTIVE == 20
 
-; Opens a group: the attacking type, then the number of rows before .end_<type>.
 MACRO type_group
-	db \1
-	db (.end_\1 - @ - 1) / 2
+	ASSERT \1 < UNUSED_TYPES || (\1 >= UNUSED_TYPES_END && \1 < NUM_TYPES)
+	REDEF _chart_row = \1 - (\1 >= UNUSED_TYPES_END) * (UNUSED_TYPES_END - UNUSED_TYPES)
+	ASSERT !DEF(_chart_group_{d:_chart_row}), "duplicate attacking type"
+	DEF _chart_group_{d:_chart_row} = 1
 ENDM
 
-TypeEffects:
+MACRO type_pair
+	ASSERT \1 < UNUSED_TYPES || (\1 >= UNUSED_TYPES_END && \1 < NUM_TYPES)
+	ASSERT \2 == NO_EFFECT || \2 == NOT_VERY_EFFECTIVE || \2 == SUPER_EFFECTIVE
+	REDEF _chart_col = \1 - (\1 >= UNUSED_TYPES_END) * (UNUSED_TYPES_END - UNUSED_TYPES)
+	; DEF rejects duplicate defenders within a group.
+	DEF _chart_{d:_chart_row}_{d:_chart_col} = \2 / 5
+ENDM
+
 	type_group WATER
 ;	    defender,     *=
-	db FIRE,         SUPER_EFFECTIVE
-	db ROCK,         SUPER_EFFECTIVE
-	db WATER,        NOT_VERY_EFFECTIVE
-	db GRASS,        NOT_VERY_EFFECTIVE
-	db GROUND,       SUPER_EFFECTIVE
-	db DRAGON,       NOT_VERY_EFFECTIVE
-.end_WATER
+	type_pair FIRE,         SUPER_EFFECTIVE
+	type_pair ROCK,         SUPER_EFFECTIVE
+	type_pair WATER,        NOT_VERY_EFFECTIVE
+	type_pair GRASS,        NOT_VERY_EFFECTIVE
+	type_pair GROUND,       SUPER_EFFECTIVE
+	type_pair DRAGON,       NOT_VERY_EFFECTIVE
 
 	type_group FIRE
 ;	    defender,     *=
-	db GRASS,        SUPER_EFFECTIVE
-	db ICE,          SUPER_EFFECTIVE
-	db FIRE,         NOT_VERY_EFFECTIVE
-	db WATER,        NOT_VERY_EFFECTIVE
-	db BUG,          SUPER_EFFECTIVE
-	db ROCK,         NOT_VERY_EFFECTIVE
-	db DRAGON,       NOT_VERY_EFFECTIVE
-.end_FIRE
+	type_pair GRASS,        SUPER_EFFECTIVE
+	type_pair ICE,          SUPER_EFFECTIVE
+	type_pair FIRE,         NOT_VERY_EFFECTIVE
+	type_pair WATER,        NOT_VERY_EFFECTIVE
+	type_pair BUG,          SUPER_EFFECTIVE
+	type_pair ROCK,         NOT_VERY_EFFECTIVE
+	type_pair DRAGON,       NOT_VERY_EFFECTIVE
 
 	type_group GRASS
 ;	    defender,     *=
-	db WATER,        SUPER_EFFECTIVE
-	db GRASS,        NOT_VERY_EFFECTIVE
-	db FIRE,         NOT_VERY_EFFECTIVE
-	db GROUND,       SUPER_EFFECTIVE
-	db BUG,          NOT_VERY_EFFECTIVE
-	db POISON,       NOT_VERY_EFFECTIVE
-	db ROCK,         SUPER_EFFECTIVE
-	db FLYING,       NOT_VERY_EFFECTIVE
-	db DRAGON,       NOT_VERY_EFFECTIVE
-.end_GRASS
+	type_pair WATER,        SUPER_EFFECTIVE
+	type_pair GRASS,        NOT_VERY_EFFECTIVE
+	type_pair FIRE,         NOT_VERY_EFFECTIVE
+	type_pair GROUND,       SUPER_EFFECTIVE
+	type_pair BUG,          NOT_VERY_EFFECTIVE
+	type_pair POISON,       NOT_VERY_EFFECTIVE
+	type_pair ROCK,         SUPER_EFFECTIVE
+	type_pair FLYING,       NOT_VERY_EFFECTIVE
+	type_pair DRAGON,       NOT_VERY_EFFECTIVE
 
 	type_group ELECTRIC
 ;	    defender,     *=
-	db WATER,        SUPER_EFFECTIVE
-	db ELECTRIC,     NOT_VERY_EFFECTIVE
-	db GRASS,        NOT_VERY_EFFECTIVE
-	db GROUND,       NO_EFFECT
-	db FLYING,       SUPER_EFFECTIVE
-	db DRAGON,       NOT_VERY_EFFECTIVE
-.end_ELECTRIC
+	type_pair WATER,        SUPER_EFFECTIVE
+	type_pair ELECTRIC,     NOT_VERY_EFFECTIVE
+	type_pair GRASS,        NOT_VERY_EFFECTIVE
+	type_pair GROUND,       NO_EFFECT
+	type_pair FLYING,       SUPER_EFFECTIVE
+	type_pair DRAGON,       NOT_VERY_EFFECTIVE
 
 	type_group GROUND
 ;	    defender,     *=
-	db FLYING,       NO_EFFECT
-	db FIRE,         SUPER_EFFECTIVE
-	db ELECTRIC,     SUPER_EFFECTIVE
-	db GRASS,        NOT_VERY_EFFECTIVE
-	db BUG,          NOT_VERY_EFFECTIVE
-	db ROCK,         SUPER_EFFECTIVE
-	db POISON,       SUPER_EFFECTIVE
-.end_GROUND
+	type_pair FLYING,       NO_EFFECT
+	type_pair FIRE,         SUPER_EFFECTIVE
+	type_pair ELECTRIC,     SUPER_EFFECTIVE
+	type_pair GRASS,        NOT_VERY_EFFECTIVE
+	type_pair BUG,          NOT_VERY_EFFECTIVE
+	type_pair ROCK,         SUPER_EFFECTIVE
+	type_pair POISON,       SUPER_EFFECTIVE
 
 	type_group ICE
 ;	    defender,     *=
-	db ICE,          NOT_VERY_EFFECTIVE
-	db WATER,        NOT_VERY_EFFECTIVE
-	db GRASS,        SUPER_EFFECTIVE
-	db GROUND,       SUPER_EFFECTIVE
-	db FLYING,       SUPER_EFFECTIVE
-	db DRAGON,       SUPER_EFFECTIVE
-.end_ICE
+	type_pair ICE,          NOT_VERY_EFFECTIVE
+	type_pair WATER,        NOT_VERY_EFFECTIVE
+	type_pair GRASS,        SUPER_EFFECTIVE
+	type_pair GROUND,       SUPER_EFFECTIVE
+	type_pair FLYING,       SUPER_EFFECTIVE
+	type_pair DRAGON,       SUPER_EFFECTIVE
 
 	type_group PSYCHIC_TYPE
 ;	    defender,     *=
-	db PSYCHIC_TYPE, NOT_VERY_EFFECTIVE
-	db FIGHTING,     SUPER_EFFECTIVE
-	db POISON,       SUPER_EFFECTIVE
-.end_PSYCHIC_TYPE
+	type_pair PSYCHIC_TYPE, NOT_VERY_EFFECTIVE
+	type_pair FIGHTING,     SUPER_EFFECTIVE
+	type_pair POISON,       SUPER_EFFECTIVE
 
 	type_group NORMAL
 ;	    defender,     *=
-	db ROCK,         NOT_VERY_EFFECTIVE
-	db GHOST,        NO_EFFECT
-.end_NORMAL
+	type_pair ROCK,         NOT_VERY_EFFECTIVE
+	type_pair GHOST,        NO_EFFECT
 
 	type_group GHOST
 ;	    defender,     *=
-	db GHOST,        SUPER_EFFECTIVE
-	db NORMAL,       NO_EFFECT
-	db PSYCHIC_TYPE, SUPER_EFFECTIVE
-.end_GHOST
+	type_pair GHOST,        SUPER_EFFECTIVE
+	type_pair NORMAL,       NO_EFFECT
+	type_pair PSYCHIC_TYPE, SUPER_EFFECTIVE
 
 	type_group FIGHTING
 ;	    defender,     *=
-	db NORMAL,       SUPER_EFFECTIVE
-	db POISON,       NOT_VERY_EFFECTIVE
-	db FLYING,       NOT_VERY_EFFECTIVE
-	db PSYCHIC_TYPE, NOT_VERY_EFFECTIVE
-	db BUG,          NOT_VERY_EFFECTIVE
-	db ROCK,         SUPER_EFFECTIVE
-	db ICE,          SUPER_EFFECTIVE
-	db GHOST,        NO_EFFECT
-.end_FIGHTING
+	type_pair NORMAL,       SUPER_EFFECTIVE
+	type_pair POISON,       NOT_VERY_EFFECTIVE
+	type_pair FLYING,       NOT_VERY_EFFECTIVE
+	type_pair PSYCHIC_TYPE, NOT_VERY_EFFECTIVE
+	type_pair BUG,          NOT_VERY_EFFECTIVE
+	type_pair ROCK,         SUPER_EFFECTIVE
+	type_pair ICE,          SUPER_EFFECTIVE
+	type_pair GHOST,        NO_EFFECT
 
 	type_group POISON
 ;	    defender,     *=
-	db GRASS,        SUPER_EFFECTIVE
-	db POISON,       NOT_VERY_EFFECTIVE
-	db GROUND,       NOT_VERY_EFFECTIVE
-	db BUG,          SUPER_EFFECTIVE
-	db ROCK,         NOT_VERY_EFFECTIVE
-	db GHOST,        NOT_VERY_EFFECTIVE
-.end_POISON
+	type_pair GRASS,        SUPER_EFFECTIVE
+	type_pair POISON,       NOT_VERY_EFFECTIVE
+	type_pair GROUND,       NOT_VERY_EFFECTIVE
+	type_pair BUG,          SUPER_EFFECTIVE
+	type_pair ROCK,         NOT_VERY_EFFECTIVE
+	type_pair GHOST,        NOT_VERY_EFFECTIVE
 
 	type_group FLYING
 ;	    defender,     *=
-	db ELECTRIC,     NOT_VERY_EFFECTIVE
-	db FIGHTING,     SUPER_EFFECTIVE
-	db BUG,          SUPER_EFFECTIVE
-	db GRASS,        SUPER_EFFECTIVE
-	db ROCK,         NOT_VERY_EFFECTIVE
-.end_FLYING
+	type_pair ELECTRIC,     NOT_VERY_EFFECTIVE
+	type_pair FIGHTING,     SUPER_EFFECTIVE
+	type_pair BUG,          SUPER_EFFECTIVE
+	type_pair GRASS,        SUPER_EFFECTIVE
+	type_pair ROCK,         NOT_VERY_EFFECTIVE
 
 	type_group BUG
 ;	    defender,     *=
-	db FIRE,         NOT_VERY_EFFECTIVE
-	db GRASS,        SUPER_EFFECTIVE
-	db FIGHTING,     NOT_VERY_EFFECTIVE
-	db FLYING,       NOT_VERY_EFFECTIVE
-	db PSYCHIC_TYPE, SUPER_EFFECTIVE
-	db GHOST,        NOT_VERY_EFFECTIVE
-	db POISON,       SUPER_EFFECTIVE
-.end_BUG
+	type_pair FIRE,         NOT_VERY_EFFECTIVE
+	type_pair GRASS,        SUPER_EFFECTIVE
+	type_pair FIGHTING,     NOT_VERY_EFFECTIVE
+	type_pair FLYING,       NOT_VERY_EFFECTIVE
+	type_pair PSYCHIC_TYPE, SUPER_EFFECTIVE
+	type_pair GHOST,        NOT_VERY_EFFECTIVE
+	type_pair POISON,       SUPER_EFFECTIVE
 
 	type_group ROCK
 ;	    defender,     *=
-	db FIRE,         SUPER_EFFECTIVE
-	db FIGHTING,     NOT_VERY_EFFECTIVE
-	db GROUND,       NOT_VERY_EFFECTIVE
-	db FLYING,       SUPER_EFFECTIVE
-	db BUG,          SUPER_EFFECTIVE
-	db ICE,          SUPER_EFFECTIVE
-.end_ROCK
+	type_pair FIRE,         SUPER_EFFECTIVE
+	type_pair FIGHTING,     NOT_VERY_EFFECTIVE
+	type_pair GROUND,       NOT_VERY_EFFECTIVE
+	type_pair FLYING,       SUPER_EFFECTIVE
+	type_pair BUG,          SUPER_EFFECTIVE
+	type_pair ICE,          SUPER_EFFECTIVE
 
 	type_group DRAGON
 ;	    defender,     *=
-	db DRAGON,       SUPER_EFFECTIVE
-.end_DRAGON
+	type_pair DRAGON,       SUPER_EFFECTIVE
 
-	db -1 ; end
+TypeEffects:
+FOR _atk, 16
+	FOR _def, 16
+		IF !DEF(_chart_{d:_atk}_{d:_def})
+			DEF _chart_{d:_atk}_{d:_def} = 2
+		ENDC
+		IF _def % 2 == 0
+			REDEF _chart_low = _chart_{d:_atk}_{d:_def}
+		ELSE
+			db _chart_low | (_chart_{d:_atk}_{d:_def} << 4)
+		ENDC
+		PURGE _chart_{d:_atk}_{d:_def}
+	ENDR
+	IF DEF(_chart_group_{d:_atk})
+		PURGE _chart_group_{d:_atk}
+	ENDC
+ENDR
+ASSERT @ - TypeEffects == 128
+PURGE _chart_low, _chart_row, _chart_col, type_group, type_pair

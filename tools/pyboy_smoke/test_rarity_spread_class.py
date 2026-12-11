@@ -56,9 +56,10 @@ class RollSpreadClassTest(unittest.TestCase):
     def tearDownClass(cls) -> None:
         cls.harness.close()
 
-    def table(self, label: str) -> tuple[int, int, list[int]]:
+    def table(self, label: str, offset: int = 0) -> tuple[int, int, list[int]]:
         """(bank, address, cumulative widths) of a RollSpreadClass table."""
         bank, address = self.harness.symbols.get(label)
+        address += offset
         self.harness.pyboy.memory[0x2000] = bank
         raw = [self.harness.pyboy.memory[address + i] for i in range(6)]
         widths = raw[1:raw.index(0, 1)]
@@ -93,9 +94,9 @@ class RollSpreadClassTest(unittest.TestCase):
             h.pyboy.hook_deregister(done_bank, done_address)
         return result["class"]
 
-    def check_table(self, label: str, expected_widths: list[int]) -> None:
-        bank, address, widths = self.table(label)
-        self.assertEqual(widths, expected_widths, label)
+    def check_table(self, label: str, expected_widths: list[int], offset: int = 0) -> None:
+        bank, address, widths = self.table(label, offset)
+        self.assertEqual(widths, expected_widths, f"{label}+{offset}")
         for bonus in BONUSES:
             counts = [0] * (len(widths) + 1)
             for roll in range(256):
@@ -127,7 +128,17 @@ class RollSpreadClassTest(unittest.TestCase):
         self.check_table("RewardClassWidths", [128, 230])
 
     def test_item_table(self) -> None:
-        self.check_table("ItemClassWidths", [52, 129, 205])
+        # One row per round (balance_constants.asm item_class_width_rows); the
+        # last two are the old fixed table. Rows are 5 bytes. Only the ends get
+        # the full roll sweep: the cascade is the same code for every row.
+        rows = [(60, 86, 76), (59, 85, 76), (58, 83, 76), (57, 82, 76), (55, 81, 76),
+                (54, 80, 76), (53, 78, 76), (52, 77, 76), (52, 77, 76)]
+        for index, (p, g, u) in enumerate(rows):
+            want = [p, p + g, p + g + u]
+            if index in (0, len(rows) - 1):
+                self.check_table("ItemClassWidths", want, 5 * index)
+            else:
+                self.assertEqual(self.table("ItemClassWidths", 5 * index)[2], want, f"round {index}")
 
     def test_endless_uber_table(self) -> None:
         # Master | Uber: one band, Uber the fall-through at ENDLESS_UBER_BASE = 1

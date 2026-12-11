@@ -390,7 +390,7 @@ DEF GAMBLERS_PARADISE_MIN_BATTLES   EQU 4 * ROUND_BATTLES
 ; survived the zone, and re-rolls any prize already earned so none is offered
 ; twice in a run.
 DEF PRIZE_RARITY_POKEMON EQU 1  ; a: +51 (20% of the 0-255 roll) to reward mon class
-DEF PRIZE_RARITY_ITEM    EQU 2  ; b: +51 (20%) to the item tier roll
+DEF PRIZE_RARITY_ITEM    EQU 2  ; b: +WITCH_ITEM_RARITY_BONUS to the item tier roll
 DEF PRIZE_MONEY          EQU 3  ; c: +10% to wAmountMoneyWon
 DEF PRIZE_EXP_BOOST      EQU 4  ; d: +10% EXP
 DEF PRIZE_CRIT_BOOST     EQU 5  ; e: +25% to the player's crit threshold

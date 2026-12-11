@@ -75,8 +75,8 @@ item_determineClassSlot:
 ; and RollSpreadClass clobber them.
 push de
 call ItemSelectionRarityBonus
+call ItemClassWidthsForRound ; hl = this round's row
 ld a, c
-ld hl, ItemClassWidths
 call RollSpreadClass         ; c = class 1-4
 pop de
 dec c
@@ -87,9 +87,40 @@ dec c
 jp z, item_ultraball_class_selection
 jp item_masterball_class_selection
 
-; pokeball 52 / great 77 / ultra 76 / master 51
+; hl = this round's ItemClassWidths row: round = run progress / ROUND_BATTLES,
+; clamped to LAST_ROUND (the wild_area_levels index). Preserves bc and de.
+ItemClassWidthsForRound:
+	call GetRunProgress           ; HOME; a = progress, bc kept
+	cp LAST_ROUND_BATTLECOUNT + 1
+	jr c, .inRange
+	ld a, LAST_ROUND_BATTLECOUNT
+.inRange
+	ASSERT ROUND_BATTLES == 8
+	srl a
+	srl a
+	srl a                         ; a = round 0..LAST_ROUND
+	ld l, a
+	add a
+	add a
+	add l                         ; * ITEM_CLASS_ROW_SIZE
+	ASSERT ITEM_CLASS_ROW_SIZE == 5
+	add LOW(ItemClassWidths)
+	ld l, a
+	ld a, HIGH(ItemClassWidths)
+	adc 0
+	ld h, a
+	ret
+
+; One RollSpreadClass table per round (rows from balance_constants.asm), each
+; db 3, then the cumulative pokeball / +great / +ultra widths, then db 0.
+MACRO item_class_widths
+	ASSERT (\1) + (\2) + (\3) < 256, "the master band must stay nonzero"
+	db 3, \1, (\1) + (\2), (\1) + (\2) + (\3), 0
+ENDM
+DEF ITEM_CLASS_ROW_SIZE EQU 5
 ItemClassWidths:
-	db 3, item_pokeball_odds + 1, item_greatball_odds + 1, item_ultraball_odds + 1, 0
+	item_class_width_rows
+	ASSERT @ - ItemClassWidths == (LAST_ROUND + 1) * ITEM_CLASS_ROW_SIZE
 
 ; common
 item_pokeball_class_selection:
@@ -253,8 +284,8 @@ ItemSelectionFindUnownedTM::
     ASSERT money_classes - tm_masterball_class == NUM_TM_MASTERBALL_CLASS
     ASSERT BANK(tm_pokeball_class) == BANK(ItemSelectionFindUnownedTM)
     call ItemSelectionRarityBonus
+    call ItemClassWidthsForRound
     xor a
-    ld hl, ItemClassWidths
     call RollSpreadClass
     ld a, c
     ld hl, tm_pokeball_class
@@ -334,7 +365,7 @@ ld a, [wWitchPrizesEarned]
 and 1 << (PRIZE_RARITY_ITEM - 1)
 jr z, .noWitchItemBonus
 ld a, b
-add 51             ; same bump as the gym leader bonus
+add WITCH_ITEM_RARITY_BONUS
 jr nc, .witchItemDone
 ld a, $FF
 .witchItemDone
@@ -359,8 +390,9 @@ ld b, a
 ; above (same additive-stacking shape). Deliberately NOT the same raw number as
 ; RARE SCOPE's mon-side bonus: item_pokeball_odds is 51 here versus 127 on the
 ; mon side, so a flat bonus calibrated for one threshold would make the other
-; threshold's pokeball tier unreachable (exactly what the witch-prize +51 a few
-; lines above does to THIS threshold). This table is scaled to item_pokeball_odds
+; threshold's pokeball tier unreachable (what the witch prize did to THIS
+; threshold at +51, before it became WITCH_ITEM_RARITY_BONUS = 34 on 2026-12-10;
+; the pokeball band is now 52-60 by round). This table is scaled to item_pokeball_odds
 ; instead - see KEY_ITEM_EFFECTS_PLAN_PC.md §3c. farcall clobbers bc, so b (the
 ; roll accumulator) is saved across it. This file is NOT in SECTION "rogue" with
 ; key_item_pocket.asm: relocated_home.asm, INCLUDEd just above it in main.asm,
@@ -443,9 +475,15 @@ AllTMCheck::
     ret
 
 GymLeaderRandomItem::
+    ; The whole pokeball band of this round's row: a gym leader never gives a
+    ; pokeball class TM. Its width is the row's first cumulative entry.
+    call ItemClassWidthsForRound
+    inc hl
+    ld b, [hl]
     ld a, [wItemBonusRarity]
-    add a, item_pokeball_odds + 1   ; the whole pokeball band: a gym leader never gives a pokeball class TM
+    add b
     ld [wItemBonusRarity], a
+    push bc                         ; b = the amount to take back off below
     ld a, [wRogueDoorSelection]
     push af                         ; restored below via pop - this call forces TM
                                      ; regardless of which door was actually
@@ -454,11 +492,12 @@ GymLeaderRandomItem::
     ld a, TM                        ; set to generate a random TM
     ld [wRogueDoorSelection], a
     farcall Random_Item_Selection
-    ld a, [wItemBonusRarity]
-    sub a, item_pokeball_odds + 1   ; restores Bonus Rarity to normal
-    ld [wItemBonusRarity], a
     pop af
     ld [wRogueDoorSelection], a
+    pop bc
+    ld a, [wItemBonusRarity]
+    sub b                           ; restores Bonus Rarity to normal
+    ld [wItemBonusRarity], a
     ret
 ; ---------------------------------------------------------------------------
 ; GetStatUltraballCount
