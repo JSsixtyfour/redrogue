@@ -55,7 +55,7 @@ PlayerAppearanceTable::
 	player_appearance RocketSprite,       RocketPic,       RocketPicBack, .rocket
 	player_appearance SailorSprite,       SailorPic,       SailorPicBack, .sailor
 	player_appearance ScientistSprite,    ScientistPic,    ScientistPicBack, .scientist
-	player_appearance SuperNerdSprite,    SuperNerdPic,    RedPicBack,    .superNerd
+	player_appearance SuperNerdSprite,    SuperNerdPic,    SuperNerdPicBack, .superNerd
 	player_appearance CooltrainerMSprite, SwimmerPic,      SwimmerPicBack, .swimmer      ; SwimmerSprite depicts swimming, not walking
 	player_appearance RockerSprite,       TamerPic,        TamerPicBack,  .tamer
 	player_appearance YoungsterSprite,    YoungsterPic,    YoungsterPicBack, .youngster

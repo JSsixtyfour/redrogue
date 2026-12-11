@@ -368,17 +368,18 @@ ClefairyEvosMoves:
 	db 26, DEFENSE_CURL
 	db 30, METRONOME
 	db 32, SING
+	db 32, DOUBLESLAP ; again, after Sing: Sing pushes out the L13 copy, and without this L32-34 has no damaging move
 	db 35, BODY_SLAM
 	db 43, LIGHT_SCREEN
 	db 0
-    
+
 ; Tutor Learnset
     db 2, DREAM_EATER
     db 2, HEADBUTT
     db 2, FIRE_PUNCH
     db 2, THUNDERPUNCH
     db 2, ICE_PUNCH
-    db 2, HEADBUTT
+    db 2, AGILITY ; matches Clefable's list
     db 2, DIZZY_PUNCH
     db 2, AMNESIA
     db 2, SPLASH
@@ -2898,6 +2899,7 @@ ButterfreeEvosMoves:
 	db 13, POISONPOWDER
 	db 14, STUN_SPORE
 	db 15, SLEEP_POWDER
+	db 17, CONFUSION ; again: the moves at 12-15 push out the L10 copy, and without this L18-23 has no damaging move
 	db 18, SUPERSONIC
 	db 24, GUST
 	db 24, PSYBEAM
@@ -3211,10 +3213,12 @@ ClefableEvosMoves:
 	db 19, MINIMIZE
 	db 26, DEFENSE_CURL
 	db 30, METRONOME
+	db 32, SING
+	db 32, DOUBLESLAP ; again, after Sing: Sing pushes out the L13 copy, and without this L32-34 has no damaging move
 	db 35, BODY_SLAM
 	db 43, LIGHT_SCREEN
-	db 48, SING
 	db 0
+    
 ; Tutoring Learnset  
     db 2, HEADBUTT
     db 2, AGILITY
