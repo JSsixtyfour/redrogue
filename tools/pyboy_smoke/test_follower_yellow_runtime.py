@@ -188,26 +188,99 @@ class YellowFollowerRuntimeTest(unittest.TestCase):
 
     def test_healing_machine_hides_follower_before_oam_freeze(self) -> None:
         self.harness.boot_to_lobby(battle_count=1)
-        self.harness.move_tile("up")
-        self.harness.tick(24)
+        for _ in range(8):
+            y = self.harness.read8("wYCoord")
+            self.harness.move_tile("up")
+            self.harness.tick(16)
+            if self.harness.read8("wYCoord") == y:
+                break
         before = self.harness.read8("wSprite15StateData1ImageIndex")
         self.assertNotEqual(before, 0xFF)
+        memory = self.harness.pyboy.memory
         hidden = []
+
+        def on_hidden() -> None:
+            # The seam follows a DelayFrame, so drive a real heal (a probed
+            # call cannot wait for VBlank). Besides the index, the shadow OAM
+            # the heal is about to freeze must hold nothing at the follower's
+            # screen position.
+            y = self.harness.read8("wSprite15StateData1YPixels") + 0x10
+            x = self.harness.read8("wSprite15StateData1XPixels") + 0x08
+            oam = self.harness.address("wShadowOAM")
+            at_follower = [
+                index for index in range(40)
+                if memory[oam + index * 4] == y and memory[oam + index * 4 + 1] == x
+            ]
+            hidden.append((
+                self.harness.read8("wSprite15StateData1ImageIndex"),
+                at_follower,
+            ))
+
         hidden_seam = self.harness.hook_flag(
-            "AnimateHealingMachine.followerHidden",
-            lambda: hidden.append(
-                self.harness.read8("wSprite15StateData1ImageIndex")
-            ),
+            "AnimateHealingMachine.followerHidden", on_hidden
         )
+        for _ in range(400):
+            if hidden_seam["count"]:
+                break
+            self.harness.tap("a", 2)
+            self.harness.tick(6)
 
-        self.harness.probe_routine_until(
-            "AnimateHealingMachine",
-            lambda: hidden_seam["count"] > 0,
-            limit=600,
-        )
+        self.assertTrue(hidden, "the nurse heal never reached the OAM freeze")
+        self.assertEqual(hidden, [(0xFF, [])])
 
-        self.assertTrue(hidden)
-        self.assertEqual(set(hidden), {0xFF})
+    def test_healing_machine_never_rebuilds_oam_outside_vblank(self) -> None:
+        # VBlank runs PrepareOAMData every frame, and the routine is not
+        # reentrant: its progress lives in HRAM (hOAMBufferOffset,
+        # hSpriteOffset2, hSpriteScreenY). AnimateHealingMachine used to
+        # farcall it from the main thread; a VBlank landing mid-pass made the
+        # resumed pass append the sprite it was drawing (the player) at the
+        # follower's row for the whole heal. Measured 2026-12-10 on a console
+        # state where it hit every heal; this fresh fixture's timing misses the
+        # race, so assert the structural rule instead: every rebuild during the
+        # heal returns into VBlank.
+        self.harness.boot_to_lobby(battle_count=1)
+        for _ in range(8):
+            y = self.harness.read8("wYCoord")
+            self.harness.move_tile("up")
+            self.harness.tick(16)
+            if self.harness.read8("wYCoord") == y:
+                break
+
+        window = {"open": False, "healed": False}
+        callers = set()
+        memory = self.harness.pyboy.memory
+
+        def on_prepare(_context) -> None:
+            if not window["open"]:
+                return
+            sp = self.harness.pyboy.register_file.SP
+            ret = memory[sp] | memory[sp + 1] << 8
+            callers.add(self.harness.symbols.nearest(0, ret) or f"${ret:04x}")
+
+        def on_heal(_context) -> None:
+            window["open"] = True
+
+        def on_refresh(_context) -> None:
+            window["open"] = False
+            window["healed"] = True
+
+        self.harness.register_hook("PrepareOAMData", on_prepare)
+        self.harness.register_hook("AnimateHealingMachine", on_heal)
+        self.harness.register_hook("FollowerRefreshAfterHeal", on_refresh)
+        for _ in range(500):
+            if window["healed"]:
+                break
+            self.harness.tap("a", 2)
+            self.harness.tick(6)
+
+        self.assertTrue(window["healed"], "the nurse heal never finished")
+        self.assertEqual(self.harness.hook_errors, [])
+        self.assertTrue(callers, "VBlank should rebuild OAM during the heal")
+        for caller in callers:
+            self.assertTrue(
+                caller.startswith("VBlank"),
+                f"PrepareOAMData entered from {caller} during the heal",
+            )
 
     def follower_sheet_tiles(self, picture: int) -> list[int]:
         """The 12 standing-frame tiles (192 bytes) of a SpriteSheetPointerTable entry."""

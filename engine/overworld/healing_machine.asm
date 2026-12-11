@@ -1,9 +1,13 @@
 AnimateHealingMachine:
 	; Freeze the healing OAM only after slot 15 has disappeared from the live
 	; shadow OAM. The final UpdateSprites republishes the follower normally.
+	; Let VBlank's own PrepareOAMData drop it: calling PrepareOAMData from here
+	; raced the VBlank call, and a VBlank landing mid-pass left the resumed pass
+	; with the interrupt's hOAMBufferOffset/hSpriteScreenY, duplicating the sprite
+	; being drawn (the player, at the follower's row) for the whole heal.
 	ld a, $ff
 	ld [wSprite15StateData1 + SPRITESTATEDATA1_IMAGEINDEX], a
-	farcall PrepareOAMData
+	call DelayFrame
 .followerHidden
 	ld de, PokeCenterFlashingMonitorAndHealBall
 	ld hl, vChars0 tile $7c

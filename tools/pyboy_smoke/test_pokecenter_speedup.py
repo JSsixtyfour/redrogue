@@ -66,7 +66,7 @@ class PokemonCenterSourceContractTest(unittest.TestCase):
         for anchor in (
             "ld a, $ff",
             "wSprite15StateData1 + SPRITESTATEDATA1_IMAGEINDEX",
-            "farcall PrepareOAMData",
+            "call DelayFrame",
             "hUpdateSpritesEnabled",
             "rOBP1",
             "UpdateGBCPal_OBP1",
@@ -78,6 +78,8 @@ class PokemonCenterSourceContractTest(unittest.TestCase):
             "FollowerRefreshAfterHeal",
         ):
             self.assertIn(anchor, source)
+        # VBlank owns PrepareOAMData; a main-thread call races it (2026-12-10).
+        self.assertNotIn("PrepareOAMData\n", source)
 
     def test_center_text_blocks_are_short_and_exact(self) -> None:
         source = (REPO_ROOT / "data" / "text" / "text_4.asm").read_text()
