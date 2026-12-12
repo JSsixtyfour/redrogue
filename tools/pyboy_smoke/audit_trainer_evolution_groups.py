@@ -16,9 +16,10 @@ Three properties, all in the trainer team-build path.
     since Phase 2 so a Kanto-locked run cannot produce a Johto evolution. The
     TRAINER path never did.
 
-    NurseJoy is the ideal probe for both: her pool is exactly 6 species and a
-    round-9 team is 6 mons with NO_DUPES, so the whole pool is fielded every
-    time and PORYGON is guaranteed present. With Kanto only it must STAY a
+    NurseJoy's expanded pool does not guarantee a Porygon draw. A disclosed
+    fixture selects Porygon for the first actual slot before normal evolution.
+    No level, evolution result or unlock gate is overridden.
+    With Kanto only it must STAY a
     Porygon; with Johto unlocked it must become PORYGON2 - and must NOT reach
     PORYGON_Z, which is Warp group and still locked.
 
@@ -121,6 +122,31 @@ def build(h, class_index, unlock_stage):
     return h.read_bytes("wEnemyPartySpecies", n)
 
 
+def directed_porygon(class_index, unlock_stage, porygon):
+    """Select one input candidate; let real evolution and team delivery run."""
+    h = RedRogueHarness(REPO_ROOT, ARTIFACTS)
+    selected = []
+    def select(_context):
+        if not selected:
+            selected.append(h.read8('wCurPartySpecies'))
+            h.write8('wCurPartySpecies', porygon)
+    label = 'PartyGenBuildSlot.baseSpeciesLine'
+    try:
+        h.boot_fight2(seed=1)
+        h.register_hook(label, select)
+        try:
+            team = build(h, class_index, unlock_stage)
+        finally:
+            h.unregister_hook(label, select)
+        if len(selected) != 1 or h.hook_errors or not team:
+            raise AssertionError(f'Porygon fixture not exercised cleanly: {selected}, {h.hook_errors}, {team}')
+        print(f'Fixture: first slot candidate {selected[0]} -> PORYGON; '
+              f'group={unlock_stage}; fielded={team[0]}; ROM={h.rom_sha256}; SYM={h.sym_sha256}')
+        return team[0]
+    finally:
+        h.close()
+
+
 def main() -> int:
     classes = parse_trainer_class_indexes(
         REPO_ROOT / "constants" / "trainer_constants.asm")
@@ -132,9 +158,8 @@ def main() -> int:
     # ---- boot 1: the Porygon probe, both group states -------------------
     # the Nurse Joy pool used to be exactly 6 species against a 6-mon round-9 team, so one
     # build fielded the whole pool and PORYGON was guaranteed. It has since been
-    # extended, so a single build no longer guarantees the draw - take the UNION
-    # over several builds instead. (Noting this because the original one-build
-    # version silently stopped measuring anything the moment the pool grew.)
+    # extended. Keep random builds for broad containment coverage, but never
+    # infer broken evolution from absence in a finite sample.
     def union_builds(unlock_stage, count, seed):
         seen = set()
         h = RedRogueHarness(REPO_ROOT, ARTIFACTS)
@@ -157,20 +182,18 @@ def main() -> int:
     show("NurseJoy round 9 x5, Kanto only ", kanto_only)
     show("NurseJoy round 9 x5, Johto on   ", with_johto)
 
-    if ids["PORYGON"] not in kanto_only and ids["PORYGON"] not in with_johto:
-        failures.append(
-            "PORYGON never appeared across 10 round-9 Joy builds, so neither "
-            "half of this probe measured the Porygon line at all")
+    locked = directed_porygon(classes['NURSE_JOY'], 0, ids['PORYGON'])
+    unlocked = directed_porygon(classes['NURSE_JOY'], 1, ids['PORYGON'])
+    if locked != ids['PORYGON']:
+        failures.append(f'Directed PORYGON with Johto locked fielded {names.get(locked, locked)}')
     if ids["PORYGON2"] in kanto_only:
         failures.append(
             "PORYGON2 appears with Johto LOCKED. It is a Johto-group species, "
             "so the trainer evolution path is not consulting "
             "RogueIsSpeciesEvolutionAllowed")
-    if ids["PORYGON2"] not in with_johto:
+    if unlocked != ids["PORYGON2"]:
         failures.append(
-            "PORYGON2 does NOT appear with Johto unlocked. PORYGON's only "
-            "evolution entry is EVOLVE_TRADE, so this means the trainer path is "
-            "still skipping trade evolutions and the species is unreachable")
+            f'Directed PORYGON with Johto unlocked fielded {names.get(unlocked, unlocked)}; expected PORYGON2')
     if ids.get("PORYGON_Z") in with_johto:
         failures.append(
             "PORYGON_Z appears with only Johto unlocked. It is Warp group and "
