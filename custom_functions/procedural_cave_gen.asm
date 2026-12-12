@@ -1416,24 +1416,9 @@ PCFinalizeCave::
 	ld [rRAMG], a
 	farcall CaveSubroomArm           ; Phase 4: the ladders into the subroom
 
-	; Fresh entry only (slow path): set the wild-battle budget for this visit.
-	; cap = min(WILD_BUDGET_MAX, WILD_BUDGET_BASE + wBattleCount/WILD_BUDGET_DIVISOR).
-	call GetRunProgress
-	ld b, 0
-.budgetDivLoop
-	cp WILD_BUDGET_DIVISOR
-	jr c, .budgetGotQuotient
-	sub WILD_BUDGET_DIVISOR
-	inc b
-	jr .budgetDivLoop
-.budgetGotQuotient
-	ld a, b
-	add a, WILD_BUDGET_BASE         ; WILD_BUDGET_BASE + wBattleCount/WILD_BUDGET_DIVISOR
-	cp WILD_BUDGET_MAX + 1
-	jr c, .budgetNoClamp
-	ld a, WILD_BUDGET_MAX
-.budgetNoClamp
-	ld [wProcCaveWildBudget], a
+	; Fresh entry only (slow path): set the wild-battle budget for this visit
+	; (the cap less what the area's trainers cost; wild_area_budget.asm).
+	rfarcall SetWildAreaBudget
 
 	; clear the ready flag in SRAM so a stale preload isn't mistaken for a
 	; fresh one if the player somehow re-enters Pallet Town before warping in

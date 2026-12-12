@@ -25,30 +25,34 @@ DEF WILD_EXP_MATCHES_TRAINER EQU 1
 ; level added per slot. The ace (last slot) is BASE + (MONS - 1) * STEP.
 ; Read by gym_round_spec in data/trainers/party_specs.asm.
 ; Round 1 was 2 mons, L11-13 until 2026-12-04: a playtest team at L13 found the
-; ace in easy reach. Now L12-14, one level up (ace gap +1.1 -> +2.1 in model.py).
+; ace in easy reach. Then L12-14 (ace gap +1.1 -> +2.1 in model.py). Curve H, 2026-12-12:
+; Gyms 1-2 played as a free space on HARD, so both slots rose: round 1 L13-15
+; (+3.1), round 2 L17/20 -> L19/21 (+2.2 -> +3.2). A third (fodder) slot for
+; round 2 was modelled (starter +0.2 at Gym 3, gone by Gym 8) and deferred:
+; FOLLOWUPS.md.
 DEF GYM_R1_MONS EQU 2
-DEF GYM_R1_BASE EQU 12
+DEF GYM_R1_BASE EQU 13
 DEF GYM_R1_STEP EQU 2
 DEF GYM_R2_MONS EQU 2
-DEF GYM_R2_BASE EQU 17
-DEF GYM_R2_STEP EQU 3
+DEF GYM_R2_BASE EQU 19
+DEF GYM_R2_STEP EQU 2
 DEF GYM_R3_MONS EQU 3
-DEF GYM_R3_BASE EQU 21
+DEF GYM_R3_BASE EQU 22
 DEF GYM_R3_STEP EQU 3
 DEF GYM_R4_MONS EQU 3
-DEF GYM_R4_BASE EQU 26
+DEF GYM_R4_BASE EQU 27
 DEF GYM_R4_STEP EQU 2
 DEF GYM_R5_MONS EQU 4
-DEF GYM_R5_BASE EQU 30
+DEF GYM_R5_BASE EQU 31
 DEF GYM_R5_STEP EQU 2
 DEF GYM_R6_MONS EQU 4
-DEF GYM_R6_BASE EQU 37
+DEF GYM_R6_BASE EQU 39
 DEF GYM_R6_STEP EQU 2
 DEF GYM_R7_MONS EQU 5
-DEF GYM_R7_BASE EQU 39
+DEF GYM_R7_BASE EQU 41
 DEF GYM_R7_STEP EQU 2
 DEF GYM_R8_MONS EQU 6
-DEF GYM_R8_BASE EQU 44
+DEF GYM_R8_BASE EQU 47
 DEF GYM_R8_STEP EQU 2
 
 ; --- Curated moveset level window --------------------------------------------
@@ -86,13 +90,13 @@ DEF TM_GATE_LEVEL_S EQU 36
 ; --- Elite Four -------------------------------------------------------------
 ; Tier t (1-4, from wBattleCount 86-89): slot 0 is E4_BASE_LEVEL + t, and each
 ; slot adds E4_LEVEL_STEP. Read through the E4_T curve in party_specs.asm.
-DEF E4_BASE_LEVEL EQU 47
+DEF E4_BASE_LEVEL EQU 49
 DEF E4_LEVEL_STEP EQU 2
 
 ; --- Champions (RIVAL3, Champion Lance, Prof. Oak) ----------------------------
 ; Six mons: slot 0 is CHAMPION_BASE_LEVEL, each slot adds CHAMPION_LEVEL_STEP,
 ; the ace last. Read by champion_spec in party_specs.asm.
-DEF CHAMPION_BASE_LEVEL EQU 57
+DEF CHAMPION_BASE_LEVEL EQU 59
 DEF CHAMPION_LEVEL_STEP EQU 1
 ; The same curve under the names banded_round_spec builds (<curve><round>_*):
 ; every Champion is one round of six (party roster Phase 5, 2026-10-07).
@@ -126,25 +130,25 @@ DEF MINIBOSS_R2_MONS EQU 3
 DEF MINIBOSS_R2_BASE EQU 13
 DEF MINIBOSS_R2_STEP EQU 1
 DEF MINIBOSS_R3_MONS EQU 4
-DEF MINIBOSS_R3_BASE EQU 19
+DEF MINIBOSS_R3_BASE EQU 20
 DEF MINIBOSS_R3_STEP EQU 1
 DEF MINIBOSS_R4_MONS EQU 4
-DEF MINIBOSS_R4_BASE EQU 23
+DEF MINIBOSS_R4_BASE EQU 24
 DEF MINIBOSS_R4_STEP EQU 1
 DEF MINIBOSS_R5_MONS EQU 5
-DEF MINIBOSS_R5_BASE EQU 27
+DEF MINIBOSS_R5_BASE EQU 28
 DEF MINIBOSS_R5_STEP EQU 1
 DEF MINIBOSS_R6_MONS EQU 5
-DEF MINIBOSS_R6_BASE EQU 33
+DEF MINIBOSS_R6_BASE EQU 34
 DEF MINIBOSS_R6_STEP EQU 1
 DEF MINIBOSS_R7_MONS EQU 6
-DEF MINIBOSS_R7_BASE EQU 37
+DEF MINIBOSS_R7_BASE EQU 38
 DEF MINIBOSS_R7_STEP EQU 1
 DEF MINIBOSS_R8_MONS EQU 6
-DEF MINIBOSS_R8_BASE EQU 44
+DEF MINIBOSS_R8_BASE EQU 46
 DEF MINIBOSS_R8_STEP EQU 1
 DEF MINIBOSS_R9_MONS EQU 6
-DEF MINIBOSS_R9_BASE EQU 51
+DEF MINIBOSS_R9_BASE EQU 53
 DEF MINIBOSS_R9_STEP EQU 1
 
 ; --- Wild-area stage-event trainers (optional battle) ------------------------
@@ -162,28 +166,28 @@ DEF STAGE_EVENT_R1_MONS EQU 2
 DEF STAGE_EVENT_R1_BASE EQU 7
 DEF STAGE_EVENT_R1_STEP EQU 1
 DEF STAGE_EVENT_R2_MONS EQU 3
-DEF STAGE_EVENT_R2_BASE EQU 14
+DEF STAGE_EVENT_R2_BASE EQU 15
 DEF STAGE_EVENT_R2_STEP EQU 1
 DEF STAGE_EVENT_R3_MONS EQU 4
-DEF STAGE_EVENT_R3_BASE EQU 18
+DEF STAGE_EVENT_R3_BASE EQU 20
 DEF STAGE_EVENT_R3_STEP EQU 1
 DEF STAGE_EVENT_R4_MONS EQU 4
-DEF STAGE_EVENT_R4_BASE EQU 23
+DEF STAGE_EVENT_R4_BASE EQU 24
 DEF STAGE_EVENT_R4_STEP EQU 1
 DEF STAGE_EVENT_R5_MONS EQU 5
-DEF STAGE_EVENT_R5_BASE EQU 26
+DEF STAGE_EVENT_R5_BASE EQU 29
 DEF STAGE_EVENT_R5_STEP EQU 1
 DEF STAGE_EVENT_R6_MONS EQU 5
-DEF STAGE_EVENT_R6_BASE EQU 33
+DEF STAGE_EVENT_R6_BASE EQU 36
 DEF STAGE_EVENT_R6_STEP EQU 1
 DEF STAGE_EVENT_R7_MONS EQU 6
-DEF STAGE_EVENT_R7_BASE EQU 35
+DEF STAGE_EVENT_R7_BASE EQU 36
 DEF STAGE_EVENT_R7_STEP EQU 1
 DEF STAGE_EVENT_R8_MONS EQU 6
-DEF STAGE_EVENT_R8_BASE EQU 43
+DEF STAGE_EVENT_R8_BASE EQU 46
 DEF STAGE_EVENT_R8_STEP EQU 1
 DEF STAGE_EVENT_R9_MONS EQU 6
-DEF STAGE_EVENT_R9_BASE EQU 46
+DEF STAGE_EVENT_R9_BASE EQU 48
 DEF STAGE_EVENT_R9_STEP EQU 1
 
 ; --- Prize money -------------------------------------------------------------
@@ -237,11 +241,15 @@ DEF DIFF_LEVEL_PCT_VERY_HARD EQU 10
 ; settings' enemy levels, and so their prize money, to x1.13/1.30/1.50 of HARD
 ; (model, 2000 runs, Champion spendable; HARD 191,592): back to x1.10/1.20/1.30.
 ; VERY HARD now ends level with HARD (x1.00) instead of ~8% richer (FOLLOWUPS #63).
-DEF DIFF_PRIZE_BONUS_PCT_NORMAL    EQU 37  ; x1.37 (was 41)
-DEF DIFF_PRIZE_BONUS_PCT_EASY      EQU 60  ; x1.60 (was 74)
-DEF DIFF_PRIZE_BONUS_PCT_VERY_EASY EQU 86  ; x1.86 (was 115)
-DEF DIFF_PRIZE_BONUS_PCT_HARD      EQU 18  ; x1.18
-DEF DIFF_PRIZE_BONUS_PCT_VERY_HARD EQU 9   ; x1.09 (was 18)
+; Re-solved 2026-12-12 after Curve H (the balance check) raised enemy levels (rounds 3-8,
+; finale +2): HARD back to the money it ended with on the old curve, measured with
+; the corrected model (wild-area trainers' prizes counted, 1.5x exploration):
+; 201,234 spendable; the other tiers keep x1.10/1.20/1.30/1.00 of HARD.
+DEF DIFF_PRIZE_BONUS_PCT_NORMAL    EQU 31  ; x1.31 (was 37)
+DEF DIFF_PRIZE_BONUS_PCT_EASY      EQU 53  ; x1.53 (was 60)
+DEF DIFF_PRIZE_BONUS_PCT_VERY_EASY EQU 77  ; x1.77 (was 86)
+DEF DIFF_PRIZE_BONUS_PCT_HARD      EQU 13  ; x1.13 (was 18)
+DEF DIFF_PRIZE_BONUS_PCT_VERY_HARD EQU 4   ; x1.04 (was 9)
 ; Moveset strength (MOVESET_DIFFICULTY_ANALYSIS_2026-10-27.md R2.3). The
 ; MovesetMixTable as written is VERY HARD; each easier setting subtracts from it.
 ; Read through DifficultyMovesetMods (rogue_build_party.asm).
@@ -333,6 +341,19 @@ DEF WILD_BUDGET_MAX EQU 18
 ASSERT 0 < WILD_BUDGET_DIVISOR
 ASSERT 0 < WILD_BUDGET_BASE && WILD_BUDGET_BASE <= WILD_BUDGET_MAX && WILD_BUDGET_MAX < 255
 ASSERT WILD_BUDGET_BASE + 255 / WILD_BUDGET_DIVISOR <= 255
+; Trainers in a wild area take encounters off that cap (2026-12-12): each
+; trainer PRESENT, fought or not, costs half a route trainer's team of the
+; current round (the round's route block size >> WILD_BUDGET_TEAM_SHIFT, rounded
+; down). Present = the WILD_BUDGET_RESIDENTS every area always holds (the generic
+; route trainer, plus the Cemetery's Channeler, the Forest rest house's Money
+; Match Gambler, or the Cave or Facility subroom's resident), plus the stage
+; event when one is armed. Their wins never advance wBattleCount, so without
+; this they were pure EXP on top of a full cap; the balance model put the run
+; ~2 levels softer than its targets by Gym 8. SetWildAreaBudget
+; (custom_functions/wild_area_budget.asm) applies it; the cap never drops below 0.
+DEF WILD_BUDGET_TEAM_SHIFT EQU 1
+DEF WILD_BUDGET_RESIDENTS EQU 2
+ASSERT WILD_BUDGET_TEAM_SHIFT < 8
 ; wBattleCount credit on exiting a wild area: it stands in for the stage
 ; block (ROUTE_BATTLES) a wild area replaces, so the next battle is the
 ; round's first gym trainer. Read by procedural_stage_hooks.asm.
@@ -358,7 +379,7 @@ DEF WILD_MASTER_MIN_ROUND EQU 5
 ; encounters, procedural_facility_gen.asm). They used to be two typed-out
 ; copies that could drift apart.
 MACRO wild_area_levels
-	db 9, 12, 16, 22, 26, 33, 36, 43, 53 ; Plan K 2026-11-08 (was 9, 12, 16, 22, 27, 34, 37, 44, 54)
+	db 9, 12, 16, 23, 27, 34, 37, 44, 55 ; Curve H, 2026-12-12 (was 9, 12, 16, 22, 26, 33, 36, 43, 53)
 ENDM
 
 ; Chance out of 256 that an offered wild area carries a stage-event trainer.

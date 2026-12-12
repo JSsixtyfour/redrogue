@@ -211,7 +211,15 @@ LoadCGBScreenAttributesForBlkPacket::
 	jr .search
 .found
 	ld d, [hl]
-	jp LoadBGMapAttributes
+	ld a, d
+	cp BGMAP_ATTR_TRAINER_CARD
+	jp nz, LoadBGMapAttributes
+	; The trainer card's slots change colour with what they hold, which a fixed
+	; map cannot express (ShinRed patched it afterwards with its own post-pass,
+	; HandleBadgeFaceAttributes, not ported above). See trainer_card_colors.asm.
+	call LoadBGMapAttributes
+	farcall RogueCardApplyBadgeAttributes
+	ret
 
 .blkPacketToAttrPacket
 	dw BlkPacket_WholeScreen
@@ -232,7 +240,7 @@ LoadCGBScreenAttributesForBlkPacket::
 	db BGMAP_ATTR_GAMEFREAK_INTRO
 	; SetPal_TrainerCard patches badge rows into a WRAM copy and passes THAT
 	; copy in de, so the key must be the copy (like wPartyMenuBlkPacket below).
-	; Keying on the ROM BlkPacket_TrainerCard never matched: the card wrote no
+	; Keying on the ROM template it was once built from never matched: the card wrote no
 	; attributes and inherited the previous screen's, whiting out tiles under
 	; Enhanced Colors.
 	dw wTrainerCardBlkPacket

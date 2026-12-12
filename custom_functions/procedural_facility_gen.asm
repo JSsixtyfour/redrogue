@@ -6198,6 +6198,18 @@ PFacCarveEdgeOpenings:
     ld a, $2C
     call PFacWriteBlock
 
+    ; A deep Facility's floor 2 has no way out but its subroom pad. Its exit
+    ; used to be carved here and then walled again by FDFCloseExit, which
+    ; replaced only the ring block: the doorway through the exit room's wall,
+    ; its jambs and the ring's corner caps stayed, a door onto black void
+    ; (reported from a playtest screenshot, 2026-12-12). Not carving it leaves
+    ; the room's own wall whole. The seam flips to floor 2 before it generates
+    ; it, and FacilityDeepLobbyDecide clears the bit before every floor 1.
+    ld a, [wRogueFlagsBitfield2]
+    ASSERT BIT_ROGUE_DEEP_FLOOR == 7
+    add a                         ; carry = floor 2
+    ret c
+
     ; Every exit room keeps its rolled sProcFacilityExitI, premade or not.
     ; It names an arbitrary interior row (west/east) or column (north), rolled
     ; in PFacPlaceExitRoom long before any template is chosen, so a premade's
@@ -6555,22 +6567,7 @@ PFacFinalize::
     jr nz, .bakeRowLoop
 
     ; Fresh entry only. The lobby clerk header occupies this byte until we leave.
-    call GetRunProgress
-    ld b, 0
-.budgetDivLoop
-    cp WILD_BUDGET_DIVISOR
-    jr c, .budgetGotQuotient
-    sub WILD_BUDGET_DIVISOR
-    inc b
-    jr .budgetDivLoop
-.budgetGotQuotient
-    ld a, b
-    add a, WILD_BUDGET_BASE
-    cp WILD_BUDGET_MAX + 1
-    jr c, .budgetNoClamp
-    ld a, WILD_BUDGET_MAX
-.budgetNoClamp
-    ld [wProcFacilityWildBudget], a
+    rfarcall SetWildAreaBudget   ; wild_area_budget.asm: the cap less the area's trainers
 
     ld a, 1
     ld [sProcFacilityBaked], a

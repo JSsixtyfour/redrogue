@@ -56,6 +56,7 @@ CATEGORIES = ("Set", "Random+TM", "Random", "Learnset")
 KIND_GROUP = {"route": "Route", "route_final": "Trainer", "gym_trainer": "Trainer",
               "gym_final": "Trainer", "leader": "Leader", "miniboss": "Mini-boss",
               "victory_road": "Mini-boss", "stage_event": "Stage event",
+              "wild_trainer": "Route", "wild_trainer_final": "Trainer",
               "e4": "E4/Champ", "champion": "E4/Champ"}
 KINDS = ("Route", "Trainer", "Leader", "Mini-boss", "Stage event", "E4/Champ")
 CLASS_NAMES = ("Poke", "Great", "Ultra", "Master", "Uber")

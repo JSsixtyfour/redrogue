@@ -508,42 +508,16 @@ RogueNextGymLeaderFar::
 	ret
 
 ; ============================================================
-; RogueCardEarnedSlotMask
-; OUTPUT: e = bitmask of earned card slots, bit i = slot i
-;
-; Returned in e because the only caller reaches this by farcall, and Bankswitch
-; destroys a/b/c/h/l on both sides (project_farcall_bc_clobber_bug_class).
-;
-; DrawBadges used to read wObtainedBadges here, which worked only while badge
-; bit i and slot i were the same thing. Badges are earned in scattered bit order
-; in this tree (_PickNextGym picks a random unset bit), so with slots in defeat
-; order the two have nothing to do with each other: after two wins the bitfield
-; might be %00100010 while slots 0 and 1 are the filled ones.
-RogueCardEarnedSlotMask::
-	ld a, [wBadgeSlotOrder]
-	and a
-	jr z, .legacy
-	ld hl, wBadgeSlotOrder + NUM_BADGES - 1
-	ld c, NUM_BADGES
-	ld e, 0
-.loop
-	ld a, [hld]                ; walk backwards so slot 0 ends up in bit 0
-	and a
-	jr z, .empty
-	scf
-	jr .shiftIn
-.empty
-	and a                      ; clear carry
-.shiftIn
-	rl e
-	dec c
-	jr nz, .loop
-	ret
-
-.legacy
-	; Nothing recorded. Only reachable if DrawBadges runs without a sync having
-	; happened; fall back to vanilla's bit-is-slot behaviour.
-	ld a, [wObtainedBadges]
+; RogueCardBlockForSlotFar
+; INPUT:  e = card slot index (0-7)
+; OUTPUT: e = RogueCardBlockForSlot's block for it
+; The far entry for custom_functions/trainer_card_colors.asm. The resolver takes
+; and returns a, which Bankswitch destroys on both sides; e survives it.
+; (RogueCardEarnedSlotMask, which used to sit here, moved to that file to pay
+; for these bytes: this bank is nearly full and the mask reads only WRAM.)
+RogueCardBlockForSlotFar::
+	ld a, e
+	call RogueCardBlockForSlot
 	ld e, a
 	ret
 

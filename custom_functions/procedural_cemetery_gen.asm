@@ -1495,22 +1495,7 @@ PCemFinalizeMap::
 	ld a, [sProcCemeteryReady]
 	and %00001111                 ; upper bits hold the boss form
 	jr nz, .cemGenerateFloor
-	call GetRunProgress
-	ld b, 0
-.cemBudgetDiv
-	cp WILD_BUDGET_DIVISOR
-	jr c, .cemBudgetDone
-	sub WILD_BUDGET_DIVISOR
-	inc b
-	jr .cemBudgetDiv
-.cemBudgetDone
-	ld a, b
-	add a, WILD_BUDGET_BASE
-	cp WILD_BUDGET_MAX + 1
-	jr c, .cemBudgetNoClamp
-	ld a, WILD_BUDGET_MAX
-.cemBudgetNoClamp
-	ld [wProcCemWildBudget], a
+	rfarcall SetWildAreaBudget    ; wild_area_budget.asm; uses FarCopyData2, so wBuffer survives
 
 .cemGenerateFloor
 	; generate this floor now

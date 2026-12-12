@@ -24,7 +24,9 @@ class WildBudgetModelTest(unittest.TestCase):
         sim.rng.randrange = Mock(return_value=0)
         observed = {}
         with patch.object(model, "wild_battle", return_value="wild") as wild, \
-                patch.object(model, "wild_boss_battle", return_value="boss") as boss:
+                patch.object(model, "wild_boss_battle", return_value="boss") as boss, \
+                patch.object(model, "wild_area_trainers", return_value=[]):
+            # The residents are not part of the cap (model.wild_area_trainers).
             for area in parse.WILD_AREA_TYPES:
                 for count in range(256):
                     with self.subTest(area=area, battle_count=count):

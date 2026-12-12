@@ -133,6 +133,7 @@ MONEY_SOURCES = {
     "leader": "gym leaders",
     "miniboss": "mini-bosses", "victory_road": "mini-bosses",
     "stage_event": "stage events",
+    "wild_trainer": "wild-area trainers", "wild_trainer_final": "wild-area trainers",
     "oak_rival": "Oak's Lab rival",
     "e4": "Elite Four (unspendable)", "champion": "Champion (unspendable)",
 }

@@ -30,6 +30,7 @@ RARITY_CSV = HERE / "data" / "rarity_snapshot.csv"
 GROUPS = {   # model Battle.kind -> report column
     "route": "Route", "route_final": "Route boss", "miniboss": "Mini-boss",
     "wild": "Wild", "facility_voltorb": "Wild", "stage_event": "Stage ev.", "wild_boss": "Wild boss",
+    "wild_trainer": "Route", "wild_trainer_final": "Route boss",   # same roster blocks
     "gym_trainer": "Gym", "gym_final": "Gym final", "leader": "Leader",
     "victory_road": "VR rival", "e4": "E4", "champion": "Champion",
 }

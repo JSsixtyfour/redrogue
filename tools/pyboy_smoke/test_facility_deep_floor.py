@@ -40,6 +40,7 @@ ENC_STATE_BIT = 0x08                    # BIT_OPTIONAL_ON_FLOOR_2
 NERD_SLOT, ENC_SLOT = 12, 13
 GENERIC_SLOT = 14                       # FACILITY_GENERIC
 WALL, EXIT_N, EXIT_E, EXIT_W = 46, 0x08, 0x04, 0x05
+FLOOR = 0x0E                            # PFAC_FLOOR
 
 
 def ring_exits(buffer) -> list[int]:
@@ -48,6 +49,17 @@ def ring_exits(buffer) -> list[int]:
     return ([at(x, 0) for x in range(20) if at(x, 0) == EXIT_N]
             + [at(0, y) for y in range(20) if at(0, y) == EXIT_W]
             + [at(19, y) for y in range(20) if at(19, y) == EXIT_E])
+
+
+def exit_site(buffer, edge: int, i: int) -> tuple[list[int], int]:
+    """Where PFacCarveEdgeOpenings puts an exit (edge 0 N, 1 W, 2 E; i its column
+    or row): the ring block with its two ring neighbours, and the doorway block
+    inside them that pierces the exit room's wall."""
+    at = lambda x, y: buffer[81 + 26 * y + x]
+    if edge == 0:
+        return [at(i + d, 0) for d in (-1, 0, 1)], at(i, 1)
+    x, inner = (0, 1) if edge == 1 else (19, 18)
+    return [at(x, i + d) for d in (-1, 0, 1)], at(inner, i)
 
 
 class FacilityDeepFloorTest(unittest.TestCase):
@@ -272,6 +284,13 @@ class FacilityDeepFloorTest(unittest.TestCase):
         h.write8("wProcFacilityWildBudget", 0)
         self.assertEqual(len(ring_exits(floor1)), 1, "floor 1's exit doorway is not on the ring (the scan is blind)")
         self.assertEqual(ring_exits(floor2), [], "floor 2's exit doorway is still open")
+        # Floor 2 never carves its exit: walling only the exit block left the
+        # doorway through the exit room's wall, and the ring's corner caps
+        # beside it, as a door onto void (2026-12-12 playtest screenshot).
+        ring, doorway = exit_site(floor2, *h.read_sram_bytes("sProcFacilityExitEdge", 1, bank=1),
+                                  *h.read_sram_bytes("sProcFacilityExitI", 1, bank=1))
+        self.assertEqual(ring, [WALL] * 3, "floor 2's exit left blocks on the ring")
+        self.assertNotEqual(doorway, FLOOR, "floor 2's exit room has a doorway onto void")
         warps = h.warp_entries()
         self.assertEqual((warps[1][0], warps[2][0]), (0xFF, 0xFF), "floor 2's exit warps are armed")
         removed = (1, 4, 5, 6, 7, 8, 9, 10, 11) if ctrl[0] & BALLS_2 else (1, 3, 4, 5, 6, 7, 8, 9, 10, 11)

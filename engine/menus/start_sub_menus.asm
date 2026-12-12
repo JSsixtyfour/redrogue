@@ -316,10 +316,9 @@ StartMenu_TrainerInfo::
 	predef DrawBadges
 	ld b, SET_PAL_TRAINER_CARD
 	call RunPaletteCommand
-	ld a, [wOnSGB]
-	and a
-	call z, Delay3
-	call GBPalNormal
+	; Delay3 (non-SGB) + GBPalNormal, then the CGB badge palettes 4-7, which
+	; GBPalNormal itself whites. Far because this bank has no room for both.
+	farcall RogueCardPalNormal
 	call WaitForTextScrollButtonPress
 	call GBPalWhiteOut
 	call LoadFontTilePatterns

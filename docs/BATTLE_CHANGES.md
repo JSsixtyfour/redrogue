@@ -238,7 +238,7 @@ Difficulty also changes enemy levels: -30%, -20%, -10%, 0%, +10% in the order ab
 from there on, so each difficulty stays about the same distance from Hard for the whole run. A level 50 enemy
 is level 44, 46, 48, 50 or 54.
 
-Trainers pay extra prize money on every setting: +86%, +60%, +37%, +18% and +9% in the same order. Over a
+Trainers pay extra prize money on every setting: +77%, +53%, +31%, +13% and +4% in the same order. Over a
 whole run that adds up to about 30%, 20% and 10% more money than Hard on Very Easy, Easy and Normal, and the
 same as Hard on Very Hard (its higher-level enemies already pay more).
 
@@ -268,6 +268,17 @@ your moves, since they are copied from its own. Only the final boss knows everyt
 Ghost variants have Ghost as their second type.
 
 **Traded or high-level Pokémon never disobey you** (RULE).
+
+**Levels.** On Hard, each gym leader's best Pokémon is level 15, 21, 28, 31, 37, 45, 49 and 57 for your
+1st to 8th gym, whichever leader you face. The Elite Four's best Pokémon start at level 60 and the
+Champion's at 64. Other settings move these by the percentage above.
+
+**Wild areas.** A visit sends at most 8 wild Pokémon at you, plus 1 for every 4 battles you have won this
+run, up to 18. Every trainer standing in the area lowers that limit, whether you fight them or not: by 1
+with one badge, 2 with two to five, and 3 with six or more. Every wild area holds at least two trainers (a
+route trainer and the area's resident: the Channeler, the Gambler, the Super Nerd or the PokéManiac), plus
+the area's stage event. Beating trainers in a wild area does not move the run forward, so their EXP comes on
+top of the area's wild battles.
 
 ## EXP and levelling
 
@@ -430,6 +441,7 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-12 | - | **Levels re-balanced across the run; trainers in wild areas now cost wild encounters.** Our balance model now counts the trainers inside wild areas (the route trainer, the Channeler, the Gambler, the Super Nerd or PokéManiac), which it had missed: their EXP made every gym from the 3rd on play softer than intended. **Gyms 1 and 2 are tougher:** Gym 1's team is level 13 and 15 (was 12 and 14), Gym 2's is 19 and 21 (was 17 and 20). **Later enemies are 1 to 3 levels higher:** gym leaders' best Pokémon go from 27, 30, 36, 43, 47, 54 to 28, 31, 37, 45, 49, 57 for gyms 3 to 8, and the Elite Four and Champion each start 2 levels higher. Wild-area bosses and stage-event trainers rise 1 to 4 levels so they stay a step above the gym leader. **Each trainer in a wild area lowers its wild encounter limit** by 1 to 3 (see Wild areas above). **Prize bonuses drop** (Very Easy +86% to +77%, Easy +60% to +53%, Normal +37% to +31%, Hard +18% to +13%, Very Hard +9% to +4%) so a full run's money stays where it was. On Hard, our model (2,000 simulated runs, a player who walks about 1.5 times the shortest path through wild areas) puts each leader's best Pokémon above a typical starter at: Gym 1 +3.1 (was +2.1), Gym 2 +3.1 (was +2.1), Gym 5 +2.4 (was +1.8), Gym 8 +3.3 (was +1.1), Champion +2.6 (was +1.5). A slow-growing starter such as Dratini still reaches level 52 on Victory Road |
 | 2026-12-11 | - | **Butterfree and Clefairy learnsets.** Butterfree learns Confusion again at level 17. A Butterfree at level 18 to 23 used to know only Poison Powder, Stun Spore, Sleep Powder and Supersonic, with no damaging move, because its level 12 to 15 moves pushed out the Confusion it learned at level 10. Wild, trainer and gift Butterfree now keep Confusion from level 17, and yours is offered it again at 17 if it forgot it. **Clefairy learns DoubleSlap again at level 32.** Learning Sing at 32 pushed out its DoubleSlap, so a Clefairy at level 32 to 34 had no attack except Metronome. It now relearns DoubleSlap right after Sing, and keeps it until Body Slam at 35 and beyond. **Clefairy's move tutor** no longer lists Headbutt twice, and now offers Agility, as Clefable's does |
 | 2026-12-10 | [`ab82d6eb`](https://github.com/JSsixtyfour/redrogue/commit/ab82d6eb) | **Battle music: a theme for gyms 7-8.** Trainers on the routes and in the gyms before the 7th and 8th badges now play Poke Cup Battles 1-3 (from Pokémon Stadium) instead of the ordinary trainer theme. Each stretch of the run now has its own trainer theme: the ordinary one for gyms 1-2, Pika Cup for gyms 3-4, Petit Cup for gyms 5-6, Poke Cup for gyms 7-8, and Prime Cup for Victory Road and the Elite Four. In Endless, a trainer battle now rolls each of those five themes with a 1 in 5 chance (the ordinary trainer theme was 2 in 5 before) |
 | 2026-12-10 | [`a69e399c`](https://github.com/JSsixtyfour/redrogue/commit/a69e399c) | **Type matchups: faster lookup.** No change to any matchup or to damage. |

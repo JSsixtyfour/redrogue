@@ -896,7 +896,7 @@ class PartySpecRoundCoverageSmokeTest(HarnessTestCase):
 
         aces = band_ace_pools()
         for trainer_class, trainer_no, mons, allowed in (
-            ("BROCK", 4, 2, aces["Brock_Ace1"]),
+            ("BROCK", 4, _balance("GYM_R2_MONS"), aces["Brock_Ace1"]),  # round 2
             ("WHITNEY", 22, 6, aces["Whitney_Ace4"]),
             ("WHITNEY", 24, 6, aces["Whitney_Ace4"]),
             ("KAREN", 12, 6, aces["Karen_Ace1"]),  # six since the Trainer Revamp

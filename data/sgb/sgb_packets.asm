@@ -170,19 +170,6 @@ BlkPacket_PartyMenu:
 	db $03, 12,10, 18,11, $00
 	db $00
 
-BlkPacket_TrainerCard:
-	ATTR_BLK 10
-	ATTR_BLK_DATA %010, 0,0,0, 03,12, 04,13 ; Boulder Badge
-	ATTR_BLK_DATA %010, 1,1,0, 07,12, 08,13 ; Cascade Badge
-	ATTR_BLK_DATA %010, 3,3,0, 11,12, 12,13 ; Thunder Badge
-	ATTR_BLK_DATA %010, 2,2,0, 16,11, 17,12 ; Rainbow Badge
-	ATTR_BLK_DATA %010, 1,1,0, 14,13, 15,14 ; Rainbow Badge
-	ATTR_BLK_DATA %010, 3,3,0, 16,13, 17,14 ; Rainbow Badge
-	ATTR_BLK_DATA %010, 2,2,0, 03,15, 04,16 ; Soul Badge
-	ATTR_BLK_DATA %010, 3,3,0, 07,15, 08,16 ; Marsh Badge
-	ATTR_BLK_DATA %010, 2,2,0, 11,15, 12,16 ; Volcano Badge
-	ATTR_BLK_DATA %010, 1,1,0, 15,15, 16,16 ; Earth Badge
-	ds 2, 0
 
 ; unused
 	db $03, 03,12, 04,13, $00

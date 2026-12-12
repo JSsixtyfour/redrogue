@@ -867,6 +867,14 @@ SECTION "Credit Exchange", ROMX
 INCLUDE "engine/events/credit_mart.asm"
 
 
+SECTION "Trainer Card Colors", ROMX
+; Per-slot badge colours for the trainer card (CGB attributes and palettes 4-7,
+; SGB ATTR_BLK). Its own floating section because "rogue" is nearly full; every
+; entry point is reached by farcall.
+
+INCLUDE "custom_functions/trainer_card_colors.asm"
+
+
 SECTION "rogue", ROMX
 
 INCLUDE "custom_functions/random_stage_selection.asm"
@@ -904,6 +912,7 @@ INCLUDE "custom_functions/func_shiny.asm"
 INCLUDE "custom_functions/turn_rewind.asm"
 INCLUDE "custom_functions/bridge_intimidate.asm"
 INCLUDE "custom_functions/special_encounter_policy.asm"
+INCLUDE "custom_functions/wild_area_budget.asm"
 INCLUDE "custom_functions/procedural_cave_gen.asm"
 INCLUDE "custom_functions/procedural_cemetery_gen.asm"
 INCLUDE "custom_functions/procedural_forest_gen.asm"

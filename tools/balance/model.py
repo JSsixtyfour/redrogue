@@ -104,6 +104,27 @@ class Config:
     fight_stage_event: float = 1.0   # chance the player fights an armed stage event
     wild_steps: int | None = None    # None = measured layouts (data/wild_paths.json); an int = flat what-if
     wild_path: str = "full"          # full: collect every ball, then the boss; beeline: straight to the boss
+    # Wild-area extras (added 2026-12-12; before that the model had none of them).
+    # Wins on every procedural map, the Forest rest house and both subrooms skip
+    # wBattleCount's increment (TrainerBattleVictory), so all of these are extra EXP.
+    wild_trainers: float = 1.0       # chance the player fights each optional wild-area trainer
+    # Steps walked / the measured path (1.0 = shortest path). 1.5 = the player the
+    # level curve is solved for (chosen 2026-12-12: a typical player wanders past
+    # the shortest route; the per-trainer budget cut keeps 1.5 vs 2.0 within 0.1).
+    explore: float = 1.5
+    deep_floors: bool = True         # DeepRampRoll: a deep floor 2 (Cemetery: two more floors)
+    # Each trainer present in a wild area lowers its encounter cap: "rom" = the
+    # ROM's rule (SetWildAreaBudget); 0 = no cut (the ROM before 2026-12-12);
+    # N = by N each; "mons"/"half"/"halfup" = by its party size, or half of it.
+    # Never below budget_floor.
+    budget_per_trainer: int | str = "rom"
+    budget_floor: int = 0
+    # Steps a deep floor adds, as a fraction of one more measured floor-1 path of the
+    # same type (Cemetery: of its whole 4-floor path). ESTIMATE, not measured: the
+    # deep floors have no wild_paths.json entry yet. The encounter cap is shared
+    # with floor 1, so this only matters while a visit is under the cap.
+    deep_steps: dict = field(default_factory=lambda: {"cave": 1.0, "forest": 0.5,
+                                                      "facility": 0.5, "cemetery": 0.5})
     policy: str = "carry"            # carry: the starter takes every KO; rotate: KOs spread
     amulet_coin: int = 0             # 0 = none, 1-3 = tier
     champion: str = "RIVAL3"
@@ -317,11 +338,14 @@ def step_of(g: GameData, count: int) -> int:
     return count % g.knobs["ROUND_BATTLES"]
 
 
-def roster_battle(g: GameData, cfg: Config, count: int, rng: random.Random) -> Battle:
-    """GetRandRoster: route-step or gym-trainer-step roster."""
+def roster_battle(g: GameData, cfg: Config, count: int, rng: random.Random,
+                  step: int | None = None) -> Battle:
+    """GetRandRoster: route-step or gym-trainer-step roster. step overrides the
+    count's own step, as wMoneyMatchState's BIT_MONEY_MATCH_ACTIVE does (the
+    wild-area residents: MONEY_MATCH_STEP, or FINAL_ROUTE_STEP for a PokeManiac)."""
     k = g.knobs
     idx = round_of(g, count)
-    rem = step_of(g, count)
+    rem = step_of(g, count) if step is None else step
     gym = rem >= k["FIRST_GYM_STEP"]
     block = (g.tables.gym if gym else g.tables.route)[idx]
     final = rem in (k["FINAL_ROUTE_STEP"], k["FINAL_GYM_TRAINER_STEP"])
@@ -554,6 +578,53 @@ def facility_fake_balls(g: GameData, cfg: Config, count: int, rng: random.Random
     lv = apply_difficulty(g.tables.wild[round_of(g, count)] + rng.randrange(3), cfg.difficulty, cfg.level_bonus)
     sp = "VOLTORB" if count < 6 * g.knobs["ROUND_BATTLES"] else "ELECTRODE"
     return [Battle("facility_voltorb", count, [(sp, lv)], False) for _ in range(FACILITY_FAKE_BALLS)]
+
+
+# Trainer battles whose win skips wBattleCount's increment (TrainerBattleVictory's
+# procedural-map list): the stage event and every wild-area resident.
+NO_COUNT_KINDS = ("stage_event", "wild_trainer", "wild_trainer_final")
+
+
+def deep_odds(g: GameData, progress: int) -> int:
+    """DeepRampRoll's threshold out of 256 (carry = the random byte is under it)."""
+    k = g.knobs
+    if progress >= k["DEEP_RAMP_FULL_AT"]:
+        return k["DEEP_ODDS_CAP"]
+    return k["DEEP_ODDS_BASE"] + k["DEEP_ODDS_STEP"] * progress
+
+
+def wild_area_trainers(g: GameData, cfg: Config, wtype: str, count: int,
+                       rng: random.Random) -> list[Battle]:
+    """The trainers a wild area holds besides its stage event and boss. None of
+    them advances wBattleCount (TrainerBattleVictory skips the procedural maps,
+    PROCEDURAL_FOREST_REST_HOUSE and both subrooms), and every team is GetRandRoster's
+    route block for the current round:
+      - the generic route trainer, every area (forest_generic_trainer.asm; always
+        placed since the 2026-11-20 fallbacks), at the count's own step;
+      - the Cemetery's possessed Channeler (cemetery_channeler.asm), MONEY_MATCH_STEP;
+      - the Forest rest house's Money Match Gambler, always home
+        (PFRestHouseRollResidents), MONEY_MATCH_STEP;
+      - the Cave subroom's resident (CaveSubroomPlaceLadders): Gambler, Super Nerd,
+        or PokeManiac (CAVESUB_*_ODDS);
+      - the Facility subroom's Super Nerd, or a PokeManiac (FAC_MANIAC_ODDS).
+    Under BIT_MONEY_MATCH_ACTIVE a PokeManiac fights at FINAL_ROUTE_STEP (the route
+    boss's bonus and rarer classes), everyone else at MONEY_MATCH_STEP. The Gambler's
+    bet payout is not modelled (prize money stays the ordinary roster prize)."""
+    k, c = g.knobs, g.constants
+    mm, final = c["MONEY_MATCH_STEP"], k["FINAL_ROUTE_STEP"]
+    def wild(bt: Battle) -> Battle:
+        return replace(bt, kind="wild_trainer_final" if bt.kind == "route_final" else "wild_trainer")
+    out = [roster_battle(g, cfg, count, rng)]
+    if wtype in ("cemetery", "forest"):
+        out.append(roster_battle(g, cfg, count, rng, mm))
+    elif wtype == "cave":
+        roll = rng.randrange(256)
+        maniac = roll >= c["CAVESUB_GAMBLER_ODDS"] + c["CAVESUB_NERD_ODDS"]
+        out.append(roster_battle(g, cfg, count, rng, final if maniac else mm))
+    elif wtype == "facility":
+        maniac = rng.randrange(256) < c["FAC_MANIAC_ODDS"]
+        out.append(roster_battle(g, cfg, count, rng, final if maniac else mm))
+    return [wild(bt) for bt in out]
 
 
 def endless_uber_step(g: GameData, count: int, rng: random.Random) -> bool:
@@ -880,7 +951,7 @@ class Simulator:
         self.money += won
         if battle.kind in DEAD_MONEY_KINDS:
             self.dead_money += won
-        if battle.trainer and battle.kind not in ("stage_event",):
+        if battle.trainer and battle.kind not in NO_COUNT_KINDS:
             self.count += 1
 
     def join(self, level: int) -> None:
@@ -949,18 +1020,50 @@ class Simulator:
         g, cfg, rng = self.g, self.cfg, self.rng
         k = g.knobs
         budget = min(k["WILD_BUDGET_MAX"], k["WILD_BUDGET_BASE"] + self.p() // k["WILD_BUDGET_DIVISOR"])
-        rolls = cfg.wild_steps if cfg.wild_steps is not None else rng.choice(g.wild_paths[wtype][cfg.wild_path])
+        paths = g.wild_paths[wtype][cfg.wild_path]
+        rolls = cfg.wild_steps if cfg.wild_steps is not None else rng.choice(paths)
+        # DeepRampRoll (facility_deep_floor.asm), once per area at preload:
+        # (DEEP_ODDS_BASE + DEEP_ODDS_STEP x progress)/256, DEEP_ODDS_CAP from
+        # DEEP_RAMP_FULL_AT on. Every type has one (the Cemetery's adds 2b and 3b).
+        deep = cfg.deep_floors and rng.randrange(256) < deep_odds(g, self.p())
+        if deep and cfg.wild_steps is None:
+            rolls += round(rng.choice(paths) * cfg.deep_steps[wtype])
+        rolls = round(rolls * cfg.explore)
         # Per-stage rates (WILD_CAVE/FOREST/CEMETERY_ENCOUNTER_RATE, 2026-11-21); the
         # Facility has no own constant and rolls at the WILD_AREA_ENCOUNTER_RATE base.
+        # The budget is one per visit, shared by every floor (deep ones included).
         rate = k.get(f"WILD_{wtype.upper()}_ENCOUNTER_RATE", k["WILD_AREA_ENCOUNTER_RATE"])
         encounters = sum(1 for _ in range(rolls) if rng.randrange(256) < rate)
+        residents = wild_area_trainers(g, cfg, wtype, self.p(), rng)
+        event = stage_event_battle(g, cfg, self.p(), rng) if stage_event else None
+        # Every trainer PRESENT, fought or not, takes encounters off the cap.
+        # "rom" = SetWildAreaBudget (wild_area_budget.asm, 2026-12-12): each costs
+        # the round's route team size >> WILD_BUDGET_TEAM_SHIFT; the others are
+        # what-ifs ("mons" = one per enemy mon, "half"/"halfup" = half its team).
+        present = residents + ([event] if event else [])
+        if cfg.budget_per_trainer == "rom":
+            if "WILD_BUDGET_TEAM_SHIFT" in k:
+                team = sum(g.tables.route[round_of(g, self.p())].counts)
+                budget -= (team >> k["WILD_BUDGET_TEAM_SHIFT"]) * len(present)
+        elif cfg.budget_per_trainer == "mons":
+            budget -= sum(len(bt.mons) for bt in present)
+        elif cfg.budget_per_trainer == "half":       # half the team, rounded down
+            budget -= sum(len(bt.mons) // 2 for bt in present)
+        elif cfg.budget_per_trainer == "halfup":     # half the team, rounded up
+            budget -= sum((len(bt.mons) + 1) // 2 for bt in present)
+        else:
+            budget -= int(cfg.budget_per_trainer) * len(present)
+        budget = max(cfg.budget_floor, budget)
         for _ in range(min(budget, encounters)):
             self.fight(wild_battle(g, cfg, self.p(), rng))
         if wtype == "facility" and cfg.wild_path == "full":
             for bt in facility_fake_balls(g, cfg, self.p(), rng):
                 self.fight(bt)
-        if stage_event and rng.random() < cfg.fight_stage_event:
-            self.fight(stage_event_battle(g, cfg, self.p(), rng))
+        for bt in residents:
+            if rng.random() < cfg.wild_trainers:
+                self.fight(bt)
+        if event and rng.random() < cfg.fight_stage_event:
+            self.fight(event)
         boss = wild_boss_battle(g, cfg, self.p(), rng, endless=self.depth > 0)
         self.fight(boss)
         self.count += k["WILD_AREA_EXIT_BATTLES"]
@@ -1272,7 +1375,7 @@ def selfcheck(g: GameData, runs: int) -> list[str]:
         k = g.knobs
         check("champion fought at CHAMPION_BATTLECOUNT", sim.final_count, k["CHAMPION_BATTLECOUNT"])
         n_wild = run.stages.count("wild")
-        n_event = sum(bt.kind == "stage_event" for bt in run.battles)
+        n_event = sum(bt.kind in NO_COUNT_KINDS for bt in run.battles)
         trainer = [bt for bt in run.battles if bt.trainer]
         check("trainer battles", len(trainer),
               1 + k["NUM_ROGUE_ROUNDS"] * k["ROUND_BATTLES"] + k["VICTORY_ROAD_BATTLES"] + k["NUM_E4_BATTLES"] + 1
@@ -1384,6 +1487,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--wild-steps", type=int, default=None,
                     help="flat encounter-rolling steps per wild area (default: measured layouts)")
     ap.add_argument("--wild-path", choices=("full", "beeline"), default="full")
+    ap.add_argument("--wild-trainers", type=float, default=1.0,
+                    help="chance the player fights each wild-area trainer (generic, Channeler, "
+                         "Money Match, subroom resident); 0 = the model before 2026-12-12")
+    ap.add_argument("--explore", type=float, default=Config.explore,
+                    help="wild-area steps walked as a multiple of the measured path "
+                         "(default 1.5, the curve's player; 1.0 = shortest path)")
+    ap.add_argument("--budget-per-trainer", default="rom",
+                    help="what-if: each trainer present in a wild area lowers its encounter cap "
+                         "by N, or by its party size: 'mons', 'half' (rounded down), 'halfup'; default 'rom' "
+                         "(SetWildAreaBudget), 0 = before 2026-12-12")
+    ap.add_argument("--budget-floor", type=int, default=0, help="the cap never drops below this")
+    ap.add_argument("--no-deep-floors", action="store_true",
+                    help="never roll a deep floor (the model before 2026-12-12)")
     ap.add_argument("--amulet-coin", type=int, default=0, choices=(0, 1, 2, 3))
     ap.add_argument("--groups", default="KANTO", help="comma list: KANTO,JOHTO,WARP")
     ap.add_argument("--endless", type=int, default=0, metavar="DEPTH",
@@ -1424,6 +1540,12 @@ def main(argv: list[str] | None = None) -> int:
         take_miniboss=args.take_miniboss,
         wild_steps=args.wild_steps,
         wild_path=args.wild_path,
+        wild_trainers=args.wild_trainers,
+        explore=args.explore,
+        deep_floors=not args.no_deep_floors,
+        budget_per_trainer=args.budget_per_trainer if args.budget_per_trainer in ("rom", "mons", "half", "halfup")
+        else int(args.budget_per_trainer),
+        budget_floor=args.budget_floor,
         policy=args.policy,
         amulet_coin=args.amulet_coin,
         starter=args.starter,

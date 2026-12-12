@@ -2708,22 +2708,7 @@ PFinalizeForest::
     call PFRestHouseRollOffers          ; leaves SRAM open on bank 0
 
     ; Fresh entry only. The lobby clerk header occupies this byte until we leave.
-    call GetRunProgress
-    ld b, 0
-.budgetDivLoop
-    cp WILD_BUDGET_DIVISOR
-    jr c, .budgetGotQuotient
-    sub WILD_BUDGET_DIVISOR
-    inc b
-    jr .budgetDivLoop
-.budgetGotQuotient
-    ld a, b
-    add a, WILD_BUDGET_BASE
-    cp WILD_BUDGET_MAX + 1
-    jr c, .budgetNoClamp
-    ld a, WILD_BUDGET_MAX
-.budgetNoClamp
-    ld [wProcForestWildBudget], a
+    rfarcall SetWildAreaBudget   ; wild_area_budget.asm: the cap less the area's trainers
 
     ld a, 1
     ld [sProcForestBaked], a

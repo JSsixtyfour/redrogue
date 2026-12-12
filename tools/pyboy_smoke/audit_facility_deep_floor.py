@@ -10,7 +10,9 @@ For each Facility, after its first load:
 Reports the deep rate against the deep ramp at battle count 11 (92/256, ~36%) and how often the
 no-pad demotion fired. For the first --descend deep Facilities it also takes the pad
 down and checks floor 2: the resident stands on a plain-floor block that no ball,
-encounter or other object occupies, is shown, and floor 2 carries a way back up.
+encounter or other object occupies, is shown, floor 2 carries a way back up, and
+nothing of a carved exit is left (no doorway through the exit room's wall, no
+ring caps beside the exit).
 
 usage (worktree tools/pyboy_smoke): python3 audit_facility_deep_floor.py [--facilities N] [--descend M]
 Exit 1 on any violation or a deep rate outside 36% +- 10.
@@ -41,6 +43,7 @@ case.h = h                                   # the test's trip(), spot() and ctr
 demotions = [h.hook_flag("FDFDemote"), h.hook_flag("FDF2Demote")]
 problems, deep, descended, encounters_deep, encounters_ordinary = [], 0, 0, 0, 0
 spots = {}                                    # the resident's tile -> how many floors 2
+exit_edges = {}                               # floor 2's exit edge (0 N, 1 W, 2 E) -> floors 2
 try:
     h.boot_to_lobby(battle_count=11, encounter_kind=4)
     h.write8("wStageEvent", 0)
@@ -108,6 +111,12 @@ try:
                 problems.append((n, "floor 2 has no resident"))
                 continue
             spots[(x, y)] = spots.get((x, y), 0) + 1
+            # No remains of a carved exit (2026-12-12): floor 2 never carves one.
+            edge = h.read_sram_bytes("sProcFacilityExitEdge", 1, bank=1)[0]
+            ring, doorway = t.exit_site(case.live(), edge, h.read_sram_bytes("sProcFacilityExitI", 1, bank=1)[0])
+            exit_edges[edge] = exit_edges.get(edge, 0) + 1
+            if ring != [t.WALL] * 3 or doorway == t.FLOOR:
+                problems.append((n, f"floor 2 exit remains, edge {edge}: ring {ring}, doorway {doorway:02x}"))
             layout = h.read_bytes("wOverworldMap", 601)
             if (x % 2, y % 2) != (1, 1) or layout[81 + (y - 5) // 2 * 26 + (x - 5) // 2] != 0x0E:
                 problems.append((n, f"resident not on a plain-floor block: {x},{y}"))
@@ -132,6 +141,7 @@ commonest = max(spots.values()) if spots else 0
 bands = [0, 0, 0, 0]                           # block rows 3-6, 7-10, 11-14, 15-18
 for (x, y), count in spots.items():
     bands[min(3, max(0, ((y - 5) // 2 - 3) // 4))] += count
+print(f"floor 2 exit edges N/W/E: {[exit_edges.get(e, 0) for e in range(3)]}")
 print(f"resident block-row bands 3-6/7-10/11-14/15-18: {bands}")
 print(f"resident tiles: {len(spots)} distinct in {sum(spots.values())} floors 2, the commonest on {commonest}")
 # Variety (2026-11-19): his spot is seeded by floor 2's own ball cells, so it

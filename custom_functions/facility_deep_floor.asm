@@ -306,7 +306,9 @@ FDFDemote:
 	jr FDFWriteCtrl
 
 ; SRAM open. Floor 2's exit doorways on the baked map's outer ring become wall,
-; so the map the load blits has no way out but its subroom pad. Clobbers a/bc/de/hl.
+; so the map the load blits has no way out but its subroom pad. Defensive since
+; 2026-12-12: PFacCarveEdgeOpenings no longer carves an exit on floor 2, so a
+; fresh floor 2 has none to close. Clobbers a/bc/de/hl.
 FDFCloseExit:
 	ld a, BANK(sProcFacilityStagingBuffer)
 	ld [rRAMB], a

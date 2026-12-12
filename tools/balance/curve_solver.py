@@ -11,11 +11,12 @@
   python tools/balance/curve_solver.py --starter-level 8 --skip 4,7 --exp-all equal6875
 
   # A named curve (shifts + hand adjustments), optionally re-solved from a round.
-  python tools/balance/curve_solver.py --curve G --from-round 0
-  python tools/balance/curve_solver.py --curve G --from-round 1
+  # Curve H is what the source holds today, so --curve H --from-round 0 checks it.
+  python tools/balance/curve_solver.py --curve H --from-round 0
+  python tools/balance/curve_solver.py --curve H --from-round 1
 
   # Hand adjustments on top: KIND@ROUND:DELTA, KIND in route/gym/leader/wild/boss/stage/miniboss
-  python tools/balance/curve_solver.py --curve G --from-round 0 --adjust leader@6:+1
+  python tools/balance/curve_solver.py --curve H --from-round 0 --adjust leader@6:+1
 
 Gap = enemy top level - the rolled starter's level when the battle starts.
 Difficulty is HARD (the balance baseline). Nothing is written to the .asm: the
@@ -37,8 +38,10 @@ import model  # noqa: E402
 import parse  # noqa: E402
 from model import Config  # noqa: E402
 
-# Named curves: the run shape they assume, the per-round shifts from the
-# source's tables as of 2026-10-09 (Curve F), and hand adjustments after.
+# Named curves: the run shape they assume, per-round shifts from the source's
+# tables, and hand adjustments after. The shifts are applied to the source as it
+# stands, so F and G only reproduce from the 2026-10-09 tables (check out that
+# commit to rebuild them); H is the source since 2026-12-12 and needs no shifts.
 CURVES = {
     "F": dict(config={}, shifts={}, adjust=[]),
     # Curve G (2026-10-09 player-feedback pass, "A+" in the Phase 0 docs): Curve
@@ -47,6 +50,14 @@ CURVES = {
     "G": dict(config=dict(starter_level=8, rival_level=8, skip_rounds=(4, 7), exp_all="equal6875"),
               shifts={1: 2, 2: 2, 3: 2, 7: -3, 8: -2, 9: -1},
               adjust=[("gym", 4, -1), ("route", 8, -1), ("wild", 8, -1), ("boss", 8, -1), ("stage", 8, -1)]),
+    # Curve H (2026-12-12 balance check, BALANCE_EXP_SOURCES_INVENTORY_2026-12-12.md):
+    # the model counts wild-area trainers and their encounter-cap cost, a 1.5x
+    # exploration player; Gyms 1-2 raised to leader gaps +3.1/+3.2, then rounds
+    # 2-9 re-solved with --explore 1.5 and the hand adjustments in
+    # BALANCE_SOLVE_PROPOSAL_2026-12-12_adjust.txt. Aces 15 21 28 31 37 45 49 57.
+    # Its targets are data/gap_targets.csv as recorded that day.
+    "H": dict(config=dict(starter_level=8, rival_level=8, skip_rounds=(4, 7), exp_all="equal6875", explore=1.5),
+              shifts={}, adjust=[]),
 }
 
 
@@ -92,6 +103,9 @@ def main() -> int:
     ap.add_argument("--adjust", action="append", type=parse_adjust, default=[], metavar="KIND@ROUND:DELTA")
     ap.add_argument("--write-targets", action="store_true", help="measure the current source and save targets")
     ap.add_argument("--tolerance", type=float, default=0.5)
+    ap.add_argument("--explore", type=float, help="wild-area steps as a multiple of the measured path")
+    ap.add_argument("--target", action="append", default=[], metavar="ROUND,COLUMN=GAP",
+                    help="override one target for this run, e.g. '1,Leader=+2.3'")
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
 
@@ -104,6 +118,8 @@ def main() -> int:
         cfg = replace(cfg, skip_rounds=tuple(int(x) for x in args.skip.split(",") if x))
     if args.exp_all is not None:
         cfg = replace(cfg, exp_all=args.exp_all)
+    if args.explore is not None:
+        cfg = replace(cfg, explore=args.explore)
 
     if args.write_targets:
         _, gaps, rows = curve.run(g0, Config(), args.runs)
@@ -119,6 +135,11 @@ def main() -> int:
     if not targets:
         print("no targets: run with --write-targets first")
         return 1
+    for spec in args.target:
+        where, value = spec.split("=")
+        r, column = where.split(",", 1)
+        tol = targets.get(int(r), {}).get(column, (0.0, args.tolerance))[1]
+        targets.setdefault(int(r), {})[column] = (float(value), tol)
     target_means = {r: {c: t for c, (t, _) in cols.items()} for r, cols in targets.items()}
 
     g = g0

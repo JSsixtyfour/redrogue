@@ -709,7 +709,9 @@ def load_all() -> GameData:
     knobs = load_knobs()
     leaders, e4 = load_spec_records()
     consts = {}
-    for rel in ("constants/ram_constants.asm", "constants/party_spec_constants.asm"):
+    # The last two hold the wild-area residents' odds (model.wild_area_trainers).
+    for rel in ("constants/ram_constants.asm", "constants/party_spec_constants.asm",
+                "constants/cave_ladder_site_constants.asm", "custom_functions/facility_subroom.asm"):
         consts.update(parse_rgbds_constants(ROOT / rel, load_round_constants()))
     data = GameData(
         knobs=knobs,

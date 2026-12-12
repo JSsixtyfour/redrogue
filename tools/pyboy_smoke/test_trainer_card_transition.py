@@ -14,10 +14,19 @@ class TrainerCardTransitionSourceContractTest(unittest.TestCase):
 
     def test_dmg_waits_for_entry_and_exit_tile_transfers(self) -> None:
         dmg_wait = "ld a, [wOnSGB]\n\tand a\n\tcall z, Delay3"
-        self.assertEqual(self.flow.count(dmg_wait), 2)
+        # The entry wait moved into RogueCardPalNormal (trainer_card_colors.asm)
+        # with GBPalNormal, so the CGB badge palettes can follow GBPalNormal
+        # without growing this nearly full bank.
+        self.assertEqual(self.flow.count(dmg_wait), 1)
         self.assertRegex(
             self.flow,
-            r"(?ms)call RunPaletteCommand\s+"
+            r"(?ms)call RunPaletteCommand\s+(?:;[^\n]*\n\s*)*farcall RogueCardPalNormal",
+        )
+        colors = (REPO_ROOT / "custom_functions" / "trainer_card_colors.asm").read_text()
+        start = colors.index("RogueCardPalNormal::")
+        self.assertRegex(
+            colors[start:],
+            r"(?ms)\ARogueCardPalNormal::\s+"
             r"ld a, \[wOnSGB\]\s+and a\s+call z, Delay3\s+"
             r"call GBPalNormal",
         )

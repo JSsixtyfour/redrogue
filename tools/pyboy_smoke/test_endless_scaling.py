@@ -10,6 +10,7 @@ Every ROM test boots the lobby and runs inside isolated_routine_calls, which
 restores the whole machine on exit.
 """
 import re
+import sys
 import unittest
 from collections import defaultdict
 
@@ -22,6 +23,14 @@ MAX_LEVEL = _BATTLE["MAX_LEVEL"]              # the player's cap (checkpoint G: 
 ENEMY_MAX_LEVEL = _BATTLE["ENEMY_MAX_LEVEL"]  # enemies (255)
 SPAN = 72              # ENDLESS_CIRCUIT_SPAN
 ROUND_BATTLES = 8
+
+# The last row's reward levels (GetRewardMonLevel: minimum + range / 2), read from
+# data/balance/trainer_levels.asm so a level re-solve does not break this test.
+sys.path.insert(0, str(REPO_ROOT / "tools" / "balance"))
+import parse  # noqa: E402
+_TABLES = parse.load_tables()
+LAST_ROUTE_REWARD = _TABLES.route[-1].min_level + _TABLES.route[-1].level_range // 2
+LAST_GYM_REWARD = _TABLES.gym[-1].min_level + _TABLES.gym[-1].level_range // 2
 LAST_ROUND = 8
 FIRST_ROUND = 9        # ENDLESS_FIRST_ROUND
 SLACK = 10             # SET_LEVEL_SLACK_BELOW
@@ -211,8 +220,8 @@ class EndlessScalingTest(HarnessTestCase):
         for depth, count in [(1, 1), (1, 60), (3, 40), (3, 39), (4, 5), (12, 3)]:
             self.at(depth, count)
             h.call_routine("GetRewardMonLevel")
-            # Endless reads the last row uncapped: route 0x30 + 4/2 or gym 0x33 + 4/2.
-            base = 50 if count % ROUND_BATTLES < 4 else 53
+            # Endless reads the last row uncapped: its route or gym minimum + range/2.
+            base = LAST_ROUTE_REWARD if count % ROUND_BATTLES < 4 else LAST_GYM_REWARD
             want = min(MAX_LEVEL, base + self.row(depth, count))
             self.assertEqual(h.read8("wCurEnemyLevel"), want, (depth, count))
             self.assertEqual(self.regs()["A"], want, "callers read the level from a")

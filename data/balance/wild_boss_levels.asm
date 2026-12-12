@@ -9,16 +9,17 @@ PCBossLevelTable:
 ; rule: it is a lone wild mon). 2026-10-06: every row -2, since the boss sat
 ; ~6.5 over the team average on entry; it is now ~4.5 over. Row 0 is
 ; unreachable (wild areas start at count ROUND_BATTLES); the last entry
-; (Victory Road) is 55.
+; (Victory Road) is 57. Curve H (2026-12-12 balance check): rounds 1-8 +1 to
+; +4 so each boss's gap stays just above its round's leader.
 	db 11  ; round 0
-	db 19  ; round 1
-	db 25  ; round 2 (2026-12-04: 24 -> 25, keeps it above the gym 3 leader at the per-stage encounter rates)
-	db 28  ; round 3
-	db 33  ; round 4
-	db 40  ; round 5
-	db 42  ; round 6
-	db 51  ; round 7
-	db 55  ; round 8
+	db 21  ; round 1
+	db 27  ; round 2 (2026-12-04: 24 -> 25, keeps it above the gym 3 leader at the per-stage encounter rates)
+	db 29  ; round 3
+	db 36  ; round 4
+	db 44  ; round 5
+	db 43  ; round 6
+	db 54  ; round 7
+	db 57  ; round 8
 
 ; Campaign boss Master Ball widths out of 256, indexed by the same round.
 ; Any Master rolls above this cap become Ultra Ball.
