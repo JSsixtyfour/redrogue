@@ -131,8 +131,8 @@ class RollSpreadClassTest(unittest.TestCase):
         # One row per round (balance_constants.asm item_class_width_rows); the
         # last two are the old fixed table. Rows are 5 bytes. Only the ends get
         # the full roll sweep: the cascade is the same code for every row.
-        rows = [(60, 86, 76), (59, 85, 76), (58, 83, 76), (57, 82, 76), (55, 81, 76),
-                (54, 80, 76), (53, 78, 76), (52, 77, 76), (52, 77, 76)]
+        rows = [(60, 92, 70), (59, 90, 71), (58, 88, 72), (57, 86, 73), (55, 83, 73),
+                (54, 81, 74), (53, 79, 75), (52, 77, 76), (52, 77, 76)]
         for index, (p, g, u) in enumerate(rows):
             want = [p, p + g, p + g + u]
             if index in (0, len(rows) - 1):

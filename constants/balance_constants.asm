@@ -429,15 +429,17 @@ DEF TM_PRICE_S_BCD EQU $12
 ; still what the lobby healing clerk reads). A gym leader's bonus is that
 ; round's pokeball width, so a gym never gives a pokeball tier item.
 ; Rows are rounds 0-8. Rarity bonuses cascade over these (home/rarity_class.asm).
-; 2026-12-10: added; was 52/77/76/51 in every round.
+; 2026-12-10: added; was 52/77/76/51 in every round. 2026-12-11: ultra ramps
+; too (70 -> 76, the difference in great), since the ultra TMs (Ice Beam,
+; Flamethrower, Thunder, Rock Slide, Toxic) are near master strength.
 MACRO item_class_width_rows
-	item_class_widths 60, 86, 76 ; master 34
-	item_class_widths 59, 85, 76 ; 36
-	item_class_widths 58, 83, 76 ; 39
-	item_class_widths 57, 82, 76 ; 41
-	item_class_widths 55, 81, 76 ; 44
-	item_class_widths 54, 80, 76 ; 46
-	item_class_widths 53, 78, 76 ; 49
+	item_class_widths 60, 92, 70 ; master 34
+	item_class_widths 59, 90, 71 ; 36
+	item_class_widths 58, 88, 72 ; 38
+	item_class_widths 57, 86, 73 ; 40
+	item_class_widths 55, 83, 73 ; 45
+	item_class_widths 54, 81, 74 ; 47
+	item_class_widths 53, 79, 75 ; 49
 	item_class_widths 52, 77, 76 ; 51, the old table
 	item_class_widths 52, 77, 76 ; Victory Road, Elite Four, Endless
 ENDM
