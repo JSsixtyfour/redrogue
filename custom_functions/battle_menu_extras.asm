@@ -302,10 +302,11 @@ PrintBattleItemInfo::
 	; (ApplyKeyItemTierEffects, engine/events/credit_mart.asm, for KO DEFIANCE;
 	; RogueOnBlackout, custom_functions/credit_popup.asm, for the dice).
 	; TURN REWIND alone starts at 2 (wram.asm, wTurnRewindUsages).
-	ld d, e                    ; d = kind; farcall keeps d/e, loses a/b/c/h/l
-	farcall GetKeyItemTierInE  ; reads wCurItem, set above
+	push de                    ; kind in e, on the stack: the tier lookup clobbers d
+	farcall GetKeyItemTierInE  ; reads wCurItem, set above; e = tier
+	pop hl                     ; l = kind (h is junk)
 	inc e                      ; e = max charges
-	ld a, d
+	ld a, l
 	dec a                      ; INFO_KO_USES
 	jr nz, .notKO
 	ld a, [wKODefianceUsages]
