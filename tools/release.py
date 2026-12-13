@@ -364,8 +364,11 @@ def release(args) -> int:
         converter = build_converter(staging, artifacts)
         manifest = build_manifest(full_hash, short_hash, stamp, artifacts, results, save, tool_versions(), converter)
         pkg = package(stamp, short_hash, artifacts, staging, manifest)
-    finally:
-        shutil.rmtree(staging, ignore_errors=True)
+    except BaseException:
+        # Keep the staging folder: the failure message points at a log inside it.
+        print(f"\nKept {staging} for its logs; delete it once read.", file=sys.stderr)
+        raise
+    shutil.rmtree(staging, ignore_errors=True)
 
     rom = artifacts[ROM]["gbc"]
     meta = {"release_notes": notes, "testing_notes": testing, "announce": not args.no_announce,
