@@ -119,7 +119,7 @@ class MoveTutorGreetingTest(unittest.TestCase):
         seen: dict[str, int] = {}
 
         def extras(_context) -> None:
-            # PCPsychicSetup clears the bit before rolling the residents; stop
+            # PCPsychicSetup clears the bit before rolling the rental official; stop
             # here (the WRAM spin loop is run_entry's return) rather than run
             # the lobby object setup outside the lobby.
             seen["flags"] = h.read8("wElite4Flags")
@@ -129,7 +129,7 @@ class MoveTutorGreetingTest(unittest.TestCase):
             harness.write8("wElite4Flags", 0xFF)
 
         run_entry(h, "PCPsychicSetup", setup=setup,
-                  hooks={"PCLobbyExtrasSetup": extras})
+                  hooks={"PCLobbyRentalSetup": extras})
         self.assertEqual(seen.get("flags"), OTHER_BITS)
 
 

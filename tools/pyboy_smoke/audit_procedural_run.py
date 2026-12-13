@@ -2,9 +2,10 @@
 
 Since 584de52d (2026-09-23) the release battle menu's RUN slot is END: it asks
 to forfeit the run (RogueConfirmEndBattle) and never calls TryRunningFromBattle.
-TryRunningFromBattle is still reached in release from DoUseNextMonDialogue
-(answer NO to "Use next POKeMON?" after a faint in a wild battle), so its
-procedural branch keeps its own scenario.
+Since 2026-12-12 DoUseNextMonDialogue no longer asks "Use next POKeMON?" (NO
+used to call TryRunningFromBattle), so release never reaches the routine at
+all. Its procedural branch keeps its own scenario as a guard for the debug RUN
+and for any future caller.
 
 release-run-path (TryRunningFromBattle with BIT_DEBUG_MODE clear):
   - .procBattle -> .normalTrainerBattle -> .printCantEscapeOrNoRunningText,

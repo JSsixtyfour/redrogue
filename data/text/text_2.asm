@@ -864,10 +864,6 @@ _PlayerMonFaintedText::
 	line "fainted!"
 	prompt
 
-_UseNextMonText::
-	text "Use next #MON?"
-	done
-
 _Rival1WinText::
 	text "<RIVAL>: Yeah! Am"
 	line "I great or what?"

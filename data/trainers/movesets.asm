@@ -8,7 +8,7 @@
 ;   line first learns all four moves (lvl_max raised to match if passed).
 ;   Mew, Mewtwo, Celebi, Lugia and Ho-Oh are exempt (LEVEL_BUMP_EXEMPT).
 ; TM level gate: 808 records had lvl_min raised to the gate of their
-;   strongest TM-only move (TM_GATE_LEVEL_*, balance_constants.asm); 362
+;   strongest TM-only move (TM_GATE_LEVEL_*, balance_constants.asm); 360
 ;   catalog segments sat wholly under it and are not emitted. Same exemption.
 ; Plus 28 character sets (levels 1-100, tagged `; roster <Prefix>`, not gated)
 ;   from the Sets tables in data/trainers/PARTY_ROSTER.md.
@@ -1022,7 +1022,7 @@ Moveset_SANDSHREW::
 	db EARTHQUAKE, ROCK_SLIDE, SAND_ATTACK, SUBMISSION, TIER_NORMAL, 207, 33, 100
 
 SECTION "Movesets 2", ROMX, BANK[$3B]
-; 7464 of 7483 budgeted bytes
+; 7480 of 7483 budgeted bytes
 
 Moveset_SANDSLASH::
 	db SWORDS_DANCE, EARTHQUAKE, BODY_SLAM, HYPER_BEAM, TIER_ELITE, 8, 40, 100
@@ -1835,6 +1835,8 @@ Moveset_CHARMELEON::
 	db FLAMETHROWER, COUNTER, SEISMIC_TOSS, STRENGTH, TIER_HARD, 5, 45, 55
 	db FIRE_BLAST, COUNTER, DRAGON_RAGE, SLASH, TIER_HARD, 109, 45, 55
 	db FIRE_BLAST, COUNTER, SWORDS_DANCE, DOUBLE_EDGE, TIER_HARD, 105, 45, 55
+	db FIRE_PUNCH, SUBMISSION, DIG, DOUBLE_TEAM, TIER_NORMAL, 2, 25, 30
+	db FIRE_PUNCH, SLASH, DIG, TOXIC, TIER_NORMAL, 2, 33, 33
 Moveset_WARTORTLE::
 	db BLIZZARD, HYDRO_PUMP, BODY_SLAM, SURF, TIER_HARD | TIER_ELITE, 14, 52, 100
 	db SURF, SEISMIC_TOSS, DIG, TOXIC, TIER_HARD, 107, 75, 100
@@ -2565,7 +2567,7 @@ MovesetSpeciesIndex::
 	dw Moveset_SQUIRTLE
 	db 12, BANK(Moveset_SQUIRTLE)
 	dw Moveset_CHARMELEON
-	db 5, BANK(Moveset_CHARMELEON)
+	db 7, BANK(Moveset_CHARMELEON)
 	dw Moveset_WARTORTLE
 	db 5, BANK(Moveset_WARTORTLE)
 	dw Moveset_CHARIZARD

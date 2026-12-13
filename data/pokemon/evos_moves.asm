@@ -3864,7 +3864,7 @@ CharmanderEvosMoves:
 	db 9, EMBER
 	db 13, LEER
 	db 17, RAGE
-	db 19, FIRE_PUNCH
+	db 21, FIRE_PUNCH
 	db 23, BITE
 	db 33, SLASH
 	db 38, FLAMETHROWER
@@ -3911,7 +3911,7 @@ CharmeleonEvosMoves:
 	db 9, EMBER
 	db 13, LEER
 	db 17, RAGE
-	db 19, FIRE_PUNCH
+	db 23, FIRE_PUNCH
 	db 23, BITE
 	db 33, SLASH
 	db 40, FLAMETHROWER
@@ -3957,7 +3957,7 @@ CharizardEvosMoves:
 	db 9, EMBER
 	db 13, LEER
 	db 17, RAGE
-	db 19, FIRE_PUNCH
+	db 23, FIRE_PUNCH
 	db 23, BITE
 	db 33, SLASH
 	db 36, WING_ATTACK

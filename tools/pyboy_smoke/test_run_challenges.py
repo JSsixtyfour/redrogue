@@ -56,8 +56,8 @@ class RunChallengeTest(unittest.TestCase):
         o3 = self.h.read8("wOptions3")
         self.h.write8("wOptions3", (o3 | 1) if ironman else (o3 & ~1))
         o1 = self.h.read8("wOptions")
-        bit = 1 << RAM["BIT_BATTLE_SHIFT"]
-        self.h.write8("wOptions", (o1 | bit) if shift else (o1 & ~bit))
+        bit = 1 << RAM["BIT_BATTLE_SHIFT"]              # set = SET style, despite the name
+        self.h.write8("wOptions", (o1 & ~bit) if shift else (o1 | bit))
         o2 = self.h.read8("wOptions2")
         self.h.write8("wOptions2", (o2 & ~RAM["DIFFICULTY_MASK"]) | difficulty)
 

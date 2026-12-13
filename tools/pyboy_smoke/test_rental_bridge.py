@@ -65,6 +65,6 @@ class RentalBridgeTest(unittest.TestCase):
                     h.write8("wLobbyDoor1StageMap", maps[door])
                     # Start with the opposite toggle to prove both paths write it.
                     h.write8("wToggleableObjectFlags", 0 if expected else 255, offset=toggle // 8)
-                result = run_entry(h, "PCLobbyExtrasSetup", setup=setup,
+                result = run_entry(h, "PCLobbyRentalSetup", setup=setup,
                     capture=lambda h: {"hidden": bool(h.read8("wToggleableObjectFlags", offset=toggle // 8) & (1 << (toggle % 8)))})
                 self.assertEqual(result["hidden"], expected)

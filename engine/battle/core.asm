@@ -1215,39 +1215,15 @@ PlayerMonFaintedText:
 	text_far _PlayerMonFaintedText
 	text_end
 
-; asks if you want to use next mon
-; stores whether you ran in C flag
+; Vanilla asked "Use next POKeMON?" here in a wild battle, and NO tried to run.
+; Red Rogue never lets a faint become an escape: every battle, wild or trainer,
+; goes straight to ChooseNextMon, whose party menu cannot be cancelled. Carry is
+; always clear ("did not run"), which both callers' `ret c` still read.
 DoUseNextMonDialogue:
 	call PrintEmptyString
 	call SaveScreenTilesToBuffer1
-	ldh a, [hIsInBattle]
-	and a
-	dec a
-	ret nz ; return if it's a trainer battle
-	ld hl, UseNextMonText
-	call PrintText
-.displayYesNoBox
-	hlcoord 13, 9
-	lb bc, 10, 14
-	ld a, TWO_OPTION_MENU
-	ld [wTextBoxID], a
-	call DisplayTextBoxID
-	ld a, [wMenuExitMethod]
-	cp CHOSE_SECOND_ITEM ; did the player choose NO?
-	jr z, .tryRunning ; if the player chose NO, try running
 	and a ; reset carry
 	ret
-.tryRunning
-	ldh a, [hCurrentMenuItem]
-	and a
-	jr z, .displayYesNoBox ; xxx when does this happen?
-	ld hl, wPartyMon1Speed
-	ld de, wEnemyMonSpeed
-	jp TryRunningFromBattle
-
-UseNextMonText:
-	text_far _UseNextMonText
-	text_end
 
 ; choose next player mon to send out
 ; stores whether enemy mon has no HP left in Z flag
@@ -1844,6 +1820,8 @@ TryRunningFromBattle:
 	cp PROCEDURAL_FOREST_GROTTO
 	jp z, .procBattle
 	cp PROCEDURAL_CAVE_SUBROOM
+	jp z, .procBattle
+	cp PROCEDURAL_FACILITY_SUBROOM ; the optional encounter can stand here
 	jp z, .procBattle
 	cp PROCEDURAL_CAVE_1
 	jp z, .procBattle

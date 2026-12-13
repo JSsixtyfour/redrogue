@@ -225,7 +225,7 @@ class RentalLobbyTest(unittest.TestCase):
 
                 return_from_call(h)
 
-            return run_entry(h,"PCLobbyExtrasSetup",setup=lambda h: h.write8("wStatusFlags6",2 if debug else 0),
+            return run_entry(h,"PCLobbyRentalSetup",setup=lambda h: h.write8("wStatusFlags6",2 if debug else 0),
 
                 hooks={"Random":rng}, capture=lambda h:{"hidden": bool(h.read8("wToggleableObjectFlags", offset=toggle//8) & (1 << (toggle%8)))})
 

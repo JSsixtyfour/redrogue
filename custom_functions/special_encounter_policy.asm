@@ -153,6 +153,25 @@ RecordMiniBossVictory::
 	ld [wRoutesSinceSpecial], a
 	ret
 
+; The intro tour reaches Silph Co B1F up the 1F stairs, so the player arrives
+; facing up. B1F's map script turns them south, but it first runs after the
+; screen is back on, so the opening frames showed them facing the wall. Turn
+; them here, during the load, with the same test SilphCoB1FIntroTourActive uses.
+SilphCoB1FIntroArrivalFacing:
+	ldh a, [hCurMap]
+	cp SILPH_CO_B1F
+	ret nz
+	ld a, [wWarpedFromWhichMap]
+	cp SILPH_CO_1F
+	ret nz
+	CheckEvent EVENT_INTRO_TOUR_COMPLETE
+	ret nz
+	ld a, PLAYER_DIR_DOWN
+	ld [wPlayerMovingDirection], a
+	ld a, SPRITE_FACING_DOWN
+	ld [wSpritePlayerStateData1FacingDirection], a
+	ret
+
 ; Called from the existing LoadMapData dispatch, before lobby selection.
 RecordStageMapLoad::
 	farcall BridgeRecordVisit
@@ -160,6 +179,7 @@ RecordStageMapLoad::
 	farcall RogueGymChoiceMapLoad
 	; Back-to-back gyms: gym A's exits lead to the Reward Room, also after a reload.
 	farcall RoguePairMapLoad
+	call SilphCoB1FIntroArrivalFacing
 	ldh a, [hCurMap]
 	cp INDIGO_PLATEAU_LOBBY
 	ret nz

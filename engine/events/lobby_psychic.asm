@@ -36,35 +36,40 @@ LobbyRollNPC:
 	predef_jump HideObject
 
 ; ============================================================
-; PCLobbyExtrasSetup
+; PCLobbyRollResidents
 ; The salesman, the trader and the move tutor each get an independent
 ; appearance roll. Their offers are still rolled every visit by the lobby
 ; script's own setups; a hidden NPC's offer simply goes unused.
-; Reached through PCPsychicSetup, so the lobby script (bank $06, a handful of
-; bytes free) needs no second farcall; once per lobby entry.
+; Rolled at map load, before the screen turns on (LobbyResidentsAtLoad,
+; rental_core.asm), not from the lobby script: the script first runs after the
+; first frame is drawn, so a roll there showed last visit's roster for that
+; frame (the trader flashing and vanishing on entry).
 ; ============================================================
-PCLobbyExtrasSetup:
+PCLobbyRollResidents::
 	ld a, TOGGLE_PC_POKESALESMAN
 	ld b, LOBBY_SALESMAN_CHANCE
 	call LobbyRollNPC
 	ld a, TOGGLE_PC_TRADENERD
 	ld b, LOBBY_TRADER_CHANCE
 	call LobbyRollNPC
+	ld a, TOGGLE_PC_MOVETUTOR
+	ld b, LOBBY_TUTOR_CHANCE
+	jr LobbyRollNPC
+
+; ============================================================
+; PCLobbyRentalSetup
+; The rental official's appearance roll. Needs the exit selection (the gift
+; visit gate), so it stays in the lobby script's setup, through PCPsychicSetup.
+; ============================================================
+PCLobbyRentalSetup:
 	; Match the Psychic's gift-visit gate, including the debug override.
 	rfarcall BridgeDoorsOfferedFar
 	ld a, TOGGLE_PC_RENTAL_OFFICIAL
 	ld b, LOBBY_RENTAL_CHANCE
 	dec e
-	jr nz, .rollRental
+	jr nz, LobbyRollNPC
 	ld [wToggleableObjectIndex], a
-	predef HideObject
-	jr .rentalDone
-.rollRental
-	call LobbyRollNPC
-.rentalDone
-	ld a, TOGGLE_PC_MOVETUTOR
-	ld b, LOBBY_TUTOR_CHANCE
-	jr LobbyRollNPC
+	predef_jump HideObject
 
 ; ============================================================
 ; PCPsychicSetup
@@ -76,11 +81,11 @@ PCLobbyExtrasSetup:
 ; after SelectAndPatchLobbyExit, which latches the gyms and rolls the gift.
 ; Rolled once per lobby entry (the caller is inside the EVENT_ENTER_ROOM
 ; block). The toggle resets on every warp, so both branches are explicit. Also
-; rolls the salesman, trader and move tutor first.
+; rolls the rental official first.
 PCPsychicSetup::
 	ld hl, wElite4Flags
 	res BIT_MOVE_TUTOR_GREETED, [hl] ; new visit: the tutor greets again
-	call PCLobbyExtrasSetup
+	call PCLobbyRentalSetup
 	ld a, TOGGLE_PC_PSYCHIC
 	ld [wToggleableObjectIndex], a
 	farcall BridgeDoorsOfferedFar   ; e = 1: the doors lead to gift rooms

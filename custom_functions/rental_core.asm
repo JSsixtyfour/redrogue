@@ -644,6 +644,28 @@ RentalRecordMapLoad::
 	db CIANWOOD_GYM, OLIVINE_GYM, MAHOGANY_GYM, BLACKTHORN_GYM
 	db -1
 
+; Lobby map load (ProcStageLoadDispatch), fresh entries only. The toggles are
+; saved, so a load still carries the previous visit's roster, and the lobby
+; script first runs after LoadMapData has turned the screen on: a resident
+; rolled away there showed for a frame, then vanished. Here the screen is still
+; off. The salesman, trader and tutor are rolled now; the Psychic, witch and
+; rental official depend on the exit selection the script makes, so they stay
+; hidden until its setup shows them. Every one of these toggles is written
+; explicitly on each fresh entry.
+LobbyResidentsAtLoad::
+	CheckEvent EVENT_ENTER_ROOM
+	ret nz                       ; this visit is already set up: keep its roster
+	ASSERT TOGGLE_PC_RENTAL_OFFICIAL - TOGGLE_PC_PSYCHIC == 5
+	ld a, TOGGLE_PC_PSYCHIC
+.hide
+	ld [wToggleableObjectIndex], a
+	predef HideObject
+	ld a, [wToggleableObjectIndex]
+	inc a
+	cp TOGGLE_PC_RENTAL_OFFICIAL + 1
+	jr nz, .hide
+	rfarjp PCLobbyRollResidents
+
 ; Loaded hub scripts call this BEFORE setting EVENT_ENTER_ROOM or selecting
 ; the next destination. A settlement save can therefore resume hub setup on
 ; Continue. Reserved rentals survive pre-use hub/Dorm/bridge visits.
@@ -654,25 +676,8 @@ RentalSettleZoneReturn::
 	cp REWARD_ROOM
 	ret nz
 .settle
-	ldh a, [hCurMap]
-	cp INDIGO_PLATEAU_LOBBY
-	jr nz, .servicesHidden
-	; The lobby's rolled residents still carry the previous visit's toggles
-	; until PCPsychicSetup rerolls them, several frames into the hub setup
-	; (and after the settlement popup below). Hide them on every fresh entry
-	; so no frame shows one who is about to vanish; every one of these
-	; toggles is rewritten explicitly by the hub setup that follows.
-	ASSERT TOGGLE_PC_RENTAL_OFFICIAL - TOGGLE_PC_PSYCHIC == 5
-	ld a, TOGGLE_PC_PSYCHIC
-.hideService
-	ld [wToggleableObjectIndex], a
-	predef HideObject
-	ld a, [wToggleableObjectIndex]
-	inc a
-	cp TOGGLE_PC_RENTAL_OFFICIAL + 1
-	jr nz, .hideService
-	call UpdateSprites
-.servicesHidden
+	; The lobby's residents are already settled for this visit by
+	; LobbyResidentsAtLoad, before the settlement popup below can draw.
 	ld a, [wRentalState]
 	cp RENTAL_ACTIVE
 	jp nz, RentalAdvanceOpportunity

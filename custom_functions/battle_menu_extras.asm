@@ -24,7 +24,7 @@
 ;         post-battle AnyPartyAlive check (home/overworld.asm) runs the blackout.
 ;         carry clear = declined or refused; the caller redisplays the menu.
 ;
-; The yes/no box is drawn the way DoUseNextMonDialogue draws its own, NOT through
+; The yes/no box is drawn with DisplayTextBoxID(TWO_OPTION_MENU), NOT through
 ; YesNoChoice: YesNoChoice snapshots screen buffer 1 on entry, and buffer 1 is
 ; what DisplayBattleMenu restores - it would bring the prompt back forever.
 ; ============================================================

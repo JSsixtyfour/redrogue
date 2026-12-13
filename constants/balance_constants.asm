@@ -329,15 +329,19 @@ ASSERT WILD_AREA_ENCOUNTER_RATE <= WILD_FOREST_ENCOUNTER_RATE && WILD_FOREST_ENC
 ; (floor 1 measured, x4 estimated: the harness cannot enter floors 2-4 directly).
 ; This is the figure the other stages' rates were tuned to.
 ; Its budget is shared across all four floors, so the cap is unchanged.
-DEF WILD_CEMETERY_ENCOUNTER_RATE EQU 13
+; 2026-12-12: cut 13 -> 11 because it still played too busy. It may not go
+; below the Facility rate (assert below).
+DEF WILD_CEMETERY_ENCOUNTER_RATE EQU 11
 ASSERT WILD_AREA_ENCOUNTER_RATE <= WILD_CEMETERY_ENCOUNTER_RATE && WILD_CEMETERY_ENCOUNTER_RATE < 256
 ; Per-visit random encounter budget: min(MAX, BASE + wBattleCount/DIVISOR).
 ; The divisor is half a round, so the budget grows by 2 per round whatever
 ; ROUND_BATTLES is (constants/round_constants.asm).
 ; Read by the cave/forest/cemetery/facility generators.
-DEF WILD_BUDGET_BASE EQU 8
+; 2026-12-12: BASE 8 -> 9 and MAX 18 -> 19, one more wild battle per visit
+; before an area calms, in every round (the cap included).
+DEF WILD_BUDGET_BASE EQU 9
 DEF WILD_BUDGET_DIVISOR EQU ROUND_BATTLES / 2
-DEF WILD_BUDGET_MAX EQU 18
+DEF WILD_BUDGET_MAX EQU 19
 ASSERT 0 < WILD_BUDGET_DIVISOR
 ASSERT 0 < WILD_BUDGET_BASE && WILD_BUDGET_BASE <= WILD_BUDGET_MAX && WILD_BUDGET_MAX < 255
 ASSERT WILD_BUDGET_BASE + 255 / WILD_BUDGET_DIVISOR <= 255

@@ -56,7 +56,7 @@ IndigoPlateauLobby_Script:
 	call PCClerksSetup
 	rfarcall PCWitchSetup      ; e = witch prize just granted (0 = none)
 	push de
-	rfarcall PCPsychicSetup    ; after SelectAndPatchLobbyExit: reads wRogueMap; also rolls salesman/trader/tutor
+	rfarcall PCPsychicSetup    ; after SelectAndPatchLobbyExit: reads wRogueMap; also rolls the rental official
 	pop de
 	rfarcall LobbyKeySwapAnnounce ; once per entry, takes e; rst form saves 4 B of this full bank
 

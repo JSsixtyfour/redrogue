@@ -74,11 +74,9 @@ _VermilionGymSuperNerdEndBattleText::
 	prompt
 
 _VermilionGymSuperNerdAfterBattleText::
-	text "OK, I'll talk!"
-
-	para "LT.SURGE said he"
-	line "hid door switches"
-	cont "inside something!"
+	text "LT.SURGE loves"
+	line "trash can based"
+	cont "décor."
 	done
 
 _VermilionGymSailorBattleText::

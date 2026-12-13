@@ -238,8 +238,8 @@ ProcStageLoadDispatch::
 	; (custom_functions/ball_rarity.asm). Battle return and Continue land here too.
 	farjp RefreshBallRarityCacheAtLoad
 .dispatch
-	farcall RecordStageMapLoad
-	farcall RentalRecordMapLoad
+	rfarcall RecordStageMapLoad  ; rst forms: this bank ($3C) is full
+	rfarcall RentalRecordMapLoad
 .noExitBattles
 	ldh a, [hCurMap]
 	cp PALLET_TOWN
@@ -249,6 +249,10 @@ ProcStageLoadDispatch::
 	;farcall PFPreloadForest
 	ret                          ; PALLET_TOWN is never also a procedural map
 .notPalletTown
+	cp INDIGO_PLATEAU_LOBBY
+	jr nz, .notLobby
+	rfarjp LobbyResidentsAtLoad  ; this visit's residents, before the screen is on
+.notLobby
 	; SILPH_CO_B1F's doors at (6,0)/(7,0) were a wild-area test entrance that
 	; preloaded a fresh cave (and rolled a stage event) on every B1F load. They
 	; lead to the Credit Exchange again as of 2026-09-28, so B1F stages nothing.

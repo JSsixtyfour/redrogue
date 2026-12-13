@@ -77,8 +77,8 @@ RunChallengesCheckOptions:
 	set BIT_CHBADGE_IRONMAN, [hl]
 .ironmanOn
 	ld a, [wOptions]
-	bit BIT_BATTLE_SHIFT, a
-	jr z, .setStyle
+	bit BIT_BATTLE_SHIFT, a       ; bit set = SET style, despite the name
+	jr nz, .setStyle
 	set BIT_CHBADGE_SET_STYLE, [hl]
 .setStyle
 	ld a, [wOptions2]

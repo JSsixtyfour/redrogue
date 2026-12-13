@@ -402,5 +402,5 @@ ProceduralCemetery1_TextPointers:
 	dw_const PCemStageEventRecoverText, TEXT_PROCEDURALCEMETERY1_STAGE_RECOVER
 
 PCemCalmedText::
-	text_far _ProceduralCemeteryCalmedText
+	text_far _PCWildCalmedText ; shared with Cave/Forest/Facility
 	text_end

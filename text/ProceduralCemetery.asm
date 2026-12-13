@@ -1,8 +1,3 @@
-_ProceduralCemeteryCalmedText::
-	text "The wild #MON"
-	line "were calmed.@"
-	text_end
-
 ; The Cemetery's resurrection NPC (custom_functions/cemetery_resurrector.asm).
 
 _CemResNoSoulsText::
