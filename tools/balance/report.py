@@ -139,6 +139,19 @@ MONEY_SOURCES = {
 }
 
 
+# MONEY_SOURCES bucket -> economy_history.csv column (spendable sources only).
+HISTORY_SOURCES = {
+    "route trainers": "from_route_trainers",
+    "gym trainers": "from_gym_trainers",
+    "gym leaders": "from_gym_leaders",
+    "mini-bosses": "from_mini_bosses",
+    "stage events": "from_stage_events",
+    "wild-area trainers": "from_wild_area_trainers",
+    "Oak's Lab rival": "from_oak_rival",
+    "starting money": "from_starting_money",
+}
+
+
 def money_by_source(g: parse.GameData, cfg: model.Config, runs: list[model.Run]) -> dict[str, float]:
     """Mean yen per run from each MONEY_SOURCES bucket, plus the starting money."""
     totals: dict[str, float] = {"starting money": model.bcd(g.knobs["START_MONEY"]) * len(runs)}
@@ -149,6 +162,24 @@ def money_by_source(g: parse.GameData, cfg: model.Config, runs: list[model.Run])
                 src = MONEY_SOURCES.get(bt.kind, bt.kind)
                 totals[src] = totals.get(src, 0) + won
     return {k: v / len(runs) for k, v in totals.items()}
+
+
+def money_match_range(g: parse.GameData, cfg: model.Config, runs: list[model.Run]) -> dict[str, float]:
+    """Mean yen per run from the Money Match bet fights: what the model credits
+    (the ordinary prize B) and what MoneyMatchApplyPayout could pay instead,
+    B x k / 8 with k 1..MONEY_MATCH_DECAY_STEPS by the turns taken. The model
+    does not count turns, so only the range is known."""
+    k_max = g.constants["MONEY_MATCH_DECAY_STEPS"]
+    ordinary = low = high = 0
+    for run in runs:
+        for bt in run.battles:
+            if bt.bet:
+                won = model.money_for(g, bt, cfg.amulet_coin, cfg.difficulty)
+                ordinary += won
+                low += won // 8
+                high += won * k_max // 8
+    n = len(runs)
+    return {"ordinary": ordinary / n, "min": low / n, "max": high / n}
 
 
 def git_commit() -> str:
@@ -317,6 +348,12 @@ def section_money(g: parse.GameData, args, out: Path) -> list[str]:
     for src, yen in sorted(sources.items(), key=lambda kv: -kv[1]):
         lines.append(f"| {src} | {yen:,.0f} | {yen / total:.0%} |")
     lines.append("")
+    mm = money_match_range(g, cfg, runs)
+    lines.append(f"**Money Match approximation.** The Forest and Cave Gamblers bet: the prize is the ordinary "
+                 f"one x k/8, k from 1 to 16 by the turns taken. The model credits the ordinary prize "
+                 f"(Y{mm['ordinary']:,.0f} per run, inside wild-area trainers). The bet could make it anywhere "
+                 f"from Y{mm['min']:,.0f} to Y{mm['max']:,.0f}, so every spendable figure here carries "
+                 f"{mm['min'] - mm['ordinary']:+,.0f} / {mm['max'] - mm['ordinary']:+,.0f}.\n")
 
     lines.append("### Prices\n")
     lines.append("| item | price |")
@@ -345,7 +382,7 @@ def section_money(g: parse.GameData, args, out: Path) -> list[str]:
     write_csv(out / "money.csv", all_rows)
     write_csv(out / "money_sources.csv", [{"source": k, "yen_per_run": v} for k, v in sources.items()])
     args.economy = {"rows": rows, "runs": runs, "spend": spend, "total": total,
-                    "sources": sources, "prices": prices}
+                    "sources": sources, "prices": prices, "money_match": mm}
     return lines
 
 
@@ -435,8 +472,13 @@ def history_row(g: parse.GameData, args) -> dict:
         if r["round"] <= 9:
             key = "e4" if r["round"] == 9 else f"gym{r['round']}"
             row[f"spendable_{key}"] = round(r["spendable"])
-    for src in ("route trainers", "gym trainers", "gym leaders", "mini-bosses", "stage events"):
-        row["from_" + src.replace(" ", "_").replace("-", "_")] = round(eco["sources"].get(src, 0))
+    # Every spendable source, so the from_ columns add up to spendable_per_run.
+    # Rows before 2026-12-13 lack wild-area trainers, the lab rival and the
+    # starting money; those cells stay empty.
+    for src, column in HISTORY_SOURCES.items():
+        row[column] = round(eco["sources"].get(src, 0))
+    for key, yen in eco["money_match"].items():
+        row[f"money_match_{key}"] = round(yen)
     for k in ("MONEY_BASE_TRAINER", "MONEY_BASE_LEADER", "MONEY_BASE_LEADER_GIOVANNI"):
         row[k.lower()] = g.knobs[k]
     for k, v in eco["prices"].items():
@@ -581,6 +623,8 @@ def section_levels(g: parse.GameData, args, out: Path) -> list[str]:
     lines += curve.fmt_rarity_drift(curve.rarity_drift(g.tables, snapshot), cfg.skip_rounds)
     lines += curve.fmt_gap_table("Mean gap per round", gaps, rows, targets or None, tables=g.tables)
     lines += curve.fmt_rule_check(gaps)
+    lines += curve.fmt_paired(curve.paired_boss_leader(runs))
+    lines += curve.fmt_split_bosses(curve.split_route_bosses(runs))
     lines += curve.fmt_slow_payoff(payoff)
     lines += ["### The hardest 10% of fights (90th-percentile gap)\n",
               "| Round | " + " | ".join(("Route boss", "Wild boss", "Gym final", "Leader")) + " |",

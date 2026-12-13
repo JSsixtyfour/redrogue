@@ -102,7 +102,9 @@ class Config:
     take_wild: float = 0.5           # chance the player picks an optional wild-area door
     take_miniboss: float = 1.0       # chance the player picks the mini-boss door
     fight_stage_event: float = 1.0   # chance the player fights an armed stage event
-    wild_steps: int | None = None    # None = measured layouts (data/wild_paths.json); an int = flat what-if
+    # None = measured layouts (data/wild_paths.json). An int = exactly that many
+    # encounter rolls per wild area: no deep-floor walking and no `explore`.
+    wild_steps: int | None = None
     wild_path: str = "full"          # full: collect every ball, then the boss; beeline: straight to the boss
     # Wild-area extras (added 2026-12-12; before that the model had none of them).
     # Wins on every procedural map, the Forest rest house and both subrooms skip
@@ -320,6 +322,9 @@ class Battle:
     # A roster's step within its round (GetRunRoundStep's a, after any Money Match
     # override). Taken from the circuit-local count, never from saturated progress.
     step: int | None = None
+    # A Money Match bet fight (MoneyMatchHouseTalk): the Forest rest house's and
+    # the Cave's Gambler. Its prize is modelled as the ordinary roster prize.
+    bet: bool = False
 
     @property
     def money_level(self) -> int:
@@ -615,6 +620,8 @@ def wild_area_trainers(g: GameData, cfg: Config, wtype: str, count: int,
       - the Cave subroom's resident (CaveSubroomPlaceLadders): Gambler, Super Nerd,
         or PokeManiac (CAVESUB_*_ODDS);
       - the Facility subroom's Super Nerd, or a PokeManiac (FAC_MANIAC_ODDS).
+    bet marks the two Gambler fights (forest, and the cave roll under
+    CAVESUB_GAMBLER_ODDS); Super Nerd, PokeManiac and Channeler pay no bet.
     Under BIT_MONEY_MATCH_ACTIVE a PokeManiac fights at FINAL_ROUTE_STEP (the route
     boss's bonus and rarer classes), everyone else at MONEY_MATCH_STEP. The Gambler's
     bet payout is not modelled (prize money stays the ordinary roster prize)."""
@@ -625,11 +632,13 @@ def wild_area_trainers(g: GameData, cfg: Config, wtype: str, count: int,
     # local_step = wBattleCount's step (GetRunRoundStep); count is progress.
     out = [roster_battle(g, cfg, count, rng, local_step)]
     if wtype in ("cemetery", "forest"):
-        out.append(roster_battle(g, cfg, count, rng, mm))
+        bt = roster_battle(g, cfg, count, rng, mm)
+        out.append(replace(bt, bet=wtype == "forest"))
     elif wtype == "cave":
         roll = rng.randrange(256)
         maniac = roll >= c["CAVESUB_GAMBLER_ODDS"] + c["CAVESUB_NERD_ODDS"]
-        out.append(roster_battle(g, cfg, count, rng, final if maniac else mm))
+        bt = roster_battle(g, cfg, count, rng, final if maniac else mm)
+        out.append(replace(bt, bet=roll < c["CAVESUB_GAMBLER_ODDS"]))
     elif wtype == "facility":
         maniac = rng.randrange(256) < c["FAC_MANIAC_ODDS"]
         out.append(roster_battle(g, cfg, count, rng, final if maniac else mm))
@@ -1037,14 +1046,18 @@ class Simulator:
         k = g.knobs
         budget = min(k["WILD_BUDGET_MAX"], k["WILD_BUDGET_BASE"] + self.p() // k["WILD_BUDGET_DIVISOR"])
         paths = g.wild_paths[wtype][cfg.wild_path]
-        rolls = cfg.wild_steps if cfg.wild_steps is not None else rng.choice(paths)
+        # An explicit --wild-steps is literal; deep-floor walking and `explore`
+        # apply to measured paths only.
+        measured = cfg.wild_steps is None
+        rolls = rng.choice(paths) if measured else cfg.wild_steps
         # DeepRampRoll (facility_deep_floor.asm), once per area at preload:
         # (DEEP_ODDS_BASE + DEEP_ODDS_STEP x progress)/256, DEEP_ODDS_CAP from
         # DEEP_RAMP_FULL_AT on. Every type has one (the Cemetery's adds 2b and 3b).
         deep = cfg.deep_floors and rng.randrange(256) < deep_odds(g, self.p())
-        if deep and cfg.wild_steps is None:
-            rolls += round(rng.choice(paths) * cfg.deep_steps[wtype])
-        rolls = round(rolls * cfg.explore)
+        if measured:
+            if deep:
+                rolls += round(rng.choice(paths) * cfg.deep_steps[wtype])
+            rolls = round(rolls * cfg.explore)
         # Per-stage rates (WILD_CAVE/FOREST/CEMETERY_ENCOUNTER_RATE, 2026-11-21); the
         # Facility has no own constant and rolls at the WILD_AREA_ENCOUNTER_RATE base.
         # The budget is one per visit, shared by every floor (deep ones included).
@@ -1502,13 +1515,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--take-wild", type=float, default=0.5)
     ap.add_argument("--take-miniboss", type=float, default=1.0)
     ap.add_argument("--wild-steps", type=int, default=None,
-                    help="flat encounter-rolling steps per wild area (default: measured layouts)")
+                    help="exactly this many encounter-rolling steps per wild area, without --explore "
+                         "or deep floors (default: measured layouts)")
     ap.add_argument("--wild-path", choices=("full", "beeline"), default="full")
     ap.add_argument("--wild-trainers", type=float, default=1.0,
                     help="chance the player fights each wild-area trainer (generic, Channeler, "
                          "Money Match, subroom resident); 0 = the model before 2026-12-12")
     ap.add_argument("--explore", type=float, default=Config.explore,
-                    help="wild-area steps walked as a multiple of the measured path "
+                    help="wild-area steps walked as a multiple of the measured path (not --wild-steps) "
                          "(default 1.5, the curve's player; 1.0 = shortest path)")
     ap.add_argument("--budget-per-trainer", default="rom",
                     help="what-if: each trainer present in a wild area lowers its encounter cap "

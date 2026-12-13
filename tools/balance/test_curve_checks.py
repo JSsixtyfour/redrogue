@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import curve
 import parse
@@ -32,6 +33,39 @@ class RuleViolationsTest(unittest.TestCase):
     def test_wild_columns_and_finale_are_not_trainers(self):
         gaps = {3: {"Wild": 9.0, "Leader": 3.0}, 9: {"Route": 5.0, "E4": 2.0, "Champion": 3.0}}
         self.assertEqual(curve.rule_violations(gaps), [])
+
+
+class PairedBossTest(unittest.TestCase):
+    def runs(self, *gap_lists):
+        return [SimpleNamespace(gaps=list(g)) for g in gap_lists]
+
+    def test_pairs_by_visit_and_counts_above_tied_below(self):
+        runs = self.runs(
+            [(2, "wild_boss", 5), (2, "leader", 3), (3, "leader", 9)],     # above
+            [(2, "wild_boss", 3), (2, "route", 0), (2, "leader", 3)],      # tied
+            [(2, "wild_boss", 1), (2, "leader", 3)],                       # below
+            [(2, "leader", 7)],                                            # no wild area
+            # Two circuits of one run stay apart: only the second round 2 had a boss.
+            [(2, "leader", 100), (2, "wild_boss", 4), (2, "leader", 2)],
+        )
+        got = curve.paired_boss_leader(runs)
+        p = got[2]
+        self.assertEqual((p["n"], p["n_all"]), (4, 6))
+        self.assertEqual((p["above"], p["tied"], p["below"]), (50.0, 25.0, 25.0))
+        self.assertAlmostEqual(p["boss"], 13 / 4)
+        self.assertAlmostEqual(p["leader"], 11 / 4)
+        self.assertAlmostEqual(p["diff"], 2 / 4)
+        self.assertAlmostEqual(p["leader_all"], 118 / 6)
+        self.assertEqual((got[3]["n"], got[3]["boss"], got[3]["n_all"]), (0, None, 1))
+        text = "\n".join(curve.fmt_paired(got))
+        self.assertIn("| 3 | 0 | unavailable", text)
+
+    def test_split_keeps_pokemaniacs_apart_and_shows_empty_as_unavailable(self):
+        runs = self.runs([(2, "wild_trainer_final", 4), (2, "wild_trainer_final", 2), (5, "route_final", 1)])
+        split = curve.split_route_bosses(runs)
+        self.assertEqual(split[2], {"route_final": None, "wild_trainer_final": (2, 3)})
+        self.assertEqual(split[5], {"route_final": (1, 1), "wild_trainer_final": None})
+        self.assertIn("| 2 | unavailable | +3.000 (2) |", curve.fmt_split_bosses(split))
 
 
 class RaritySnapshotTest(unittest.TestCase):

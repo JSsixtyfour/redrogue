@@ -2,7 +2,13 @@
 
   # Record the targets: measure the curve the source holds today (also records
   # the trainer class mix in data/rarity_snapshot.csv; later runs warn when it drifts).
-  python tools/balance/curve_solver.py --write-targets
+  # The run shape options (--curve, --starter-level, --skip, --exp-all, --explore)
+  # are honoured and written into the file's header; options that would change the
+  # curve itself are rejected.
+  python tools/balance/curve_solver.py --write-targets --curve H --runs 2000
+
+  # Record to or check against another targets file (its class mix goes beside it).
+  python tools/balance/curve_solver.py --write-targets --targets tmp/targets.csv
 
   # How far is the source from the targets? (no solve)
   python tools/balance/curve_solver.py --from-round 0
@@ -26,6 +32,7 @@ Difficulty is HARD (the balance baseline). Nothing is written to the .asm: the
 from __future__ import annotations
 
 import argparse
+import math
 import subprocess
 import sys
 import time
@@ -71,6 +78,38 @@ def parse_adjust(spec: str) -> tuple[str, int, int]:
     return kind, int(rnd), int(delta)
 
 
+def parse_target(spec: str) -> tuple[int, str, float]:
+    """'ROUND,COLUMN=GAP'. Rounds 1-8 take curve.COLUMNS, 9 takes FINALE_COLUMNS."""
+    try:
+        where, value = spec.split("=")
+        r, column = where.split(",", 1)
+        rnd, gap = int(r), float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{spec!r}: expected ROUND,COLUMN=GAP, e.g. '1,Leader=+2.3'")
+    if not 1 <= rnd <= 9:
+        raise argparse.ArgumentTypeError(f"{spec!r}: round must be 1-9 (9 = the finale)")
+    columns = curve.FINALE_COLUMNS if rnd == 9 else curve.COLUMNS
+    if column not in columns:
+        raise argparse.ArgumentTypeError(f"{spec!r}: round {rnd} has no column {column!r}; "
+                                         f"one of {', '.join(columns)}")
+    if not math.isfinite(gap):
+        raise argparse.ArgumentTypeError(f"{spec!r}: the gap must be a finite number")
+    return rnd, column, gap
+
+
+def rarity_path(targets_path: Path) -> Path:
+    """The class-mix snapshot that belongs to a targets file."""
+    if targets_path.resolve() == curve.TARGETS_CSV.resolve():
+        return curve.RARITY_CSV
+    return targets_path.with_name(targets_path.stem + "_rarity.csv")
+
+
+def run_shape(cfg: Config) -> str:
+    return (f"starter L{cfg.starter_level}, rival L{cfg.rival_level}, "
+            f"skipped routes {list(cfg.skip_rounds) or 'none'}, EXP Share {cfg.exp_all}, "
+            f"explore {cfg.explore:g}")
+
+
 def git_commit() -> str:
     try:
         sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
@@ -100,14 +139,16 @@ def main() -> int:
     ap.add_argument("--starter-level", type=int)
     ap.add_argument("--skip", help="rounds whose route is skipped, e.g. 4,7")
     ap.add_argument("--exp-all", choices=model.EXP_SHARE_CANDIDATES)
-    ap.add_argument("--from-round", type=int, default=1, help="solve rounds from here on (0 = no solve)")
-    ap.add_argument("--ease", default="0,0", help="target minus this: round 1, later rounds")
+    ap.add_argument("--from-round", type=int, help="solve rounds from here on (default 1; 0 = no solve)")
+    ap.add_argument("--ease", help="target minus this: round 1, later rounds (default 0,0)")
     ap.add_argument("--adjust", action="append", type=parse_adjust, default=[], metavar="KIND@ROUND:DELTA")
     ap.add_argument("--write-targets", action="store_true", help="measure the current source and save targets")
     ap.add_argument("--tolerance", type=float, default=0.5)
     ap.add_argument("--explore", type=float, help="wild-area steps as a multiple of the measured path")
-    ap.add_argument("--target", action="append", default=[], metavar="ROUND,COLUMN=GAP",
+    ap.add_argument("--target", action="append", type=parse_target, default=[], metavar="ROUND,COLUMN=GAP",
                     help="override one target for this run, e.g. '1,Leader=+2.3'")
+    ap.add_argument("--targets", type=Path, default=curve.TARGETS_CSV,
+                    help="targets file to check against, or to write with --write-targets")
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
 
@@ -124,24 +165,39 @@ def main() -> int:
         cfg = replace(cfg, explore=args.explore)
 
     if args.write_targets:
-        _, gaps, rows = curve.run(g0, Config(), args.runs)
+        # Targets are measured, never solved or hand-edited: reject what would
+        # record a curve other than the source's.
+        moved = args.curve and (named["shifts"] or named["adjust"])
+        bad = [flag for flag, used in (("--adjust", args.adjust), ("--from-round", args.from_round),
+                                       ("--ease", args.ease), ("--target", args.target), ("--out", args.out),
+                                       (f"--curve {args.curve} (it moves the source's levels)", moved)) if used]
+        if bad:
+            ap.error(f"--write-targets measures the source as it stands; drop {', '.join(bad)}")
+        _, gaps, rows = curve.run(g0, cfg, args.runs)
         note = (f"Measured {time.strftime('%Y-%m-%d')} at {git_commit()} from the source as it stands "
-                f"(today's run shape, HARD), {args.runs} runs.")
-        curve.write_targets(gaps, note, args.tolerance)
-        curve.write_rarity_snapshot(g0.tables, note)
-        print(f"wrote {curve.TARGETS_CSV}")
-        print(f"wrote {curve.RARITY_CSV}")
+                f"(curve {args.curve or 'source'}; {run_shape(cfg)}; HARD), {args.runs} runs.")
+        curve.write_targets(gaps, note, args.tolerance, args.targets)
+        curve.write_rarity_snapshot(g0.tables, note, rarity_path(args.targets))
+        print(f"wrote {args.targets}")
+        print(f"wrote {rarity_path(args.targets)}")
         return 0
 
-    targets = curve.load_targets()
+    from_round = 1 if args.from_round is None else args.from_round
+    targets = curve.load_targets(args.targets)
     if not targets:
-        print("no targets: run with --write-targets first")
+        print(f"no targets in {args.targets}: run with --write-targets first")
         return 1
-    for spec in args.target:
-        where, value = spec.split("=")
-        r, column = where.split(",", 1)
-        tol = targets.get(int(r), {}).get(column, (0.0, args.tolerance))[1]
-        targets.setdefault(int(r), {})[column] = (float(value), tol)
+    if args.target:
+        # An override of a cell this run shape never fills would be silently ignored.
+        _, measured, _ = curve.run(g0, cfg, args.solve_runs)
+        for r, column, _ in args.target:
+            if column not in measured.get(r, {}):
+                have = dict.fromkeys(curve.COLUMNS + curve.FINALE_COLUMNS)
+                ap.error(f"--target {r},{column}: no such fight is measured in this run shape; round {r} has "
+                         f"{', '.join(c for c in have if c in measured.get(r, {}))}")
+    for r, column, value in args.target:
+        tol = targets.get(r, {}).get(column, (0.0, args.tolerance))[1]
+        targets.setdefault(r, {})[column] = (value, tol)
     target_means = {r: {c: t for c, (t, _) in cols.items()} for r, cols in targets.items()}
 
     g = g0
@@ -150,23 +206,22 @@ def main() -> int:
     for kind, r, d in named["adjust"]:
         g = curve.adjust(g, kind, r, d)
     shifts = {}
-    if args.from_round:
-        ease = tuple(float(x) for x in args.ease.split(","))
-        g, shifts = curve.solve(g, cfg, target_means, args.from_round, args.solve_runs, ease)
+    if from_round:
+        ease = tuple(float(x) for x in (args.ease or "0,0").split(","))
+        g, shifts = curve.solve(g, cfg, target_means, from_round, args.solve_runs, ease)
     for kind, r, d in args.adjust:
         g = curve.adjust(g, kind, r, d)
 
     runs, gaps, rows = curve.run(g, cfg, args.runs)
     misses = curve.out_of_tolerance(gaps, targets)
-    snapshot = curve.load_rarity_snapshot()
+    snapshot = curve.load_rarity_snapshot(rarity_path(args.targets))
     drift = curve.fmt_rarity_drift(curve.rarity_drift(g.tables, snapshot), cfg.skip_rounds)
     if drift and args.out:   # the report carries it too; make a file-only run say so on the console
         print(drift[0], file=sys.stderr)
-    shape = (f"starter L{cfg.starter_level}, skipped routes {list(cfg.skip_rounds) or 'none'}, "
-             f"EXP Share {cfg.exp_all}")
+    shape = run_shape(cfg)
     out = [f"# Curve solve ({time.strftime('%Y-%m-%d %H:%M')}, {git_commit()})", "",
            f"Run shape: {shape}. Difficulty HARD. {args.runs} runs. Curve: {args.curve or 'source'}; "
-           f"solved from round {args.from_round or 'none'}; adjustments {args.adjust or 'none'}.", "",
+           f"solved from round {from_round or 'none'}; adjustments {args.adjust or 'none'}.", "",
            f"- Leader aces: {' '.join(map(str, curve.leader_aces(g)))} "
            f"(source {' '.join(map(str, curve.leader_aces(g0)))})",
            f"- Team average at the Champion: {rows[-1]['team_rolled']:.1f}; starter {rows[-1]['ace_rolled']:.1f}",
@@ -174,7 +229,7 @@ def main() -> int:
            f"- Cells outside tolerance: {len(misses)} of {len(curve.deviations(gaps, targets))}",
            f"- Curve rules broken: {len(curve.rule_violations(gaps))}", ""]
     if not snapshot:
-        out += ["_No rarity snapshot (`tools/balance/data/rarity_snapshot.csv`): the targets' class mix "
+        out += [f"_No rarity snapshot (`{rarity_path(args.targets)}`): the targets' class mix "
                 "is unknown. Run `--write-targets` to record both._", ""]
     out += drift
     if shifts:
@@ -183,6 +238,8 @@ def main() -> int:
     out += curve.fmt_gap_table("Gaps: target / this curve (`!` = outside tolerance)", gaps, rows, targets,
                                compare=target_means, tables=g.tables)
     out += curve.fmt_rule_check(gaps)
+    out += curve.fmt_paired(curve.paired_boss_leader(runs))
+    out += curve.fmt_split_bosses(curve.split_route_bosses(runs))
     out += curve.fmt_slow_payoff(curve.slow_payoff(g, runs))
     out += ["## Edits to make in the source (vs today's values)", ""] + edits(g0, g) + [""]
     text = "\n".join(out) + "\n"

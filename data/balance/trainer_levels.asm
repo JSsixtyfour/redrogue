@@ -10,13 +10,13 @@
 ; modelled, Gyms 1-2 raised; BALANCE_EXP_SOURCES_INVENTORY_2026-12-12.md).
 ; Leader aces 15 21 28 31 37 45 49 57.
 ; Solved with tools/balance/model.py against the ROLLED starter (a random
-; species, ~2/3 medium-fast), not a medium-slow one, with EXP Share at 62.5%.
-; Targets, enemy top level - starter level: route trainers -1.5, the final
-; route trainer +1, gym trainers -1.5, the final gym trainer 0 (round 1: -1),
-; the leader +1.5 (round 1), +2.5 (round 2), +3 after. The leader is the
-; hardest trainer of every round; only the lone wild-area boss sits higher.
-; Round 1's route is the original L2-4 and must not get harder. The player's
-; level tracks enemy level almost 1:1, so tune by the gap, not by absolutes.
+; species, ~2/3 medium-fast), not a medium-slow one, with EXP Share at 68.75%.
+; The targets are gaps (enemy top level - starter level) per round and kind of
+; fight, in tools/balance/data/gap_targets.csv; check or re-solve them with
+; tools/balance/curve_solver.py. The leader is the hardest trainer of every
+; round by gap; the lone wild-area boss sits above the leader, the round's
+; intended biggest jump. The player's level tracks enemy level almost 1:1, so
+; tune by the gap, not by absolutes.
 ;
 ; each 11-byte block:
 ;   0: level range
@@ -51,7 +51,7 @@ db 0x1  ; final trainer: pokeball class pokemon
 db 0x2  ; final trainer: greatball class pokemon
 db 0x0  ; final trainer: ultraball class pokemon
 db 0x0  ; final trainer: masterball class pokemon
-;round 3 (-> Gym 3, leader ace 27; final trainer 19-23)
+;round 3 (-> Gym 3, leader ace 28; final trainer 20-24)
 db 0x5  ; level range
 db 0xF  ; minimum level
 db 0x3  ; pokeball class pokemon
@@ -63,7 +63,7 @@ db 0x1  ; final trainer: pokeball class pokemon
 db 0x3  ; final trainer: greatball class pokemon
 db 0x0  ; final trainer: ultraball class pokemon
 db 0x0  ; final trainer: masterball class pokemon
-;round 4 (-> Gym 4, leader ace 30; final trainer 23-26)
+;round 4 (-> Gym 4, leader ace 31; final trainer 24-27)
 db 0x4  ; level range
 db 0x14 ; minimum level
 db 0x2  ; pokeball class pokemon
@@ -75,7 +75,7 @@ db 0x1  ; final trainer: pokeball class pokemon
 db 0x3  ; final trainer: greatball class pokemon
 db 0x0  ; final trainer: ultraball class pokemon
 db 0x0  ; final trainer: masterball class pokemon
-;round 5 (-> Gym 5, leader ace 36; final trainer 28-31)
+;round 5 (-> Gym 5, leader ace 37; final trainer 29-32)
 db 0x4  ; level range
 db 0x18 ; minimum level
 db 0x1  ; pokeball class pokemon
@@ -87,7 +87,7 @@ db 0x0  ; final trainer: pokeball class pokemon
 db 0x3  ; final trainer: greatball class pokemon
 db 0x2  ; final trainer: ultraball class pokemon
 db 0x0  ; final trainer: masterball class pokemon
-;round 6 (-> Gym 6, leader ace 43; final trainer 35-38)
+;round 6 (-> Gym 6, leader ace 45; final trainer 37-40)
 db 0x4  ; level range
 db 0x20 ; minimum level
 db 0x1  ; pokeball class pokemon
@@ -99,7 +99,7 @@ db 0x0  ; final trainer: pokeball class pokemon
 db 0x2  ; final trainer: greatball class pokemon
 db 0x3  ; final trainer: ultraball class pokemon
 db 0x0  ; final trainer: masterball class pokemon
-;round 7 (-> Gym 7, leader ace 47; final trainer 38-41)
+;round 7 (-> Gym 7, leader ace 49; final trainer 39-42)
 db 0x4  ; level range
 db 0x22 ; minimum level
 db 0x1  ; pokeball class pokemon
@@ -111,7 +111,7 @@ db 0x0  ; final trainer: pokeball class pokemon
 db 0x2  ; final trainer: greatball class pokemon
 db 0x3  ; final trainer: ultraball class pokemon
 db 0x1  ; final trainer: masterball class pokemon
-;round 8 (-> Gym 8, leader ace 54; final trainer 45-48)
+;round 8 (-> Gym 8, leader ace 57; final trainer 47-50)
 db 0x4  ; level range
 db 0x2A ; minimum level
 db 0x1  ; pokeball class pokemon
@@ -123,7 +123,7 @@ db 0x0  ; final trainer: pokeball class pokemon
 db 0x2  ; final trainer: greatball class pokemon
 db 0x3  ; final trainer: ultraball class pokemon
 db 0x1  ; final trainer: masterball class pokemon
-;round 9 (-> Victory Road / Elite Four; final trainer 53-56)
+;round 9 (-> Victory Road / Elite Four; final trainer 55-58)
 db 0x4  ; level range
 db 0x32 ; minimum level
 db 0x0  ; pokeball class pokemon
@@ -172,7 +172,7 @@ db 0x1  ; final trainer: pokeball class pokemon
 db 0x2  ; final trainer: greatball class pokemon
 db 0x0  ; final trainer: ultraball class pokemon
 db 0x0  ; final trainer: masterball class pokemon
-;round 3 (-> Gym 3, leader ace 27; final trainer 21-25)
+;round 3 (-> Gym 3, leader ace 28; final trainer 22-26)
 db 0x5  ; level range
 db 0x13 ; minimum level
 db 0x2  ; pokeball class pokemon
@@ -184,7 +184,7 @@ db 0x1  ; final trainer: pokeball class pokemon
 db 0x2  ; final trainer: greatball class pokemon
 db 0x1  ; final trainer: ultraball class pokemon
 db 0x0  ; final trainer: masterball class pokemon
-;round 4 (-> Gym 4, leader ace 30; final trainer 24-28)
+;round 4 (-> Gym 4, leader ace 31; final trainer 25-29)
 db 0x5  ; level range
 db 0x16 ; minimum level
 db 0x1  ; pokeball class pokemon
@@ -196,7 +196,7 @@ db 0x0  ; final trainer: pokeball class pokemon
 db 0x3  ; final trainer: greatball class pokemon
 db 0x1  ; final trainer: ultraball class pokemon
 db 0x0  ; final trainer: masterball class pokemon
-;round 5 (-> Gym 5, leader ace 36; final trainer 30-33)
+;round 5 (-> Gym 5, leader ace 37; final trainer 31-34)
 db 0x4  ; level range
 db 0x1C ; minimum level
 db 0x0  ; pokeball class pokemon
@@ -208,7 +208,7 @@ db 0x0  ; final trainer: pokeball class pokemon
 db 0x3  ; final trainer: greatball class pokemon
 db 0x2  ; final trainer: ultraball class pokemon
 db 0x0  ; final trainer: masterball class pokemon
-;round 6 (-> Gym 6, leader ace 43; final trainer 36-39)
+;round 6 (-> Gym 6, leader ace 45; final trainer 38-41)
 db 0x4  ; level range
 db 0x23 ; minimum level
 db 0x0  ; pokeball class pokemon
@@ -220,7 +220,7 @@ db 0x0  ; final trainer: pokeball class pokemon
 db 0x2  ; final trainer: greatball class pokemon
 db 0x2  ; final trainer: ultraball class pokemon
 db 0x1  ; final trainer: masterball class pokemon
-;round 7 (-> Gym 7, leader ace 47; final trainer 40-43)
+;round 7 (-> Gym 7, leader ace 49; final trainer 42-45)
 db 0x4  ; level range
 db 0x27 ; minimum level
 db 0x0  ; pokeball class pokemon
@@ -232,7 +232,7 @@ db 0x0  ; final trainer: pokeball class pokemon
 db 0x1  ; final trainer: greatball class pokemon
 db 0x4  ; final trainer: ultraball class pokemon
 db 0x1  ; final trainer: masterball class pokemon
-;round 8 (-> Gym 8, leader ace 54; final trainer 47-50)
+;round 8 (-> Gym 8, leader ace 57; final trainer 50-53)
 db 0x4  ; level range
 db 0x2F ; minimum level
 db 0x0  ; pokeball class pokemon
@@ -244,7 +244,7 @@ db 0x0  ; final trainer: pokeball class pokemon
 db 0x1  ; final trainer: greatball class pokemon
 db 0x3  ; final trainer: ultraball class pokemon
 db 0x2  ; final trainer: masterball class pokemon
-;round 9 (-> Victory Road / Elite Four; final trainer 54-57)
+;round 9 (-> Victory Road / Elite Four; final trainer 56-59)
 db 0x4  ; level range
 db 0x35 ; minimum level
 db 0x0  ; pokeball class pokemon

@@ -249,6 +249,89 @@ def fmt_slow_payoff(payoff) -> list[str]:
     return out + [""]
 
 
+# --- paired wild boss vs leader -----------------------------------------------
+# The column means mix different runs (not every run takes a wild area), so
+# curve rule 2 is also measured per visit: the boss's gap against the gap of the
+# same circuit's leader of that round.
+
+PAIRED_ROUNDS = (2, 3, 5, 6, 8)     # the rounds with a route that can hold a wild area
+SPLIT_KINDS = (("route_final", "Route boss"), ("wild_trainer_final", "Wild-area PokeManiac"))
+
+
+def paired_boss_leader(runs, rounds=PAIRED_ROUNDS) -> dict[int, dict]:
+    """{round: n, boss, leader, diff (means over the pairs), above/tied/below
+    (% of pairs where the boss's gap is over, equal to, under the leader's),
+    leader_all, n_all (every leader fight of the round)}. Run.gaps is in battle
+    order, so a wild boss pairs with the next leader of its round, which keeps
+    Endless circuits apart. n = 0 leaves the paired values None."""
+    pairs: dict[int, list[tuple[int, int]]] = {r: [] for r in rounds}
+    leaders: dict[int, list[int]] = {r: [] for r in rounds}
+    for run in runs:
+        pending: dict[int, int] = {}
+        for rnd, kind, gap in run.gaps:
+            if rnd not in pairs:
+                continue
+            if kind == "wild_boss":
+                pending[rnd] = gap
+            elif kind == "leader":
+                leaders[rnd].append(gap)
+                if rnd in pending:
+                    pairs[rnd].append((pending.pop(rnd), gap))
+    out = {}
+    for r in rounds:
+        p, n = pairs[r], len(pairs[r])
+        out[r] = {
+            "n": n,
+            "boss": statistics.mean(b for b, _ in p) if n else None,
+            "leader": statistics.mean(l for _, l in p) if n else None,
+            "diff": statistics.mean(b - l for b, l in p) if n else None,
+            "above": 100 * sum(b > l for b, l in p) / n if n else None,
+            "tied": 100 * sum(b == l for b, l in p) / n if n else None,
+            "below": 100 * sum(b < l for b, l in p) / n if n else None,
+            "n_all": len(leaders[r]),
+            "leader_all": statistics.mean(leaders[r]) if leaders[r] else None,
+        }
+    return out
+
+
+def fmt_paired(paired) -> list[str]:
+    out = ["### Wild boss against the same visit's leader (paired)", "",
+           "| Round | Visits | Boss gap | Leader gap | Boss - leader | Boss above | tied | below "
+           "| Leader gap, all runs |",
+           "|---|---|---|---|---|---|---|---|---|"]
+    for r, p in sorted(paired.items()):
+        every = f"{p['leader_all']:+.3f} ({p['n_all']})" if p["n_all"] else "unavailable"
+        if p["n"]:
+            cells = (f"{p['boss']:+.3f} | {p['leader']:+.3f} | {p['diff']:+.3f} | {p['above']:.1f}% "
+                     f"| {p['tied']:.1f}% | {p['below']:.1f}%")
+        else:
+            cells = " | ".join(["unavailable"] * 6)
+        out.append(f"| {r} | {p['n']} | {cells} | {every} |")
+    return out + [""]
+
+
+def split_route_bosses(runs) -> dict[int, dict[str, tuple[int, float] | None]]:
+    """{round 1-8: {kind: (fights, mean gap) or None}} for SPLIT_KINDS, which the
+    "Route boss" column combines."""
+    acc: dict[tuple[int, str], list[int]] = {}
+    for run in runs:
+        for rnd, kind, gap in run.gaps:
+            acc.setdefault((rnd, kind), []).append(gap)
+    return {r: {kind: (len(acc[r, kind]), statistics.mean(acc[r, kind])) if (r, kind) in acc else None
+                for kind, _ in SPLIT_KINDS}
+            for r in range(1, 9)}
+
+
+def fmt_split_bosses(split) -> list[str]:
+    out = ["### \"Route boss\" split by who it was", "",
+           "| Round | " + " | ".join(f"{name} gap (fights)" for _, name in SPLIT_KINDS) + " |",
+           "|---" * (len(SPLIT_KINDS) + 1) + "|"]
+    for r, row in sorted(split.items()):
+        cells = [f"{row[k][1]:+.3f} ({row[k][0]})" if row[k] else "unavailable" for k, _ in SPLIT_KINDS]
+        out.append(f"| {r} | " + " | ".join(cells) + " |")
+    return out + [""]
+
+
 # --- moving level sources ----------------------------------------------------
 
 def shift_round(g, r: int, d: int):
