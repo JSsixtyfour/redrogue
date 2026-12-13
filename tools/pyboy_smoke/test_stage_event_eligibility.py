@@ -42,15 +42,15 @@ class StageEventEligibilityTest(unittest.TestCase):
 
             h.register_hook("Random", event_chance)
             h.register_hook("Rangerandom", type_draw)
-            h.write8("wBattleCount", battle_count)
             # Eligibility follows progression even with a small late party.
             h.write8("wPartyCount", 3)
             actual = []
             for index in range(len(expected)):
                 chosen[0] = index
+                # The lobby can restore its own count after each call.
+                h.write8("wBattleCount", battle_count)
                 h.write8("wStageEvent", 0)
-                h.call_routine("StageEventRoll")
-                actual.append(h.read8("wStageEvent"))
+                actual.append(h.call_routine("StageEventRoll", capture=lambda h: h.read8("wStageEvent")))
             self.assertEqual(actual, expected)
             self.assertEqual(ranges, [len(expected)] * len(expected))
         finally:

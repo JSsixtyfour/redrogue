@@ -223,15 +223,15 @@ Route and gym trainers:
 Mini-bosses, the last trainer of a route and the last trainer before a gym leader are one tier higher,
 up to the "Highest" column.
 
-Gym leaders (the next round's tier, plus one):
+Gym leaders (their own round's tier, plus one, up to the "Highest" column):
 
 | Difficulty | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 |
 |---|---|---|---|---|---|---|---|---|
 | Very Easy | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Easy | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
-| Normal | 1 | 1 | 2 | 2 | 2 | 2 | 2 | 2 |
-| Hard | 1 | 2 | 2 | 3 | 3 | 3 | 3 | 3 |
-| Very Hard | 2 | 2 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Normal | 1 | 1 | 1 | 2 | 2 | 2 | 2 | 2 |
+| Hard | 1 | 1 | 2 | 2 | 3 | 3 | 3 | 3 |
+| Very Hard | 2 | 2 | 2 | 3 | 3 | 3 | 3 | 3 |
 
 Difficulty also changes enemy levels: -30%, -20%, -10%, 0%, +10% in the order above, but never by more than
 6, 4, 2, 0 and 4 levels. The percentage decides below level 20 (level 40 on Very Hard) and the limit decides
@@ -271,7 +271,7 @@ Ghost variants have Ghost as their second type.
 
 **Levels.** On Hard, each gym leader's best Pokémon is level 15, 21, 28, 31, 37, 45, 49 and 57 for your
 1st to 8th gym, whichever leader you face. The Elite Four's best Pokémon start at level 60 and the
-Champion's at 64. Other settings move these by the percentage above.
+Champion's at 65. Other settings move these by the percentage above.
 
 **Wild areas.** A visit sends at most 9 wild Pokémon at you, plus 1 for every 4 battles you have won this
 run, up to 19. Every trainer standing in the area lowers that limit, whether you fight them or not: by 1
@@ -279,7 +279,8 @@ with one badge, 2 with two to five, and 3 with six or more. Every wild area hold
 route trainer and the area's resident: the Channeler, the Gambler, the Super Nerd or the PokéManiac), plus
 the area's stage event. Beating trainers in a wild area does not move the run forward, so their EXP comes on
 top of the area's wild battles. On Hard, the wild-area boss is level 21, 27, 36, 44 and 55 in rounds 2, 3,
-5, 6 and 8, a few levels above the gym leader that follows it.
+5, 6 and 8. Your starter usually trails the wild boss by more levels than it trails the gym leader’s
+ace later in the same round.
 
 ## EXP and levelling
 
@@ -442,9 +443,12 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-13 | [`1e314ac0`](https://github.com/JSsixtyfour/redrogue/commit/1e314ac0) | **The 8th round's wild-area boss is one level higher: level 55,** up from 54. Our balance model (2,000 simulated runs on Hard) had it only level with the 8th gym leader's best Pokémon, both about 3.3 levels above a typical starter; it is now about 4.3 above, while the leader stays at 3.3. The Elite Four and Champion are unchanged. Lower difficulties scale it down as usual: 49 on Very Easy, 53 on Normal, 59 on Very Hard |
+| 2026-12-13 | - | **Gym leaders play exactly one AI tier above the trainers of their own round.** Some leaders were reading the next round's tier and ended up two tiers above their own round's trainers: on Hard the 2nd gym's leader was tier 2 (now 1) and the 4th gym's tier 3 (now 2); on Normal the 3rd gym's leader was tier 2 (now 1); on Very Hard the 3rd gym's leader was tier 3 (now 2). The tier also sets the leader's DVs and stat experience (see the tier table), so those leaders' Pokémon are a little weaker too. Every other leader, and every trainer, is unchanged. Easy and Very Easy are unchanged |
+| 2026-12-13 | - | **The Champion is one level higher:** their team is level 60 to 65 on Hard, up from 59 to 64. Our balance model (2,000 simulated runs on Hard) had the Champion's best Pokémon about 2.6 levels above a typical starter, less than the 8th gym leader's 3.3. It is now about 3.6, the biggest lead of any gym leader, Elite Four member or Champion. The Elite Four are unchanged at about 2.2. Other difficulty settings put the Champion's best Pokémon at level 59 on Very Easy, 61 on Easy, 63 on Normal and 69 on Very Hard |
+| 2026-12-13 | - | The AI now considers Fire Punch possible from level 21 for the Charmander family, up from level 19, following the learnset change. |
+| 2026-12-13 | [`1e314ac0`](https://github.com/JSsixtyfour/redrogue/commit/1e314ac0) | **The 8th round's wild-area boss is one level higher: level 55,** up from 54. Our balance model (2,000 simulated runs on Hard) had it only level with the 8th gym leader's best Pokémon, both about 3.3 levels above a typical starter; it is now about 4.3 above, while the leader stays at 3.3. The Elite Four and Champion are unchanged. Other difficulty settings adjust its level to 49 on Very Easy, 53 on Normal, 59 on Very Hard |
 | 2026-12-13 | [`90a1f3f5`](https://github.com/JSsixtyfour/redrogue/commit/90a1f3f5) | **One more wild Pokémon per wild-area visit:** the limit starts at 9 (was 8) and tops out at 19 (was 18), before the trainers in the area take their share. The Cemetery also rolls for wild Pokémon less often (11 in 256 per step, was 13) |
-| 2026-12-12 | [`0fd7a97f`](https://github.com/JSsixtyfour/redrogue/commit/0fd7a97f) | **Levels re-balanced across the run; trainers in wild areas now cost wild encounters.** Our balance model now counts the trainers inside wild areas (the route trainer, the Channeler, the Gambler, the Super Nerd or PokéManiac), which it had missed: their EXP made every gym from the 3rd on play softer than intended. **Gyms 1 and 2 are tougher:** Gym 1's team is level 13 and 15 (was 12 and 14), Gym 2's is 19 and 21 (was 17 and 20). **Later enemies are 1 to 3 levels higher:** gym leaders' best Pokémon go from 27, 30, 36, 43, 47, 54 to 28, 31, 37, 45, 49, 57 for gyms 3 to 8, and the Elite Four and Champion each start 2 levels higher. Wild-area bosses and stage-event trainers rise 1 to 4 levels so they stay a step above the gym leader. **Each trainer in a wild area lowers its wild encounter limit** by 1 to 3 (see Wild areas above). **Prize bonuses drop** (Very Easy +86% to +77%, Easy +60% to +53%, Normal +37% to +31%, Hard +18% to +13%, Very Hard +9% to +4%) so a full run's money stays where it was. On Hard, our model (2,000 simulated runs, a player who walks about 1.5 times the shortest path through wild areas) puts each leader's best Pokémon above a typical starter at: Gym 1 +3.1 (was +2.1), Gym 2 +3.1 (was +2.1), Gym 5 +2.4 (was +1.8), Gym 8 +3.3 (was +1.1), Champion +2.6 (was +1.5). A slow-growing starter such as Dratini still reaches level 52 on Victory Road |
+| 2026-12-12 | [`0fd7a97f`](https://github.com/JSsixtyfour/redrogue/commit/0fd7a97f) | **Levels re-balanced across the run; trainers in wild areas now cost wild encounters.** Our balance model now counts the trainers inside wild areas (the route trainer, the Channeler, the Gambler, the Super Nerd or PokéManiac), which it had missed: their EXP made every gym from the 3rd on play softer than intended. **Gyms 1 and 2 are tougher:** Gym 1's team is level 13 and 15 (was 12 and 14), Gym 2's is 19 and 21 (was 17 and 20). **Later enemies are 1 to 3 levels higher:** gym leaders' best Pokémon go from 27, 30, 36, 43, 47, 54 to 28, 31, 37, 45, 49, 57 for gyms 3 to 8, and the Elite Four and Champion each start 2 levels higher. Wild-area bosses and stage-event trainers rise 1 to 4 levels. The leader is the toughest trainer by average level gap, and the wild boss has the largest gap overall. **Each trainer in a wild area lowers its wild encounter limit** by 1 to 3 (see Wild areas above). **Prize bonuses drop** (Very Easy +86% to +77%, Easy +60% to +53%, Normal +37% to +31%, Hard +18% to +13%, Very Hard +9% to +4%) so a full run's money stays where it was. On Hard, our model (2,000 simulated runs, a player who walks about 1.5 times the shortest path through wild areas) puts each leader's best Pokémon above a typical starter at: Gym 1 +3.1 (was +2.1), Gym 2 +3.1 (was +2.1), Gym 5 +2.4 (was +1.8), Gym 8 +3.3 (was +1.1), Champion +2.6 (was +1.5). A slow-growing starter such as Dratini still reaches level 52 on Victory Road |
 | 2026-12-11 | [`1d60b2da`](https://github.com/JSsixtyfour/redrogue/commit/1d60b2da) | **Butterfree and Clefairy learnsets.** Butterfree learns Confusion again at level 17. A Butterfree at level 18 to 23 used to know only Poison Powder, Stun Spore, Sleep Powder and Supersonic, with no damaging move, because its level 12 to 15 moves pushed out the Confusion it learned at level 10. Wild, trainer and gift Butterfree now keep Confusion from level 17, and yours is offered it again at 17 if it forgot it. **Clefairy learns DoubleSlap again at level 32.** Learning Sing at 32 pushed out its DoubleSlap, so a Clefairy at level 32 to 34 had no attack except Metronome. It now relearns DoubleSlap right after Sing, and keeps it until Body Slam at 35 and beyond. **Clefairy's move tutor** no longer lists Headbutt twice, and now offers Agility, as Clefable's does |
 | 2026-12-10 | [`ab82d6eb`](https://github.com/JSsixtyfour/redrogue/commit/ab82d6eb) | **Battle music: a theme for gyms 7-8.** Trainers on the routes and in the gyms before the 7th and 8th badges now play Poke Cup Battles 1-3 (from Pokémon Stadium) instead of the ordinary trainer theme. Each stretch of the run now has its own trainer theme: the ordinary one for gyms 1-2, Pika Cup for gyms 3-4, Petit Cup for gyms 5-6, Poke Cup for gyms 7-8, and Prime Cup for Victory Road and the Elite Four. In Endless, a trainer battle now rolls each of those five themes with a 1 in 5 chance (the ordinary trainer theme was 2 in 5 before) |
 | 2026-12-10 | [`a69e399c`](https://github.com/JSsixtyfour/redrogue/commit/a69e399c) | **Type matchups: faster lookup.** No change to any matchup or to damage. |

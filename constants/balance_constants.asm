@@ -101,7 +101,7 @@ DEF E4_LEVEL_STEP EQU 2
 ; --- Champions (RIVAL3, Champion Lance, Prof. Oak) ----------------------------
 ; Six mons: slot 0 is CHAMPION_BASE_LEVEL, each slot adds CHAMPION_LEVEL_STEP,
 ; the ace last. Read by champion_spec in party_specs.asm.
-DEF CHAMPION_BASE_LEVEL EQU 59
+DEF CHAMPION_BASE_LEVEL EQU 60
 DEF CHAMPION_LEVEL_STEP EQU 1
 ; The same curve under the names banded_round_spec builds (<curve><round>_*):
 ; every Champion is one round of six (party roster Phase 5, 2026-10-07).

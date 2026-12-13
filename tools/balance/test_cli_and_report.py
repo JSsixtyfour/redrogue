@@ -80,7 +80,21 @@ class TargetArgsTest(unittest.TestCase):
 
     def test_unmeasured_cell_is_rejected(self):
         # Round 1 never has a wild boss: the override would be silently ignored.
-        code, err = self.solver("--from-round", "0", "--solve-runs", "30", "--target", "1,Wild boss=+2")
+        code, err = self.solver("--from-round", "0", "--runs", "30", "--target", "1,Wild boss=+2")
+        self.assertEqual(code, 2)
+        self.assertIn("no such fight is measured", err)
+
+    def test_solve_requires_samples_for_overridden_round(self):
+        code, err = self.solver("--solve-runs", "1", "--target", "2,Route boss=+1")
+        self.assertEqual(code, 2)
+        self.assertIn("increase --solve-runs", err)
+
+    def test_override_uses_final_sample(self):
+        args = ("--from-round", "0", "--target", "2,Route boss=+1")
+        # The first seeded run misses the PokéManiac, the larger sample includes it.
+        code, err = self.solver(*args, "--solve-runs", "1", "--runs", "100")
+        self.assertEqual(code, 0, err)
+        code, err = self.solver(*args, "--solve-runs", "100", "--runs", "1")
         self.assertEqual(code, 2)
         self.assertIn("no such fight is measured", err)
 

@@ -64,7 +64,9 @@ CURVES = {
     # BALANCE_SOLVE_PROPOSAL_2026-12-12_adjust.txt. Aces 15 21 28 31 37 45 49 57.
     # Its targets are data/gap_targets.csv as recorded that day. Follow-up
     # (2026-12-13, CURVE_H_FOLLOWUP_PLAN): round 8's wild boss 54 -> 55, so its
-    # gap (+4.3) clears the Gym 8 ace's (+3.3); the recorded target is still +3.3.
+    # recorded gap target (+4.3) clears the Gym 8 ace's (+3.3). Then
+    # CHAMPION_BASE_LEVEL 59 -> 60: the shared finale shift had left the
+    # Champion at +2.6, under Gym 8's leader; now +3.6, the hardest leader.
     "H": dict(config=dict(starter_level=8, rival_level=8, skip_rounds=(4, 7), exp_all="equal6875", explore=1.5),
               shifts={}, adjust=[]),
 }
@@ -187,14 +189,6 @@ def main() -> int:
     if not targets:
         print(f"no targets in {args.targets}: run with --write-targets first")
         return 1
-    if args.target:
-        # An override of a cell this run shape never fills would be silently ignored.
-        _, measured, _ = curve.run(g0, cfg, args.solve_runs)
-        for r, column, _ in args.target:
-            if column not in measured.get(r, {}):
-                have = dict.fromkeys(curve.COLUMNS + curve.FINALE_COLUMNS)
-                ap.error(f"--target {r},{column}: no such fight is measured in this run shape; round {r} has "
-                         f"{', '.join(c for c in have if c in measured.get(r, {}))}")
     for r, column, value in args.target:
         tol = targets.get(r, {}).get(column, (0.0, args.tolerance))[1]
         targets.setdefault(r, {})[column] = (value, tol)
@@ -207,12 +201,23 @@ def main() -> int:
         g = curve.adjust(g, kind, r, d)
     shifts = {}
     if from_round:
+        solve_targets = [(r, column) for r, column, _ in args.target if r >= from_round]
+        if solve_targets:
+            _, sampled, _ = curve.run(g, cfg, args.solve_runs)
+            for r, column in solve_targets:
+                if column not in sampled.get(r, {}):
+                    ap.error(f"--target {r},{column}: no samples for the solve. "
+                             "Check the run shape or increase --solve-runs.")
         ease = tuple(float(x) for x in (args.ease or "0,0").split(","))
         g, shifts = curve.solve(g, cfg, target_means, from_round, args.solve_runs, ease)
     for kind, r, d in args.adjust:
         g = curve.adjust(g, kind, r, d)
 
     runs, gaps, rows = curve.run(g, cfg, args.runs)
+    for r, column, _ in args.target:
+        if column not in gaps.get(r, {}):
+            ap.error(f"--target {r},{column}: no such fight is measured in the final "
+                     f"{args.runs} runs. Check the run shape or increase --runs.")
     misses = curve.out_of_tolerance(gaps, targets)
     snapshot = curve.load_rarity_snapshot(rarity_path(args.targets))
     drift = curve.fmt_rarity_drift(curve.rarity_drift(g.tables, snapshot), cfg.skip_rounds)
@@ -240,6 +245,7 @@ def main() -> int:
     out += curve.fmt_rule_check(gaps)
     out += curve.fmt_paired(curve.paired_boss_leader(runs))
     out += curve.fmt_split_bosses(curve.split_route_bosses(runs))
+    out += curve.fmt_ai_tiers(curve.ai_tier_table(runs), "AI tier by round and fight (HARD)")
     out += curve.fmt_slow_payoff(curve.slow_payoff(g, runs))
     out += ["## Edits to make in the source (vs today's values)", ""] + edits(g0, g) + [""]
     text = "\n".join(out) + "\n"

@@ -209,6 +209,9 @@ class HallOfFameTest(Table, unittest.TestCase):
         h = self.h = RedRogueHarness(REPO_ROOT, ARTIFACTS)
         self.addCleanup(h.close)
         h.boot_to_lobby()
+        # Without an idle park the resumed lobby load restored the boot's
+        # wBattleCount (11) over run_state's 73 (layout-fragile fixture class).
+        h.park_before_hijack(idle=True)
         self.non_debug()
         self.clear_table()
         self.run_state(1, 73)

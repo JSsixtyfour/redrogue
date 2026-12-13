@@ -1,4 +1,4 @@
-# Level-gap targets (enemy top level - rolled starter). Measured 2026-12-13 at 1e314ac0+dirty from the source as it stands (curve H; starter L8, rival L8, skipped routes [4, 7], EXP Share equal6875, explore 1.5; HARD), 2000 runs.
+# Level-gap targets (enemy top level - rolled starter). Measured 2026-12-13 at a9f49c29+dirty from the source as it stands (curve H; starter L8, rival L8, skipped routes [4, 7], EXP Share equal6875, explore 1.5; HARD), 2000 runs.
 # Written by tools/balance/curve_solver.py --write-targets; edit by hand to retarget.
 round,column,target,tolerance
 1,Route,-3.2,0.5
@@ -60,4 +60,4 @@ round,column,target,tolerance
 9,Route,-2.7,0.5
 9,VR rival,+0.8,0.5
 9,E4,+2.2,0.5
-9,Champion,+2.6,0.5
+9,Champion,+3.6,0.5

@@ -20,6 +20,14 @@ class ProceduralProgressionTest(HarnessTestCase):
 
     def test_each_procedural_exit_credits_four_and_selects_third_gym(self):
         h = self.harness
+        # Idle park (FIXTURE CLASS, see park_before_hijack): since the lobby
+        # rolls its residents at map load (90a1f3f5) the plain park lands with
+        # the boot's wBattleCount saved on a live stack, and resuming restored
+        # 17 over the +4 credit. Only this test: its siblings hang when idle-
+        # parked here.
+        h.park_before_hijack(idle=True)
+        self.state = io.BytesIO()
+        h.pyboy.save_state(self.state)
         for name in ('PROCEDURAL_CAVE_1', 'PROCEDURAL_FOREST',
                      'PROCEDURAL_FACILITY', 'PROCEDURAL_CEMETERY_4'):
             with self.subTest(map=name):
@@ -69,10 +77,16 @@ class ProceduralProgressionTest(HarnessTestCase):
                 h.write8('wBattleCount', 17)
                 h.write8('wGymLeaderNo', 0)
                 before = h.read8('wCreditsEarnedThisRun')
-                h.call_routine('TrainerBattleVictory')
+                # Read at the callee's return: the parked lobby's leftover
+                # frame restores the boot's wBattleCount (17) from a stack copy
+                # since the lobby rolls its residents at load (90a1f3f5).
+                count, credits = h.call_routine(
+                    'TrainerBattleVictory',
+                    capture=lambda hh: (hh.read8('wBattleCount'),
+                                        hh.read8('wCreditsEarnedThisRun')))
                 expected = 17 if name.startswith('PROCEDURAL_') else 18
-                self.assertEqual(h.read8('wBattleCount'), expected)
-                self.assertEqual(h.read8('wCreditsEarnedThisRun'), before)
+                self.assertEqual(count, expected)
+                self.assertEqual(credits, before)
 
     def test_non_lobby_transitions_do_not_complete_procedural_stage(self):
         h = self.harness

@@ -518,7 +518,7 @@ AIGuessHi_b0: ; CHARMANDER
 	db (0 << 6) | (4 << 3) | 0
 	db FIRE_BLAST, $80 | 3
 	db FLAMETHROWER, 38
-	db FIRE_PUNCH, 19
+	db FIRE_PUNCH, 21
 	db EMBER, 9
 	db $ff
 AIGuessHi_b1: ; SQUIRTLE
@@ -534,7 +534,7 @@ AIGuessHi_b2: ; CHARMELEON
 	db (0 << 6) | (4 << 3) | 0
 	db FIRE_BLAST, $80 | 3
 	db FLAMETHROWER, 38
-	db FIRE_PUNCH, 19
+	db FIRE_PUNCH, 21
 	db EMBER, 1
 	db $ff
 AIGuessHi_b3: ; WARTORTLE
@@ -550,7 +550,7 @@ AIGuessHi_b4: ; CHARIZARD
 	db (0 << 6) | (4 << 3) | 1
 	db FIRE_BLAST, $80 | 3
 	db FLAMETHROWER, 38
-	db FIRE_PUNCH, 19
+	db FIRE_PUNCH, 21
 	db EMBER, 1
 	db WING_ATTACK, 36
 	db $ff

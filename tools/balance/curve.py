@@ -17,6 +17,7 @@ from __future__ import annotations
 import csv
 import statistics
 from dataclasses import replace
+from collections import Counter
 from pathlib import Path
 
 import model
@@ -330,6 +331,40 @@ def fmt_split_bosses(split) -> list[str]:
         cells = [f"{row[k][1]:+.3f} ({row[k][0]})" if row[k] else "unavailable" for k, _ in SPLIT_KINDS]
         out.append(f"| {r} | " + " | ".join(cells) + " |")
     return out + [""]
+
+
+def ai_tier_table(runs) -> dict[int, dict[str, Counter]]:
+    """{round 1-9: {column: Counter of AI tiers}} over every trainer fight (model.ai_tier).
+    Wild columns are left out: wild Pokemon, bosses included, have no trainer AI."""
+    acc: dict[int, dict[str, Counter]] = {}
+    for run in runs:
+        for rnd, kind, tier in run.tiers:
+            if rnd == 0 or tier is None:
+                continue
+            acc.setdefault(rnd, {}).setdefault(GROUPS.get(kind, kind), Counter())[tier] += 1
+    return acc
+
+
+def fmt_ai_tiers(table, title: str = "AI tier by round and fight") -> list[str]:
+    """One tier per cell, or each tier's share when a cell mixes them. Wild and Wild boss
+    are "-" (no AI); an empty cell means the round has no such fight."""
+    cols = [c for c in COLUMNS if c not in ("Wild", "Wild boss")]
+
+    def cell(r: int, c: str) -> str:
+        n = table.get(r, {}).get(c)
+        if not n:
+            return ""
+        total = sum(n.values())
+        if len(n) == 1:
+            return f"T{next(iter(n))}"
+        return " / ".join(f"T{t} {100 * k / total:.0f}%" for t, k in sorted(n.items()))
+
+    out = [f"### {title}", "", "Wild Pokemon and wild bosses pick moves at random (no AI).", "",
+           "| Round | " + " | ".join(cols) + " |", "|---" * (len(cols) + 1) + "|"]
+    for r in range(1, 9):
+        out.append(f"| {r} | " + " | ".join(cell(r, c) for c in cols) + " |")
+    fin = [f"{c} {cell(9, c)}" for c in FINALE_COLUMNS if cell(9, c)]
+    return out + ["", "Finale: " + ", ".join(fin) + ".", ""]
 
 
 # --- moving level sources ----------------------------------------------------

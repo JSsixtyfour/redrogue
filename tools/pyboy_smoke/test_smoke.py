@@ -2316,6 +2316,9 @@ class ProceduralStageSmokeTest(HarnessTestCase):
         )
 
         self.harness.boot_to_lobby()
+        # Idle park: otherwise the resumed lobby load restores the boot's
+        # wBattleCount (11) over the write below (layout-fragile fixture class).
+        self.harness.park_before_hijack(idle=True)
         self.harness.write_sram_bytes("sProcFacilityBaked", [1])
         self.harness.write_sram_bytes("sProcFacilityItemGot", [0x0F])
         self.harness.write_sram_bytes("sProcFacilityBallItems", [0, 0, 0, 0])

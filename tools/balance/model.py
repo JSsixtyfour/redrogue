@@ -346,6 +346,41 @@ def step_of(g: GameData, count: int) -> int:
     return count % g.knobs["ROUND_BATTLES"]
 
 
+MINIBOSS_KINDS = ("miniboss", "victory_road")   # RIVAL/GIOVANNI/KARATE_MINIBOSS classes
+
+
+def ai_tier_raw(g: GameData, progress: int, difficulty: str, leader: bool = False,
+                miniboss: bool = False, final: bool = False) -> int | None:
+    """AIResolveTier (engine/battle/ai/ai_core.asm) from its inputs: round =
+    min((progress - 1) / ROUND_BATTLES, NUM_ROGUE_ROUNDS), progress 0 staying
+    round 0; base tier AITierByRound[difficulty][round]; +1 each for a gym leader
+    (wGymLeaderNo), a mini-boss class and BIT_ROGUE_FINAL_TRAINER; clamped to
+    AITierCeiling[difficulty]. None for a what-if `pct:N` difficulty. FINAL_AI
+    (always the ceiling) and the debug override are not modelled."""
+    if difficulty not in DIFFICULTIES:
+        return None
+    d = DIFFICULTIES.index(difficulty)
+    rnd = min((progress - 1) // g.knobs["ROUND_BATTLES"] if progress else 0, g.knobs["NUM_ROGUE_ROUNDS"])
+    tier = g.ai_tier_rows[d][rnd] + leader + miniboss + final
+    return min(tier, g.ai_tier_ceiling[d])
+
+
+def ai_tier(g: GameData, battle: "Battle", difficulty: str) -> int | None:
+    """The AI tier a battle is fought at, or None for a wild battle (wild Pokemon,
+    bosses included, choose moves at random: ChooseEnemyMove skips the trainer AI).
+    BIT_ROGUE_FINAL_TRAINER: read_trainer_party clears it for every trainer and only
+    GetRandRoster sets it, at FINAL_ROUTE_STEP / FINAL_GYM_TRAINER_STEP after the
+    Money Match override, so only rosters (battle.step set) can carry it; party-spec
+    fights (leaders, mini-bosses, stage events, E4, Champion) never do. The E4 and
+    Champion sit in the last round column, already at every difficulty's ceiling."""
+    if not battle.trainer:
+        return None
+    k = g.knobs
+    final = battle.step is not None and battle.step in (k["FINAL_ROUTE_STEP"], k["FINAL_GYM_TRAINER_STEP"])
+    return ai_tier_raw(g, battle.count, difficulty, leader=battle.kind == "leader",
+                       miniboss=battle.kind in MINIBOSS_KINDS, final=final)
+
+
 def roster_battle(g: GameData, cfg: Config, count: int, rng: random.Random,
                   step: int | None = None) -> Battle:
     """GetRandRoster: route-step or gym-trainer-step roster. step overrides the
@@ -875,6 +910,9 @@ class Run:
     # One row per enemy-side battle: (round 1-8, 9 = Victory Road/E4/Champion,
     # kind, enemy top level - the starter's level when the battle starts).
     gaps: list[tuple[int, str, int]] = field(default_factory=list)
+    # Parallel to gaps: (round, kind, AI tier), the tier None for a wild battle or
+    # a what-if pct difficulty (ai_tier).
+    tiers: list[tuple[int, str, int | None]] = field(default_factory=list)
 
 
 # Prize money won from here on can't buy anything: the Elite Four and the
@@ -945,6 +983,7 @@ class Simulator:
         if battle.mons:
             self.run.gaps.append((self.cur_round, battle.kind,
                                   max(lv for _, lv in battle.mons) - self.members[0].level(g)))
+            self.run.tiers.append((self.cur_round, battle.kind, ai_tier(g, battle, cfg.difficulty)))
         for sp, lv in battle.mons:
             base = g.species[sp].base_exp
             if cfg.policy == "rotate":
@@ -1537,6 +1576,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="Endless circuits played past the first Champion")
     ap.add_argument("--set", action="append", default=[], metavar="KNOB=VALUE")
     ap.add_argument("--selfcheck", action="store_true")
+    ap.add_argument("--ai-tiers", action="store_true",
+                    help="print the AI tier of every kind of fight by round, on all five difficulties")
     ap.add_argument("--trace", action="store_true", help="print one run's battles (seed --seed)")
     args = ap.parse_args(argv)
     if args.witch_exp_start_count is not None and args.witch_exp_start_count < 0:
@@ -1546,6 +1587,12 @@ def main(argv: list[str] | None = None) -> int:
         r, gy = (int(x) for x in args.round_shape.split(","))
         parse.ROUND_OVERRIDES.update(ROUTE_BATTLES=r, GYM_TRAINER_BATTLES=gy)
     g = apply_overrides(parse.load_all(), args.set)
+    if args.ai_tiers:
+        import curve   # curve imports model; imported here to avoid the cycle
+        for d in DIFFICULTIES:
+            runs = simulate(g, replace(Config(), difficulty=d), args.runs, args.seed)
+            print("\n".join(curve.fmt_ai_tiers(curve.ai_tier_table(runs), f"AI tier, {d.upper()}")))
+        return 0
     if args.selfcheck:
         fails = selfcheck(g, args.runs)
         for f in fails:

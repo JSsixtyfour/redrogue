@@ -14,7 +14,8 @@
 
 SECTION "Trainer AI Core", ROMX
 
-; Base skill tier by Rogue round. round = wBattleCount / ROUND_BATTLES.
+; Base skill tier by Rogue round. round = (wBattleCount - 1) / ROUND_BATTLES,
+; so a leader (step 0, count ROUND_BATTLES * n) reads its own round's column.
 ; These tables ARE the difficulty ladder - retuning the ramp means editing the
 ; numbers below and nothing else.
 ; One row per LEVELS difficulty setting (wOptions2 bits 0-2), one byte per
@@ -111,8 +112,18 @@ AIResolveTier::
 	ld a, AI_MAX_TIER
 	jr .store
 .noOverride
-; round = min(progress / ROUND_BATTLES, AI_MAX_ROUND), by repeated subtraction.
+; round = min((progress - 1) / ROUND_BATTLES, AI_MAX_ROUND), by repeated
+; subtraction. The leader is fought at count ROUND_BATTLES * n, the next
+; round's first multiple, so plain progress / ROUND_BATTLES gave every leader
+; the NEXT round's base tier before its +1 bump (Gym 2 and Gym 4 on HARD were
+; two tiers above their round, 2026-12-13). Every other step is 1-7 into its
+; round, where the -1 changes nothing. Progress 0 (before Oak's Lab, debug
+; fights) stays round 0 rather than wrapping.
 	call GetRunProgress
+	and a
+	jr z, .countReady
+	dec a
+.countReady
 	ld b, 0
 .divideByRound
 	cp ROUND_BATTLES

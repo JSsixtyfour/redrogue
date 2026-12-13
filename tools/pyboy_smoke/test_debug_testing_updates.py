@@ -206,6 +206,8 @@ class SeedRngTest(HarnessTestCase):
 
 
 class LobbyNpcRollTest(HarnessTestCase):
+    # The extras are rolled at lobby map load (PCLobbyRollResidents, reached
+    # from LobbyResidentsAtLoad), not from PCPsychicSetup, since 90a1f3f5.
     EXTRAS = ("TOGGLE_PC_POKESALESMAN", "TOGGLE_PC_TRADENERD", "TOGGLE_PC_MOVETUTOR")
 
     def setUp(self) -> None:
@@ -243,7 +245,7 @@ class LobbyNpcRollTest(HarnessTestCase):
                 self.set_hidden(name, True)
             h.seed_rng([seed, 3, 5, 9])
             h.park_before_hijack()
-            h.call_routine("PCPsychicSetup")
+            h.call_routine("PCLobbyRollResidents")
             for name in self.EXTRAS:
                 self.assertFalse(self.is_hidden(name), f"{name} hidden in debug mode (seed {seed})")
 
@@ -261,7 +263,7 @@ class LobbyNpcRollTest(HarnessTestCase):
                 self.set_hidden(name, False)
             h.seed_rng([seed, 11, 17, 23])
             h.park_before_hijack()
-            h.call_routine("PCPsychicSetup")
+            h.call_routine("PCLobbyRollResidents")
             for name in self.EXTRAS:
                 if self.is_hidden(name):
                     hidden += 1

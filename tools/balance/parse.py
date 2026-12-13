@@ -686,6 +686,38 @@ class GameData:
     bridge_gifts: dict[str, list[str]] = field(default_factory=dict)
     eevee_branches: list[str] = field(default_factory=list)
     endless_rows: tuple[int, ...] = ()
+    # AITierByRound rows (one per DIFFICULTY_* value, one byte per round) and
+    # AITierCeiling (one per DIFFICULTY_* value), engine/battle/ai/ai_core.asm.
+    ai_tier_rows: tuple[tuple[int, ...], ...] = ()
+    ai_tier_ceiling: tuple[int, ...] = ()
+
+
+AI_CORE = "engine/battle/ai/ai_core.asm"
+
+
+def load_ai_tiers() -> tuple[tuple[tuple[int, ...], ...], tuple[int, ...]]:
+    """AIResolveTier's two tables: the base tier per difficulty row and round,
+    and each difficulty's ceiling (AI_TIER_* names resolved from ai_constants)."""
+    tiers = parse_rgbds_constants(ROOT / "constants" / "ai_constants.asm", load_round_constants())
+    rows: list[tuple[int, ...]] = []
+    ceiling: list[int] = []
+    target = None
+    for raw in _lines(AI_CORE):
+        code = _code(raw)
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*::?$", code):
+            target = {"AITierByRound": rows, "AITierCeiling": ceiling}.get(code.rstrip(":"))
+            continue
+        if target is None or not code.startswith("db "):
+            continue
+        toks = [t.strip() for t in code[3:].split(",")]
+        vals = [_int(t) if re.fullmatch(_NUM, t) else tiers[t] for t in toks]
+        if target is rows:
+            rows.append(tuple(vals))
+        else:
+            ceiling.extend(vals)
+    if not rows or len(ceiling) != len(rows):
+        raise ValueError(f"{AI_CORE}: AITierByRound/AITierCeiling not parsed ({len(rows)} rows, {len(ceiling)} ceilings)")
+    return tuple(rows), tuple(ceiling)
 
 
 ENDLESS_LEVELS = "data/balance/endless_levels.asm"
@@ -730,6 +762,7 @@ def load_all() -> GameData:
         eevee_branches=load_eevee_branches(),
         endless_rows=load_endless_rows(),
     )
+    data.ai_tier_rows, data.ai_tier_ceiling = load_ai_tiers()
     _validate(data)
     return data
 

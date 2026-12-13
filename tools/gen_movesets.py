@@ -191,6 +191,19 @@ TM_GATE_EXEMPT_IDS = {
     "RRSET-4f9582767a5da236",  # Abra, original Psywave / Flash / Seismic Toss, 15-20
     "RRSET-1999352d2d0ab9ae",  # Abra, Petit Cup Metronome / Psywave / Body Slam / Thunder Wave, 20-30
 }
+# Sources whose moves are never edited (Stadium rentals, Smogon dex sets, sets
+# credited to a named player or a category): when the TM gate closes every
+# window, the first window slides up to the gate at its own width instead of the
+# set being cut (2026-12-13). Red Rogue originals are repaired by editing their
+# moves in the catalog instead.
+TM_GATE_SLIDE_CREDITS = {"STADIUM", "SMOGON", "PERSON", "CATEGORY"}
+# Trainer and rental mons evolve BEFORE their moveset is picked (EvolvePoolMon /
+# ScaleTrainer_evolution, then PartyGenApplyMoveset), at the plain displayed
+# level, so a slid window starting at or past the level a trainer's copy evolves
+# can never be drawn by a pool or a rental; only a pinned species, a gym ace
+# kept as written or the rival's starter reaches it. True = emitted anyway
+# (decided 2026-12-13: 84 such sets, 672 B, paid for by "Movesets 5").
+TM_GATE_SLIDE_PAST_EVOLUTION = True
 
 # Moves Red Rogue removed from every learnset (2026-04-05). A set naming one
 # keeps its other moves and leaves that slot empty (NO_MOVE, moved last)
@@ -295,6 +308,10 @@ MOVESET_BANKS = [
     ("Movesets 2", 0x3B, 7480 + 204 - 32),
     ("Movesets 3", 0x29, 616),
     ("Movesets 4", 0x26, 0 + 115 - 32),
+    # 2026-12-13: the TM-gate slide (TM_GATE_SLIDE_CREDITS) adds ~1.2 KB. $41
+    # had 5,664 B free in all three ROMs (one gap); 2,048 B leaves the rest
+    # for the art and songs already pinned there.
+    ("Movesets 5", 0x41, 2048),
 ]
 MOVESET_RECORD_BYTES = 8
 
@@ -636,6 +653,39 @@ def tm_gate_level(moves, key):
     return need
 
 
+_TRAINER_EVOLVE = None
+
+
+def trainer_evolve_level(species):
+    """The lowest level at which a generated trainer/rental copy of `species`
+    evolves into a Kanto species (EvolveMonByLevel, custom_functions/func_forms.asm):
+    EVOLVE_LEVEL at its level, EVOLVE_ITEM / EVOLVE_TRADE at max(35, its level).
+    A target outside Kanto can be blocked by the run's species groups, so it is
+    not counted. 101 = never evolves. Eevee's random branch is level-based too."""
+    global _TRAINER_EVOLVE
+    if _TRAINER_EVOLVE is None:
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import learnset_legality
+        with open(os.path.join(ROOT, "constants", "pokedex_constants.asm"), encoding="utf-8") as f:
+            dex = re.findall(r"^\s*const DEX_(\w+)", f.read(), re.M)
+        kanto = set(dex[:dex.index("MEW") + 1])
+        recs = learnset_legality._records(os.path.join(ROOT, "data", "pokemon", "evos_moves.asm"), "EvosMoves")
+        _TRAINER_EVOLVE = {}
+        for label, (_, _, _, raw) in recs.items():
+            best = 101
+            for code in raw:
+                m = re.match(r"db\s+(EVOLVE_LEVEL|EVOLVE_ITEM|EVOLVE_TRADE)\s*,(.*)", code)
+                if not m:
+                    continue             # evo_*_form entries: item evolutions into a form
+                args = [a.strip() for a in m.group(2).split(",")]
+                if args[-1] not in kanto:
+                    continue
+                lvl = int(args[-2])
+                best = min(best, lvl if m.group(1) == "EVOLVE_LEVEL" else max(35, lvl))
+            _TRAINER_EVOLVE[label] = best
+    return _TRAINER_EVOLVE.get(species.replace("_", "").lower(), 101)
+
+
 def salvage(moves, learnable, stats):
     """Swap each illegal move for its first legal SUBSTITUTES entry not already
     in the set. Returns (moves, note); note is "" if nothing changed. Moves with
@@ -671,6 +721,7 @@ def new_stats():
     stats["dropped_unknown_move_names"] = set()
     stats["dropped_illegal_detail"] = []
     stats["roster_illegal_detail"] = []
+    stats["tm_gate_slid_detail"] = []
     return stats
 
 
@@ -773,6 +824,7 @@ def assemble(species_ids, rows, total, stats, learnable):
         if row["status"] != "ACTIVE":
             return 0
         segments = row.get("segments") or [(row["lo"], row["hi"], row["tier"])]
+        start, slide = len(out), None
         for lo, hi, tier in segments:
             if row["species"] not in LEVEL_BUMP_EXEMPT:
                 if len(segments) > 1 and max(
@@ -786,11 +838,23 @@ def assemble(species_ids, rows, total, stats, learnable):
                 elif gated > lo:
                     if gated > hi:
                         stats["tm_gate_closed"] += 1
+                        if slide is None:    # TM_GATE_SLIDE_CREDITS: first window only
+                            slide = (gated, min(100, gated + hi - lo), tier)
                         continue         # the whole window sits under the gate
                     stats["tm_gate_raised"] += 1
                     lo = gated
             out.append((row["moves"], tier, origin_id, lo, hi)
                        + ((row["asm_comment"],) if row["asm_comment"] else ()))
+        if len(out) == start and slide and row["credit_type"] in TM_GATE_SLIDE_CREDITS:
+            lo, hi, tier = slide
+            if (row["kind"] == "species" and not TM_GATE_SLIDE_PAST_EVOLUTION
+                    and lo >= trainer_evolve_level(row["species"])):
+                stats["tm_gate_slide_evolved"] += 1
+            else:
+                stats["tm_gate_slid"] += 1
+                stats["tm_gate_slid_detail"].append(f"{row['species']} {row['set_name']} -> {lo}-{hi}")
+                out.append((row["moves"], tier, origin_id, lo, hi)
+                           + ((row["asm_comment"],) if row["asm_comment"] else ()))
         return 1
 
     # Deduped on the DISPLAYED text: two labels that wrap/trim to the same
@@ -928,6 +992,9 @@ def catalog_header(rows, stats, kept):
         ";   catalog segments sat wholly under it and are not emitted. Same exemption.",
         f";   Status moves open {status_gate_data()[1]}% earlier (TM_GATE_STATUS_REDUCE_PCT).",
         f";   {stats['tm_gate_exempt']} segments of hand-reviewed sets are kept under it (TM_GATE_EXEMPT_IDS).",
+        f";   {stats['tm_gate_slid']} closed sets of unedited sources slid up to the gate at their",
+        f";   own width (TM_GATE_SLIDE_CREDITS); {stats['tm_gate_slide_evolved']} more would start where a",
+        ";   trainer's copy has already evolved and are not emitted (TM_GATE_SLIDE_PAST_EVOLUTION).",
         f"; Plus {stats['roster_sets']} character sets (levels 1-100, tagged `; roster <Prefix>`, not gated)",
         ";   from the Sets tables in data/trainers/PARTY_ROSTER.md.",
         f"; Plus {stats['form_kept']} regional/eeveelution FORM records in their own",
