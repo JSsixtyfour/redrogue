@@ -148,6 +148,16 @@ class Config:
     # takes a Pokemon when one of the room's 3 offers is a Pokemon. 0 = never
     # (items/moves/effects instead), which drops bridges out of the level curve.
     bridge_take_mon: float = 1.0
+    # Stage-reward luck (Random_Pokemon_Selection on the REWARD_CLASS_STAGE ladder).
+    # Player choices, all off by default so the curve's seeded runs are unchanged:
+    # the witch's permanent rarity prize owned from this wBattleCount (None = never);
+    # the chance the player takes the Fan Club's rarity gift when a bridge room offers
+    # it (0 = never, and no RNG is drawn); Rare Scope's tier, equipped (0-3); the Dorm
+    # PC reduced-rarity run challenge. Mini-boss stages are simulated, not chosen here.
+    reward_prize_start_count: int | None = None
+    take_rarity_gift: float = 0.0
+    rare_scope: int = 0
+    reduced_rarity: bool = False
     # Endless mode (ENDLESS_MODE_CHECKPOINT_D.md): circuits played past the first
     # Champion, and the per-round level rows (EndlessLevelRows, rounds
     # ENDLESS_FIRST_ROUND on, held at the last row; checkpoint G). None = read data/balance/endless_levels.asm.
@@ -278,6 +288,74 @@ def spread_class(roll: int, bonus: int, widths: list[int]) -> int:
 
 WILD_CLASS_WIDTHS = [205, 205 + 38, 205 + 38 + 10]
 
+# Reward-mon ladders (engine/pokemon/random_pokemon_selection.asm): the base table
+# (RewardClassWidths), the stage-reward table that opens masterball once any luck
+# is live (StageRewardClassWidths), and the reverse cascade (RewardClassWidthsDown).
+REWARD_WIDTHS = [POKEBALL_ODDS + 1, GREATBALL_ODDS + 1]
+STAGE_REWARD_WIDTHS = REWARD_WIDTHS + [255]
+REWARD_DOWN_WIDTHS = [256 - (GREATBALL_ODDS + 1), 256 - (POKEBALL_ODDS + 1)]
+# The two `add 51`s in Random_Pokemon_Selection: the witch's PRIZE_RARITY_POKEMON and
+# the Fan Club's BRIDGE_EFFECT_REWARD_RARITY (literals there, pinned by the ROM test).
+WITCH_RARITY_BONUS = 51
+FAN_CLUB_RARITY_BONUS = 51
+RARE_SCOPE_BONUS = tuple(parse._db_after_label("engine/pokemon/random_pokemon_selection.asm",
+                                               ".RareScopeBonusTable"))
+# RogueRewardTradeRoll: a Random byte under 26 (~10.2%), party of 3 or more.
+TRADE_ROLL_ODDS = 26
+TRADE_TRIES = 8
+
+
+def reward_luck(g: GameData, prize: bool = False, fan_club: bool = False, miniboss: bool = False,
+                rare_scope: int = 0, reduced: bool = False) -> int:
+    """Random_Pokemon_Selection's luck b: each source adds, clamped at 255, in the
+    ROM's order (witch prize, Fan Club, mini-boss, Rare Scope); the reduced-rarity
+    challenge then subtracts its penalty. Negative = the penalty still owed, which
+    rolls the reverse cascade."""
+    b = 0
+    for add in (WITCH_RARITY_BONUS * prize, FAN_CLUB_RARITY_BONUS * fan_club,
+                g.constants["MINIBOSS_POKEMON_RARITY_BONUS"] * miniboss,
+                RARE_SCOPE_BONUS[rare_scope - 1] if rare_scope else 0):
+        b = min(255, b + add)
+    if reduced:
+        b -= g.constants["CHALLENGE_REDUCED_RARITY_PENALTY"]
+    return b
+
+
+def reward_class_for_roll(roll: int, luck: int, stage: bool = True) -> int:
+    """The class (1 pokeball .. 4 masterball) one reward roll gives at this luck."""
+    if luck < 0:
+        return 4 - spread_class(roll, -luck, REWARD_DOWN_WIDTHS)
+    if stage and luck > 0:
+        return spread_class(roll, luck, STAGE_REWARD_WIDTHS)
+    return spread_class(roll, luck, REWARD_WIDTHS)
+
+
+def reward_class_odds(luck: int, stage: bool = True) -> list[float]:
+    """Exact P(class 1..4) for one reward roll, over all 256 rolls."""
+    counts = [0] * 4
+    for roll in range(256):
+        counts[reward_class_for_roll(roll, luck, stage) - 1] += 1
+    return [c / 256 for c in counts]
+
+
+def trade_offer_odds(party_classes: list[int]) -> tuple[float, list[float]]:
+    """RogueRewardTradeRoll, exactly: (P a trade fills slot 1, P(offered class 1..4) given
+    a trade). Up to TRADE_TRIES picks of a random party mon; one of class b (1-3; a
+    masterball mon or an unclassified one never trades) is taken with chance b/3, and the
+    offer is class b + 1. Debug mode's forced attempt is not modelled."""
+    n = len(party_classes)
+    if n < 3:
+        return 0.0, [0.0] * 4
+    take = [0.0] * 4
+    for c in party_classes:
+        if 1 <= c <= 3:
+            take[c] += (1 / n) * (c / 3)          # offered class c + 1 (index c)
+    per_try = sum(take)
+    if not per_try:
+        return 0.0, [0.0] * 4
+    p_any = 1 - (1 - per_try) ** TRADE_TRIES
+    return TRADE_ROLL_ODDS / 256 * p_any, [t / per_try for t in take]
+
 
 def pc_roll_mon_class(round_idx: int, bump: int, rng: random.Random, step: int = 8) -> int:
     """PCRollMonClass: 1 pokeball .. 4 masterball, biased by round."""
@@ -285,13 +363,12 @@ def pc_roll_mon_class(round_idx: int, bump: int, rng: random.Random, step: int =
     return spread_class(rng.randrange(256), bonus, WILD_CLASS_WIDTHS)
 
 
-def roll_reward_mon(g: GameData, cfg: Config, level: int, rng: random.Random) -> str:
-    """Random_Pokemon_Selection with c = 0 (the odds ladder): pokeball 128/256,
-    greatball 102/256, ultraball 26/256, then RogueSelectFromTier. Used by the
-    Oak's Lab starter balls and the stage reward offers. Witch, bridge,
-    mini-boss and Rare Scope bonuses are not modelled."""
-    b = rng.randrange(256)
-    cls = 1 if b <= POKEBALL_ODDS else 2 if b <= GREATBALL_ODDS else 3
+def roll_reward_mon(g: GameData, cfg: Config, level: int, rng: random.Random, luck: int = 0) -> str:
+    """Random_Pokemon_Selection on the stage-reward ladder: pokeball 128/256,
+    greatball 102/256, ultraball 26/256 at luck 0, then RogueSelectFromTier. Used by the
+    Oak's Lab starter balls and the stage reward offers; luck = reward_luck (the stage
+    reward's sources). One draw whatever the luck, the same draw as before luck existed."""
+    cls = reward_class_for_roll(rng.randrange(256), luck)
     return select_from_tier_evolved(g, cfg, cls, level, rng)
 
 
@@ -913,6 +990,9 @@ class Run:
     # Parallel to gaps: (round, kind, AI tier), the tier None for a wild battle or
     # a what-if pct difficulty (ai_tier).
     tiers: list[tuple[int, str, int | None]] = field(default_factory=list)
+    # One row per stage reward room: (round, stage kind, luck, party classes 1-4 at entry;
+    # 0 = a species the rarity tables do not classify). reward_odds.py turns them into odds.
+    rewards: list[tuple[int, str, int, list[int]]] = field(default_factory=list)
 
 
 # Prize money won from here on can't buy anything: the Elite Four and the
@@ -941,6 +1021,7 @@ class Simulator:
         self.count = 0
         self.ko_turn = 0
         self.bridge_count = 0
+        self.fan_club = False     # BRIDGE_EFFECT_REWARD_RARITY taken (wBridgeGlobalEffects)
         self.depth = 0            # Endless circuits completed beyond the first
         self.rows = cfg.endless_rows if cfg.endless_rows is not None else g.endless_rows
 
@@ -1018,17 +1099,33 @@ class Simulator:
         if battle.trainer and battle.kind not in NO_COUNT_KINDS:
             self.count += 1
 
-    def join(self, level: int) -> None:
+    def join(self, level: int, luck: int = 0) -> None:
         if len(self.members) < 6:
-            sp = roll_reward_mon(self.g, self.cfg, level, self.rng)
+            sp = roll_reward_mon(self.g, self.cfg, level, self.rng, luck)
             self.members.append(Member(level, len(self.run.battles), growth=self.g.species[sp].growth, species=sp))
 
-    def join_reward(self, rnd: int) -> None:
+    def join_reward(self, rnd: int, luck: int = 0) -> None:
         """A stage or gift reward of round rnd: GetRewardMonLevel at the round's
         lobby (its own clamp; no cap in Endless), plus the Endless bonus,
-        capped at 100."""
+        capped at 100. luck = the stage reward room's reward_luck (0 for a gift)."""
         prog = self.p(self.g.knobs["ROUND_BATTLES"] * (rnd - 1) + 1)
-        self.join(min(MAX_LEVEL, reward_level(self.g, prog, bool(self.depth)) + self.cfg.level_bonus))
+        self.join(min(MAX_LEVEL, reward_level(self.g, prog, bool(self.depth)) + self.cfg.level_bonus), luck)
+
+    def stage_reward_room(self, rnd: int, kind: str) -> int:
+        """A stage's Reward Room (rogue_pokemon_randomized_batch): record its luck and the
+        party's classes for reward_odds.py, and return the luck for the joining mon.
+        BIT_MINIBOSS_ACTIVE is set from entering a mini-boss stage until the next lobby
+        selection, so it covers that stage's room only (a pair's room follows a lobby).
+        Draws no RNG."""
+        cfg = self.cfg
+        prize = cfg.reward_prize_start_count is not None and self.count >= cfg.reward_prize_start_count
+        luck = reward_luck(self.g, prize, self.fan_club, kind == "miniboss", cfg.rare_scope, cfg.reduced_rarity)
+        classes = []
+        for m in self.members:
+            c = parse.classify(self.g.rarity, m.species, cfg.groups) if m.species else None
+            classes.append(c[1] + 1 if c else 0)
+        self.run.rewards.append((rnd, kind, luck, classes))
+        return luck
 
     def bridge_visit(self, rnd: int) -> None:
         """A gym-next lobby visit's gift roll (BridgeRollAndAssign / BridgeShouldOccur):
@@ -1053,6 +1150,12 @@ class Simulator:
         lists = list(self.g.bridge_gifts.values())
         room = rng.sample(range(len(lists)), 2)[rng.randrange(2)]
         offers = rng.sample(lists[room], min(3, len(lists[room])))
+        # The Fan Club's reward-rarity gift (a what-if policy; at 0 no RNG is drawn).
+        if (self.cfg.take_rarity_gift and "REWARD_RARITY" in offers
+                and rng.random() < self.cfg.take_rarity_gift):
+            self.fan_club = True
+            self.run.bridges.append((badges, "rarity"))
+            return
         if any(o in ("MON", "MON_EVOLVE") for o in offers) and rng.random() < self.cfg.bridge_take_mon:
             self.run.bridges.append((badges, "mon"))
             self.join_reward(rnd)
@@ -1189,8 +1292,9 @@ class Simulator:
                 self.run.stages.append("skipped")
                 self.run.offers.append("skipped")
                 self.count += k["ROUTE_BATTLES"]
+                luck = self.stage_reward_room(rnd, "skipped")
                 for _ in range(cfg.reward_joins):
-                    self.join_reward(rnd)
+                    self.join_reward(rnd, luck)
                 self.bridge_visit(rnd)   # never fires on a pair's lobby; kept for symmetry
                 for _ in range(k["GYM_TRAINER_BATTLES"]):
                     self.fight(self.roster())
@@ -1238,8 +1342,9 @@ class Simulator:
             else:
                 self.run.stages.append("route")
                 self.route(None)
+            luck = self.stage_reward_room(rnd, self.run.stages[-1])
             for _ in range(cfg.reward_joins):
-                self.join_reward(rnd)
+                self.join_reward(rnd, luck)
             self.bridge_visit(rnd)      # the gym-next lobby
 
             for _ in range(k["GYM_TRAINER_BATTLES"]):

@@ -592,7 +592,8 @@ def load_bridge_gifts() -> dict[str, list[str]]:
     """{giver list label: [gift kind per entry]} from engine/events/bridge_gift_menu.asm
     (each giver's list: `db count` then `gift_entry KIND, ...`). Kinds are the
     GIFT_* names without the prefix: MON, MON_EVOLVE, ITEM, TEACH_MOVE, SPECIAL,
-    GLOBAL_EFFECT, SELECTED_EFFECT."""
+    GLOBAL_EFFECT, SELECTED_EFFECT, and REWARD_RARITY for the global effect
+    BRIDGE_EFFECT_REWARD_RARITY (the Fan Club's +51 stage-reward luck)."""
     out: dict[str, list[str]] = {}
     cur = None
     for raw in _lines("engine/events/bridge_gift_menu.asm"):
@@ -606,9 +607,12 @@ def load_bridge_gifts() -> dict[str, list[str]]:
         line = raw.split(";")[0].strip()
         if not line or line.startswith("db "):
             continue
-        m = re.match(r"gift_entry\s+GIFT_(\w+)\s*,", line)
+        m = re.match(r"gift_entry\s+GIFT_(\w+)\s*,\s*(\w+)", line)
         if m:
-            out[cur].append(m.group(1))
+            # The Fan Club's reward-rarity effect keeps its argument: the model
+            # needs to know when it is on offer (Simulator.bridge_visit).
+            kind = m.group(1)
+            out[cur].append("REWARD_RARITY" if m.group(2) == "BRIDGE_EFFECT_REWARD_RARITY" else kind)
         else:
             cur = None
     out = {k: v for k, v in out.items() if v}

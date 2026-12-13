@@ -196,6 +196,10 @@ TM_GATE_EXEMPT_IDS = {
 # window, the first window slides up to the gate at its own width instead of the
 # set being cut (2026-12-13). Red Rogue originals are repaired by editing their
 # moves in the catalog instead.
+# The 154 sets this first revived had the result written back into the catalog
+# as a STRETCH (lower bound kept, upper bound raised to the slid top; note
+# "stretched 2026-12-13"), so a later, lower gate opens them further down. This
+# rule is now the fallback for rows added after that.
 TM_GATE_SLIDE_CREDITS = {"STADIUM", "SMOGON", "PERSON", "CATEGORY"}
 # Trainer and rental mons evolve BEFORE their moveset is picked (EvolvePoolMon /
 # ScaleTrainer_evolution, then PartyGenApplyMoveset), at the plain displayed
@@ -852,7 +856,7 @@ def assemble(species_ids, rows, total, stats, learnable):
                 stats["tm_gate_slide_evolved"] += 1
             else:
                 stats["tm_gate_slid"] += 1
-                stats["tm_gate_slid_detail"].append(f"{row['species']} {row['set_name']} -> {lo}-{hi}")
+                stats["tm_gate_slid_detail"].append((row["id"], lo, hi))
                 out.append((row["moves"], tier, origin_id, lo, hi)
                            + ((row["asm_comment"],) if row["asm_comment"] else ()))
         return 1

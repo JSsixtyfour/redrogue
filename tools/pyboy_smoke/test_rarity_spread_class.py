@@ -151,7 +151,8 @@ class RollSpreadClassTest(unittest.TestCase):
         # challenge 4's reverse cascade: the reward bands listed top class first
         self.check_table("RewardClassWidthsDown", [26, 128])
 
-    def ladder(self, class_arg: int, prize: bool, challenge: bool = False) -> dict[str, object]:
+    def ladder(self, class_arg: int, prize: bool, challenge: bool = False,
+               setup=None) -> dict[str, object]:
         """Enter Random_Pokemon_Selection with c = class_arg and run to
         RogueSelectFromTier: the table and bonus RollSpreadClass was handed,
         the class it returned, and the tier id that reached the species pick."""
@@ -184,6 +185,8 @@ class RollSpreadClassTest(unittest.TestCase):
         accepted = 1 << CONSTANTS["BIT_WITCH_ACCEPTED"]
         h.write8("wRogueFlagsBitfield", (flags | accepted) if challenge else (flags & ~accepted & 0xFF))
         h.write8("wWitchChallenge", CONSTANTS["CHALLENGE_REDUCED_RARITY"] if challenge else 0)
+        if setup is not None:
+            setup(h)
         hooks = ((spread_bank, spread, at_spread), (done_bank, done, at_done),
                  (tier_bank, tier_entry, at_tier))
         for hook_bank, address, callback in hooks:
@@ -237,6 +240,52 @@ class RollSpreadClassTest(unittest.TestCase):
         self.assertEqual(got["table"], "StageRewardClassWidths" if net > 0 else "RewardClassWidths", got)
         if net > 0:
             self.assertEqual(got["bonus"], net, got)
+
+
+    def test_stage_reward_luck_matches_model(self) -> None:
+        """Each luck source and their sum, as Random_Pokemon_Selection hands it to
+        RollSpreadClass, equals tools/balance/model.py's reward_luck: the witch prize,
+        the Fan Club's BRIDGE_EFFECT_REWARD_RARITY, BIT_MINIBOSS_ACTIVE, an equipped
+        Rare Scope at each tier, and the reduced-rarity penalty (reward_odds.py)."""
+        import model  # noqa: E402  (tools/balance, on sys.path above)
+        import parse  # noqa: E402
+        g = parse.load_all()
+        stage = CONSTANTS["REWARD_CLASS_STAGE"]
+        scope_bit = CONSTANTS["KEY_ITEM_BIT_RARE_SCOPE_OWNED"]
+        fan_bit = CONSTANTS["BRIDGE_EFFECT_REWARD_RARITY"]
+        miniboss_bit = CONSTANTS["BIT_MINIBOSS_ACTIVE"]
+
+        def state(fan: bool, miniboss: bool, scope: int):
+            def apply(h) -> None:
+                effects = h.read8("wBridgeGlobalEffects", fan_bit // 8)
+                mask = 1 << fan_bit % 8
+                h.write8("wBridgeGlobalEffects", (effects | mask) if fan else (effects & ~mask & 0xFF),
+                         offset=fan_bit // 8)
+                flags = h.read8("wRogueFlagsBitfield")
+                mb = 1 << miniboss_bit
+                h.write8("wRogueFlagsBitfield", (flags | mb) if miniboss else (flags & ~mb & 0xFF))
+                # Own only the Rare Scope (equipped at tier scope - 1), or no key item at all.
+                owned, tiers = [0, 0, 0, 0], [0, 0, 0, 0]
+                if scope:
+                    owned[scope_bit // 8] |= 1 << scope_bit % 8
+                    owned[(scope_bit + 1) // 8] |= 1 << (scope_bit + 1) % 8
+                    tiers[scope_bit // 8] |= (scope - 1) << scope_bit % 8
+                h.write_sram_bytes("sKeyItemsBitfield", owned)
+                h.write_sram_bytes("sKeyItemTiers", tiers)
+            return apply
+
+        cases = [(0, 0, 0, 0, 0), (1, 0, 0, 0, 0), (0, 1, 0, 0, 0), (0, 0, 1, 0, 0),
+                 (0, 0, 0, 1, 0), (0, 0, 0, 2, 0), (0, 0, 0, 3, 0), (1, 1, 1, 3, 0),
+                 (0, 0, 0, 0, 1), (0, 0, 1, 0, 1), (1, 0, 1, 2, 1)]
+        for prize, fan, miniboss, scope, reduced in cases:
+            luck = model.reward_luck(g, bool(prize), bool(fan), bool(miniboss), scope, bool(reduced))
+            got = self.ladder(stage, prize=bool(prize), challenge=bool(reduced),
+                              setup=state(bool(fan), bool(miniboss), scope))
+            want_table = ("StageRewardClassWidths" if luck > 0 else
+                          "RewardClassWidthsDown" if luck < 0 else "RewardClassWidths")
+            with self.subTest(prize=prize, fan=fan, miniboss=miniboss, scope=scope, reduced=reduced):
+                self.assertEqual(got["table"], want_table, got)
+                self.assertEqual(got["bonus"], abs(luck), got)
 
 
 if __name__ == "__main__":
