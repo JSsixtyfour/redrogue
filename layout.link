@@ -431,10 +431,8 @@ ROMX $36
 ROMX $37
 	; Paldean + Gen-9 convergents + eeveelutions/Perrserker (15 species, ~7 KB).
 	"Pics 15"
-	; Overworld sheets, reached only through BANK()-carrying pointers
-	; (SpriteSheetPointerTable, mon icon tables). "Room Sprites" moved here from
-	; $2D on 2026-09-25 to give the room decor code room to grow.
-	"Room Sprites"
+	; "Room Sprites" moved to $41 on 2026-12-12: the burglar and lass player
+	; backs overflowed $37, which had 122 B free.
 	; "Yellow Legacy Pokemon Sprites 2" unpinned 2026-11-03: three new player
 	; backs (cue ball, fisherman, hiker) overflowed $37 by 214 B. It is reached
 	; only through BANK()-carrying pointers, so it floated (pinned to $21 2026-11-26).
@@ -608,6 +606,11 @@ ROMX $41
 	; Sandshrew and Sandslash walking sheets (2026-12-07); $3E was full.
 	; Reached only through SpriteSheetPointerTable, which carries BANK().
 	"Pokemon Sprites 5"
+	; Overworld sheets, reached only through BANK()-carrying pointers
+	; (SpriteSheetPointerTable, mon icon tables, party/PC icon chunks). Moved
+	; from $2D (2026-09-25) to $37, then here (2026-12-12) to make room in $37
+	; for player back pics.
+	"Room Sprites"
 	; Pinned here 2026-12-07 to free $05 for SpriteSheetPointerTable rows
 	; (Charizard's row needed 4 B; $05 had 0). Floating before; reached only by
 	; the hidden_text_predef rows, which carry BANK(). Keep the file whole.

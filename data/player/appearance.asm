@@ -39,7 +39,7 @@ PlayerAppearanceTable::
 	player_appearance CooltrainerMSprite, BirdKeeperPic,   BirdKeeperPicBack, .birdKeeper
 	player_appearance HikerSprite,        BlackbeltPic,    BlackbeltPicBack, .blackbelt
 	player_appearance YoungsterSprite,    BugCatcherPic,   BugCatcherPicBack, .bugCatcher
-	player_appearance SuperNerdSprite,    BurglarPic,      RedPicBack,    .burglar
+	player_appearance SuperNerdSprite,    BurglarPic,      BurglarPicBack, .burglar
 	player_appearance CooltrainerMSprite, CooltrainerMPic, CooltrainerMPicBack, .coolTrainerM
 	player_appearance HikerSprite,        CueBallPic,      CueBallPicBack, .cueBall
 	player_appearance SuperNerdSprite,    EngineerPic,     EngineerPicBack, .engineer
@@ -65,7 +65,7 @@ PlayerAppearanceTable::
 	player_appearance ChannelerSprite,    ChannelerPic,    ChannelerPicBack, .channeler
 	player_appearance CooltrainerFSprite, JrTrainerFPic,   JrTrainerFPicBack, .jrTrainerF
 	player_appearance CooltrainerFSprite, CooltrainerFPic, CooltrainerFPicBack, .coolTrainerF
-	player_appearance CooltrainerFSprite, LassPic,         GreenPicBack,  .lass
+	player_appearance CooltrainerFSprite, LassPic,         LassPicBack,   .lass
 	; Appended entries (any gender) start here; see PlayerAppearanceSelectOrder.
 	player_appearance GamblerSprite,      OldManPic,       OldManPicBack, .oldMan       ; Viridian's old man walks with the Gambler sheet
 	assert_table_length NUM_PLAYER_APPEARANCES
