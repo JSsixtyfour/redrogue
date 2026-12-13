@@ -55,7 +55,9 @@ CURVES = {
     # exploration player; Gyms 1-2 raised to leader gaps +3.1/+3.2, then rounds
     # 2-9 re-solved with --explore 1.5 and the hand adjustments in
     # BALANCE_SOLVE_PROPOSAL_2026-12-12_adjust.txt. Aces 15 21 28 31 37 45 49 57.
-    # Its targets are data/gap_targets.csv as recorded that day.
+    # Its targets are data/gap_targets.csv as recorded that day. Follow-up
+    # (2026-12-13, CURVE_H_FOLLOWUP_PLAN): round 8's wild boss 54 -> 55, so its
+    # gap (+4.3) clears the Gym 8 ace's (+3.3); the recorded target is still +3.3.
     "H": dict(config=dict(starter_level=8, rival_level=8, skip_rounds=(4, 7), exp_all="equal6875", explore=1.5),
               shifts={}, adjust=[]),
 }

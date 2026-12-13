@@ -2,8 +2,8 @@
 ; just before the normal blacked-out text.
 ;
 ; The label names where the moveset of the enemy mon that beat you came from:
-; a curated set ("Elo Bandit's Special Amnesia BoltBeamSurf set."), "a Generated
-; set.", "a Basic Learnset.", "a Red Rogue original set." or "your own Champion
+; a curated set ("Elo Bandit's Special Amnesia BoltBeamSurf set."), "a Randomized
+; Moveset.", "a Basic Learnset.", "a Red Rogue original set." or "your own Champion
 ; team.". ReadTrainer records one LossOriginLabels index per enemy slot in
 ; wEnemyMoveOrigins while it builds the party; this reads the slot that was out.
 ;

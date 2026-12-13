@@ -327,6 +327,58 @@ class MovesetMirrorMatchesRomSmokeTest(HarnessTestCase):
                 party = self._build("YOUNGSTER", 1, count)
                 self._check(self._mix("route", count), party, ace_last=False)
 
+    def _roster_mix_id(self, trainer_class: str, count: int, money_match: bool) -> int:
+        """RogueRosterMixId's a, caught at its final ret (the byte before
+        RogueBossMixId; the Gambler's early ret is not taken under Money Match)."""
+        h = self.harness
+        h.write8("wBattleCount", count)
+        h.write8("wEndlessDepth", 0)
+        h.write8("wTrainerClass", self.classes[trainer_class])
+        bit = 1 << self.ram["BIT_MONEY_MATCH_ACTIVE"]
+        state = h.read8("wMoneyMatchState")
+        h.write8("wMoneyMatchState", (state | bit) if money_match else (state & ~bit & 0xFF))
+        h.park_before_hijack()
+        baseline = io.BytesIO()
+        h.save_state(baseline)
+        bank, address = h.symbols.get("RogueRosterMixId")
+        ret_bank, ret_address = h.symbols.get("RogueBossMixId")
+        ret_address -= 1
+        self.assertEqual(ret_bank, bank)
+        result: dict[str, int] = {}
+        h.pyboy.hook_register(ret_bank, ret_address,
+                              lambda _c: result.setdefault("a", h.pyboy.register_file.A), None)
+        try:
+            sp = (h.pyboy.register_file.SP - 2) & 0xFFFF
+            h.pyboy.memory[sp], h.pyboy.memory[sp + 1] = 0xFF, 0x3F
+            h.pyboy.register_file.SP = sp
+            h.pyboy.memory[0x2000] = bank
+            h.write8("hLoadedROMBank", bank)
+            h.pyboy.register_file.PC = address
+            h.wait_until(lambda: "a" in result, "RogueRosterMixId return", limit=300)
+        finally:
+            h.pyboy.hook_deregister(ret_bank, ret_address)
+            h.load_state(baseline)
+        return result["a"]
+
+    def test_wild_area_residents_take_the_route_grid_at_their_step(self):
+        """Curve H follow-up: the model routes wild-area trainers through
+        RogueRosterMixId. Money Match residents (Super Nerd, Channeler, Gambler) at
+        MONEY_MATCH_STEP take the route row, a PokeManiac at FINAL_ROUTE_STEP the
+        trainer row, the generic trainer its own count's step. Both sides of the
+        first band boundary and the last route round."""
+        self._boot()
+        mm, fr = self.g.constants["MONEY_MATCH_STEP"], ROUND["FINAL_ROUTE_STEP"]
+        cut = self.d.gym_band_rounds * R
+        for count in (cut - R + 1, cut + 1, 7 * R + 2):
+            cases = (("SUPER_NERD", True, "wild_trainer", mm), ("CHANNELER", True, "wild_trainer", mm),
+                     ("GAMBLER", True, "wild_trainer", mm), ("POKEMANIAC", True, "wild_trainer_final", fr),
+                     ("YOUNGSTER", False, "wild_trainer", count % R))
+            for cls, money_match, kind, step in cases:
+                with self.subTest(wBattleCount=count, trainer=cls):
+                    want = movesets.mix_for(self.d, self.g, model.Battle(kind, count, [], True, step=step))
+                    self.assertIsNotNone(want)
+                    self.assertEqual(self._roster_mix_id(cls, count, money_match), want)
+
     def test_mini_bosses_and_very_easy(self):
         """GIOVANNI_MINIBOSS (gym row of its round) on NORMAL (move preference -1,
         tm_cap -1, gate +3), then VERY EASY on gym 8 and the E4."""

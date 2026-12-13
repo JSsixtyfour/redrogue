@@ -397,9 +397,12 @@ def load() -> Data:
 def mix_for(d: Data, g: parse.GameData, b: model.Battle) -> int | None:
     """None = no mix: vanilla moves (wild mons, the authored Oak's Lab rival)."""
     k = g.knobs
-    if b.kind in ("route", "route_final", "gym_trainer", "gym_final"):
-        # RogueRosterMixId: kind row by step, band by round index.
-        idx, step = model.round_of(g, b.count), model.step_of(g, b.count)
+    if b.kind in ("route", "route_final", "gym_trainer", "gym_final", "wild_trainer", "wild_trainer_final"):
+        # RogueRosterMixId: kind row by step, band by round index. The step is the
+        # battle's own (circuit-local, Money Match override for wild-area residents:
+        # MONEY_MATCH_STEP, a PokeManiac FINAL_ROUTE_STEP), the round from progress.
+        idx = model.round_of(g, b.count)
+        step = model.step_of(g, b.count) if b.step is None else b.step
         band = min(idx // d.gym_band_rounds, d.num_bands - 1)
         return (d.route_band if step < k["FINAL_ROUTE_STEP"] else d.trainer_band)[band]
     if b.kind in ("leader", "miniboss", "victory_road"):

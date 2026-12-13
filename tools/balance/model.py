@@ -317,6 +317,9 @@ class Battle:
     # round/tier the spec record was built for (0 = a roster, read off count).
     ace_last: bool = False
     spec_round: int = 0
+    # A roster's step within its round (GetRunRoundStep's a, after any Money Match
+    # override). Taken from the circuit-local count, never from saturated progress.
+    step: int | None = None
 
     @property
     def money_level(self) -> int:
@@ -366,7 +369,7 @@ def roster_battle(g: GameData, cfg: Config, count: int, rng: random.Random,
             lv = apply_difficulty(base + (rng.randrange(block.level_range) if block.level_range else 0), cfg.difficulty, cfg.level_bonus)
             mons.append((scale_trainer_evolution(g, cfg, sp, lv, rng), lv))
     kind = (("gym_final" if final else "gym_trainer") if gym else ("route_final" if final else "route"))
-    return Battle(kind, count, mons, True, g.knobs["MONEY_BASE_TRAINER"])
+    return Battle(kind, count, mons, True, g.knobs["MONEY_BASE_TRAINER"], step=rem)
 
 
 def draw_pool(g: GameData, cfg: Config, pool: str, level: int, used: list[str], allow_uber: bool,
@@ -532,9 +535,14 @@ def e4_battle(g: GameData, cfg: Config, member: parse.E4Record, count: int, rng:
 def stage_event_battle(g: GameData, cfg: Config, count: int, rng: random.Random,
                        pick: str | None = None) -> Battle:
     """StageEventRoll picks a type; stage_event_banded_records builds it.
-    pick = a roster prefix to build that character instead of rolling one."""
-    cls, pool = (next(e for e in STAGE_EVENTS if e[1] == pick) if pick
-                 else rng.choice(STAGE_EVENTS))
+    pick = a roster prefix to build that character instead of rolling one.
+    StageEventRoll's gate: before progress 2 x ROUND_BATTLES (round 3) the two Pokemon
+    thieves (types 1-2) are out and Burglar/Joy/Jenny share the same overall chance."""
+    if pick:
+        cls, pool = next(e for e in STAGE_EVENTS if e[1] == pick)
+    else:
+        eligible = STAGE_EVENTS if count >= 2 * g.knobs["ROUND_BATTLES"] else STAGE_EVENTS[2:]
+        cls, pool = rng.choice(eligible)
     r = round_of(g, count) + 1
     k = g.knobs
     n, base, step = k[f"STAGE_EVENT_R{r}_MONS"], k[f"STAGE_EVENT_R{r}_BASE"], k[f"STAGE_EVENT_R{r}_STEP"]
@@ -594,7 +602,7 @@ def deep_odds(g: GameData, progress: int) -> int:
 
 
 def wild_area_trainers(g: GameData, cfg: Config, wtype: str, count: int,
-                       rng: random.Random) -> list[Battle]:
+                       rng: random.Random, local_step: int | None = None) -> list[Battle]:
     """The trainers a wild area holds besides its stage event and boss. None of
     them advances wBattleCount (TrainerBattleVictory skips the procedural maps,
     PROCEDURAL_FOREST_REST_HOUSE and both subrooms), and every team is GetRandRoster's
@@ -614,7 +622,8 @@ def wild_area_trainers(g: GameData, cfg: Config, wtype: str, count: int,
     mm, final = c["MONEY_MATCH_STEP"], k["FINAL_ROUTE_STEP"]
     def wild(bt: Battle) -> Battle:
         return replace(bt, kind="wild_trainer_final" if bt.kind == "route_final" else "wild_trainer")
-    out = [roster_battle(g, cfg, count, rng)]
+    # local_step = wBattleCount's step (GetRunRoundStep); count is progress.
+    out = [roster_battle(g, cfg, count, rng, local_step)]
     if wtype in ("cemetery", "forest"):
         out.append(roster_battle(g, cfg, count, rng, mm))
     elif wtype == "cave":
@@ -904,6 +913,13 @@ class Simulator:
                 self.cfg.level_bonus = self.rows[min(row, len(self.rows) - 1)]
         return prog
 
+    def roster(self) -> "Battle":
+        """GetRandRoster for the next battle: the round from progress (p()), the
+        step from the circuit-local count, as GetRunRoundStep splits them. Past
+        progress 255 they differ: 255 % ROUND_BATTLES is always the last gym step."""
+        prog = self.p()
+        return roster_battle(self.g, self.cfg, prog, self.rng, step_of(self.g, self.count))
+
     # --- bookkeeping ---
     def _penalize(self, m: "Member", exp: int) -> int:
         if not self.cfg.overlevel:
@@ -1010,7 +1026,7 @@ class Simulator:
             if rem == n and miniboss:
                 self.fight(miniboss_battle(self.g, self.cfg, miniboss, self.p(), self.rival_starter, self.rng))
             else:
-                self.fight(roster_battle(self.g, self.cfg, self.p(), self.rng))
+                self.fight(self.roster())
 
     def wild_area(self, stage_event: bool, wtype: str) -> None:
         """TryDoWildEncounter: each encounter-rolling step fires when a random
@@ -1034,7 +1050,7 @@ class Simulator:
         # The budget is one per visit, shared by every floor (deep ones included).
         rate = k.get(f"WILD_{wtype.upper()}_ENCOUNTER_RATE", k["WILD_AREA_ENCOUNTER_RATE"])
         encounters = sum(1 for _ in range(rolls) if rng.randrange(256) < rate)
-        residents = wild_area_trainers(g, cfg, wtype, self.p(), rng)
+        residents = wild_area_trainers(g, cfg, wtype, self.p(), rng, step_of(g, self.count))
         event = stage_event_battle(g, cfg, self.p(), rng) if stage_event else None
         # Every trainer PRESENT, fought or not, takes encounters off the cap.
         # "rom" = SetWildAreaBudget (wild_area_budget.asm, 2026-12-12): each costs
@@ -1125,7 +1141,7 @@ class Simulator:
                     self.join_reward(rnd)
                 self.bridge_visit(rnd)   # never fires on a pair's lobby; kept for symmetry
                 for _ in range(k["GYM_TRAINER_BATTLES"]):
-                    self.fight(roster_battle(g, cfg, self.p(), rng))
+                    self.fight(self.roster())
                 self.p()
                 leader = leader_battle(g, cfg, lineup[rnd - 1], leader_rnd, rng)
                 self.checkpoint(rnd, tag + lineup[rnd - 1].name, leader.mons[-1][1])
@@ -1175,7 +1191,7 @@ class Simulator:
             self.bridge_visit(rnd)      # the gym-next lobby
 
             for _ in range(k["GYM_TRAINER_BATTLES"]):
-                self.fight(roster_battle(g, cfg, self.p(), rng))
+                self.fight(self.roster())
             self.p()
             leader = leader_battle(g, cfg, lineup[rnd - 1], leader_rnd, rng)
             self.checkpoint(rnd, tag + lineup[rnd - 1].name, leader.mons[-1][1])
@@ -1185,7 +1201,7 @@ class Simulator:
         self.cur_round = 9
         self.run.stages.append("victory_road")
         for _ in range(k["VICTORY_ROAD_BATTLES"] - 1):
-            self.fight(roster_battle(g, cfg, self.p(), rng))
+            self.fight(self.roster())
         self.fight(miniboss_battle(g, cfg, "RIVAL", self.p(), self.rival_starter, rng, "victory_road"))
 
         e4 = [r for r in g.e4 if r.name in KANTO_E4]
@@ -1396,7 +1412,8 @@ def selfcheck(g: GameData, runs: int) -> list[str]:
         check("wild types never repeat", len(set(run.wild_types)), len(run.wild_types))
         for bt in run.battles:
             if bt.kind in ("route", "route_final", "gym_trainer", "gym_final"):
-                idx, rem = round_of(g, bt.count), step_of(g, bt.count)
+                idx = round_of(g, bt.count)
+                rem = step_of(g, bt.count) if bt.step is None else bt.step
                 blk = (g.tables.gym if rem >= k["FIRST_GYM_STEP"] else g.tables.route)[idx]
                 lo = blk.min_level + (blk.final_bonus if rem in (k["FINAL_ROUTE_STEP"], k["FINAL_GYM_TRAINER_STEP"]) else 0)
                 hi = lo + max(blk.level_range - 1, 0)

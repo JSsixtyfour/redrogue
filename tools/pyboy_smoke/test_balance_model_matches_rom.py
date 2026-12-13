@@ -371,6 +371,28 @@ class BalanceModelMatchesRomSmokeTest(HarnessTestCase):
         finally:
             h.write8("hCurMap", saved_map)
 
+    def test_round_8_wild_boss_pinned_levels(self):
+        """Curve H follow-up (2026-12-13): the boss before the 8th badge is 55 on
+        Hard. Literal levels, not the model, so an edit to the wrong row of
+        PCBossLevelTable fails here even though model parity still holds.
+        Counts 55/56/57/63/64 = the last count of the round before, the row's
+        first count, the normal stage entry, the row's last count, the next row."""
+        self._boot()
+        h = self.harness
+        saved_map = h.read8("hCurMap")
+        h.write8("hCurMap", self.maps["ROUTE_1"])
+        expected = {
+            ("hard", 55): 43, ("hard", 56): 55, ("hard", 57): 55, ("hard", 63): 55,
+            ("hard", 64): 57,
+            ("normal", 57): 53, ("very_easy", 57): 49, ("very_hard", 57): 59,
+        }
+        try:
+            for (difficulty, count), level in expected.items():
+                with self.subTest(difficulty=difficulty, wBattleCount=count):
+                    self.assertEqual(self._level_after("PCGetBossLevel", count, difficulty), level)
+        finally:
+            h.write8("hCurMap", saved_map)
+
     def test_wild_boss_level_follows_the_levels_setting(self):
         """PCGetBossLevel applies RogueApplyDifficulty (2026-10-09), all five
         settings at the last round, where 10/20/30% all truncate differently."""

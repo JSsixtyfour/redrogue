@@ -86,6 +86,11 @@ DEF TM_GATE_LEVEL_C EQU 15
 DEF TM_GATE_LEVEL_B EQU 22
 DEF TM_GATE_LEVEL_A EQU 30
 DEF TM_GATE_LEVEL_S EQU 36
+; Curated sets only (tools/gen_movesets.py): a status move (power 0 in moves.asm)
+; opens this many percent earlier than its grade's gate, rounded so the gate
+; stays at least 1 (Thunder Wave 36 -> 18, Reflect 30 -> 15, Toxic 22 -> 11,
+; Double Team 15 -> 8). Generated rolls keep the full gate. 2026-12-13.
+DEF TM_GATE_STATUS_REDUCE_PCT EQU 50
 
 ; --- Elite Four -------------------------------------------------------------
 ; Tier t (1-4, from wBattleCount 86-89): slot 0 is E4_BASE_LEVEL + t, and each

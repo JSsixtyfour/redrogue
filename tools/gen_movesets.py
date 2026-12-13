@@ -183,6 +183,14 @@ SUBSTITUTES = {
 # event legendary is fielded below the level its line learns its signature
 # moves (Mewtwo's Amnesia/Recover). Legality is still enforced for them.
 LEVEL_BUMP_EXEMPT = {"MEW", "MEWTWO", "CELEBI", "LUGIA", "HO_OH"}
+# Catalog rows reviewed by hand and kept at their own levels although a TM-only
+# move sits under its TM_GATE_LEVEL_* there: the set is judged weak enough that
+# the gate would only take it away (CUT_MOVESET_REVIEW.md, 2026-12-13). The
+# level-up bump still applies.
+TM_GATE_EXEMPT_IDS = {
+    "RRSET-4f9582767a5da236",  # Abra, original Psywave / Flash / Seismic Toss, 15-20
+    "RRSET-1999352d2d0ab9ae",  # Abra, Petit Cup Metronome / Psywave / Body Slam / Thunder Wave, 20-30
+}
 
 # Moves Red Rogue removed from every learnset (2026-04-05). A set naming one
 # keeps its other moves and leaves that slot empty (NO_MOVE, moved last)
@@ -250,7 +258,7 @@ def form_key(name):
 # Fixed engine labels, in LOSS_ORIGIN_* order (constants/party_spec_constants.asm).
 FIXED_LABELS = [
     "a Basic Learnset",          # LOSS_ORIGIN_LEARNSET
-    "a Generated set",           # LOSS_ORIGIN_GENERATED
+    "a Randomized Moveset",      # LOSS_ORIGIN_GENERATED
     "a Red Rogue original set",  # LOSS_ORIGIN_ORIGINAL (also hand-authored moves)
     "your own Champion team",    # LOSS_ORIGIN_CHAMPION (FINAL_AI's archived team)
 ]
@@ -276,11 +284,17 @@ CREATOR_NAME_FIXES = {
 # free space minus 128 B of slack: $3B 7272 + 339, and the text-only banks $29
 # ("Text 10", 4861 free) and $26 ("Text 7", 4742 free).
 # Re-measure with `make space` before raising one (ROM_BIBLE.md section 6).
+# Re-measured 2026-12-13 from the Debug .map (the tightest ROM): the October
+# budgets for $29 and $26 had gone stale as pinned code moved in ("Cemetery
+# Reviver", "Facility Deep Floor", "Procedural Forest Grotto", ...), and $29
+# overflowed. Each is now the section's size that day plus Debug's free bytes
+# minus 32 B of slack, except $29, frozen at its size (616 B): its last free
+# bytes are left to the code being added there.
 MOVESET_BANKS = [
-    ("Movesets 1", 0x3A, 7192),
-    ("Movesets 2", 0x3B, 7272 + 339 - 128),
-    ("Movesets 3", 0x29, 4861 - 128),
-    ("Movesets 4", 0x26, 4742 - 128),
+    ("Movesets 1", 0x3A, 7192 + 126 - 32),
+    ("Movesets 2", 0x3B, 7480 + 204 - 32),
+    ("Movesets 3", 0x29, 616),
+    ("Movesets 4", 0x26, 0 + 115 - 32),
 ]
 MOVESET_RECORD_BYTES = 8
 
@@ -314,7 +328,7 @@ def article(word):
 
 def loss_label(rec):
     """(creator, name) for the record's blackout label. creator is "" for a
-    category label ("a Generated set"); display_text adds the possessive."""
+    category label ("a Randomized Moveset"); display_text adds the possessive."""
     creator = rec.get("Set Creator") or ""
     name = rec.get("_name")
     if creator in CREATOR_CATEGORY:
@@ -584,18 +598,41 @@ def tm_gate_data():
     return _TM_GATE
 
 
+_STATUS_GATE = None
+
+
+def status_gate_data():
+    """(status moves, percent): moves with power 0 in data/moves/moves.asm, and
+    TM_GATE_STATUS_REDUCE_PCT from balance_constants.asm. Loaded once."""
+    global _STATUS_GATE
+    if _STATUS_GATE is None:
+        with open(os.path.join(ROOT, "data", "moves", "moves.asm"), encoding="utf-8") as f:
+            status = {m for m, p in re.findall(r"^\s*move\s+(\w+),\s*\w+,\s*(\d+),", f.read(), re.M)
+                      if p == "0"}
+        assert "THUNDER_WAVE" in status and "SEISMIC_TOSS" not in status, "moves.asm power parse"
+        with open(os.path.join(ROOT, "constants", "balance_constants.asm"), encoding="utf-8") as f:
+            pct = re.search(r"^DEF TM_GATE_STATUS_REDUCE_PCT EQU (\d+)", f.read(), re.M)
+        assert pct, "TM_GATE_STATUS_REDUCE_PCT missing from balance_constants.asm"
+        _STATUS_GATE = (status, int(pct.group(1)))
+    return _STATUS_GATE
+
+
 def tm_gate_level(moves, key):
     """The TM level gate (balance_constants.asm): the lowest level this set may be
     used at once its TM-only moves are gated by grade. A move the line learns by
     level-up counts from that level when it is earlier than its gate; the
     level-up floor itself is bump_level's job."""
     levelup, rank, gate = tm_gate_data()
+    status, pct = status_gate_data()
     lv = levelup.get(key, {})
     need = 1
     for mv in moves:
         if mv == "NO_MOVE" or mv not in rank:
             continue
-        need = max(need, min(lv.get(mv, 999), gate[rank[mv]]))
+        g = gate[rank[mv]]
+        if mv in status:                 # status moves open earlier (TM_GATE_STATUS_REDUCE_PCT)
+            g = max(1, g - g * pct // 100)
+        need = max(need, min(lv.get(mv, 999), g))
     return need
 
 
@@ -743,7 +780,10 @@ def assemble(species_ids, rows, total, stats, learnable):
                     continue             # a later segment starts above this one's top
                 lo, hi = bump_level(row["moves"], learnable[key], lo, hi, stats)
                 gated = tm_gate_level(row["moves"], key)
-                if gated > lo:
+                if row.get("id") in TM_GATE_EXEMPT_IDS:
+                    if gated > lo:
+                        stats["tm_gate_exempt"] += 1
+                elif gated > lo:
                     if gated > hi:
                         stats["tm_gate_closed"] += 1
                         continue         # the whole window sits under the gate
@@ -886,6 +926,8 @@ def catalog_header(rows, stats, kept):
         f"; TM level gate: {stats['tm_gate_raised']} records had lvl_min raised to the gate of their",
         f";   strongest TM-only move (TM_GATE_LEVEL_*, balance_constants.asm); {stats['tm_gate_closed']}",
         ";   catalog segments sat wholly under it and are not emitted. Same exemption.",
+        f";   Status moves open {status_gate_data()[1]}% earlier (TM_GATE_STATUS_REDUCE_PCT).",
+        f";   {stats['tm_gate_exempt']} segments of hand-reviewed sets are kept under it (TM_GATE_EXEMPT_IDS).",
         f"; Plus {stats['roster_sets']} character sets (levels 1-100, tagged `; roster <Prefix>`, not gated)",
         ";   from the Sets tables in data/trainers/PARTY_ROSTER.md.",
         f"; Plus {stats['form_kept']} regional/eeveelution FORM records in their own",
