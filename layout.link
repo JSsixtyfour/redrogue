@@ -606,11 +606,6 @@ ROMX $41
 	; Sandshrew and Sandslash walking sheets (2026-12-07); $3E was full.
 	; Reached only through SpriteSheetPointerTable, which carries BANK().
 	"Pokemon Sprites 5"
-	; Overworld sheets, reached only through BANK()-carrying pointers
-	; (SpriteSheetPointerTable, mon icon tables, party/PC icon chunks). Moved
-	; from $2D (2026-09-25) to $37, then here (2026-12-12) to make room in $37
-	; for player back pics.
-	"Room Sprites"
 	; Pinned here 2026-12-07 to free $05 for SpriteSheetPointerTable rows
 	; (Charizard's row needed 4 B; $05 had 0). Floating before; reached only by
 	; the hidden_text_predef rows, which carry BANK(). Keep the file whole.
@@ -620,6 +615,11 @@ ROMX $41
 	; before; FollowerLoadStandingFrames is reached only by farcall.
 	"Follower Heal Frames"
 	"Song PokeCup13Battle" ; imported song, pinned by tools/music_kit/song_placement.py
+	; Overworld sheets, reached only through BANK()-carrying pointers
+	; (SpriteSheetPointerTable, mon icon tables, party/PC icon chunks). Moved
+	; from $2D (2026-09-25) to $37, then here (2026-12-12) to make room in $37
+	; for player back pics.
+	"Room Sprites"
 WRAM0
 	"Audio RAM"
 	org $c100
