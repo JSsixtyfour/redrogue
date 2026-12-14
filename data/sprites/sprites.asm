@@ -156,4 +156,9 @@ SpriteSheetPointerTable:
 	overworld_sprite DragonairSprite, 12        ; SPRITE_DRAGONAIR
 	overworld_sprite MagikarpSprite, 12         ; SPRITE_MAGIKARP
 	overworld_sprite RaichuSprite, 12           ; SPRITE_RAICHU
+	overworld_sprite EeveeSprite,                12 ; SPRITE_EEVEE
+	overworld_sprite ExeggutorSprite,            12 ; SPRITE_EXEGGUTOR
+	overworld_sprite GrimerSprite,               12 ; SPRITE_GRIMER
+	overworld_sprite MukSprite,                  12 ; SPRITE_MUK
+	overworld_sprite ScytherSprite,              12 ; SPRITE_SCYTHER
 	assert_table_length NUM_SPRITES

@@ -7,6 +7,7 @@ from source_constants import parse_rgbds_constants, parse_map_constants
 from rental_prices import rental_price, rental_price_bcd
 from test_move_tutor_prices import bcd3, return_from_call
 from test_save_header import ColdBoot, dump_sram
+from routine_session import isolated_routine_calls
 
 ROOT = Path(__file__).resolve().parents[2]
 # The fixture offers a Great Ball class (rarity 2) rental and funds the
@@ -20,6 +21,10 @@ class RentalDeliveryTest(unittest.TestCase):
     def setUp(self):
         self.h = RedRogueHarness(ROOT, Path(__file__).parent / "artifacts")
         self.h.boot_to_lobby()
+        # boot_to_lobby does not park; without the idle park a layout shift can
+        # leave the lobby roll mid-copy under the hijack (2026-12-14: SP $C398 at
+        # $30:4E06 after RentalDeliverOffer, on the Overworlds_Batch1 import).
+        self.h.park_before_hijack(idle=True)
         self.h.call_routine("RentalResetRecord")
         self.h.write8("hIsInBattle", 0)
         self.species = parse_rgbds_constants(ROOT / "constants/pokemon_constants.asm")
@@ -111,12 +116,15 @@ class RentalDeliveryTest(unittest.TestCase):
         h = self.h
         self.write("wPlayerMoney", rental_price_bcd(FIXTURE_RARITY))
         maps = parse_map_constants(ROOT / "constants/map_constants.asm")
-        h.write8("hCurMap", maps["PROCEDURAL_CEMETERY_2"])
-        h.call_routine("RentalDeliverOffer")
-        self.assertTrue(h.last_call_registers["F"] & 0x10)
-        self.assertEqual(h.read_bytes("wPlayerMoney", 3), [0, 0, 0])
-        self.assertEqual(h.read8("wRentalState"), 2)
-        self.assertEqual(h.read8("wRentalZone"), maps["PROCEDURAL_CEMETERY_2"])
+        # The faked map must never run as a live frame (it hung once setUp
+        # idle-parked, 2026-12-14), so the call returns to a stable loop.
+        with isolated_routine_calls(h):
+            h.write8("hCurMap", maps["PROCEDURAL_CEMETERY_2"])
+            h.call_routine("RentalDeliverOffer")
+            self.assertTrue(h.last_call_registers["F"] & 0x10)
+            self.assertEqual(h.read_bytes("wPlayerMoney", 3), [0, 0, 0])
+            self.assertEqual(h.read8("wRentalState"), 2)
+            self.assertEqual(h.read8("wRentalZone"), maps["PROCEDURAL_CEMETERY_2"])
 
     def test_released_rental_cannot_buy_again_in_the_same_opportunity(self):
         h = self.h

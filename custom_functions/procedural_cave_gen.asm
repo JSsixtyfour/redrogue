@@ -897,6 +897,9 @@ PCGetDedicatedPokemonSprite::
 	db DRATINI, SPRITE_DRATINI     ; 2026-12-09 no-flip walking sheets
 	db DRAGONAIR, SPRITE_DRAGONAIR
 	db MAGIKARP, SPRITE_MAGIKARP
+	db EEVEE, SPRITE_EEVEE         ; 2026-12-14 Overworlds_Batch1
+	db SCYTHER, SPRITE_SCYTHER
+	db EXEGGUTOR, SPRITE_EXEGGUTOR ; base only: Alolan Exeggutor's long neck keeps its category
 	; Every form of these uses the base sheet (base lookups reach them too).
 .anyFormSprites
 	db RATTATA, SPRITE_RATTATA     ; 2026-11-30
@@ -906,6 +909,8 @@ PCGetDedicatedPokemonSprite::
 	db CHARIZARD, SPRITE_CHARIZARD ; 2026-12-07
 	db CLEFAIRY, SPRITE_CLEFAIRY   ; 2026-12-07
 	db RAICHU, SPRITE_RAICHU       ; 2026-12-13
+	db GRIMER, SPRITE_GRIMER       ; 2026-12-14, Alolan included
+	db MUK, SPRITE_MUK             ; 2026-12-14, Alolan included
 .speciesSpritesEnd
 
 ; Forms that share an overworld sheet: db species, form index, SPRITE_*.

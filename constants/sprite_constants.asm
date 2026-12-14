@@ -140,6 +140,11 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_DRAGONAIR               ; $82 down/up walk is 1 4 1 4, never mirrored
 	const SPRITE_MAGIKARP                ; $83 (PrepareOAMNoFlip)
 	const SPRITE_RAICHU                  ; $84
+	const SPRITE_EEVEE                    ; $85 (2026-12-14)
+	const SPRITE_EXEGGUTOR                ; $86 (2026-12-14)
+	const SPRITE_GRIMER                   ; $87 (2026-12-14)
+	const SPRITE_MUK                      ; $88 (2026-12-14) no-flip (PrepareOAMNoFlip)
+	const SPRITE_SCYTHER                  ; $89 (2026-12-14)
 DEF NUM_SPRITES EQU const_value - 1
 
 ; SpriteSheetPointerTable bank byte, bit 7: a 12-tile sheet with standing poses

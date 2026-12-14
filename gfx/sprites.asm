@@ -317,6 +317,21 @@ ClefairySprite:: ; full walking sheet (2026-12-07); every Clefairy form. Was a 1
 RaichuSprite:: ; full walking sheet (2026-12-13); every Raichu form
 	INCBIN "gfx/sprites/raichu.2bpp"
 	ASSERT @ - RaichuSprite == 24 tiles
+EeveeSprite:: ; full walking sheet (2026-12-14, Overworlds_Batch1)
+	INCBIN "gfx/sprites/eevee.2bpp"
+	ASSERT @ - EeveeSprite == 24 tiles
+ExeggutorSprite:: ; full walking sheet (2026-12-14, Overworlds_Batch1)
+	INCBIN "gfx/sprites/exeggutor.2bpp"
+	ASSERT @ - ExeggutorSprite == 24 tiles
+GrimerSprite:: ; full walking sheet (2026-12-14, Overworlds_Batch1)
+	INCBIN "gfx/sprites/grimer.2bpp"
+	ASSERT @ - GrimerSprite == 24 tiles
+MukSprite:: ; full walking sheet (2026-12-14, Overworlds_Batch1)
+	INCBIN "gfx/sprites/muk.2bpp"
+	ASSERT @ - MukSprite == 24 tiles
+ScytherSprite:: ; full walking sheet (2026-12-14, Overworlds_Batch1)
+	INCBIN "gfx/sprites/scyther.2bpp"
+	ASSERT @ - ScytherSprite == 24 tiles
 ; Generic category walking sheets (2026-12-09): followers, bosses and overworld
 ; mons whose species has no dedicated sheet, by party icon category.
 GenericBugSprite::

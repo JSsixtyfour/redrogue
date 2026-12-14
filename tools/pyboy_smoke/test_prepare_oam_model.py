@@ -35,7 +35,8 @@ FILL = 0x55
 BIT_LEDGE_OR_FISHING = 6
 CLEAR_Y = 144 + 16  # SCREEN_HEIGHT_PX + OAM_Y_OFS
 _SPRITES = parse_rgbds_constants(ROOT / "constants/sprite_constants.asm")
-NO_FLIP = {_SPRITES[name] for name in ("SPRITE_DRATINI", "SPRITE_DRAGONAIR", "SPRITE_MAGIKARP")}
+NO_FLIP = {_SPRITES[name] for name in ("SPRITE_DRATINI", "SPRITE_DRAGONAIR", "SPRITE_MAGIKARP",
+                                          "SPRITE_MUK")}
 NO_FLIP_ROWS = (3, 7)
 
 # The original data/sprites/facings.asm, transcribed.

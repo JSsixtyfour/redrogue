@@ -621,6 +621,10 @@ ROMX $41
 	; row ($05 had 2 B; it needs 4). Floating before; SetWildAreaBudget is
 	; reached only by rfarcall, and its one non-HOME callee is in the section.
 	"Wild Area Budget"
+	; Pinned here 2026-12-14 to free $05 for five SpriteSheetPointerTable rows
+	; (Overworlds_Batch1: $05 had 9 B; they need 20). Floating before; its only
+	; entry is the rfarjp in home/inventory.asm, and it calls only HOME and a predef.
+	"Subtract Paid Money"
 	"Song PokeCup13Battle" ; imported song, pinned by tools/music_kit/song_placement.py
 	; Overworld sheets, reached only through BANK()-carrying pointers
 	; (SpriteSheetPointerTable, mon icon tables, party/PC icon chunks). Moved

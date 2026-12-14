@@ -3,7 +3,7 @@
 
 PCGetDedicatedPokemonSprite resolves a form through its .formSprites
 list (Galarian Mr. Mime -> the Mr. Mime sheet), then its .anyFormSprites
-list, whose species (Rattata, Raticate, Sandshrew, Sandslash, Charizard, Clefairy, Raichu) use their sheet for every form. Base and Armored Mewtwo both
+list, whose species (Rattata, Raticate, Sandshrew, Sandslash, Charizard, Clefairy, Raichu, Grimer, Muk) use their sheet for every form. Base and Armored Mewtwo both
 use the generic monster, and every unlisted form keeps the category
 fallback. Driven through FollowerResolveLeadPicture so the follower's
 catch-rate bits -> form index normalisation is measured too.
@@ -80,7 +80,10 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('MR_MIME', FORM_1 | 0b00001000, None),      # special form: fallback
             ('MR_MIME', 0b00000010, None),               # fusion: fallback
             ('FARFETCHD', 0, None),                      # no sheet at all
-            ('GRIMER', FORM_1, None),                    # unlisted form: fallback
+            ('EXEGGUTOR', FORM_1, None),                 # unlisted form (Alolan): fallback
+            ('EXEGGUTOR', 0, 'SPRITE_EXEGGUTOR'),        # 2026-12-14 base-only sheets
+            ('EEVEE', 0, 'SPRITE_EEVEE'),
+            ('SCYTHER', 0, 'SPRITE_SCYTHER'),
         ]
         for species, bits, sprite in cases:
             with self.subTest(species=species, bits=bits):
@@ -117,7 +120,9 @@ class FormOverworldSpritesTest(unittest.TestCase):
                                 ('SANDSLASH', 'SPRITE_SANDSLASH'),
                                 ('CHARIZARD', 'SPRITE_CHARIZARD'),
                                 ('CLEFAIRY', 'SPRITE_CLEFAIRY'),
-                                ('RAICHU', 'SPRITE_RAICHU')]:  # 2026-12-13, Alolan included
+                                ('RAICHU', 'SPRITE_RAICHU'),  # 2026-12-13, Alolan included
+                                ('GRIMER', 'SPRITE_GRIMER'),  # 2026-12-14, Alolan included
+                                ('MUK', 'SPRITE_MUK')]:
             for bits in (0, FORM_1, FORM_1 | 0b00001000, 0b00000010, 0b00001000):
                 with self.subTest(species=species, follower_bits=bits):
                     out = self.follower_picture(species, bits)

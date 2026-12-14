@@ -37,6 +37,8 @@ PrepareOAMNoFlip::
 	cp SPRITE_DRAGONAIR
 	jr z, .noFlip
 	cp SPRITE_MAGIKARP
+	jr z, .noFlip
+	cp SPRITE_MUK ; 2026-12-14
 	ret nz
 .noFlip
 	res B_OAM_XFLIP, c

@@ -10,9 +10,9 @@ from source_constants import parse_map_constants, parse_rgbds_constants
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# The Debug1 fixture's lead is Exeggutor: grass party icon, no dedicated sheet,
-# so it follows as the generic plant sheet (SPRITE_MONSTER before 2026-12-09).
-LEAD_SHEET = "SPRITE_GENERIC_PLANT"
+# The Debug1 fixture's lead is Exeggutor: grass party icon. It had no dedicated sheet,
+# so it followed the generic plant sheet; its own sheet since 2026-12-14.
+LEAD_SHEET = "SPRITE_EXEGGUTOR"
 ARTIFACTS = Path(__file__).resolve().parent / "artifacts"
 
 
