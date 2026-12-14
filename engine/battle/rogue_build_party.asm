@@ -3297,7 +3297,8 @@ PartyGenApplyExplicitMoves:
 RogueBattleRound:
 	call GetRunRoundStep            ; b = round (held at 8 in Endless), a = step
 ; A Money Match fights as route step MONEY_MATCH_STEP of this round (Phase M),
-; the PokeManiac as FINAL_ROUTE_STEP: the same override GetRandRoster applies.
+; the PokeManiac and the Cup Lass as FINAL_ROUTE_STEP: the same override
+; GetRandRoster applies.
 ; Touches only a and the flags, which leave as callers always got them: carry
 ; set (from the `cp` above), and Z clear on the override path.
 	push hl
@@ -3307,8 +3308,11 @@ RogueBattleRound:
 	ret z
 	ld a, [wTrainerClass]
 	cp POKEMANIAC
+	jr z, .finalRouteStep
+	cp LASS                         ; the Cup Lass (only while ACTIVE, above)
 	ld a, MONEY_MATCH_STEP
 	jr nz, .mmStep
+.finalRouteStep
 	ld a, FINAL_ROUTE_STEP
 .mmStep
 	or a                            ; Z clear (a is a step, never 0)
@@ -3367,6 +3371,17 @@ RogueRosterMixId::
 	ld a, MIX_GAMBLER
 	ret z
 .notGambler
+; The Cup Lass (CUP_LASS_PLAN.md): a LASS fought as a wild-area resident takes
+; her own sets. Keyed on the resident flag, so every route Lass keeps the grid.
+; Class reloaded: on the Money Match Gambler's way here a holds MIX_GAMBLER.
+	ld a, [wTrainerClass]
+	cp LASS
+	jr nz, .notCupLass
+	ld a, [wMoneyMatchState]
+	bit BIT_MONEY_MATCH_ACTIVE, a
+	ld a, MIX_CUP_LASS
+	ret nz
+.notCupLass
 	call RogueBattleRound          ; b = round index, a = step
 	ld d, 0                        ; d = kind row 0: route trainers
 	cp FINAL_ROUTE_STEP
@@ -3472,7 +3487,7 @@ PartyGenDiffMods:
 
 ; OUTPUT: carry SET if this MSRC_SET slot may use a curated set: a 0..99 roll
 ;         under the difficulty's DIFF_SET_PCT_*. A character's own sets
-;         (TIER_GAMBLER, TIER_SIGNATURE_7 in the mix's tier mask) are the
+;         (TIER_GAMBLER, TIER_CUP_LASS in the mix's tier mask) are the
 ;         character, not a difficulty lever: always allowed. So is an Elite Four
 ;         or Champion ace, except at a difficulty's 0%.
 ; CLOBBERS af, hl. PRESERVES bc/de.
@@ -3483,7 +3498,7 @@ PartyGenDiffAllowsSet:
 	add hl, bc
 	pop bc
 	ld a, [hl]
-	and TIER_GAMBLER | TIER_SIGNATURE_7
+	and TIER_GAMBLER | TIER_CUP_LASS
 	jr z, .notCharacterSet
 	scf
 	ret

@@ -169,7 +169,8 @@ class MovesetMirrorMatchesRomSmokeTest(HarnessTestCase):
                                     for s in generated),
                                 f"no generated source of the row explains {where}")
             else:
-                self.assertEqual(moves, movesets.vanilla_moves(mon, level), f"vanilla moves: {where}")
+                self.assertEqual(moves, movesets.trainer_vanilla_moves(d, rolled, mon, level),
+                                 f"vanilla moves: {where}")
             # The ace's set is certain only at a 100% set chance, impossible at 0%
             # or with no passing record; in between either outcome is legal.
             if ace_last and slot == len(party) - 1 and mix.quotas[movesets.MSRC["SET"]]:

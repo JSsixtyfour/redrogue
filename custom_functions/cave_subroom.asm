@@ -65,6 +65,9 @@ CaveSubroomPlaceLadders::
 	jr c, .gotResident
 	ld b, (1 << BIT_CAVESUB_SUPER_NERD) | (1 << BIT_CAVESUB_MANIAC)
 .gotResident
+	ld e, b                         ; e survives the far call, b does not
+	rfarcall CupLassRollCaveResident ; the Cup Lass may take his object
+	ld b, e
 	call CaveSubOpenSRAM
 	ld a, b
 	ld [CAVESUB_STATE], a
@@ -392,6 +395,9 @@ CaveFallbackPatchSprites::
 	jr z, .write
 	ld b, 0
 	ld c, SPRITE_SUPER_NERD
+	bit BIT_CAVESUB_LASS, a         ; a = CAVESUB_STATE still
+	jr z, .write
+	ld c, SPRITE_COOLTRAINER_F      ; the Cup Lass in his object
 .write
 	call CaveSubCloseSRAM
 	ld a, b

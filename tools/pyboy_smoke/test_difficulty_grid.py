@@ -106,7 +106,7 @@ def roster_team_sizes():
 # so a new mix row cannot be added to the ROM without this model growing with
 # it - which is the only way the reachability check below stays honest.
 ALL_MIX_NAMES = sum((list(row) for row in ROSTER_GRID), []) \
-    + list(GYM_BAND) + ["MIX_E4_SETS", "MIX_GAMBLER"]
+    + list(GYM_BAND) + ["MIX_E4_SETS", "MIX_GAMBLER", "MIX_CUP_LASS"]
 
 # `DEF NUM_MOVESET_MIXES EQU const_value` does not survive parse_rgbds_constants
 # (const_value is an rgbds builtin, not a name it has seen), so these two sizes
@@ -248,6 +248,13 @@ class DifficultyGridContractTest(unittest.TestCase):
                 if image.rom[at] == 0x3E and image.rom[at + 2] == 0xC8:
                     seen.add(image.rom[at + 1])
                     break
+        # MIX_CUP_LASS is the next immediate (CUP_LASS_PLAN.md): after the
+        # Gambler's test, ld a, [wTrainerClass] / cp LASS / ... / ld a,
+        # MIX_CUP_LASS / ret nz. Same search, for `ld a, n` then `ret nz`.
+        for at in range(code + 5, code + 40):
+            if image.rom[at] == 0x3E and image.rom[at + 2] == 0xC0:
+                seen.add(image.rom[at + 1])
+                break
         return seen
 
     def test_every_mix_row_is_reachable(self):

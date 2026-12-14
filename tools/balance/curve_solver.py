@@ -246,6 +246,7 @@ def main() -> int:
     out += curve.fmt_paired(curve.paired_boss_leader(runs))
     out += curve.fmt_split_bosses(curve.split_route_bosses(runs))
     out += curve.fmt_ai_tiers(curve.ai_tier_table(runs), "AI tier by round and fight (HARD)")
+    out += curve.fmt_effective_gaps(curve.effective_gap_table(runs, curve.load_tier_worth()))
     out += curve.fmt_slow_payoff(curve.slow_payoff(g, runs))
     out += ["## Edits to make in the source (vs today's values)", ""] + edits(g0, g) + [""]
     text = "\n".join(out) + "\n"

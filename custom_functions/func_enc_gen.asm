@@ -196,15 +196,21 @@ GetRandRoster:
     ; A Money Match fights as route step MONEY_MATCH_STEP of this round,
     ; whatever the count's own step is; the PokeManiac (a subroom resident on
     ; the same path) as the route's last trainer, FINAL_ROUTE_STEP (decided
-    ; 2026-10-14: "the 4th trainer of a route"). RogueBattleRound applies the
+    ; 2026-10-14: "the 4th trainer of a route"), and the Cup Lass too (decided
+    ; 2026-12-13: her Pokemon must have outgrown their stage, which the route
+    ; step's lowest levels cannot offer). The final step's bit also gives both
+    ; their +1 AI tier. RogueBattleRound applies the
     ; same override for the moveset row, so the two always agree.
     ld hl, wMoneyMatchState
     bit BIT_MONEY_MATCH_ACTIVE, [hl]
     jr z, .stepReady
     ld a, [wTrainerClass]
     cp POKEMANIAC
+    jr z, .finalRouteStep
+    cp LASS                 ; the Cup Lass: PokeManiac levels (CUP_LASS_PLAN.md)
     ld a, MONEY_MATCH_STEP
     jr nz, .stepReady
+.finalRouteStep
     ld a, FINAL_ROUTE_STEP
 .stepReady
     ; route steps, then gym steps -> pick the matching table.
@@ -326,27 +332,20 @@ GetRandRosterLoop:
     ld a, PARTY_GEN_MAX_RETRIES
 .rerollMon
     push af
-    ; Gambler's Paradise: draw species from the Gambler pool (PARTY_ROSTER.md
-    ; "## Gamblers", party roster Phase 6) instead of the rarity-class roll.
-    ; Level logic below is unchanged, and so is the evolution: the forced moves
-    ; come later, from MIX_GAMBLER, keyed on the species actually fielded.
-    ld a, [wTrainerClass]
-    cp GAMBLER
-    jr nz, .useRandMon
-    ld a, [wMoneyMatchState]        ; a Money Match Gambler rolls like a
-    bit BIT_MONEY_MATCH_ACTIVE, a   ; route trainer (Phase M)
-    jr nz, .useRandMon
+    ; A themed pool instead of the rarity-class roll: Gambler's Paradise's
+    ; Gamblers (PARTY_ROSTER.md "## Gamblers", party roster Phase 6) and the
+    ; Cup Lass resident (CUP_LASS_PLAN.md). Level logic below is unchanged;
+    ; the moves come later, from MIX_GAMBLER / MIX_CUP_LASS, keyed on the
+    ; species actually fielded. The test lives in cup_lass.asm: this bank is
+    ; full. Carry = drawn (wCurPartySpecies, wSpawnForm 0).
     push hl
     push bc
     push de
-    ld e, POOL_BAND_Gambler_Fod1
-    farcall RogueDrawFromPoolFar ; wCurPartySpecies; clobbers everything
-    xor a
-    ld [wSpawnForm], a            ; this species-only pool explicitly selects form 0
+    rfarcall RosterThemedDraw
     pop de
     pop bc
     pop hl
-    jr .gotMon
+    jr c, .gotMon
 .useRandMon
     call GetRandMon
 .gotMon
@@ -372,7 +371,7 @@ GetRandRosterLoop:
 	ld e, a
 	ld a, [wCurPartySpecies]
 	ld d, a
-	farcall EvolvePoolMon
+	farcall RosterEvolvePoolMon ; EvolvePoolMon, except the Cup Lass's (never)
 	ld a, e
 	ld [wSpawnForm], a
 	pop de

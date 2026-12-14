@@ -367,6 +367,65 @@ def fmt_ai_tiers(table, title: str = "AI tier by round and fight") -> list[str]:
     return out + ["", "Finale: " + ", ".join(fin) + ".", ""]
 
 
+TIER_WORTH_CSV = HERE / "data" / "tier_worth.csv"
+
+
+def load_tier_worth(path: Path = TIER_WORTH_CSV) -> dict[tuple[str, int, int], float]:
+    """{(group, round, tier): levels} measured by tools/pyboy_smoke/tier_value.py
+    (group "leader" or "trainer"); {} when the file is missing."""
+    if not path.exists():
+        return {}
+    out = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line or line.startswith("#") or line.startswith("group,"):
+            continue
+        group, rnd, tier, levels = line.split(",")
+        out[(group, int(rnd), int(tier))] = float(levels)
+    return out
+
+
+def effective_gap_table(runs, worth) -> dict[int, dict[str, tuple[float, bool]]]:
+    """{round 1-8: {column: (mean of level gap + the fight's tier worth, all measured)}}.
+    T0 and wild fights add 0 (wild Pokemon have no AI). A trainer fight whose tier has
+    no measured row counts its bare gap and marks the cell incomplete."""
+    acc: dict[tuple[int, str], list[float]] = {}
+    complete: dict[tuple[int, str], bool] = {}
+    for run in runs:
+        for (rnd, kind, gap), (_, _, tier) in zip(run.gaps, run.tiers):
+            if not 1 <= rnd <= 8:
+                continue
+            col = GROUPS.get(kind, kind)
+            add, ok = 0.0, True
+            if tier:
+                group = "leader" if kind == "leader" else "trainer"
+                if (group, rnd, tier) in worth:
+                    add = worth[(group, rnd, tier)]
+                else:
+                    ok = False
+            acc.setdefault((rnd, col), []).append(gap + add)
+            complete[(rnd, col)] = complete.get((rnd, col), True) and ok
+    out: dict[int, dict[str, tuple[float, bool]]] = {}
+    for (rnd, col), vals in acc.items():
+        out.setdefault(rnd, {})[col] = (statistics.mean(vals), complete[(rnd, col)])
+    return out
+
+
+def fmt_effective_gaps(table, title: str = "Effective gap: level gap + AI tier worth (HARD)") -> list[str]:
+    if not table:
+        return []
+    out = [f"### {title}", "",
+           "Tier worth in levels from `data/tier_worth.csv` (tier_value.py, a bot player; values over ~6 "
+           "are extrapolated). `*` = a tier with no measured row, counted at its bare gap.", "",
+           "| Round | " + " | ".join(COLUMNS) + " |", "|---" * (len(COLUMNS) + 1) + "|"]
+    for r in range(1, 9):
+        cells = []
+        for c in COLUMNS:
+            v = table.get(r, {}).get(c)
+            cells.append("" if v is None else f"{v[0]:+.1f}{'' if v[1] else '*'}")
+        out.append(f"| {r} | " + " | ".join(cells) + " |")
+    return out + [""]
+
+
 # --- moving level sources ----------------------------------------------------
 
 def shift_round(g, r: int, d: int):

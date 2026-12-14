@@ -137,13 +137,11 @@ DEF TIER_GAMBLER EQU 1 << 5
 ; (PartyGenApplyMoveset .legendaryBoss) passes it directly, then falls back to
 ; the corpus's TIER_ELITE | TIER_HARD rows.
 DEF TIER_LEGENDARY_BOSS EQU 1 << 6
-; The last bit, reserved for character-signature sets (party roster Phase 7c,
-; 2026-10-07). Wired but unused: no Sets table in PARTY_ROSTER.md names it and
-; no mix row asks for it. To give a character its own sets: put a
-; `#### Sets: TIER_SIGNATURE_7` table in its block (rename the constant to the
-; character if you like), add a mix row whose set_tier_mask is that bit, and
-; pass that mix to the character's spec macro.
-DEF TIER_SIGNATURE_7 EQU 1 << 7
+; The Cup Lass's sets (PARTY_ROSTER.md "## Wild-area residents", CUP_LASS_PLAN.md):
+; Pika Cup / Petit Cup sets on first- and middle-stage Pokemon. Was the reserved
+; TIER_SIGNATURE_7, the last free bit. Only MIX_CUP_LASS asks for it, and
+; PartyGenDiffAllowsSet always allows it, as it does TIER_GAMBLER.
+DEF TIER_CUP_LASS EQU 1 << 7
 
 ; --- Species pools ---------------------------------------------------------
 ; A pool entry is (species, form spec). TWO bytes, not one, and fixed width.

@@ -6359,6 +6359,7 @@ PFacPreload::
     xor a
     ld [sProcFacilityBaked], a       ; 0 = needs fresh generation
     ld [sProcFacilityItemGot], a     ; clear ball-collected bits
+    rfarcall CupLassRollFacility     ; the Super Nerd's object may be hers (SRAM stays open)
     ld a, [wBattleCount]
     ld [sProcFacilityEntryBattleCount], a
 

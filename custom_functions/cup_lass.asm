@@ -1,0 +1,423 @@
+; custom_functions/cup_lass.asm
+;
+; The Cup Lass (K:\...\Red Rogue Files\CUP_LASS_PLAN.md, 2026-12-13): a rare
+; wild-area resident in the Super Nerd's place, who fields first- and
+; middle-stage Pokemon with Pika Cup / Petit Cup movesets.
+;
+; She fights on the Money Match path, like every resident: a route trainer of
+; the current round with wMoneyMatchState's ACTIVE and
+; NO_PAYOUT bits set, class LASS. What is hers:
+;   - species from her band's pool (PARTY_ROSTER.md "### CupLass"), never
+;     evolved: RosterThemedDraw / RosterEvolvePoolMon below, from
+;     GetRandRoster (func_enc_gen.asm, whose bank is full);
+;   - moves from MIX_CUP_LASS, every slot a TIER_CUP_LASS set
+;     (RogueRosterMixId, rogue_build_party.asm);
+;   - the route's final-trainer levels and +1 AI tier (DVs, Stat Exp and play),
+;     like the PokeManiac: both step overrides send LASS to FINAL_ROUTE_STEP,
+;     whose BIT_ROGUE_FINAL_TRAINER AIResolveTier reads.
+; A route Lass is untouched: everything keys on the resident flag as well.
+;
+; Pinned to $15 in layout.link; farcall-only.
+
+SECTION "Cup Lass", ROMX
+
+	ASSERT BIT_MONEY_MATCH_ACTIVE == 7
+	ASSERT GYM_BAND_ROUNDS == 2
+
+; Out: carry = this battle is the Cup Lass (a LASS fought as a resident).
+; Clobbers a only.
+CupLassActive:
+	ld a, [wMoneyMatchState]
+	add a                           ; BIT_MONEY_MATCH_ACTIVE -> carry
+	ret nc
+	ld a, [wTrainerClass]
+	cp LASS
+	scf
+	ret z
+	and a
+	ret
+
+; GetRandRoster's species draw for a trainer with a themed pool, from its
+; roster loop (.rerollMon). Out: carry = drawn, wCurPartySpecies set and
+; wSpawnForm 0 (a pool of species, not forms); carry clear = the caller rolls
+; by rarity class as usual. Clobbers everything (the caller saves bc/de/hl).
+;   - A Gambler's Paradise Gambler: the Gambler pool. A Money Match Gambler is
+;     a route trainer and rolls as one (Phase M).
+;   - The Cup Lass: her band's pool.
+RosterThemedDraw::
+	ld a, [wTrainerClass]
+	cp GAMBLER
+	jr nz, .cupLass
+	ld a, [wMoneyMatchState]
+	bit BIT_MONEY_MATCH_ACTIVE, a
+	jr nz, .routeRoll
+	ld e, POOL_BAND_Gambler_Fod1
+	jr .draw
+.cupLass
+	call CupLassActive
+	ret nc                          ; carry clear: a route roll
+	call GetRunRoundStep            ; b = round index (HOME)
+	ld a, b
+	srl a                           ; 0-based band, as RogueBandIndex
+	cp NUM_GYM_BANDS
+	jr c, .haveBand
+	ld a, NUM_GYM_BANDS - 1
+.haveBand
+	ld e, a
+	ld d, 0
+	ld hl, CupLassBandPools
+	add hl, de
+	ld e, [hl]
+.draw
+	farcall RogueDrawFromPoolFar    ; wCurPartySpecies; clobbers everything
+	xor a
+	ld [wSpawnForm], a
+	scf
+	ret
+.routeRoll
+	and a
+	ret
+
+; Her pool per 0-based band. Band 0 (rounds 1-2) never spawns her; it reads
+; band 1's pool so a forced battle still has a team.
+CupLassBandPools:
+	table_width 1, CupLassBandPools
+	db POOL_BAND_CupLass_Fod2
+	db POOL_BAND_CupLass_Fod2
+	db POOL_BAND_CupLass_Fod3
+	db POOL_BAND_CupLass_Fod4
+	assert_table_length NUM_GYM_BANDS
+
+; How many draws a Cup Lass slot gets to find a Pokemon that has outgrown its
+; stage (below). Past that the last draw stands: test_cup_lass.py measures how
+; often, per difficulty.
+DEF CUP_LASS_DRAW_TRIES EQU 16
+
+; GetRandRoster's evolve step: EvolvePoolMon's contract (d = species, e = form,
+; both in and out; wCurPartySpecies published), except for the Cup Lass.
+;
+; Hers are fielded as drawn, never evolved, AND only if they are UNDER-evolved:
+; a trainer's copy at this level (wCurEnemyLevel, already rolled) would have
+; evolved. A Charmander at 20 counts (a trainer fields Charmeleon there); an
+; Omanyte at 25 does not (it evolves at 40). The test is EvolvePoolMon itself, so
+; it is exactly the rule every other trainer's mon follows, stone and trade
+; evolutions (max(35, level)) and run groups included. A draw that fails it is
+; replaced by another from her pool, CUP_LASS_DRAW_TRIES in all.
+;
+; The kept mon gets EvolvePoolMon's side effects without its evolution:
+; wPendingEeveeForm cleared (a stale one would reach this mon's creation; the
+; probe can set it for an Eevee) and wCurPartySpecies = d. e is 0: her pool is
+; species only (RosterThemedDraw).
+RosterEvolvePoolMon::
+	call CupLassActive              ; keeps de
+	jr c, .cupLass
+	farjp EvolvePoolMon
+.cupLass
+	ld c, CUP_LASS_DRAW_TRIES
+.probe
+	push bc
+	push de
+	farcall EvolvePoolMon           ; d = what a trainer's copy would be
+	ld a, d
+	pop de                          ; the drawn species again
+	pop bc
+	cp d
+	jr nz, .keep                    ; it would have evolved: under-evolved
+	dec c
+	jr z, .keep                     ; out of draws: the last one stands
+	push bc
+	call RosterThemedDraw           ; same bank; her pool, wSpawnForm 0
+	pop bc
+	ld a, [wCurPartySpecies]
+	ld d, a
+	ld e, 0
+	jr .probe
+.keep
+	xor a
+	ld [wPendingEeveeForm], a
+	ld a, d
+	ld [wCurPartySpecies], a
+	ret
+
+
+; ===========================================================================
+; The resident (Phase 1 step 2): she takes the Super Nerd's object, his or the
+; PokeManiac's, in the Facility (and its subroom) and in the cave (its subroom,
+; Cave 1's fallback spot, and a deep cave's floor 2), CUP_LASS_ODDS of the time
+; in rounds CUP_LASS_FIRST_ROUND..CUP_LASS_LAST_ROUND. Her bit sits beside his in
+; the host stage's state byte (BIT_PFAC_LASS = BIT_CAVESUB_LASS, with SUPER_NERD
+; set), so his settle code (FacSuperNerdSettle) records her win too; his talk and
+; prize routines hand her case to CupLassTalk / CupLassPrize below.
+;
+; Every roll happens before the first InitMapSprites of the map that shows her
+; (project memory: on a fresh Facility the picture patch runs before generation).
+; ===========================================================================
+
+	ASSERT BANK(sProcCaveStagingBuffer) == 0
+	ASSERT BANK(sProcFacilityItemGot) == BANK(sProcFacilityStagingBuffer)
+
+; Out: carry = this Super Nerd slot is hers: a round in her window, then
+; CUP_LASS_ODDS of 256. No Random outside the window. Keeps c/de/hl.
+CupLassRollOdds:
+	call GetRunRoundStep            ; b = round index; keeps c/de/hl
+	ld a, b
+	cp CUP_LASS_FIRST_ROUND
+	jr c, .no
+	cp CUP_LASS_LAST_ROUND + 1
+	jr nc, .no
+	call Random                     ; keeps bc/de/hl
+	cp CUP_LASS_ODDS
+	ret                             ; carry = under the odds
+.no
+	and a
+	ret
+
+; PFacPreload, every new Facility, right after it zeroed sProcFacilityItemGot;
+; SRAM open on that bank, and left open. Clobbers a/b/hl.
+CupLassRollFacility::
+	call CupLassRollOdds
+	ret nc
+	ld hl, sProcFacilityItemGot
+	set BIT_PFAC_LASS, [hl]
+	ret
+
+; CaveSubroomPlaceLadders' resident roll. In and out: e = the CAVESUB_STATE
+; resident bits. The Gambler keeps his own object; the Super Nerd's (his or the
+; PokeManiac's) may become hers. Clobbers a/b.
+CupLassRollCaveResident::
+	bit BIT_CAVESUB_SUPER_NERD, e
+	ret z
+	call CupLassRollOdds            ; keeps de
+	ret nc
+	ld e, (1 << BIT_CAVESUB_SUPER_NERD) | (1 << BIT_CAVESUB_LASS)
+	ret
+
+; CaveDeepGenerateFloor2's tail, once per deep cave: floor 2's resident is in the
+; control byte; she may take the Super Nerd's (or PokeManiac's) object there, in
+; CAVE_DEEP_FLAGS, where CaveDeepPatchSprites reads her picture on every load and
+; CupLassSettleFloor2 copies her into CAVESUB_STATE. SRAM open (advanced mode);
+; closed here, as the FGCloseSRAM this replaces. Clobbers everything.
+CupLassRollCaveFloor2::
+	ld a, BANK(sProcFacilityGenScratch)
+	ld [rRAMB], a
+	ld hl, CAVE_DEEP_FLAGS
+	res BIT_CAVE_DEEP_LASS, [hl]
+	ld a, [CAVE_DEEP_CTRL]
+	and CAVE_DEEP_RESIDENT_MASK
+	cp CAVE_DEEP_SUPER_NERD << CAVE_DEEP_RESIDENT_SHIFT
+	jr z, .nerdSlot
+	cp CAVE_DEEP_MANIAC << CAVE_DEEP_RESIDENT_SHIFT
+	jr nz, .close
+.nerdSlot
+	call CupLassRollOdds            ; keeps hl
+	jr nc, .close
+	set BIT_CAVE_DEEP_LASS, [hl]
+.close
+	ASSERT RAMG_SRAM_DISABLE == BMODE_SIMPLE
+	ld a, BMODE_SIMPLE
+	ld [rBMODE], a
+	ld [rRAMG], a
+	ret
+
+; CaveDeepSettleFloor2 ("Cave Deep Floor 2", this bank), right after it wrote
+; floor 2's resident into CAVESUB_STATE: her bit too, from CAVE_DEEP_FLAGS.
+; SRAM open, bank 0 selected, and left so. Clobbers a/l; keeps bc/de/h.
+CupLassSettleFloor2::
+	ld a, BANK(sProcFacilityGenScratch)
+	ld [rRAMB], a
+	ld a, [CAVE_DEEP_FLAGS]
+	ld l, a
+	xor a
+	ld [rRAMB], a
+	ld a, [CAVESUB_STATE]
+	res BIT_CAVESUB_LASS, a
+	bit BIT_CAVE_DEEP_LASS, l
+	jr z, .store
+	set BIT_CAVESUB_LASS, a
+	res BIT_CAVESUB_MANIAC, a       ; she wins over the PokeManiac
+.store
+	ld [CAVESUB_STATE], a
+	ret
+
+; OptionalEncounterPatchSprite's tail, every load (before InitMapSprites) of the
+; maps that host the Super Nerd's object through it: the Facility, its subroom
+; and the cave subroom. Cave 1 patches his object itself (CaveFallbackPatchSprites,
+; CaveDeepPatchSprites). Only a slot still showing him becomes her: 0 means he
+; is not on this floor. Clobbers everything.
+CupLassPatchSprites::
+	ldh a, [hCurMap]
+	ld hl, wSprite{d:FACILITY_SUPER_NERD}StateData1 + SPRITESTATEDATA1_PICTUREID
+	cp PROCEDURAL_FACILITY
+	jr z, .slot
+	; data/maps/objects/ProceduralFacilitySubroom.asm: he is its first object.
+	ld hl, wSprite01StateData1 + SPRITESTATEDATA1_PICTUREID
+	cp PROCEDURAL_FACILITY_SUBROOM
+	jr z, .slot
+	ld hl, wSprite{02d:CAVESUB_SLOT_SUPER_NERD}StateData1 + SPRITESTATEDATA1_PICTUREID
+	cp PROCEDURAL_CAVE_SUBROOM
+	ret nz
+.slot
+	ld a, [hl]
+	cp SPRITE_SUPER_NERD
+	ret nz
+	push hl
+	call CupLassHostFlags
+	pop hl
+	bit BIT_PFAC_LASS, a
+	ret z
+	ld [hl], SPRITE_COOLTRAINER_F   ; a Lass's own sheet (WGTClasses' Lass)
+	ret
+
+; Out: a = the resident state byte of the stage hosting this map (FacSubOpenHost's
+; choice: CAVESUB_STATE for the cave and its subroom, else sProcFacilityItemGot).
+; SRAM closed again. Clobbers a/hl.
+CupLassHostFlags:
+	call CupLassOpenHost
+	ld a, [hl]
+	push af
+	call CupLassCloseSRAM
+	pop af
+	ret
+
+; FacSubOpenHost's copy (that one is in $3F). Out: hl = the state byte, SRAM
+; open on its bank. Clobbers a.
+CupLassOpenHost:
+	ld a, RAMG_SRAM_ENABLE
+	ld [rRAMG], a
+	ld a, BMODE_ADVANCED
+	ld [rBMODE], a
+	ldh a, [hCurMap]
+	cp PROCEDURAL_CAVE_SUBROOM
+	jr z, .cave
+	cp PROCEDURAL_CAVE_1
+	jr z, .cave
+	ld a, BANK(sProcFacilityItemGot)
+	ld [rRAMB], a
+	ld hl, sProcFacilityItemGot
+	ret
+.cave
+	xor a
+	ld [rRAMB], a
+	ld hl, CAVESUB_STATE
+	ret
+
+CupLassCloseSRAM:
+	ld a, BMODE_SIMPLE
+	ld [rBMODE], a
+	ld [rRAMG], a
+	ret
+
+; FacSuperNerdTalk hands her here (rfarjp), from a text_asm whose caller keeps
+; bc. Offers, and on a YES arms the battle exactly as he does (the overworld
+; starts it once the text closes), as a LASS. Won: her after line, or the prize
+; a full bag left owed.
+CupLassTalk::
+	call CupLassHostFlags
+	ld b, a
+	bit BIT_PFAC_SUPER_NERD_WON, b
+	jr z, .offer
+	bit BIT_PFAC_SUPER_NERD_PAID, b
+	jp z, CupLassPrize              ; owed from a full bag
+	ld hl, CupLassAfterText
+	jp PrintText
+.offer
+	ld hl, CupLassOfferText
+	call PrintText
+	call YesNoChoice
+	ldh a, [hCurrentMenuItem]
+	and a
+	jr z, .accepted
+	ld hl, CupLassDeclinedText      ; she stays; talking again repeats the offer
+	jp PrintText
+.accepted
+	ld a, (1 << BIT_MONEY_MATCH_ACTIVE) | (1 << BIT_MONEY_MATCH_NO_PAYOUT)
+	ld [wMoneyMatchState], a
+	ld a, 1
+	ldh [hNoWaitAfterText], a       ; close the box as the battle starts
+	ld hl, wStatusFlags3
+	set BIT_TALKED_TO_TRAINER, [hl]
+	set BIT_PRINT_END_BATTLE_TEXT, [hl]
+	ld hl, CupLassBeatenText
+	ld de, CupLassWonText
+	call SaveEndBattleTextPointers  ; this bank, read back after the battle
+	ld a, OPP_LASS
+	ld [wCurOpponent], a
+	ld a, 1                         ; her party is the roster's (her pool)
+	ld [wTrainerNo], a
+	ld [wIsTrainerBattle], a
+	ld a, SCRIPT_SUPER_NERD_AFTER_BATTLE
+	ld [wSafariZoneGateCurScript], a
+	ret
+
+; FacSuperNerdPrize hands her here (rfarjp), and CupLassTalk when it was owed:
+; one item from CupLassPrizes. A full bag leaves it owed (PAID stays clear and
+; talking to her again retries). Prints. Clobbers everything.
+CupLassPrize::
+	ld c, CupLassPrizes.end - CupLassPrizes
+	call Rangerandom                ; a = 0 .. c-1
+	ld e, a
+	ld d, 0
+	ld hl, CupLassPrizes
+	add hl, de
+	ld b, [hl]
+	ld c, 1
+	call GiveItem                   ; the name goes to wStringBuffer
+	ld hl, CupLassNoRoomText
+	jr nc, .say
+	call CupLassOpenHost
+	set BIT_PFAC_SUPER_NERD_PAID, [hl]
+	call CupLassCloseSRAM
+	ld hl, CupLassGotItemText
+.say
+	jp PrintText
+
+CupLassPrizes:
+	db HP_UP, PROTEIN, IRON, CARBOS, CALCIUM, PP_UP
+.end
+
+; Her lines (placeholders, 2026-12-13). In this bank: PrintText reads them while
+; it is mapped, and SaveEndBattleTextPointers saved it for the battle pair.
+CupLassOfferText:
+	text "My #MON never"
+	line "evolve, but they"
+	cont "know CUP moves!"
+
+	para "Battle me? Win and"
+	line "I'll share my"
+	cont "training stash!"
+	done
+
+CupLassDeclinedText:
+	text "Aww. Come back"
+	line "when you're ready!"
+	done
+
+CupLassAfterText:
+	text "Raise your #MON"
+	line "well, OK?"
+	done
+
+CupLassGotItemText:
+	text "<PLAYER> got"
+	line "@"
+	text_ram wStringBuffer
+	text "!@"
+	sound_get_item_1
+	text_end
+
+CupLassNoRoomText:
+	text "Your BAG is full!"
+	line "Come back for it."
+	done
+
+; In battle: she lost. Line 1 already holds "LASS: " (6 of 18).
+CupLassBeatenText:
+	text "No way!"
+	para "My CUP team lost?"
+	prompt
+
+; In battle: she won.
+CupLassWonText:
+	text "Hehe!"
+	para "Small but strong!"
+	prompt

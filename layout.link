@@ -157,6 +157,9 @@ ROMX $15
 	"Diploma"
 	"Trainer Sight"
 	"Song PetitCupBattle" ; imported song, pinned by tools/music_kit/song_placement.py
+	; The Cup Lass resident (custom_functions/cup_lass.asm, CUP_LASS_PLAN.md).
+	; farcall-only. 2026-12-13.
+	"Cup Lass"
 ROMX $16
 	"Maps 13"
 	"Battle Engine 10"

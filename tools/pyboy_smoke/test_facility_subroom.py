@@ -65,6 +65,8 @@ class FacilitySubroomTest(unittest.TestCase):
     def subroom_pad(self) -> int:
         return self.h.read_sram_bytes("sProcFacilityGenScratch", SCRATCH_PAD + 1)[SCRATCH_PAD]
 
+    BATTLE_COUNT = 11                   # round 2: outside the Cup Lass's rounds
+
     def enter_with_subroom_pad(self, psyduck: bool = True) -> int:
         """Enter a Facility whose layout got a subroom pad; return its site.
 
@@ -73,7 +75,7 @@ class FacilitySubroomTest(unittest.TestCase):
         wanders, and once beside the player it opens its offer, which stops a
         scripted walk to and from the pad."""
         h = self.h
-        h.boot_to_lobby(battle_count=11, encounter_kind=4)
+        h.boot_to_lobby(battle_count=self.BATTLE_COUNT, encounter_kind=4)
         h.write8("wStageEvent", 0)
         if not psyduck:
             def skip(_):
@@ -342,8 +344,9 @@ class FacilitySuperNerdTest(FacilitySubroomTest):
         # One Facility in five rolls the PokeManiac in his place (BIT_PFAC_MANIAC),
         # who fights at FINAL_ROUTE_STEP with his own lines; this is the Super
         # Nerd's test (test_cave_subroom covers the PokeManiac).
+        # The Cup Lass (bit 4) is out of her rounds here, cleared all the same.
         flags = h.read_sram_bytes("sProcFacilityItemGot", 1)
-        flags[0] &= ~0x08
+        flags[0] &= ~0x18
         h.write_sram_bytes("sProcFacilityItemGot", flags)
         nx, ny = piece["nerd"]
         self.walk_to(piece, (nx, ny + 1))
@@ -438,7 +441,7 @@ class FacilitySuperNerdFallbackTest(FacilitySubroomTest):
     def test_he_stands_in_the_facility_and_pays_out(self) -> None:
         h = self.h
         toggles = parse_rgbds_constants(ROOT / "constants/toggle_constants.asm")
-        h.boot_to_lobby(battle_count=11, encounter_kind=4)
+        h.boot_to_lobby(battle_count=self.BATTLE_COUNT, encounter_kind=4)
         h.write8("wStageEvent", 0)
         # Since 2026-11-11 (FOLLOWUPS #71) every measured Facility gets a subroom
         # pad, so the fallback is reached only by forcing it: the subroom pad's

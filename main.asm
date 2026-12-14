@@ -988,6 +988,9 @@ INCLUDE "custom_functions/money_match.asm"
 INCLUDE "custom_functions/facility_subroom.asm"
 INCLUDE "custom_functions/cave_subroom.asm"
 INCLUDE "custom_functions/cemetery_channeler.asm"
+; The Cup Lass resident (CUP_LASS_PLAN.md). Opens its own section, pinned to $15
+; in layout.link; farcall-only.
+INCLUDE "custom_functions/cup_lass.asm"
 ; The Cemetery's two extra floors late in a run (PROCEDURAL_DEEP_FLOOR_PLAN.md,
 ; Cemetery SPEC). After the generator, whose CEMAP_* constants it uses;
 ; pinned to $28 by its SECTION; farcall-only.

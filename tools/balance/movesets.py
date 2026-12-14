@@ -169,6 +169,8 @@ class Data:
     # DifficultyMovesetMods per model.DIFFICULTIES name:
     # (set percent, rank_row delta, tm_cap delta, TM gate shift)
     diff_mods: dict[str, tuple[int, int, int, int]] = field(default_factory=dict)
+    # AIMoveIdDealsDamage: power above 0, or SPECIAL_DAMAGE_EFFECT (Night Shade).
+    damaging: set[str] = field(default_factory=set)
 
 
 def _mix_rows(consts: dict[str, int]) -> tuple[list[MixRow], dict[str, int]]:
@@ -255,6 +257,18 @@ def _move_tables() -> tuple[dict[str, int], dict[str, int], list[list[int]]]:
     if not rank or not flags or not weights:
         raise ValueError("move_ranks.asm: a table did not parse")
     return rank, flags, weights
+
+
+def _damaging_moves() -> set[str]:
+    """AIMoveIdDealsDamage, from data/moves/moves.asm."""
+    out = set()
+    for raw in _lines("data/moves/moves.asm"):
+        m = re.match(r"move\s+(\w+),\s*(\w+),\s*(\d+),", _code(raw))
+        if m and (m.group(2) == "SPECIAL_DAMAGE_EFFECT" or int(m.group(3)) > 0):
+            out.add(m.group(1))
+    if not out:
+        raise ValueError("moves.asm: no move parsed")
+    return out
 
 
 def _tm_order() -> list[str]:
@@ -384,6 +398,7 @@ def load() -> Data:
         mons=_mons(tm_order), sets=_sets(consts),
         slack=consts["SET_LEVEL_SLACK_BELOW"], gym_band_rounds=consts["GYM_BAND_ROUNDS"], num_bands=nb,
         tm_gate=[consts[f"TM_GATE_LEVEL_{g}"] for g in RANKS[:OFFLIST]],
+        damaging=_damaging_moves(),
         diff_mods={name: tuple(consts[f"DIFF_{knob}_{name.upper()}"]
                                for knob in ("SET_PCT", "RANK_DELTA", "TM_CAP_DELTA", "TM_GATE_SHIFT"))
                    for name in model.DIFFICULTIES},
@@ -463,6 +478,46 @@ def vanilla_moves(mon: Mon, level: int) -> list[str]:
         else:
             moves = moves[1:] + [mv]
     return moves
+
+
+# PartyGenEnsureAttack's .canDealDamage: these count as able to deal damage.
+ABLE_TO_DAMAGE = {"METRONOME", "MIRROR_MOVE", "MIMIC", "BIDE"}
+
+
+def ensure_attack(d: Data, mix: MixRow, mon: Mon, level: int, moves: list[str]) -> list[str]:
+    """PartyGenEnsureAttack for a level-up set (MSRC_LEARNSET, or a roll that kept
+    AddPartyMon's four): if no move can deal damage, the first empty slot, else
+    the lowest-ranked move the row does not require, takes the most recently
+    learned attack the row could roll (not Dream Eater, ranked, not forbidden).
+    No legal attack: unchanged. The TM fallback is the roll's own (wPartyGenTMCount
+    is 0 on this path) and is not mirrored."""
+    if any(m in ABLE_TO_DAMAGE or m in d.damaging for m in moves):
+        return moves
+    slots = list(moves) + [None] * (4 - len(moves))
+    if None in slots:
+        target = slots.index(None)
+    else:
+        target, best = None, 0xFF
+        for i, m in enumerate(slots):
+            if mix.require and d.flags.get(m, 0) & mix.require:
+                continue
+            r = d.rank.get(m, OFFLIST)
+            if r < best:
+                target, best = i, r
+        if target is None:
+            return moves
+    for mv in reversed(level_candidates(mon, level)):
+        if (mv != "DREAM_EATER" and d.rank.get(mv, OFFLIST) != OFFLIST
+                and not d.flags.get(mv, 0) & mix.forbid and mv in d.damaging):
+            slots[target] = mv
+            return [m for m in slots if m]
+    return moves
+
+
+def trainer_vanilla_moves(d: Data, mix: MixRow, mon: Mon, level: int) -> list[str]:
+    """A mixed trainer slot that keeps AddPartyMon's four: WriteMonMoves, then
+    PartyGenEnsureAttack (the ROM's wEnemyMoveOrigins byte 0)."""
+    return ensure_attack(d, mix, mon, level, vanilla_moves(mon, level))
 
 
 def level_candidates(mon: Mon, level: int) -> list[str]:
@@ -547,6 +602,7 @@ def roll_generated(d: Data, mix: MixRow, mon: Mon, level: int, source: int,
         chosen.append(mv)
     if not chosen:
         chosen = vanilla_moves(mon, level)        # .movesFinal: keep AddPartyMon's four
+        return ensure_attack(d, mix, mon, level, apply_require(d, mix, chosen, lvl, all_tms))
     return apply_require(d, mix, chosen, lvl, all_tms)
 
 
@@ -575,7 +631,7 @@ def could_generate(d: Data, mix: MixRow, mon: Mon, level: int, source: int, move
     order of draws): every move a distinct, eligible candidate of the source's
     pool, at most tm_cap TM-only moves (one more if a require-flag move was
     added after the roll), or AddPartyMon's vanilla four when nothing was picked."""
-    if moves == vanilla_moves(mon, level):
+    if moves == trainer_vanilla_moves(d, mix, mon, level):
         return True
     lvl = level_candidates(mon, level)
     pool = set(lvl) | (set(mon.tms) if source in (MSRC["RANDOM_TM"], MSRC["RANDOM_TM_ONLY"]) else set())
@@ -616,7 +672,7 @@ def battle_movesets(d: Data, g: parse.GameData, cfg: model.Config, b: model.Batt
     mix = d.mixes[mix_id]
     rolled, gate_shift = for_difficulty(d, mix, cfg.difficulty)
     set_pct = d.diff_mods[cfg.difficulty][0]
-    if mix.tier_mask & (d.consts["TIER_GAMBLER"] | d.consts["TIER_SIGNATURE_7"]):
+    if mix.tier_mask & (d.consts["TIER_GAMBLER"] | d.consts["TIER_CUP_LASS"]):
         set_pct = 100                    # PartyGenDiffAllowsSet: a character's own sets
     out = []
     for (name, level), src in zip(b.mons, assign_sources(mix, len(b.mons), b.ace_last, rng)):
@@ -639,7 +695,7 @@ def battle_movesets(d: Data, g: parse.GameData, cfg: model.Config, b: model.Batt
             if moves is None:
                 src = mix.fallback
         if moves is None:
-            moves = vanilla_moves(mon, level) if src == MSRC["LEARNSET"] else \
+            moves = trainer_vanilla_moves(d, rolled, mon, level) if src == MSRC["LEARNSET"] else \
                 roll_generated(d, rolled, mon, level, src, rng, gate_shift)
         lv = set(level_candidates(mon, level))
         out.append(SlotMoves(name, level, claimed, SOURCES[src], result, moves,

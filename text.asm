@@ -355,3 +355,11 @@ INCLUDE "text/StageEvents.asm"
 SECTION "Text Lobby Victory Road Sign", ROMX, BANK[$3A]
 
 INCLUDE "text/LobbyVictoryRoadSign.asm"
+
+; The Facility / cave subroom residents' lines (Super Nerd, PokeManiac), reached
+; only through text_far stubs in custom_functions/facility_subroom.asm. Moved out
+; of bank $3F (full) for the Cup Lass, CUP_LASS_PLAN.md, 2026-12-13. Pinned
+; beside her section.
+SECTION "Resident Text", ROMX, BANK[$15]
+
+INCLUDE "text/FacilityResidents.asm"

@@ -60,10 +60,12 @@ STATS_DIR = os.path.join(ROOT, "data", "pokemon", "base_stats")
 RARITY_ASM = os.path.join(ROOT, "engine", "pokemon", "rarity.asm")
 EVOS_ASM = os.path.join(ROOT, "data", "pokemon", "evos_moves.asm")
 BALANCE_ASM = os.path.join(ROOT, "constants", "balance_constants.asm")
+RAM_CONSTANTS = os.path.join(ROOT, "constants", "ram_constants.asm")
+TRAINER_LEVELS_ASM = os.path.join(ROOT, "data", "balance", "trainer_levels.asm")
 
 NUM_BANDS = 4
 GENERATED_SECTIONS = ("Gym leaders", "Mini-bosses", "Wild-area trainers",
-                      "Champions", "Gamblers", "Elite Four")
+                      "Wild-area residents", "Champions", "Gamblers", "Elite Four")
 # doc bullet -> pool kind, in emitted order
 LISTS = (("Aces", "Ace"), ("Fodder", "Fod"), ("Off-type", "Off"))
 KIND_OF_BULLET = dict(LISTS)
@@ -99,6 +101,17 @@ JOHTO_FORMS = (("JOLTEON", 1), ("JOLTEON", 2))  # Espeon, Umbreon
 # Minimum Ace base stat total per band (the old LEADER_REVIEW "weak here?" rule).
 # Gym leaders only: the floors were set against gym levels.
 WEAK_ACE_BST = {2: 360, 3: 430, 4: 470}
+# Characters whose pool is fielded AS WRITTEN, never evolved (the Cup Lass:
+# RosterEvolvePoolMon skips EvolvePoolMon for her, custom_functions/cup_lass.asm).
+# Every entry must still be able to evolve in the run it is listed for (she never
+# fields a fully evolved mon), save the species in NO_EVOLVE_SINGLE_STAGE_OK.
+NO_EVOLVE = {"CupLass"}
+# Single-stage species a NO_EVOLVE character may still field: weak ones only,
+# each approved by hand (CUP_LASS_PLAN.md). Empty until that list is approved.
+NO_EVOLVE_SINGLE_STAGE_OK = set()
+# A NO_EVOLVE character's round window, as (first, last) round-index constants in
+# ram_constants.asm, for the "can never count here" lint below.
+NO_EVOLVE_ROUNDS = {"CupLass": ("CUP_LASS_FIRST_ROUND", "CUP_LASS_LAST_ROUND")}
 
 CURVE_BEGIN = "<!-- BEGIN GENERATED: gym curve -->"
 CURVE_END = "<!-- END GENERATED: gym curve -->"
@@ -585,10 +598,76 @@ def base_stat_total(species, form):
 LIST_NAME = {"Ace": "Aces", "Fod": "Fodder", "Off": "Off-type"}
 
 
-def lint(chars, names, groups=None, evo_targets=None, bst=None):
+# The runs an entry's evolution may come from: a Kanto entry is in every run, so
+# only a Kanto evolution is always there; a (johto) entry also has Johto's; a
+# (warp) entry has Warp's, and Johto's only when Johto is on as well, which the
+# lint does not assume.
+EVOLUTION_GROUPS_FOR_RUN = {"kanto": ("kanto",), "johto": ("kanto", "johto"),
+                            "warp": ("kanto", "warp")}
+
+
+def lint_not_fully_evolved(where, entries, names, groups, graph):
+    """A NO_EVOLVE character's entries must each be able to evolve in their own
+    run: Onix (Steelix is Johto content) is fully evolved in a Kanto-only run, so
+    it needs (johto). Form entries are not checked: a NO_EVOLVE pool is roster-
+    drawn, so a pinned form is already an error (lint_signature_sets)."""
+    out = []
+    for sp, form, g in entries:
+        if form is not None or sp in NO_EVOLVE_SINGLE_STAGE_OK:
+            continue
+        ok = EVOLUTION_GROUPS_FOR_RUN[g]
+        if not any(groups.get(t) in ok for t in graph.get(sp, [])):
+            out.append(("error", "{}: {} cannot evolve in the {} run, so it is fully "
+                        "evolved there; this character never fields one{}".format(
+                            where, names.display(sp, form), g,
+                            " (tag it (johto) if only a Johto evolution exists)"
+                            if g == "kanto" and graph.get(sp) else "")))
+    return out
+
+
+def final_route_level_max_by_round():
+    """[max final-route-trainer level] per round index, at HARD (0%): min + range
+    - 1 + the final route trainer's bonus, of each trainer_difficulty_settings
+    block (data/balance/trainer_levels.asm). The Cup Lass fights at that step."""
+    with open(TRAINER_LEVELS_ASM, encoding="utf-8") as f:
+        text = f.read()
+    body = text.split("trainer_difficulty_settings:", 1)[1].split("trainer_difficulty_settings_gym:", 1)[0]
+    values = [int(v, 0) for v in re.findall(r"^\s*db\s+(0x[0-9A-Fa-f]+|\d+)", body, re.M)]
+    return [values[i + 1] + values[i] - 1 + values[i + 6] for i in range(0, len(values) - 10, 11)]
+
+
+def lint_under_evolved(who, band, where, entries, names):
+    """The Cup Lass fields a mon only if another trainer's copy would have evolved
+    at its level (RosterEvolvePoolMon). An entry whose trainer evolution level
+    (gen_movesets.trainer_evolve_level: level evolutions at their level, stone and
+    trade at max(35, level)) is above every level she fields in this band at HARD
+    can never be fielded there: a wasted draw. Warning, not error: she redraws."""
+    if who not in NO_EVOLVE_ROUNDS:
+        return []
+    sys.path.insert(0, os.path.join(ROOT, "tools", "pyboy_smoke"))
+    from pathlib import Path
+    from source_constants import parse_rgbds_constants
+    import gen_movesets
+    consts = parse_rgbds_constants(Path(RAM_CONSTANTS))
+    first, last = (consts[c] for c in NO_EVOLVE_ROUNDS[who])
+    rounds = [r for r in (2 * band - 2, 2 * band - 1) if first <= r <= last]
+    if not rounds:
+        return []
+    top = max(final_route_level_max_by_round()[r] for r in rounds)
+    out = []
+    for sp, form, _ in entries:
+        need = gen_movesets.trainer_evolve_level(sp)
+        if need > top:
+            out.append(("warning", "{}: {} would only count as under-evolved from L{}, but she "
+                        "fields at most L{} in this band".format(where, names.display(sp, form), need, top)))
+    return out
+
+
+def lint(chars, names, groups=None, evo_targets=None, bst=None, graph=None):
     """[(severity, message)], severity 'error' or 'warning'. Errors fail the tool."""
     groups = load_rarity_groups() if groups is None else groups
     evo_targets = load_evolution_targets() if evo_targets is None else evo_targets
+    graph = load_evolution_graph() if graph is None else graph
     bst = bst or base_stat_total
     out = []
     for c in chars:
@@ -653,13 +732,17 @@ def lint(chars, names, groups=None, evo_targets=None, bst=None):
                     # evolved team, each with its own forced set.
                     evolved = sp in evo_targets or (sp, form or 0) in evo_targets
                     if (kind in ("Fod", "Off") and evolved
-                            and c["section"] != "Gamblers"):
+                            and c["section"] != "Gamblers"
+                            and who not in NO_EVOLVE):
                         out.append(("warning", "{}: {} is not a base form".format(where, shown)))
                     if kind == "Ace" and band in WEAK_ACE_BST and c["section"] == "Gym leaders":
                         total = bst(sp, form)
                         if total < WEAK_ACE_BST[band]:
                             out.append(("warning", "{}: {} BST {} is under {} (weak here?)".format(
                                 where, shown, total, WEAK_ACE_BST[band])))
+                if who in NO_EVOLVE:
+                    out.extend(lint_not_fully_evolved(where, entries, names, groups, graph))
+                    out.extend(lint_under_evolved(who, band, where, entries, names))
                 for (sp, form), n in sorted(counts.items(), key=lambda kv: str(kv[0])):
                     if n > 2:
                         out.append(("warning", "{}: {} is listed {} times".format(
@@ -681,7 +764,7 @@ def lint(chars, names, groups=None, evo_targets=None, bst=None):
 # (tools/catalog_audit.py, also in the audit, checks the whole file against the catalog).
 #
 # A set reaches a battle only through a mix row whose set_tier_mask shares a bit with
-# its tiers. A character's OWN bit (TIER_GAMBLER, or a free TIER_SIGNATURE_7) is
+# its tiers. A character's OWN bit (TIER_GAMBLER, TIER_CUP_LASS) is
 # asked for only by that character's mix; a corpus grade (TIER_HARD...) also puts the
 # set in the shared pool every row with that grade draws from.
 
@@ -691,7 +774,7 @@ MOVESETS_ASM = os.path.join(ROOT, "data", "trainers", "movesets.asm")
 MOVE_DISPLAY = {"PSYCHIC_M": "Psychic"}
 # Characters whose species come from the ROSTER path (GetRandRosterLoop), which
 # rolls its own forms after the draw, so a pinned form in their pool is lost.
-ROSTER_DRAWN = {"Gambler"}
+ROSTER_DRAWN = {"Gambler", "CupLass"}
 # Sections whose characters carry ONLY a Sets table: no pools, so parse_doc skips
 # them and the coverage lint has nothing to check against. "Legendary bosses" is
 # Endless's Uber ace (PartyGenLegendaryBossAce), which takes
@@ -810,7 +893,7 @@ def load_evolution_graph():
 
 def fieldable_species(char, graph):
     """Every species a character can field: Aces as written, Fodder and Off-type
-    entries plus everything they evolve into."""
+    entries plus everything they evolve into (as written for NO_EVOLVE)."""
     out = set()
     for lists in char["bands"].values():
         for kind, entries in lists.items():
@@ -820,7 +903,7 @@ def fieldable_species(char, graph):
                     s = todo.pop()
                     if s not in out:
                         out.add(s)
-                        if kind != "Ace":
+                        if kind != "Ace" and char["prefix"] not in NO_EVOLVE:
                             todo.extend(graph.get(s, []))
     for entries in char.get("round_aces", {}).values():
         out.update(sp for sp, _, _ in entries)

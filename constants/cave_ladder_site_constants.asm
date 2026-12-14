@@ -109,6 +109,8 @@ DEF BIT_CAVESUB_RESIDENT_WON  EQU 0 ; the subroom's resident was beaten
 DEF BIT_CAVESUB_PRIZE_PAID    EQU 1 ; the Super Nerd's prize was handed over
 DEF BIT_CAVESUB_SUPER_NERD    EQU 2 ; the resident is the Super Nerd (else the Gambler)
 DEF BIT_CAVESUB_MANIAC        EQU 3 ; with SUPER_NERD: the PokeManiac, who uses his object
+DEF BIT_CAVESUB_LASS          EQU 4 ; with SUPER_NERD: the Cup Lass, who uses his object;
+                                    ; wins over MANIAC (custom_functions/cup_lass.asm)
 DEF BIT_CAVESUB_OBJECTS_SHOWN EQU 7
 ; The resident roll, out of 256 (2026-10-14: 40% Gambler, 40% Super
 ; Nerd, 20% PokeManiac).
@@ -211,4 +213,6 @@ DEF CAVE_DEEP_SRAM_TAIL    EQU 10  ; sProcCavePalette..sStageEventHideoutFloor
 ; decision and meaningful only while the control word is valid.
 DEF CAVE_DEEP_FLAGS        EQUS "(CAVE_DEEP_SAVE + CAVE_DEEP_NUM_SAVED_WRAM + CAVE_DEEP_SRAM_TAIL)"
 DEF BIT_CAVE_DEEP_BALLS_2  EQU 0   ; floor 2 keeps ball 2 too (slot 3)
+DEF BIT_CAVE_DEEP_LASS     EQU 1   ; floor 2's Super Nerd / PokeManiac is the Cup Lass
+                                   ; (rolled with the resident, CupLassRollCaveFloor2)
 	ASSERT CAVE_DEEP_STATE_SIZE + 2 + CAVE_DEEP_NUM_SAVED_WRAM + CAVE_DEEP_SRAM_TAIL <= 81

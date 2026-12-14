@@ -3256,6 +3256,44 @@
 	band_same OfficerJenny_Ace4, OfficerJenny_Ace2
 	band_same OfficerJenny_Fod4, OfficerJenny_Fod2
 
+; --- CupLass -----------------------------------------------------------------
+	band_pool CupLass_Fod2
+	band_mon CHARMANDER
+	band_mon SQUIRTLE
+	band_mon BULBASAUR
+	band_mon ABRA
+	band_mon PIDGEY
+	band_mon RATTATA
+	band_mon SPEAROW
+	band_johto
+	band_warp
+	band_warp_johto
+	band_end
+	band_pool CupLass_Fod3
+	band_mon CHARMANDER
+	band_mon SQUIRTLE
+	band_mon BULBASAUR
+	band_mon ABRA
+	band_mon PIDGEY
+	band_mon RATTATA
+	band_mon GASTLY
+	band_mon DRATINI
+	band_johto
+	band_warp
+	band_warp_johto
+	band_end
+	band_pool CupLass_Fod4
+	band_mon PIKACHU
+	band_mon IVYSAUR
+	band_mon CHARMELEON
+	band_mon WARTORTLE
+	band_mon GASTLY
+	band_mon DRATINI
+	band_johto
+	band_warp
+	band_warp_johto
+	band_end
+
 ; --- Rival3 ------------------------------------------------------------------
 	band_pool Rival3_Fod1
 	band_mon GROWLITHE

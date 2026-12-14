@@ -76,6 +76,7 @@ STEP = _RAM["MONEY_MATCH_STEP"]
 FINAL_STEP = parse_rgbds_constants(ROOT / "constants/round_constants.asm")["ROUTE_BATTLES"]  # = FINAL_ROUTE_STEP
 RAM_SUPER_NERD_AFTER_BATTLE = _RAM["SCRIPT_SUPER_NERD_AFTER_BATTLE"]
 NERD, MANIAC = 0x04, 0x08               # CAVESUB_STATE resident bits
+LASS = 0x10                             # BIT_CAVESUB_LASS: the Cup Lass in his object
 
 _OBJECTS = (ROOT / "data/maps/objects/ProceduralCaveSubroom.asm").read_text(encoding="utf-8")
 WARPS = [(int(x), int(y)) for x, y in re.findall(r"warp_event\s+(\d+),\s*(\d+)", _OBJECTS)]
@@ -366,7 +367,8 @@ class CaveSubroomResidentTest(CaveSubroomTest):
         one = ladders[0]
         # Force the resident and the room: the state bits and the two flags.
         nerd = kind != "gambler"
-        raw[TAIL + 2] = (raw[TAIL + 2] & ~0x0F) | {"gambler": 0, "nerd": NERD, "maniac": NERD | MANIAC}[kind]
+        raw[TAIL + 2] = (raw[TAIL + 2] & ~0x1F) | {"gambler": 0, "nerd": NERD, "maniac": NERD | MANIAC,
+                                                   "lass": NERD | LASS}[kind]
         raw[TAIL + 3] = room_byte(index, 1, 1)
         h.write_sram_bytes("sProcCaveStagingBuffer", raw, bank=0)
         for name, shown in (("TOGGLE_CAVESUB_GAMBLER", not nerd), ("TOGGLE_CAVESUB_SUPER_NERD", nerd)):
@@ -459,7 +461,8 @@ class CaveSubroomResidentTest(CaveSubroomTest):
             for label, cb in reversed(hooks):
                 h.unregister_hook(label, cb)
         self.assertEqual(h.read8("hCurMap"), subroom)
-        self.assertEqual(seen["step"], [FINAL_STEP if kind == "maniac" else STEP], "party rolled at the wrong step")
+        self.assertEqual(seen["step"], [FINAL_STEP if kind in ("maniac", "lass") else STEP],
+                         "party rolled at the wrong step")
         self.assertEqual(seen["themed"], 0, "Gambler's Paradise AI ran")
         self.assertEqual(len(seen["payout"]), 1)
         prize, state = seen["payout"][0]
@@ -475,7 +478,7 @@ class CaveSubroomResidentTest(CaveSubroomTest):
         if kind != "gambler":
             self.assertTrue(flags & 2, "the prize was not handed over")
         self.talk_up()
-        after = {"gambler": "worth", "nerd": "earned", "maniac": "care"}[kind]
+        after = {"gambler": "worth", "nerd": "earned", "maniac": "care", "lass": "well"}[kind]
         self.assertIn(after, self.screen_text(), "not the after line")
         for _ in range(6):
             h.tap("b", frames=8)
@@ -560,6 +563,8 @@ class CaveResidentFallbackTest(CaveSubroomTest):
     """
 
     test_lake_room = test_lake2_room = test_mountains1_room = None
+    RESIDENT = NERD                     # CAVESUB_STATE's resident bits to force
+    PICTURE = "SPRITE_SUPER_NERD"       # the picture object 9 must then wear
 
     def test_super_nerd_stands_in_the_cave_and_pays_out(self) -> None:
         import sys
@@ -585,7 +590,7 @@ class CaveResidentFallbackTest(CaveSubroomTest):
 
         raw = h.read_sram_bytes("sProcCaveStagingBuffer", TAIL + 3, bank=0)
         raw[TAIL], raw[TAIL + 1] = 0x80 | bx, 0x40 | by
-        raw[TAIL + 2] = NERD                       # the Super Nerd; not shown yet; not beaten
+        raw[TAIL + 2] = self.RESIDENT              # the Super Nerd (or her); not shown yet; not beaten
         h.write_sram_bytes("sProcCaveStagingBuffer", raw, bank=0)
 
         # Reload the cave through a real warp: its entrance, retargeted at itself.
@@ -599,8 +604,8 @@ class CaveResidentFallbackTest(CaveSubroomTest):
         h.tick(120)
 
         self.assertEqual(h.read8("wSprite08StateData1"), 0, "the Gambler's picture was not zeroed")
-        self.assertEqual(h.read8("wSprite09StateData1"), self.sprites["SPRITE_SUPER_NERD"],
-                         "the Super Nerd's picture was not installed")
+        self.assertEqual(h.read8("wSprite09StateData1"), self.sprites[self.PICTURE],
+                         "the resident's picture was not installed")
         self.assertEqual((h.read8("wSprite09StateData2MapX"), h.read8("wSprite09StateData2MapY")),
                          (2 * bx + 1 + 4, 2 * by + 1 + 4), "he is not on his block")
         for name, shown in (("TOGGLE_CAVE_GAMBLER", False), ("TOGGLE_CAVE_SUPER_NERD", True)):

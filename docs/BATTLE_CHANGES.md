@@ -283,11 +283,21 @@ Champion's at 65. Other settings move these by the percentage above.
 **Wild areas.** A visit sends at most 9 wild Pokémon at you, plus 1 for every 4 battles you have won this
 run, up to 19. Every trainer standing in the area lowers that limit, whether you fight them or not: by 1
 with one badge, 2 with two to five, and 3 with six or more. Every wild area holds at least two trainers (a
-route trainer and the area's resident: the Channeler, the Gambler, the Super Nerd or the PokéManiac), plus
+route trainer and the area's resident: the Channeler, the Gambler, the Super Nerd, the PokéManiac or the
+Cup Lass), plus
 the area's stage event. Beating trainers in a wild area does not move the run forward, so their EXP comes on
 top of the area's wild battles. On Hard, the wild-area boss is level 21, 27, 36, 44 and 55 in rounds 2, 3,
 5, 6 and 8. Your starter usually trails the wild boss by more levels than it trails the gym leader’s
 ace later in the same round.
+
+**The Cup Lass.** On the way to gyms 3 to 7, a Lass sometimes stands where the Super Nerd or PokéManiac
+would: in 1 Facility in 5 and about 1 cave in 8. She fights at the levels of a route's last trainer (on
+Hard, 20 to 24 on the way to the 3rd gym and 39 to 42 on the way to the 7th), one AI tier above that
+round's other route trainers. Her Pokémon are never fully evolved, and each is one another trainer would
+already have evolved at its level: a Charmander at level 20 counts, an Omanyte at 25 does not. Evolutions
+by stone or trade count from level 35, or from the level they need if that is higher. Every one of her
+Pokémon uses a Pika Cup or Petit Cup set from Pokémon Stadium, whatever its level. There is no bet and her
+prize money is normal; beating her also gives one HP Up, Protein, Iron, Carbos, Calcium or PP Up.
 
 ## EXP and levelling
 
@@ -450,6 +460,7 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-13 | - | **New wild-area trainer: the Cup Lass.** On the way to gyms 3 to 7 she takes the place of the Super Nerd or PokéManiac in 1 Facility in 5 and about 1 cave in 8. Her Pokémon are never fully evolved, each is one another trainer would already have evolved at its level, and each uses a Pika Cup or Petit Cup set from Pokémon Stadium. She fights at a route's last-trainer levels (on Hard, 20 to 24 for the 3rd gym up to 39 to 42 for the 7th), one AI tier above that round's other route trainers, and gives an HP Up, Protein, Iron, Carbos, Calcium or PP Up when beaten. See Wild areas above |
 | 2026-12-13 | [`80a382e4`](https://github.com/JSsixtyfour/redrogue/commit/80a382e4) | **More hand-picked trainer sets.** 154 sets from Pokémon Stadium rentals, Smogon guides and named players were left out because a TM move in them comes later than the levels they were meant for. They now appear from that move's level instead, over the same spread of levels: a Pika Cup rental meant for levels 15-20 that uses Body Slam now appears at 36-41. 21 of Red Rogue's own sets left out the same way had one move changed and are back at their own levels. Body Slam became Rage (Bulbasaur), Mega Punch (Squirtle, Psyduck), Stomp (Lickitung), Aurora Beam (Seel), Double Kick (Eevee) or Take Down (Ivysaur, Arcanine). Blizzard became Aurora Beam (Horsea) or Ice Beam (Tentacruel, Jynx, Wigglytuff). Psychic became Confusion (Drowzee) or Psybeam (Slowpoke). Explosion became Selfdestruct (Electrode, Magcargo). Earthquake became Dig (Machoke, Quagsire, Alolan Diglett). Swift became Quick Attack (Pidgey) |
 | 2026-12-13 | [`80a382e4`](https://github.com/JSsixtyfour/redrogue/commit/80a382e4) | **Gym leaders play exactly one AI tier above the trainers of their own round.** Some leaders were reading the next round's tier and ended up two tiers above their own round's trainers: on Hard the 2nd gym's leader was tier 2 (now 1) and the 4th gym's tier 3 (now 2); on Normal the 3rd gym's leader was tier 2 (now 1); on Very Hard the 3rd gym's leader was tier 3 (now 2). The tier also sets the leader's DVs and stat experience (see the tier table), so those leaders' Pokémon are a little weaker too. Every other leader, and every trainer, is unchanged. Easy and Very Easy are unchanged |
 | 2026-12-13 | [`80a382e4`](https://github.com/JSsixtyfour/redrogue/commit/80a382e4) | **The Champion is one level higher:** their team is level 60 to 65 on Hard, up from 59 to 64. Our balance model (2,000 simulated runs on Hard) had the Champion's best Pokémon about 2.6 levels above a typical starter, less than the 8th gym leader's 3.3. It is now about 3.6, the biggest lead of any gym leader, Elite Four member or Champion. The Elite Four are unchanged at about 2.2. Other difficulty settings put the Champion's best Pokémon at level 59 on Very Easy, 61 on Easy, 63 on Normal and 69 on Very Hard |

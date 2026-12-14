@@ -108,7 +108,7 @@ CaveDeepGenerateFloor2:
 	or b
 	or 1 << BIT_CAVE_DEEP_MADE
 	call CaveDeepWriteCtrl
-	jp FGCloseSRAM
+	rfarjp CupLassRollCaveFloor2        ; then closes SRAM, as FGCloseSRAM
 
 ; What PCPreloadCave writes for the whole cave rather than for one floor is
 ; saved and restored by the shared core (DeepCaveSavedWram, deep_floor_core.asm).

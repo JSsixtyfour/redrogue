@@ -54,6 +54,8 @@ FacSubroomGenerate::
 	jr nc, .nerd
 	ASSERT BANK(sProcFacilityItemGot) == BANK(sProcFacilityGenScratch)
 	ld hl, sProcFacilityItemGot
+	bit BIT_PFAC_LASS, [hl]         ; the Cup Lass has his object (PFacPreload)
+	jr nz, .nerd
 	set BIT_PFAC_MANIAC, [hl]
 .nerd
 	jp FacSuperNerdFallbackGenerate  ; no subroom pad: he stands in the Facility
@@ -249,15 +251,23 @@ DEF BIT_PFAC_SUPER_NERD_PAID EQU 1
 ; (FacManiacPrize). Losing to him is an ordinary blackout.
 DEF BIT_PFAC_MANIAC          EQU 3
 DEF FAC_MANIAC_ODDS          EQU 51 ; out of 256: 20%, as in the cave
+; The Cup Lass (custom_functions/cup_lass.asm), rolled at PFacPreload so her
+; picture is known before the first InitMapSprites. Wins over MANIAC.
+DEF BIT_PFAC_LASS            EQU 4
 ; The cave's subroom keeps the same bits in its own state byte.
 ASSERT BIT_CAVESUB_RESIDENT_WON == BIT_PFAC_SUPER_NERD_WON
 ASSERT BIT_CAVESUB_PRIZE_PAID == BIT_PFAC_SUPER_NERD_PAID
 ASSERT BIT_CAVESUB_MANIAC == BIT_PFAC_MANIAC
+ASSERT BIT_CAVESUB_LASS == BIT_PFAC_LASS
 
 ; From a text_asm (the caller keeps bc). Offers, and on a YES arms the battle:
 ; the overworld starts it once the text closes.
 FacSuperNerdTalk::
 	call FacSuperNerdFlags
+	bit BIT_PFAC_LASS, a
+	jr z, .notLass
+	rfarjp CupLassTalk              ; custom_functions/cup_lass.asm
+.notLass
 	ld b, a
 	bit BIT_PFAC_SUPER_NERD_WON, b
 	jr z, .offer
@@ -353,6 +363,10 @@ FacSuperNerdSettle::
 ; PokeManiac's is one of his Pokemon. Prints. Clobbers everything.
 FacSuperNerdPrize::
 	call FacSuperNerdFlags
+	bit BIT_PFAC_LASS, a
+	jr z, .notLass
+	rfarjp CupLassPrize             ; custom_functions/cup_lass.asm
+.notLass
 	bit BIT_PFAC_MANIAC, a
 	jp nz, FacManiacPrize
 	call FacSubRollItem
@@ -704,95 +718,62 @@ FacSubroomFoundItemText:
 	sound_get_item_1
 	text_end
 
-; Placeholder lines (2026-10-14).
+; Placeholder lines (2026-10-14). The bodies are in text/FacilityResidents.asm
+; (moved 2026-12-13 to free this bank for the Cup Lass, CUP_LASS_PLAN.md); the
+; in-battle pair stays reachable through SaveEndBattleTextPointers, which saves
+; this bank with these stubs.
 FacSuperNerdOfferText:
-	text "Beat me and I'll"
-	line "give you an item"
-	cont "from my stash!"
-
-	para "Ready?"
-	done
+	text_far _FacSuperNerdOfferText
+	text_end
 
 FacSuperNerdDeclinedText:
-	text "Oh? But I wanted"
-	line "to see your"
-	cont "#MON!"
-    done
+	text_far _FacSuperNerdDeclinedText
+	text_end
 
 FacSuperNerdAfterText:
-	text "Enjoy the item,"
-	line "you earned it."
-	done
+	text_far _FacSuperNerdAfterText
+	text_end
 
 FacSuperNerdGotItemText:
-	text "<PLAYER> got"
-	line "@"
-	text_ram wStringBuffer
-	text "!@"
-	sound_get_item_1
+	text_far _FacSuperNerdGotItemText
 	text_end
 
 FacSuperNerdNoRoomText:
-	text "Your BAG is full!"
-	line "Come back for it."
-	done
+	text_far _FacSuperNerdNoRoomText
+	text_end
 
-; In battle: he lost. Line 1 already holds "SUPER NERD: " (12 of 18).
 FacSuperNerdBeatenText:
-	text "Wow!"
-	para "You have the"
-	line "coolest #MON!"
-	prompt
+	text_far _FacSuperNerdBeatenText
+	text_end
 
-; In battle: he won.
 FacSuperNerdWonText:
-	text "Better luck next"
-	line "time!"
-	prompt
+	text_far _FacSuperNerdWonText
+	text_end
 
-; The PokeManiac's placeholder lines (2026-10-14).
 FacManiacOfferText:
-	text "Best me and one"
-	line "of my #MON is"
-	cont "yours."
-
-	para "Ready?"
-	done
+	text_far _FacManiacOfferText
+	text_end
 
 FacManiacDeclinedText:
-	text "Too risky huh? I"
-	line "understand."
-	done
+	text_far _FacManiacDeclinedText
+	text_end
 
 FacManiacAfterText:
-	text "Take good care of"
-	line "it, OK?"
-	done
+	text_far _FacManiacAfterText
+	text_end
 
 FacManiacGotMonText:
-	text "<PLAYER> got"
-	line "@"
-	text_ram wStringBuffer
-	text "!@"
-	sound_get_key_item
+	text_far _FacManiacGotMonText
 	text_end
 
 FacManiacNoRoomText:
-	text "I'll hold onto it"
-	line "until you make"
-	cont "room."
-	done
+	text_far _FacManiacNoRoomText
+	text_end
 
-; In battle: he lost. Line 1 already holds "POKEMANIAC: " (12 of 18).
 FacManiacBeatenText:
-	text "Okay."
-	para "Let me roll the"
-	line "dice to choose"
-	cont "which #MON."
-	prompt
+	text_far _FacManiacBeatenText
+	text_end
 
-; In battle: he won. Same prefix, so line 1 has 6.
 FacManiacWonText:
-	text "Oh,"
-	para "Nice try!"
-	prompt
+	text_far _FacManiacWonText
+	text_end

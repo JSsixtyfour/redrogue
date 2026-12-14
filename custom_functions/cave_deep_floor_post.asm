@@ -59,6 +59,9 @@ CaveDeepPatchSprites::
 	cp CAVE_DEEP_NO_RESIDENT << CAVE_DEEP_RESIDENT_SHIFT
 	jr z, .resident
 	ld d, SPRITE_SUPER_NERD             ; the Super Nerd or the PokeManiac
+	bit BIT_CAVE_DEEP_LASS, e           ; e = CAVE_DEEP_FLAGS (CaveDeepPostCtrl)
+	jr z, .resident
+	ld d, SPRITE_COOLTRAINER_F          ; or the Cup Lass in his object
 .resident
 	ld a, b
 	ld [wSprite{02d:CAVE_GAMBLER}StateData1 + SPRITESTATEDATA1_PICTUREID], a
@@ -298,6 +301,8 @@ CaveDeepSettleFloor2:
 	and ~((1 << BIT_CAVESUB_SUPER_NERD) | (1 << BIT_CAVESUB_MANIAC)) & $ff
 	or b
 	ld [CAVESUB_STATE], a
+	ASSERT BANK(CupLassSettleFloor2) == BANK(@)
+	call CupLassSettleFloor2            ; and the Cup Lass bit, from CAVE_DEEP_FLAGS
 	; The optional encounter's spot.
 	ld a, [wDeepX2]
 	ld [CAVESUB_TMP_X], a

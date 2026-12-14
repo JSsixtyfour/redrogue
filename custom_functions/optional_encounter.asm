@@ -398,7 +398,9 @@ OptionalEncounterPatchSprite::
 	call OptionalSpriteAddress
 	pop af
 	ld [hl], a
-	ret
+	; Chained: every map that patches this picture also hosts the Super Nerd's
+	; object, which the Cup Lass may wear (custom_functions/cup_lass.asm).
+	rfarjp CupLassPatchSprites
 
 OptionalSpriteAddress:
 	ldh a, [hCurMap]
