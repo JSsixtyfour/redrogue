@@ -21,7 +21,7 @@ _ViridianGymGiovanniReceivedEarthBadgeText::
 _ViridianGymGiovanniPostBattleAdviceText::
 	text "Be seeing you."
 	line "Fwahahaha!"
-	text_end
+	done
 
 _ViridianGymGiovanniEarthBadgeInfoText::
 	text "The EARTHBADGE"

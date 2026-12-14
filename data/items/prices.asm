@@ -9,7 +9,7 @@ ItemPrices::
 	bcd3 0     ; SURFBOARD
 	bcd3 1000  ; SAFARI_BALL
 	bcd3 0     ; POKEDEX
-	bcd3 3500  ; MOON_STONE
+	bcd3 4000  ; MOON_STONE
 	bcd3 100   ; ANTIDOTE
 	bcd3 250   ; BURN_HEAL
 	bcd3 250   ; ICE_HEAL
@@ -31,9 +31,9 @@ ItemPrices::
 	bcd3 550   ; ESCAPE_ROPE
 	bcd3 350   ; REPEL
 	bcd3 0     ; OLD_AMBER
-	bcd3 3500  ; FIRE_STONE
-	bcd3 3500  ; THUNDER_STONE
-	bcd3 3500  ; WATER_STONE
+	bcd3 4000  ; FIRE_STONE
+	bcd3 4000  ; THUNDER_STONE
+	bcd3 4000  ; WATER_STONE
 	bcd3 2500  ; HP_UP
 	bcd3 2500  ; PROTEIN
 	bcd3 2500  ; IRON
@@ -46,7 +46,7 @@ ItemPrices::
 	bcd3 6000  ; ITEM_2C, BIG PEARL
 	bcd3 0     ; BIKE_VOUCHER
 	bcd3 950   ; X_ACCURACY
-	bcd3 3500  ; LEAF_STONE
+	bcd3 4000  ; LEAF_STONE
 	bcd3 0     ; CARD_KEY
 	bcd3 10000 ; NUGGET
 	bcd3 20000 ; ITEM_32, BIG NUGGET
@@ -115,9 +115,9 @@ ItemPrices::
 	bcd3 0     ; ELEMENT_BOY
 	bcd3 10000 ; M_GENE - no mart stocks it; sells for half, 5000
 	bcd3 10000 ; M_TOME - no mart stocks it; sells for half, 5000
-	bcd3 3500  ; SUN_STONE
-	bcd3 3500  ; DUSK_STONE
-	bcd3 3500  ; ICE_STONE
+	bcd3 4000  ; SUN_STONE
+	bcd3 4000  ; DUSK_STONE
+	bcd3 4000  ; ICE_STONE
 	bcd3 0     ; MIST_STONE
 	assert_table_length NUM_ITEMS + NUM_FLOORS + 21
 
