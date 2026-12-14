@@ -3,7 +3,7 @@
 
 PCGetDedicatedPokemonSprite resolves a form through its .formSprites
 list (Galarian Mr. Mime -> the Mr. Mime sheet), then its .anyFormSprites
-list, whose species (Rattata, Raticate, Sandshrew, Sandslash, Charizard, Clefairy) use their sheet for every form. Base and Armored Mewtwo both
+list, whose species (Rattata, Raticate, Sandshrew, Sandslash, Charizard, Clefairy, Raichu) use their sheet for every form. Base and Armored Mewtwo both
 use the generic monster, and every unlisted form keeps the category
 fallback. Driven through FollowerResolveLeadPicture so the follower's
 catch-rate bits -> form index normalisation is measured too.
@@ -116,7 +116,8 @@ class FormOverworldSpritesTest(unittest.TestCase):
                                 ('SANDSHREW', 'SPRITE_SANDSHREW'),
                                 ('SANDSLASH', 'SPRITE_SANDSLASH'),
                                 ('CHARIZARD', 'SPRITE_CHARIZARD'),
-                                ('CLEFAIRY', 'SPRITE_CLEFAIRY')]:
+                                ('CLEFAIRY', 'SPRITE_CLEFAIRY'),
+                                ('RAICHU', 'SPRITE_RAICHU')]:  # 2026-12-13, Alolan included
             for bits in (0, FORM_1, FORM_1 | 0b00001000, 0b00000010, 0b00001000):
                 with self.subTest(species=species, follower_bits=bits):
                     out = self.follower_picture(species, bits)
@@ -146,8 +147,6 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('SLOWBRO', 0, 'SPRITE_MONSTER'),
             ('SLOWBRO', 1, 'SPRITE_MONSTER'),     # Galarian Slowbro follows its base
             ('NATU', 0, 'SPRITE_BIRD'),
-            ('RAICHU', 0, 'SPRITE_MONSTER'),
-            ('RAICHU', 1, 'SPRITE_FAIRY'),        # Alolan Raichu
             ('SLOWPOKE', 1, 'SPRITE_SLOWPOKE'),   # Galarian Slowpoke
             ('VAPOREON', 0, 'SPRITE_GENERIC_QUAD'), # quadruped party icon
             ('VAPOREON', 1, 'SPRITE_GENERIC_QUAD'), # Glaceon follows its base

@@ -617,6 +617,10 @@ ROMX $41
 	; rows in SpriteSheetPointerTable ($05 had 4 B; they need 12). Floating
 	; before; FollowerLoadStandingFrames is reached only by farcall.
 	"Follower Heal Frames"
+	; Pinned here 2026-12-13 to free $05 for Raichu's SpriteSheetPointerTable
+	; row ($05 had 2 B; it needs 4). Floating before; SetWildAreaBudget is
+	; reached only by rfarcall, and its one non-HOME callee is in the section.
+	"Wild Area Budget"
 	"Song PokeCup13Battle" ; imported song, pinned by tools/music_kit/song_placement.py
 	; Overworld sheets, reached only through BANK()-carrying pointers
 	; (SpriteSheetPointerTable, mon icon tables, party/PC icon chunks). Moved

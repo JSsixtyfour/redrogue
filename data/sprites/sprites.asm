@@ -155,4 +155,5 @@ SpriteSheetPointerTable:
 	overworld_sprite DratiniSprite, 12          ; SPRITE_DRATINI
 	overworld_sprite DragonairSprite, 12        ; SPRITE_DRAGONAIR
 	overworld_sprite MagikarpSprite, 12         ; SPRITE_MAGIKARP
+	overworld_sprite RaichuSprite, 12           ; SPRITE_RAICHU
 	assert_table_length NUM_SPRITES

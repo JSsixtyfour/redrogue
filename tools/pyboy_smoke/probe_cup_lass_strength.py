@@ -103,10 +103,16 @@ def party(h: RedRogueHarness) -> list[tuple[int, int]]:
     return out
 
 
-def fight(state: bytes, arm: str, seed: int, difficulty: str, max_frames: int) -> dict:
+def fight(state: bytes, arm: str, seed: int, difficulty: str, max_frames: int,
+          rng_seed: tuple[int, ...] | None = None) -> dict:
+    """One arm from one state. rng_seed, when given, reseeds the game's RNG after
+    loading, so states built down one fixed path still draw different enemy parties
+    (pass the same seed to every arm of a sample to keep the arms paired)."""
     h = RedRogueHarness(ROOT, ARTIFACTS)
     try:
         h.load_state(io.BytesIO(state))
+        if rng_seed is not None:
+            h.seed_rng(rng_seed)
         before = party(h)
         seen = {"turns": 0, "end": None, "class": None, "enemy": None}
 

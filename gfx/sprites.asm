@@ -314,6 +314,9 @@ CharizardSprite:: ; full walking sheet (2026-12-07); every Charizard form
 ClefairySprite:: ; full walking sheet (2026-12-07); every Clefairy form. Was a 16x48 doll in "Yellow Legacy Pokemon Sprites"
 	INCBIN "gfx/sprites/clefairy.2bpp"
 	ASSERT @ - ClefairySprite == 24 tiles
+RaichuSprite:: ; full walking sheet (2026-12-13); every Raichu form
+	INCBIN "gfx/sprites/raichu.2bpp"
+	ASSERT @ - RaichuSprite == 24 tiles
 ; Generic category walking sheets (2026-12-09): followers, bosses and overworld
 ; mons whose species has no dedicated sheet, by party icon category.
 GenericBugSprite::

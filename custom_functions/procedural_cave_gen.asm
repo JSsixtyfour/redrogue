@@ -905,6 +905,7 @@ PCGetDedicatedPokemonSprite::
 	db SANDSLASH, SPRITE_SANDSLASH ; 2026-12-07
 	db CHARIZARD, SPRITE_CHARIZARD ; 2026-12-07
 	db CLEFAIRY, SPRITE_CLEFAIRY   ; 2026-12-07
+	db RAICHU, SPRITE_RAICHU       ; 2026-12-13
 .speciesSpritesEnd
 
 ; Forms that share an overworld sheet: db species, form index, SPRITE_*.
@@ -915,7 +916,6 @@ PCGetDedicatedPokemonSprite::
 .formSprites
 	db MR_MIME, 1, SPRITE_MR_MIME  ; Galarian Mr. Mime
 	db SLOWPOKE, 1, SPRITE_SLOWPOKE ; Galarian Slowpoke
-	db RAICHU, 1, SPRITE_FAIRY     ; Alolan Raichu (Raichu is Monster)
 	db TENTACOOL, 1, SPRITE_MONSTER ; Toedscool (Tentacool is Seel)
 	db TENTACRUEL, 1, SPRITE_MONSTER ; Toedscruel (Tentacruel is Seel)
 	db VULPIX, 1, SPRITE_FAIRY     ; Alolan Vulpix (Vulpix is Monster)

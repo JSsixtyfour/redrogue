@@ -115,9 +115,14 @@ def run_sample(args) -> list[dict]:
     except Exception as e:  # noqa: BLE001 - recorded, not fatal
         return [{"sample": sample, "round": round_number, "arm": arm, "error": f"build: {e}"}
                 for arm in played.ARMS]
+    # Every state boots the same lobby down the same path, so without a reseed the
+    # enemy parties vary only with the rebuild's frame count: the first full run
+    # (2026-12-13) drew one Lass party in 57 of 100 round-6 samples. One seed per
+    # sample, shared by its three arms.
+    rng_seed = (round_number, sample & 0xFF, sample >> 8, 0xC5)
     out = []
     for arm in played.ARMS:
-        result = played.fight(state, arm, sample, "HARD", 60_000)
+        result = played.fight(state, arm, sample, "HARD", 60_000, rng_seed=rng_seed)
         out.append({"seed": sample, "sample": sample, "round": round_number, "difficulty": "HARD",
                     "synthetic": True, "team": team, **result})
     return out
