@@ -10,11 +10,9 @@ import io
 import re
 import unittest
 
-from source_constants import parse_rgbds_constants
 from test_smoke import HarnessTestCase, REPO_ROOT
 
 POINTERS = REPO_ROOT / "crysaudio/music_pointers_red.asm"
-MUSIC = parse_rgbds_constants(REPO_ROOT / "constants/music_constants.asm")
 SOUND_CHANNEL_ON = 1 << 0
 
 
@@ -84,37 +82,6 @@ class SongTableTest(HarnessTestCase):
                         self.assertEqual(start, expected[n], f"{label}: channel {n} start")
                     else:
                         self.assertFalse(on, f"{label}: channel {n} should be silent")
-
-    def test_credits_song_loops_on_every_channel(self) -> None:
-        # Red Rogue's credits roll outlasts the song, so its three channels end in
-        # `sound_loop 0` back to their own starts. Measured 2026-10-28: one pass is 5880
-        # frames and all three loop within one frame of each other; channel 1 runs its
-        # setup commands in the same frame, so it reappears 18 bytes past its start.
-        h = self.harness
-        assert h is not None
-        h.boot_fight2(seed=1)
-        h.register_hook("PlayMusic",
-                        lambda _c: setattr(h.pyboy.register_file, "A", MUSIC["MUSIC_CREDITS"]))
-        h.call_routine("PlayMusic", limit=600)
-        starts = {n: h.symbols.get(f"Music_RBYCredits_Ch{n}")[1] for n in (1, 2, 3)}
-
-        def address(n):
-            return h.read8(f"wChannel{n}MusicAddress") | h.read8(f"wChannel{n}MusicAddress", 1) << 8
-
-        prev = {n: address(n) for n in starts}
-        looped = {}
-        for frame in range(1, 6200):
-            h.tick(1)
-            for n, start in starts.items():
-                now = address(n)
-                if n not in looped and now < prev[n] and 0 <= now - start < 32 and prev[n] - start > 64:
-                    looped[n] = frame
-                prev[n] = now
-            if len(looped) == 3:
-                break
-        self.assertEqual(sorted(looped), [1, 2, 3], f"channels that looped: {looped}")
-        self.assertLessEqual(max(looped.values()) - min(looped.values()), 2, looped)
-        self.assertEqual(h.read8("wMusicID"), MUSIC["MUSIC_CREDITS"])
 
 
 if __name__ == "__main__":

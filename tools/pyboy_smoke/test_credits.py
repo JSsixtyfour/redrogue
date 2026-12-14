@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 
 from harness import RedRogueHarness
+from source_constants import parse_rgbds_constants
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ARTIFACTS = Path(__file__).resolve().parent / "artifacts"
@@ -147,6 +148,34 @@ class CreditsMenuRollTest(unittest.TestCase):
 
     def wait_boundaries(self, n: int) -> None:
         self.wait_for(lambda: len(self.boundaries) >= n, f"{n} credits screens", 3000)
+
+    def test_credits_song_loops_on_every_channel(self) -> None:
+        # The normal credits entry stops the previous audio before starting the song.
+        # Each channel should wrap to its own start around 5,880 frames into playback.
+        self.open_credits("a")
+        h = self.h
+        music = parse_rgbds_constants(REPO_ROOT / "constants/music_constants.asm")
+        self.assertEqual(h.read8("wMusicID"), music["MUSIC_CREDITS"])
+        starts = {n: h.symbols.get(f"Music_RBYCredits_Ch{n}")[1] for n in (1, 2, 3)}
+
+        def address(n: int) -> int:
+            return int.from_bytes(h.read_bytes(f"wChannel{n}MusicAddress", 2), "little")
+
+        previous = {n: address(n) for n in starts}
+        looped = {}
+        for frame in range(1, 6200):
+            self.step()
+            for n, start in starts.items():
+                current = address(n)
+                # In the wrap frame the engine also reads the setup and first note.
+                if current < previous[n] and 0 <= current - start < 32 and previous[n] - start > 64:
+                    looped.setdefault(n, frame)
+                previous[n] = current
+            if len(looped) == len(starts):
+                break
+        self.assertEqual(looped.keys(), starts.keys(), f"channels that looped: {looped}")
+        self.assertLessEqual(max(looped.values()) - min(looped.values()), 2, looped)
+        self.assertEqual(h.read8("wMusicID"), music["MUSIC_CREDITS"])
 
     def test_select_toggles_fast_and_start_skips(self) -> None:
         self.open_credits("a")
