@@ -2,7 +2,7 @@
 
 ReadTrainer builds real parties, as the resident battle does: class LASS with
 wMoneyMatchState's ACTIVE and NO_PAYOUT bits set (FacSuperNerdTalk's arming),
-in rounds 3 and 7 (the two edges of her window) at HARD.
+in rounds 3 and 6 (the two edges of her window: rounds 4 and 7 have no wild area) at HARD.
 
   - every species comes from her band's pool in PARTY_ROSTER.md and is fielded
     as drawn: never evolved, so never fully evolved for the run;
@@ -43,9 +43,9 @@ NO_PAYOUT = 1 << RAM["BIT_MONEY_MATCH_NO_PAYOUT"]
 FINAL_BIT = 1 << RAM["BIT_ROGUE_FINAL_TRAINER"]
 DV_FLOOR = {1: 10, 2: 12, 3: 14}      # AIEnemyDVFloorTable, by tier
 # Her 0-based band -> the doc band whose pool she draws (CupLassBandPools).
-DOC_BAND = {0: 2, 1: 2, 2: 3, 3: 4}
-# Round index (gyms beaten) for "round 3" and "round 7" of the plan.
-EDGE_ROUNDS = (2, 6)
+DOC_BAND = {0: 2, 1: 2, 2: 3, 3: 3}
+# Round index (gyms beaten) for "round 3" and "round 6": her first and last rounds.
+EDGE_ROUNDS = (2, 5)
 
 
 def _final_route_levels(round_index: int) -> tuple[int, int]:

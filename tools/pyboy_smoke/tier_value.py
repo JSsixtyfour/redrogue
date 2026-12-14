@@ -188,6 +188,7 @@ def play(matchup: dict, arm: tuple, *, rom: str, policy: str, max_steps: int) ->
             def as_wild(_c) -> None:
                 counts["random_choices"] += 1
                 h.write8("hIsInBattle", 1)
+                h.write8("wAITier", 0)   # since 2026-12-13 a wild mon with wAITier set uses the AI
             h.register_hook("ChooseEnemyMove.choose", as_wild)
             h.register_hook("ChooseEnemyMove.chooseRandomMove", lambda _c: h.write8("hIsInBattle", 2))
         outcome: dict = {}

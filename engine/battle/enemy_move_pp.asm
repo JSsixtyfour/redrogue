@@ -55,7 +55,14 @@ ChooseEnemyMove::
 	ld hl, wEnemyMonMoves
 	ldh a, [hIsInBattle]
 	dec a
+	jr nz, .trainerAI
+; A wild mon draws at random, unless WildBossArmAI (init_battle_variables.asm)
+; armed it at battle start: a wild-area boss with a tier this round sets
+; wAITier, which an ordinary wild battle leaves at 0.
+	ld a, [wAITier]
+	and a
 	jr z, .chooseRandomMove ; wild encounter
+.trainerAI
 	farcall AIEnemyTrainerChooseMoves ; hl = the candidates (wBuffer)
 .chooseRandomMove
 	push hl

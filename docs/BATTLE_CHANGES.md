@@ -204,7 +204,17 @@ out. Vanilla enemies had infinite PP, so endless Wrap is no longer possible.
 
 **Items.** Trainers use none.
 
-**Wild Pokémon,** wild-area bosses included, pick their moves at random, as in vanilla.
+**Wild Pokémon** pick their moves at random, as in vanilla. **A wild area's boss** thinks like a trainer later
+in the run, by the same tiers as trainers (below), but never switches out. It still has a wild Pokémon's DVs and
+no stat experience.
+
+| Difficulty | R2 | R3 | R5 | R6 | R8 |
+|---|---|---|---|---|---|
+| Very Easy | random | random | random | random | random |
+| Easy | random | random | 0 | 0 | 0 |
+| Normal | random | random | 0 | 0 | 1 |
+| Hard | random | 0 | 1 | 1 | 2 |
+| Very Hard | random | 0 | 1 | 2 | 3 |
 
 **Trainer moves.** A trainer's Pokémon either uses a hand-picked set or rolls its moves. Hand-picked sets come from
 Pokémon Stadium rentals, Smogon guides, sets posted by named players, and Red Rogue's own. A move learned only from a TM
@@ -296,17 +306,17 @@ top of the area's wild battles. On Hard, the wild-area boss is level 21, 27, 36,
 5, 6 and 8. Your starter usually trails the wild boss by more levels than it trails the gym leader’s
 ace later in the same round.
 
-**The Cup Lass.** On Normal, Hard and Very Hard, on the way to gyms 3 to 7, a Lass sometimes stands where
-the Super Nerd or PokéManiac would: in 1 Facility in 5 and about 1 cave in 8. She never appears on Easy or
-Very Easy. She fights at the levels of a route's last trainer (on
-Hard, 20 to 24 on the way to the 3rd gym and 39 to 42 on the way to the 7th), one AI tier above that
+**The Cup Lass.** On Normal, Hard and Very Hard, in the wild areas on the way to the 3rd, 5th and 6th
+gyms, a Lass sometimes stands where the Super Nerd or PokéManiac would: in 1 Facility in 5 and about 1
+cave in 8. She never appears on Easy or Very Easy. She fights at the levels of a route's last trainer (on
+Hard, 20 to 24 on the way to the 3rd gym and 37 to 40 on the way to the 6th), one AI tier above that
 round's other route trainers. Her Pokémon are never fully evolved, and each is one another trainer would
 already have evolved at its level: a Charmander at level 20 counts, an Omanyte at 25 does not. Evolutions
-by stone or trade count from level 35, or from the level they need if that is higher. She draws from 58
-species: 20 on the way to gyms 3 and 4, 55 for gyms 5 and 6, 58 for gym 7 (no Magikarp or Weedle). Every one
-of her Pokémon uses a hand-picked set, whatever its level: a Pika Cup or Petit Cup set from Pokémon
-Stadium, or a set no other trainer can use because their copy of that Pokémon has evolved before the
-set's levels (534 sets in all, such as Bulbasaur with Sleep Powder, Razor Leaf, Body Slam and Substitute).
+by stone or trade count from level 35, or from the level they need if that is higher. She draws from 55
+species: 20 on the way to the 3rd gym, all 55 for the 5th and 6th (no Magikarp or Weedle). Every one of her
+Pokémon uses a hand-picked set, whatever its level: a Pika Cup or Petit Cup set from Pokémon Stadium, or a
+set no other trainer can use because their copy of that Pokémon has evolved before the set's levels (514
+sets in all, such as Bulbasaur with Sleep Powder, Razor Leaf, Body Slam and Substitute).
 There is no bet and her prize money is normal; beating her also gives one HP Up, Protein, Iron, Carbos,
 Calcium or PP Up.
 
@@ -471,8 +481,9 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-13 | - | **Wild-area bosses think like trainers later in the run.** They used to pick a random move every turn. Now they pick their moves with the trainer AI: on Hard, tier 0 from round 3, tier 1 in rounds 5 and 6, and tier 2 in round 8. Normal reaches tier 1 at round 8, Easy uses tier 0 from round 5, Very Hard reaches tier 3 at round 8, and Very Easy stays random. Round 2's boss is random on every setting. See the table under "Wild Pokémon". A boss never switches out, and its DVs and stat experience are unchanged. Against a test bot in our measurements, a boss using tier 0 played like a random-move boss 3 to 4 levels higher, tier 1 like one about 5 higher, and tier 2 like one 7 or more higher. |
 | 2026-12-13 | - | Route trainers can now roll Selfdestruct and Explosion under the usual level and TM rules. Trainers who roll Dream Eater without a sleep move now try to replace it with another attack. Hand-picked movesets are unchanged. |
-| 2026-12-13 | - | **New wild-area trainer: the Cup Lass.** On Normal, Hard and Very Hard, on the way to gyms 3 to 7, she takes the place of the Super Nerd or PokéManiac in 1 Facility in 5 and about 1 cave in 8. Her Pokémon are never fully evolved, each is one another trainer would already have evolved at its level, and each uses a Pika Cup or Petit Cup set from Pokémon Stadium or a hand-picked set no other trainer can use (534 sets over 58 species). She fights at a route's last-trainer levels (on Hard, 20 to 24 for the 3rd gym up to 39 to 42 for the 7th), one AI tier above that round's other route trainers, and gives an HP Up, Protein, Iron, Carbos, Calcium or PP Up when beaten. See Wild areas above |
+| 2026-12-13 | - | **New wild-area trainer: the Cup Lass.** On Normal, Hard and Very Hard, in the wild areas on the way to the 3rd, 5th and 6th gyms, she takes the place of the Super Nerd or PokéManiac in 1 Facility in 5 and about 1 cave in 8. Her Pokémon are never fully evolved, each is one another trainer would already have evolved at its level, and each uses a Pika Cup or Petit Cup set from Pokémon Stadium or a hand-picked set no other trainer can use (514 sets over 55 species). She fights at a route's last-trainer levels (on Hard, 20 to 24 for the 3rd gym up to 37 to 40 for the 6th), one AI tier above that round's other route trainers, and gives an HP Up, Protein, Iron, Carbos, Calcium or PP Up when beaten. See Wild areas above |
 | 2026-12-13 | [`80a382e4`](https://github.com/JSsixtyfour/redrogue/commit/80a382e4) | **More hand-picked trainer sets.** 154 sets from Pokémon Stadium rentals, Smogon guides and named players were left out because a TM move in them comes later than the levels they were meant for. They now appear from that move's level instead, over the same spread of levels: a Pika Cup rental meant for levels 15-20 that uses Body Slam now appears at 36-41. 21 of Red Rogue's own sets left out the same way had one move changed and are back at their own levels. Body Slam became Rage (Bulbasaur), Mega Punch (Squirtle, Psyduck), Stomp (Lickitung), Aurora Beam (Seel), Double Kick (Eevee) or Take Down (Ivysaur, Arcanine). Blizzard became Aurora Beam (Horsea) or Ice Beam (Tentacruel, Jynx, Wigglytuff). Psychic became Confusion (Drowzee) or Psybeam (Slowpoke). Explosion became Selfdestruct (Electrode, Magcargo). Earthquake became Dig (Machoke, Quagsire, Alolan Diglett). Swift became Quick Attack (Pidgey) |
 | 2026-12-13 | [`80a382e4`](https://github.com/JSsixtyfour/redrogue/commit/80a382e4) | **Gym leaders play exactly one AI tier above the trainers of their own round.** Some leaders were reading the next round's tier and ended up two tiers above their own round's trainers: on Hard the 2nd gym's leader was tier 2 (now 1) and the 4th gym's tier 3 (now 2); on Normal the 3rd gym's leader was tier 2 (now 1); on Very Hard the 3rd gym's leader was tier 3 (now 2). The tier also sets the leader's DVs and stat experience (see the tier table), so those leaders' Pokémon are a little weaker too. Every other leader, and every trainer, is unchanged. Easy and Very Easy are unchanged |
 | 2026-12-13 | [`80a382e4`](https://github.com/JSsixtyfour/redrogue/commit/80a382e4) | **The Champion is one level higher:** their team is level 60 to 65 on Hard, up from 59 to 64. Our balance model (2,000 simulated runs on Hard) had the Champion's best Pokémon about 2.6 levels above a typical starter, less than the 8th gym leader's 3.3. It is now about 3.6, the biggest lead of any gym leader, Elite Four member or Champion. The Elite Four are unchanged at about 2.2. Other difficulty settings put the Champion's best Pokémon at level 59 on Very Easy, 61 on Easy, 63 on Normal and 69 on Very Hard |

@@ -325,7 +325,7 @@ GetBaseBattleMusicCategory:
 ; the overworld loop clears that bit after every battle, so an ordinary wild
 ; encounter never sees it. The facility's fake-ball Voltorbs take the same
 ; path from slots 6-9, hence the slot test.
-IsStageBossBattle:
+IsStageBossBattle::
 	ld a, [wProcCemBossBattle]
 	and a
 	jr nz, .yes

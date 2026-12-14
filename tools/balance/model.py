@@ -447,14 +447,27 @@ def ai_tier_raw(g: GameData, progress: int, difficulty: str, leader: bool = Fals
     return min(tier, g.ai_tier_ceiling[d])
 
 
+def boss_ai_tier_raw(g: GameData, progress: int, difficulty: str) -> int | None:
+    """WildBossAITier (engine/battle/init_battle_variables.asm): the wild-area boss's AI
+    tier from BossAITierByRound, AIResolveTier's round arithmetic, no bumps; None = no
+    AI (the wild random draw), or a what-if `pct:N` difficulty."""
+    if difficulty not in DIFFICULTIES:
+        return None
+    rnd = min((progress - 1) // g.knobs["ROUND_BATTLES"] if progress else 0, g.knobs["NUM_ROGUE_ROUNDS"])
+    return g.boss_ai_rows[DIFFICULTIES.index(difficulty)][rnd]
+
+
 def ai_tier(g: GameData, battle: "Battle", difficulty: str) -> int | None:
-    """The AI tier a battle is fought at, or None for a wild battle (wild Pokemon,
-    bosses included, choose moves at random: ChooseEnemyMove skips the trainer AI).
+    """The AI tier a battle is fought at, or None for no AI. Wild Pokemon choose moves
+    at random (ChooseEnemyMove's wild branch); a wild-area boss uses BossAITierByRound
+    since 2026-12-13 (WildBossArmAI), which is None early and on VERY EASY.
     BIT_ROGUE_FINAL_TRAINER: read_trainer_party clears it for every trainer and only
     GetRandRoster sets it, at FINAL_ROUTE_STEP / FINAL_GYM_TRAINER_STEP after the
     Money Match override, so only rosters (battle.step set) can carry it; party-spec
     fights (leaders, mini-bosses, stage events, E4, Champion) never do. The E4 and
     Champion sit in the last round column, already at every difficulty's ceiling."""
+    if battle.kind == "wild_boss":
+        return boss_ai_tier_raw(g, battle.count, difficulty)
     if not battle.trainer:
         return None
     k = g.knobs
@@ -545,7 +558,7 @@ def cup_lass_battle(g: GameData, cfg: Config, count: int, rng: random.Random) ->
     idx = round_of(g, count)
     block = g.tables.route[idx]
     base = block.min_level + block.final_bonus
-    pool = cup_lass_pools()[min(max(idx // 2, 1), 3) + 1]
+    pool = cup_lass_pools()[min(max(idx // 2, 1), 2) + 1]   # CupLassBandPools: bands 2-3
     mons: list[tuple[str, int]] = []
     for _ in range(sum(block.final_counts)):
         lv = apply_difficulty(base + (rng.randrange(block.level_range) if block.level_range else 0),

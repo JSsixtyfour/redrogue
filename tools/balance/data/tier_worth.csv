@@ -2,6 +2,7 @@
 # replaced per group by --write-worth. T0 = 0 by definition; wild Pokemon have no AI.
 # Level calibration: per-round slopes shrunk toward the run's average (shrunk_slopes). INFORMATIONAL ONLY:
 # curve.py prints an effective gap from it; no curve rule, target or solve reads it.
+# wild_boss: boss_type_aware.jsonl, written 2026-12-13
 # stage_event: stage_event_type_aware.jsonl, written 2026-12-13
 # miniboss: miniboss_type_aware.jsonl, written 2026-12-13
 # trainer: trainers_type_aware.jsonl, written 2026-12-13
@@ -85,3 +86,19 @@ stage_event,6,3,11.45
 stage_event,8,1,2.59
 stage_event,8,2,9.20
 stage_event,8,3,11.55
+wild_boss,2,0,-0.37
+wild_boss,2,1,1.50
+wild_boss,2,2,6.96
+wild_boss,2,3,5.75
+wild_boss,3,0,2.64
+wild_boss,3,1,5.21
+wild_boss,3,2,7.87
+wild_boss,3,3,6.64
+wild_boss,5,0,3.74
+wild_boss,5,1,4.72
+wild_boss,5,2,13.39
+wild_boss,5,3,9.92
+wild_boss,6,0,3.96
+wild_boss,6,1,5.16
+wild_boss,6,2,8.05
+wild_boss,6,3,8.06

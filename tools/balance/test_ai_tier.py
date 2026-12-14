@@ -36,8 +36,19 @@ class LeaderRuleTest(unittest.TestCase):
 
 class BattleMappingTest(unittest.TestCase):
     def test_wild_battles_have_no_ai(self):
-        b = model.Battle("wild_boss", 20, [("PIDGEY", 30)], False)
+        b = model.Battle("wild", 20, [("PIDGEY", 30)], False)
         self.assertIsNone(model.ai_tier(G, b, "hard"))
+
+    def test_wild_boss_follows_the_boss_ramp(self):
+        # BossAITierByRound (WildBossArmAI, 2026-12-13): wild areas stand in for rounds
+        # 2, 3, 5, 6 and 8. Owner's ramp, by difficulty, in that order.
+        want = {"very_easy": [None] * 5, "easy": [None, None, 0, 0, 0], "normal": [None, None, 0, 0, 1],
+                "hard": [None, 0, 1, 1, 2], "very_hard": [None, 0, 1, 2, 3]}
+        for d, tiers in want.items():
+            got = [model.ai_tier(G, model.Battle("wild_boss", (r - 1) * R + 1, [("PIDGEY", 30)], False), d)
+                   for r in (2, 3, 5, 6, 8)]
+            with self.subTest(difficulty=d):
+                self.assertEqual(got, tiers)
 
     def test_final_bump_only_for_final_roster_steps(self):
         rng = random.Random(1)

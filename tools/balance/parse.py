@@ -694,6 +694,8 @@ class GameData:
     # AITierCeiling (one per DIFFICULTY_* value), engine/battle/ai/ai_core.asm.
     ai_tier_rows: tuple[tuple[int, ...], ...] = ()
     ai_tier_ceiling: tuple[int, ...] = ()
+    # BossAITierByRound (WildBossArmAI), None = no AI (the wild random draw).
+    boss_ai_rows: tuple[tuple[int | None, ...], ...] = ()
 
 
 AI_CORE = "engine/battle/ai/ai_core.asm"
@@ -722,6 +724,32 @@ def load_ai_tiers() -> tuple[tuple[tuple[int, ...], ...], tuple[int, ...]]:
     if not rows or len(ceiling) != len(rows):
         raise ValueError(f"{AI_CORE}: AITierByRound/AITierCeiling not parsed ({len(rows)} rows, {len(ceiling)} ceilings)")
     return tuple(rows), tuple(ceiling)
+
+
+BOSS_AI = "engine/battle/init_battle_variables.asm"
+
+
+def load_boss_ai_tiers() -> tuple[tuple[int | None, ...], ...]:
+    """BossAITierByRound (WildBossArmAI): the wild-area boss's AI tier per difficulty
+    row and round, None = NO_BOSS_AI (the wild random move draw)."""
+    consts = parse_rgbds_constants(ROOT / "constants" / "ai_constants.asm", load_round_constants())
+    rows: list[tuple[int | None, ...]] = []
+    inside = False
+    for raw in _lines(BOSS_AI):
+        code = _code(raw)
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*::?$", code):
+            inside = code.rstrip(":") == "BossAITierByRound"
+            continue
+        if not inside or not code.startswith("db "):
+            continue
+        vals = []
+        for tok in (t.strip() for t in code[3:].split(",")):
+            v = _int(tok) if re.fullmatch(_NUM, tok) else consts["NO_BOSS_AI"] if tok == "B_NONE" else consts[tok]
+            vals.append(None if v == consts["NO_BOSS_AI"] else v)
+        rows.append(tuple(vals))
+    if not rows:
+        raise ValueError(f"{BOSS_AI}: BossAITierByRound not parsed")
+    return tuple(rows)
 
 
 ENDLESS_LEVELS = "data/balance/endless_levels.asm"
@@ -767,6 +795,7 @@ def load_all() -> GameData:
         endless_rows=load_endless_rows(),
     )
     data.ai_tier_rows, data.ai_tier_ceiling = load_ai_tiers()
+    data.boss_ai_rows = load_boss_ai_tiers()
     _validate(data)
     return data
 

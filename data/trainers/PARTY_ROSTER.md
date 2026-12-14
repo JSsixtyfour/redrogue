@@ -636,17 +636,19 @@ come from here.
 
 A Lass who fields first- and middle-stage Pokemon with movesets other trainers never show
 (CUP_LASS_PLAN.md, 2026-12-13). She takes the Super Nerd's place in the Cave subroom and the
-Facility, only in rounds 3-7 and only on Normal or harder. **Her pool is never evolved** (`NO_EVOLVE`
+Facility, only in rounds 3, 5 and 6 (rounds 4 and 7 have no wild area) and only on
+Normal or harder. **Her pool is never evolved** (`NO_EVOLVE`
 in `tools/gen_party_roster.py`): list the stage you want her to field. Every entry must be able to
 evolve. **Her pools are not band pools:** `tools/gen_party_roster.py` writes them to
 `data/trainers/cup_lass_pools.asm` (bank $39, where band pools live, has no room), so only Fodder
-lists, untagged Kanto species only, bands 2-4. Band 4 is drawn in round 7 only.
+lists, untagged Kanto species only, bands 2-3. Band 2 is drawn in round 3, band 3 in rounds 5
+and 6.
 
 **Under-evolved only:** a mon of hers must be one another trainer would already have evolved at
 its level (her draw is redrawn otherwise, in the game). Trainers evolve by level, and stone or
 trade evolutions at 35 or their level if higher: an Omanyte at 25 does not count (40), a
-Charmander at 20 does (16), Pikachu only from 35, Kadabra and Haunter only from 42 (round 7's
-top level). An entry that can never count in its band at Hard's levels is a lint warning (Normal
+Charmander at 20 does (16), Pikachu only from 35, Kadabra and Haunter only from 42 (never in
+her rounds). An entry that can never count in its band at Hard's levels is a lint warning (Normal
 lowers her levels).
 
 **The lists** (2026-12-13): every Kanto species with a Pika Cup or Petit Cup set that can count as
@@ -663,9 +665,6 @@ entirely at levels 1-100. Her mix takes them at any level, each keeping its own 
 
 **Band 3: rounds 5-6**
 - Fodder: Abra, Bellsprout, Bulbasaur, Charmander, Charmeleon, Clefairy, Cubone, Diglett, Dratini, Drowzee, Eevee, Ekans, Exeggcute, Gastly, Geodude, Goldeen, Growlithe, Horsea, Ivysaur, Jigglypuff, Kabuto, Koffing, Krabby, Machop, Magnemite, Mankey, Meowth, Nidoran F, Nidoran M, Nidorina, Nidorino, Oddish, Omanyte, Paras, Pidgeotto, Pidgey, Pikachu, Poliwag, Poliwhirl, Ponyta, Psyduck, Rattata, Sandshrew, Seel, Shellder, Slowpoke, Spearow, Squirtle, Staryu, Tentacool, Venonat, Voltorb, Vulpix, Wartortle, Zubat
-
-**Band 4: rounds 7-8**
-- Fodder: Abra, Bellsprout, Bulbasaur, Charmander, Charmeleon, Clefairy, Cubone, Diglett, Dratini, Drowzee, Eevee, Ekans, Exeggcute, Gastly, Geodude, Goldeen, Growlithe, Haunter, Horsea, Ivysaur, Jigglypuff, Kabuto, Kadabra, Koffing, Krabby, Machop, Magnemite, Mankey, Meowth, Nidoran F, Nidoran M, Nidorina, Nidorino, Oddish, Omanyte, Paras, Pidgeotto, Pidgey, Pikachu, Poliwag, Poliwhirl, Ponyta, Psyduck, Rattata, Rhyhorn, Sandshrew, Seel, Shellder, Slowpoke, Spearow, Squirtle, Staryu, Tentacool, Venonat, Voltorb, Vulpix, Wartortle, Zubat
 
 ## Champions
 

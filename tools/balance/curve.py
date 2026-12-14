@@ -348,7 +348,7 @@ def ai_tier_table(runs) -> dict[int, dict[str, Counter]]:
 def fmt_ai_tiers(table, title: str = "AI tier by round and fight") -> list[str]:
     """One tier per cell, or each tier's share when a cell mixes them. Wild and Wild boss
     are "-" (no AI); an empty cell means the round has no such fight."""
-    cols = [c for c in COLUMNS if c not in ("Wild", "Wild boss")]
+    cols = [c for c in COLUMNS if c != "Wild"]
 
     def cell(r: int, c: str) -> str:
         n = table.get(r, {}).get(c)
@@ -359,7 +359,8 @@ def fmt_ai_tiers(table, title: str = "AI tier by round and fight") -> list[str]:
             return f"T{next(iter(n))}"
         return " / ".join(f"T{t} {100 * k / total:.0f}%" for t, k in sorted(n.items()))
 
-    out = [f"### {title}", "", "Wild Pokemon and wild bosses pick moves at random (no AI).", "",
+    out = [f"### {title}", "", "Wild Pokemon pick moves at random (no AI); a wild-area boss uses BossAITierByRound "
+           "(blank in its column = random moves).", "",
            "| Round | " + " | ".join(cols) + " |", "|---" * (len(cols) + 1) + "|"]
     for r in range(1, 9):
         out.append(f"| {r} | " + " | ".join(cell(r, c) for c in cols) + " |")
@@ -396,12 +397,14 @@ def effective_gap_table(runs, worth) -> dict[int, dict[str, tuple[float, bool]]]
                 continue
             col = GROUPS.get(kind, kind)
             add, ok = 0.0, True
-            if tier:
+            # A trainer's T0 is the baseline (worth 0). A wild boss's baseline is the
+            # random draw, so its T0 has a measured worth too (group wild_boss).
+            if tier or (kind == "wild_boss" and tier is not None):
                 # Each kind's own measured rows first; mini-bosses and stage events fall
                 # back to the ordinary-trainer rows when theirs are missing.
                 own = {"leader": "leader", "miniboss": "miniboss", "victory_road": "miniboss",
-                       "stage_event": "stage_event"}.get(kind, "trainer")
-                group = own if (own, rnd, tier) in worth else "trainer"
+                       "stage_event": "stage_event", "wild_boss": "wild_boss"}.get(kind, "trainer")
+                group = own if (own, rnd, tier) in worth or kind == "wild_boss" else "trainer"
                 if (group, rnd, tier) in worth:
                     add = worth[(group, rnd, tier)]
                 else:

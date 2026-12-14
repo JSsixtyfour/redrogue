@@ -534,10 +534,12 @@ DEF MONEY_MATCH_STEP          EQU 3
 	ASSERT MONEY_MATCH_STEP >= 1 && MONEY_MATCH_STEP < FINAL_ROUTE_STEP, \
 		"Money Match must be an ordinary route step (no final-trainer bonus)"
 ; The Cup Lass (custom_functions/cup_lass.asm, CUP_LASS_PLAN.md) appears only in
-; these rounds, as round indexes (gyms beaten): 2..6 = on the way to Gyms 3-7.
-; tools/gen_party_roster.py reads both for its band lint.
+; these rounds, as round indexes (gyms beaten): 2..5 = on the way to Gyms 3-6.
+; Rounds 4 and 7 skip the route, so they have no wild area: her real rounds are
+; 3, 5 and 6 (measured 2026-12-13, 0 wild-area entries in those rounds over 100
+; played seeds). tools/gen_party_roster.py reads both for its band lint.
 DEF CUP_LASS_FIRST_ROUND EQU 2
-DEF CUP_LASS_LAST_ROUND  EQU 6
+DEF CUP_LASS_LAST_ROUND  EQU 5
 ; Out of 256: the share of Super Nerd slots (his, or the PokeManiac's in his
 ; object) that she takes in those rounds. 51 = 20%, the PokeManiac's odds.
 DEF CUP_LASS_ODDS        EQU 51

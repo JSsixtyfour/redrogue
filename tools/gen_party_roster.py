@@ -423,8 +423,8 @@ def lint_own_pool(chars):
                 if form is not None or g != "kanto":
                     out.append(("error", "{} band {}: {} must be an untagged species (her draw "
                                 "has no run groups)".format(c["prefix"], band, sp)))
-        if sorted(c["bands"]) != [2, 3, 4]:
-            out.append(("error", "{}: bands 2, 3 and 4 are drawn (CupLassBandPools)".format(c["prefix"])))
+        if sorted(c["bands"]) != [2, 3]:
+            out.append(("error", "{}: bands 2 and 3 are drawn (CupLassBandPools)".format(c["prefix"])))
     return out
 
 

@@ -172,7 +172,10 @@ class MovesetDecisionsTest(unittest.TestCase):
                 count = (rnd - 1) * R + 1
                 rng = Mock()
                 rng.randrange.return_value = 50
-                eligible = difficulty not in ("very_easy", "easy") and 3 <= rnd <= 7
+                # Her window from the source (rounds 3, 5 and 6 since 2026-12-13:
+                # rounds 4 and 7 have no wild area), not a literal.
+                first, last = g.constants["CUP_LASS_FIRST_ROUND"], g.constants["CUP_LASS_LAST_ROUND"]
+                eligible = difficulty not in ("very_easy", "easy") and first + 1 <= rnd <= last + 1
                 self.assertEqual(model.cup_lass_rolls(g, cfg, count, rng), eligible)
                 if not eligible:
                     rng.randrange.assert_not_called()

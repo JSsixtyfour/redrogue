@@ -56,6 +56,10 @@ DEF AI_MAX_ROUND EQU NUM_ROGUE_ROUNDS
 ; silent off-the-end table read.
 DEF NUM_AI_DIFFICULTY_ROWS EQU DIFFICULTY_VERY_HARD + 1
 
+; BossAITierByRound's "no AI" entry: the wild-area boss keeps the wild random
+; move draw (engine/battle/init_battle_variables.asm, WildBossArmAI).
+DEF NO_BOSS_AI EQU $ff
+
 ; --- Score array bounds ---
 ; Scores live in wBuffer+0..3. Lower is better. Saturating helpers clamp to this
 ; range so no stack of adjustments can wrap a byte into (or past) the

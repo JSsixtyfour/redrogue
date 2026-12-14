@@ -96,14 +96,16 @@ RosterThemedDraw::
 	and a
 	ret
 
-; Her pool per 0-based band (the doc's band - 1). Band 0 (rounds 1-2) never
-; spawns her; it reads band 1's pool so a forced battle still has a team.
+; Her pool per 0-based band (the doc's band - 1). She appears in rounds 3, 5 and
+; 6 only (CUP_LASS_*_ROUND): band 1 (round 3) and band 2 (rounds 5-6). Bands 0
+; and 3 never spawn her; they read the nearest pool so a forced battle still has
+; a team.
 CupLassBandPools:
 	table_width 2, CupLassBandPools
 	dw CupLassPool2
 	dw CupLassPool2
 	dw CupLassPool3
-	dw CupLassPool4
+	dw CupLassPool3
 	assert_table_length NUM_GYM_BANDS
 
 INCLUDE "data/trainers/cup_lass_pools.asm"
