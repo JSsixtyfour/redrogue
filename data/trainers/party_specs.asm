@@ -179,17 +179,14 @@ DEF GYM_BAND4_MIX       EQU MIX_ELITE
 ; AITierByRound pulls - that one scales how well the AI uses a moveset, this
 ; one scales what is in the moveset.
 ;
-; Explosion is forbidden on the ROUTE rows at every band and allowed from the
-; gym-trainer rows up. A random route battle ending to a one-shot Selfdestruct
-; reads as a feel-bad; the same move on a gym trainer is a threat the player
-; walked into knowingly.
+; Selfdestruct and Explosion use ordinary level-up eligibility and TM gates.
 MovesetMixTable::
 	table_width MIX_ENTRY_SIZE, MovesetMixTable
 	;   learn full rand rTM TMonly set  tier_mask                rank_row        tm_cap require         forbid              fallback
-	mix     0,   0,   0,   0,  0,   0,  0,                       RANK_ROW_BAD,    0,   0,              MOVEFLAG_EXPLOSION, MSRC_LEARNSET       ; ROUTE_EARLY
-	mix     0,   0,   1,   0,  0,   0,  0,                       RANK_ROW_EASY,   0,   0,              MOVEFLAG_EXPLOSION, MSRC_LEARNSET       ; ROUTE_MID
-	mix     0,   0,   1,   1,  0,   0,  0,                       RANK_ROW_NORMAL, 1,   0,              MOVEFLAG_EXPLOSION, MSRC_LEARNSET       ; ROUTE_LATE
-	mix     0,   0,   1,   2,  0,   0,  0,                       RANK_ROW_HARD,   1,   0,              MOVEFLAG_EXPLOSION, MSRC_LEARNSET       ; ROUTE_FINAL
+	mix     0,   0,   0,   0,  0,   0,  0,                       RANK_ROW_BAD,    0,   0,              0,                  MSRC_LEARNSET       ; ROUTE_EARLY
+	mix     0,   0,   1,   0,  0,   0,  0,                       RANK_ROW_EASY,   0,   0,              0,                  MSRC_LEARNSET       ; ROUTE_MID
+	mix     0,   0,   1,   1,  0,   0,  0,                       RANK_ROW_NORMAL, 1,   0,              0,                  MSRC_LEARNSET       ; ROUTE_LATE
+	mix     0,   0,   1,   2,  0,   0,  0,                       RANK_ROW_HARD,   1,   0,              0,                  MSRC_LEARNSET       ; ROUTE_FINAL
 	mix     0,   0,   0,   0,  0,   0,  0,                       RANK_ROW_EASY,   0,   0,              0,                  MSRC_RANDOM         ; TRAINER_EARLY
 	mix     0,   0,   0,   1,  0,   0,  0,                       RANK_ROW_NORMAL, 2,   0,              0,                  MSRC_RANDOM         ; TRAINER_MID
 	mix     0,   0,   0,   1,  0,   1,  TIER_EASY | TIER_NORMAL, RANK_ROW_NORMAL, 2,   0,              0,                  MSRC_RANDOM         ; TRAINER_LATE

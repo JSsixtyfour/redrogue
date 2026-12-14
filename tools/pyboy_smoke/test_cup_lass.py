@@ -58,11 +58,39 @@ def _final_route_levels(round_index: int) -> tuple[int, int]:
     return block[1] + block[6], block[1] + block[0] - 1 + block[6]
 
 
-def _cup_origin() -> int:
+def _cup_sets() -> dict[str, list[tuple[list[str], int]]]:
+    """{species: [(moves, origin id)]}: every record tools/gen_movesets.py tagged
+    TIER_CUP_LASS (tag_cup_lass), with the origin label it keeps."""
+    out: dict[str, list[tuple[list[str], int]]] = {}
+    species = None
     text = (REPO_ROOT / "data/trainers/movesets.asm").read_text(encoding="utf-8")
-    ids = set(re.findall(r",\s*(\d+),\s*1,\s*100\s*; roster CupLass", text))
-    assert len(ids) == 1, ids
-    return int(ids.pop())
+    for line in text.splitlines():
+        m = re.match(r"Moveset_(\w+)::", line)
+        if m:
+            species = m.group(1)
+            continue
+        m = re.match(r"\s*db (\w+), (\w+), (\w+), (\w+), ([\w |]+), (\d+), (\d+), (\d+)", line)
+        if m and species and "TIER_CUP_LASS" in m.group(5):
+            moves = [mv for mv in m.group(1, 2, 3, 4) if mv != "NO_MOVE"]
+            out.setdefault(species, []).append((moves, int(m.group(6))))
+    return out
+
+
+def _only_hers() -> dict[str, list[tuple[list[str], int]]]:
+    """The records emitted for her alone (`; cup lass`: TIER_CUP_LASS and nothing else)."""
+    out: dict[str, list[tuple[list[str], int]]] = {}
+    species = None
+    text = (REPO_ROOT / "data/trainers/movesets.asm").read_text(encoding="utf-8")
+    for line in text.splitlines():
+        m = re.match(r"Moveset_(\w+)::", line)
+        if m:
+            species = m.group(1)
+            continue
+        m = re.match(r"\s*db (\w+), (\w+), (\w+), (\w+), TIER_CUP_LASS, (\d+), ", line)
+        if m and species:
+            out.setdefault(species, []).append(
+                ([mv for mv in m.group(1, 2, 3, 4) if mv != "NO_MOVE"], int(m.group(5))))
+    return out
 
 
 class CupLassPartyTest(HarnessTestCase):
@@ -74,15 +102,9 @@ class CupLassPartyTest(HarnessTestCase):
         chars = {c["prefix"]: c for c in gen_party_roster.parse_doc(doc, names)}
         cls.pools = {band: {sp for sp, _, _ in lists["Fod"]}
                      for band, lists in chars["CupLass"]["bands"].items()}
-        tables = gen_party_roster.parse_signature_sets(doc, names)
-        cls.sets = {}
-        for t in tables:
-            if t["prefix"] == "CupLass":
-                for sp, moves in t["sets"]:
-                    cls.sets.setdefault(sp, []).append([m for m in moves if m != "NO_MOVE"])
+        cls.sets = _cup_sets()
         cls.graph = gen_party_roster.load_evolution_graph()
         cls.groups = gen_party_roster.load_rarity_groups()
-        cls.origin = _cup_origin()
         species = parse_rgbds_constants(REPO_ROOT / "constants/pokemon_constants.asm")
         cls.species_name = {}
         for name in gen_party_roster.load_species():
@@ -145,10 +167,9 @@ class CupLassPartyTest(HarnessTestCase):
                         self.assertTrue(any(self.groups.get(t) == "kanto"
                                             for t in self.graph.get(sp, [])),
                                         "{} is fully evolved in a Kanto run".format(sp))
-                        self.assertIn(mon["moves"], self.sets[sp],
+                        self.assertIn((mon["moves"], mon["origin"]), self.sets.get(sp, []),
                                       "{} L{} moves {} are not one of her sets".format(
                                           sp, mon["level"], mon["moves"]))
-                        self.assertEqual(mon["origin"], self.origin)
                         self.assertLessEqual(gen_movesets.trainer_evolve_level(sp), mon["level"],
                                              "{} L{} is not under-evolved".format(sp, mon["level"]))
                         self.assertTrue(lo <= mon["level"] <= hi,
@@ -172,38 +193,55 @@ class CupLassPartyTest(HarnessTestCase):
                                             "{} DVs {} under the T{} floor".format(
                                                 mon["species"], mon["dvs"], lass_tier - 1))
 
-    def test_spawn_roll_only_in_her_rounds(self) -> None:
-        """CupLassRollOdds (every resident roll): never outside rounds
-        CUP_LASS_FIRST_ROUND..LAST_ROUND, about CUP_LASS_ODDS/256 inside.
-        Each sample reloads one baseline and seeds the RNG afresh."""
+    def _roll_hits(self, round_index: int, samples: int, difficulty: str = "HARD") -> int:
+        """How many of `samples` CupLassRollOdds calls (every resident roll) say
+        "hers", each from one reloaded baseline with the RNG seeded afresh."""
         import io
         h = self.harness
-        h.park_before_hijack()
-        baseline = io.BytesIO()
-        h.save_state(baseline)
+        if not hasattr(self, "_baseline"):
+            h.park_before_hijack()
+            self._baseline = io.BytesIO()
+            h.save_state(self._baseline)
+        hits = 0
+        for i in range(samples):
+            self._baseline.seek(0)
+            h.load_state(self._baseline)
+            h.seed_rng((i * 7 + 1, (i * 13) ^ 0xA5, round_index, 1))
+            h.set_difficulty(difficulty)
+            h.write8("wEndlessDepth", 0)
+            h.write8("wBattleCount", round_index * R + 1)
+            hits += h.call_routine("CupLassRollOdds",
+                                   capture=lambda hh: bool(hh.pyboy.register_file.F & 0x10))
+        return hits
+
+    def test_spawn_roll_only_in_her_rounds(self) -> None:
+        """Never outside rounds CUP_LASS_FIRST_ROUND..LAST_ROUND, about
+        CUP_LASS_ODDS/256 inside (Hard)."""
         first, last = RAM["CUP_LASS_FIRST_ROUND"], RAM["CUP_LASS_LAST_ROUND"]
         hits = {}
         for round_index in range(0, ROUND["LAST_ROUND"] + 1):
             inside = first <= round_index <= last
-            samples = 64 if inside else 16
-            hits[round_index] = 0
-            for i in range(samples):
-                baseline.seek(0)
-                h.load_state(baseline)
-                h.seed_rng((i * 7 + 1, (i * 13) ^ 0xA5, round_index, 1))
-                h.write8("wEndlessDepth", 0)
-                h.write8("wBattleCount", round_index * R + 1)
-                carry = h.call_routine("CupLassRollOdds",
-                                       capture=lambda hh: bool(hh.pyboy.register_file.F & 0x10))
-                hits[round_index] += carry
+            hits[round_index] = self._roll_hits(round_index, 64 if inside else 16)
             with self.subTest(round=round_index + 1):
                 if not inside:
                     self.assertEqual(hits[round_index], 0, "she rolled outside her rounds")
-        inside_hits = sum(hits[r] for r in range(first, last + 1))
-        rate = inside_hits / (64 * (last - first + 1))
+        rate = sum(hits[r] for r in range(first, last + 1)) / (64 * (last - first + 1))
         expected = RAM["CUP_LASS_ODDS"] / 256
         self.assertTrue(expected - 0.08 <= rate <= expected + 0.08,
                         f"rate {rate:.2f} in her rounds, odds {expected:.2f}: {hits}")
+
+    def test_spawn_roll_only_on_normal_and_harder(self) -> None:
+        """Not on Easy or Very Easy (user, 2026-12-13); Normal, Hard and Very
+        Hard all roll her, in a round of her window."""
+        round_index = RAM["CUP_LASS_FIRST_ROUND"] + 1
+        for difficulty, allowed in (("VERY_EASY", False), ("EASY", False), ("NORMAL", True),
+                                    ("HARD", True), ("VERY_HARD", True)):
+            hits = self._roll_hits(round_index, 64, difficulty)
+            with self.subTest(difficulty=difficulty):
+                if allowed:
+                    self.assertGreater(hits, 0, "she never rolled")
+                else:
+                    self.assertEqual(hits, 0, "she rolled on an easy setting")
 
     def test_route_lass_is_untouched(self) -> None:
         count = EDGE_ROUNDS[0] * R + RAM["MONEY_MATCH_STEP"]
@@ -211,8 +249,9 @@ class CupLassPartyTest(HarnessTestCase):
             party, _, final = self._build("LASS", count, resident=False)
             with self.subTest(attempt=attempt):
                 self.assertFalse(final, "a route Lass got the tier bit")
-                self.assertTrue(all(m["origin"] != self.origin for m in party),
-                                "a route Lass drew a Cup Lass set")
+                only_hers = {(sp, tuple(mv), og) for sp, recs in _only_hers().items() for mv, og in recs}
+                self.assertFalse(any((m["species"], tuple(m["moves"]), m["origin"]) in only_hers
+                                     for m in party), "a route Lass drew a set emitted for her alone")
 
 
 import test_facility_subroom as tfs  # noqa: E402  (a module, so its classes are not collected here)

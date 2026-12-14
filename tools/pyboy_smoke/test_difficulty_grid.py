@@ -374,6 +374,13 @@ class DifficultyGridContractTest(unittest.TestCase):
                             f"{name} deals {total} units but its band fields "
                             f"teams of {smallest}")
 
+    def test_endgame_reserves_one_generated_slot(self):
+        for image in self.images:
+            row = self.mix_rows(image)[self.const["MIX_E4_SETS"]]
+            self.assertEqual(row[MSRC_SET], PARTY_LENGTH - 1)
+            self.assertEqual(sum(row[:MSRC_SET]), 0)
+            self.assertEqual(row[FALLBACK], QUOTA_COLUMNS.index("random_tm"))
+
     def test_quotas_never_exceed_a_full_party(self):
         """An over-full mix silently drops its weakest units.
 

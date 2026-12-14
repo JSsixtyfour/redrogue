@@ -51,6 +51,24 @@ import parse  # noqa: E402
 # with T0's play, so tier n's worth splits into stats (Sn - T0) and play (Tn - Sn).
 ARMS = [("T0", 0, 0, 0), ("T1", 1, 1, 0), ("T2", 2, 2, 0), ("T3", 3, 3, 0),
         ("S1", 1, 0, 0), ("S2", 2, 0, 0), ("S3", 3, 0, 0), ("T0+2", 0, 0, 2), ("T0+4", 0, 0, 4)]
+# --boss: the wild-area boss as a one-mon fixture. Stats stay at roster tier 0 in every arm
+# (fixed 9/8/8/8 DVs, no stat exp: near a wild mon's average), so only move choice differs.
+# "R" = random moves, the wild branch of ChooseEnemyMove (what a boss does today); T0-T3 =
+# the trainer AI at that tier, never switching (one mon). R+2 / R+4 calibrate levels.
+BOSS_ARMS = [("R", 0, "random", 0), ("T0", 0, 0, 0), ("T1", 0, 1, 0), ("T2", 0, 2, 0), ("T3", 0, 3, 0),
+             ("R+2", 0, "random", 2), ("R+4", 0, "random", 4)]
+FULL_CAL = ("T0", "T0+2", "T0+4")
+BOSS_CAL = ("R", "R+2", "R+4")
+
+
+def arm_spec(rows: list[dict]) -> tuple[list[str], str, tuple[str, str, str], tuple[int, ...]]:
+    """(arm names, baseline arm, calibration arms, tiers compared) for a run: the boss run
+    is recognised by its "R" arm and compares T0-T3 with random moves."""
+    if any(r["arm"] == "R" for r in rows):
+        return [a[0] for a in BOSS_ARMS], "R", BOSS_CAL, (0, 1, 2, 3)
+    return [a[0] for a in ARMS], "T0", FULL_CAL, (1, 2, 3)
+
+
 PARTY_STRUCT = 44
 BATTLE_RNG_SALT = 50_000
 
@@ -130,8 +148,11 @@ def hp_frac(h: RedRogueHarness, base: str, count: int, active: int, live: str) -
     return (hp_sum / max_sum if max_sum else 0.0), fainted
 
 
-def play(matchup: dict, arm: tuple[str, int, int], *, rom: str, policy: str, max_steps: int) -> dict:
+def play(matchup: dict, arm: tuple, *, rom: str, policy: str, max_steps: int) -> dict:
     name, roster_tier, tier, dlv = arm
+    random_moves = tier == "random"
+    if random_moves:
+        tier = 0            # pinned for the driver; the AI never chooses a move below
     h = RedRogueHarness(REPO, ARTIFACTS, rom=rom)
     try:
         opponents = parse_trainer_constants(REPO / "constants" / "trainer_constants.asm")
@@ -156,6 +177,19 @@ def play(matchup: dict, arm: tuple[str, int, int], *, rom: str, policy: str, max
                 for i, v in enumerate(rng_state[2:10]):
                     h.write8("wRandomTable", v, offset=2 + i)
         h.register_hook("InitOpponent", reseed)
+        counts = {"ai_calls": 0, "random_choices": 0}
+        h.register_hook("AIEnemyTrainerChooseMoves",
+                        lambda _c: counts.__setitem__("ai_calls", counts["ai_calls"] + 1))
+        if random_moves:
+            # ChooseEnemyMove.choose tests hIsInBattle == 1 (wild) to skip the trainer AI;
+            # claim "wild" for exactly that test, and restore the trainer battle at the
+            # random draw it jumps to. Every move choice, the turn planner's included,
+            # goes through SelectEnemyMove -> ChooseEnemyMove.
+            def as_wild(_c) -> None:
+                counts["random_choices"] += 1
+                h.write8("hIsInBattle", 1)
+            h.register_hook("ChooseEnemyMove.choose", as_wild)
+            h.register_hook("ChooseEnemyMove.chooseRandomMove", lambda _c: h.write8("hIsInBattle", 2))
         outcome: dict = {}
 
         def read_end(_context) -> None:
@@ -177,7 +211,7 @@ def play(matchup: dict, arm: tuple[str, int, int], *, rom: str, policy: str, max
         driver.boot(seed)
         result = driver.play(max_steps)
         return {"id": matchup["id"], "round": matchup["round"], "kind": matchup.get("kind", "leader"),
-                "arm": name, "tier": tier,
+                "arm": name, "tier": "random" if random_moves else tier, **counts,
                 "roster_tier": roster_tier, "dlv": dlv,
                 "result": result, "turns": len(driver.turns), "seconds": round(time.time() - t0, 1),
                 **outcome}
@@ -199,11 +233,11 @@ def _ci(values: list[float]) -> str:
     return f"{m:+.3f} ({m - 1.96 * se:+.3f} to {m + 1.96 * se:+.3f})"
 
 
-def level_slope(by: dict, ids: list[int]) -> float:
-    """Margin lost per enemy level at T0: least squares over the 0 / +2 / +4 arms."""
+def level_slope(by: dict, ids: list[int], cal: tuple[str, str, str] = FULL_CAL) -> float:
+    """Margin lost per enemy level at the baseline: least squares over its 0 / +2 / +4 arms."""
     xs, ys = [], []
     for i in ids:
-        for arm, dlv in (("T0", 0), ("T0+2", 2), ("T0+4", 4)):
+        for arm, dlv in zip(cal, (0, 2, 4)):
             xs.append(dlv)
             ys.append(margin(by[(i, arm)]))
     mx, my = statistics.mean(xs), statistics.mean(ys)
@@ -211,26 +245,60 @@ def level_slope(by: dict, ids: list[int]) -> float:
     return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
 
 
+def matchup_slope(by: dict, i: int, cal: tuple[str, str, str] = FULL_CAL) -> float:
+    """One matchup's T0 margin change per enemy level (least squares over 0/+2/+4). The
+    arms share x values, so a round's pooled slope is the mean of these."""
+    ys = [margin(by[(i, a)]) for a in cal]
+    return (ys[2] - ys[0]) / 4      # least squares on x = 0, 2, 4
+
+
+def shrunk_slopes(by: dict, complete_by_round: dict[int, list[int]],
+                  cal: tuple[str, str, str] = FULL_CAL) -> dict[int, float]:
+    """Each round's level calibration, shrunk toward the run's average (empirical Bayes):
+    a round's own slope has a ~+/-50% 95% range at 40 fights (measured 2026-12-13), so a
+    noisy round is pulled to the average in proportion to its noise, and a round whose
+    slope is clearly different (early small-team trainer fights, about -0.15 per level)
+    keeps most of it. tau^2 = the between-round variance left after the noise."""
+    est = {}
+    for rnd, ids in complete_by_round.items():
+        if len(ids) < 3:
+            continue
+        sl = [matchup_slope(by, i, cal) for i in ids]
+        est[rnd] = (statistics.mean(sl), statistics.variance(sl) / len(sl))
+    if not est:
+        return {}
+    w = {r: 1 / v for r, (_, v) in est.items() if v > 0}
+    mean = sum(w[r] * est[r][0] for r in w) / sum(w.values())
+    spread = statistics.pvariance([m for m, _ in est.values()]) if len(est) > 1 else 0.0
+    tau2 = max(0.0, spread - statistics.mean(v for _, v in est.values()))
+    out = {}
+    for r, (m, v) in est.items():
+        out[r] = mean if tau2 == 0 or v == 0 else (m / v + mean / tau2) / (1 / v + 1 / tau2)
+    return out
+
+
 def worth_table(path: Path) -> dict[int, dict[int, float]]:
-    """{round: {tier 1-3: levels over T0}} from one run's complete matchups, the same
-    figures summarize prints (paired margin difference / T0's margin per level)."""
+    """{round: {tier 1-3: levels over T0}} from one run's complete matchups: the paired
+    margin difference over T0 (this round's fights), divided by the round's shrunk level
+    calibration (shrunk_slopes). summarize prints the unshrunk per-round figures."""
     rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
     by = {}
     for r in rows:
         by.setdefault((r["id"], r["arm"]), r)
-    arms = [a[0] for a in ARMS]
-    out: dict[int, dict[int, float]] = {}
+    arms, base, cal, tiers = arm_spec(rows)
+    complete_by_round: dict[int, list[int]] = {}
     for rnd in sorted({r["round"] for r in rows}):
         ids = sorted({r["id"] for r in rows if r["round"] == rnd})
-        complete = [i for i in ids
-                    if all((i, a) in by and by[(i, a)]["result"] in ("win", "loss") for a in arms)]
-        if len(complete) < 2:
+        complete_by_round[rnd] = [i for i in ids
+                                  if all((i, a) in by and by[(i, a)]["result"] in ("win", "loss") for a in arms)]
+    slopes = shrunk_slopes(by, complete_by_round, cal)
+    out: dict[int, dict[int, float]] = {}
+    for rnd, complete in complete_by_round.items():
+        slope = slopes.get(rnd)
+        if slope is None or slope >= 0:
             continue
-        slope = level_slope(by, complete)
-        if slope >= 0:
-            continue
-        out[rnd] = {n: statistics.mean(margin(by[(i, f"T{n}")]) - margin(by[(i, "T0")]) for i in complete) / slope
-                    for n in (1, 2, 3)}
+        out[rnd] = {n: statistics.mean(margin(by[(i, f"T{n}")]) - margin(by[(i, base)]) for i in complete) / slope
+                    for n in tiers}
     return out
 
 
@@ -245,10 +313,13 @@ def write_worth(path: Path, group: str, csv_path: Path, note: str) -> None:
                 and not line.startswith(group + ",")]
     header = ["# AI tier worth in enemy levels over T0 (tools/pyboy_smoke/tier_value.py). Rows are",
               "# replaced per group by --write-worth. T0 = 0 by definition; wild Pokemon have no AI.",
+              "# Level calibration: per-round slopes shrunk toward the run's average (shrunk_slopes). INFORMATIONAL ONLY:",
+              "# curve.py prints an effective gap from it; no curve rule, target or solve reads it.",
               f"# {group}: {note}"]
     old_notes = [line for line in (csv_path.read_text().splitlines() if csv_path.exists() else [])
                  if line.startswith("# ") and not line.startswith(f"# {group}:")
-                 and not line.startswith("# AI tier worth") and not line.startswith("# replaced per")]
+                 and not line.startswith("# AI tier worth") and not line.startswith("# replaced per")
+                 and not line.startswith("# Level calibration") and not line.startswith("# curve.py prints")]
     lines = header + old_notes + ["group,round,tier,levels"] + keep
     lines += [f"{group},{r},{t},{v:.2f}" for r, tiers in sorted(table.items()) for t, v in sorted(tiers.items())]
     csv_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -261,13 +332,13 @@ def summarize(path: Path) -> None:
     for r in rows:
         by.setdefault((r["id"], r["arm"]), r)
     ids = sorted({r["id"] for r in rows})
-    arms = [a[0] for a in ARMS]
+    arms, base, cal, tiers = arm_spec(rows)
     rounds = sorted({r["round"] for r in rows})
     kinds = sorted({r.get("kind", "leader") for r in rows})
     scopes = ["all"] + rounds + ([f"kind:{k}" for k in kinds] if len(kinds) > 1 else [])
 
     def in_scope(i, scope) -> bool:
-        r = by.get((i, "T0"), {})
+        r = by.get((i, base), {})
         if scope == "all":
             return True
         if isinstance(scope, str):
@@ -284,27 +355,29 @@ def summarize(path: Path) -> None:
         if not complete:
             continue
         print("| Arm | Player loses | Margin (player HP - enemy HP) | Player mons fainted "
-              "| Paired margin vs T0 (95% CI) |")
+              f"| Paired margin vs {base} (95% CI) |")
         print("|---|---|---|---|---|")
         for a in arms:
             rs = [by[(i, a)] for i in complete]
             loses = statistics.mean(1.0 if r["result"] == "loss" else 0.0 for r in rs)
-            diffs = [margin(by[(i, a)]) - margin(by[(i, "T0")]) for i in complete]
+            diffs = [margin(by[(i, a)]) - margin(by[(i, base)]) for i in complete]
             print(f"| {a} | {100 * loses:.0f}% | {statistics.mean(margin(r) for r in rs):+.3f} | "
                   f"{statistics.mean(r.get('player_fainted', 0) for r in rs):.2f} | {_ci(diffs)} |")
         if len(complete) > 1:
-            slope = level_slope(by, complete)
-            line = f"Margin per enemy level at T0: {slope:+.4f}"
+            slope = level_slope(by, complete, cal)
+            line = f"Margin per enemy level at {base}: {slope:+.4f}"
             if slope < 0:
-                eq = {a: statistics.mean(margin(by[(i, a)]) - margin(by[(i, "T0")]) for i in complete) / slope
-                      for a in ("T1", "T2", "T3")}
-                line += ". Worth in enemy levels over T0: " + ", ".join(f"{a} {v:+.1f}" for a, v in eq.items())
+                eq = {f"T{n}": statistics.mean(margin(by[(i, f"T{n}")]) - margin(by[(i, base)]) for i in complete)
+                      / slope for n in tiers}
+                line += (f". Worth in enemy levels over {base}: "
+                         + ", ".join(f"{a} {v:+.1f}" for a, v in eq.items()))
 
                 def lv(a: str, b: str) -> float:
                     return statistics.mean(margin(by[(i, a)]) - margin(by[(i, b)]) for i in complete) / slope
-                line += ("\nSplit, in levels (stats = Sn - T0, play = Tn - Sn): "
-                         + "; ".join(f"T{n} stats {lv(f'S{n}', 'T0'):+.1f}, play {lv(f'T{n}', f'S{n}'):+.1f}"
-                                     for n in (1, 2, 3)))
+                if base == "T0":
+                    line += ("\nSplit, in levels (stats = Sn - T0, play = Tn - Sn): "
+                             + "; ".join(f"T{n} stats {lv(f'S{n}', 'T0'):+.1f}, "
+                                         f"play {lv(f'T{n}', f'S{n}'):+.1f}" for n in (1, 2, 3)))
             else:
                 line += " (not negative: no level equivalent)"
             print(line)
@@ -327,7 +400,10 @@ def main() -> int:
     ap.add_argument("--summarize", type=Path)
     ap.add_argument("--write-worth", type=Path, metavar="JSONL",
                     help="turn this run into tier-worth rows (with --group) in tools/balance/data/tier_worth.csv")
-    ap.add_argument("--group", choices=("leader", "trainer"), default="leader")
+    ap.add_argument("--group", choices=("leader", "trainer", "miniboss", "stage_event", "wild_boss"),
+                    default="leader")
+    ap.add_argument("--boss", action="store_true",
+                    help="wild-area bosses (one mon) with BOSS_ARMS: random moves vs T0-T3; rounds 2,3,5,6,8")
     args = ap.parse_args()
     if args.write_worth:
         write_worth(args.write_worth, args.group, REPO / "tools" / "balance" / "data" / "tier_worth.csv",
@@ -338,9 +414,12 @@ def main() -> int:
         return 0
     if not args.out:
         ap.error("--out is required to run")
+    if args.boss and args.rounds == "1,2,3,4,5,6,7,8":
+        args.rounds = "2,3,5,6,8"          # the rounds that hold a wild area
     rounds = [int(x) for x in args.rounds.split(",")]
-    matchups = build_matchups(args.matchups, rounds, args.seed, model.Config(),
-                              tuple(args.kinds.split(",")))
+    kinds = ("wild_boss",) if args.boss else tuple(args.kinds.split(","))
+    arm_list = BOSS_ARMS if args.boss else ARMS
+    matchups = build_matchups(args.matchups, rounds, args.seed, model.Config(), kinds)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     done = set()
     if args.out.exists():
@@ -351,7 +430,7 @@ def main() -> int:
     (args.out.with_suffix(".matchups.json")).write_text(json.dumps(matchups, indent=1))
     with args.out.open("a") as f:
         for m in matchups:
-            for arm in ARMS:
+            for arm in arm_list:
                 if (m["id"], arm[0]) in done:
                     continue
                 row = play(m, arm, rom=args.rom, policy=args.policy, max_steps=args.max_steps)

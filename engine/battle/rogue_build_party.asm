@@ -1684,7 +1684,7 @@ PartyGenApplyMoveset:
 	jp PartyGenApplyExplicitMoves
 .notExplicit
 	cp MSRC_SET
-	jr nz, PartyGenRollMoveset
+	jr nz, PartyGenRollTrainerMoves
 ; DIFF_SET_PCT_* decides whether this set slot uses a curated set at all. A slot
 ; that loses the roll takes its mix row's fallback, the same path as a species
 ; with no matching set. VERY EASY's 0% is the old "never" rule (player feedback #7).
@@ -1742,6 +1742,10 @@ PartyGenApplyMoveset:
 	cp MSRC_LEARNSET
 	jp z, PartyGenEnsureAttack     ; the mon keeps AddPartyMon's vanilla four
 	; fallthrough
+
+PartyGenRollTrainerMoves:
+	call PartyGenRollMoveset       ; rentals call this directly and skip the repair
+	jp PartyGenCheckDreamEater
 
 ; ===========================================================================
 ; PartyGenRollMoveset
@@ -1956,10 +1960,16 @@ PartyGenEnsureAttack:
 	ld a, e
 	inc a
 	ret z                          ; nothing may be replaced
-	jr .findLearned
+	jr .replace
 .emptySlot
 	ld e, c
+.replace
+	call .findLearned
+	ret nc
+	ld c, e
+	jp PartyGenWriteMove
 
+; Carry and a = unused attack, else carry clear. Preserves target slot e.
 ; Level-up candidates in reverse, so the most recently learned attack wins. d = index.
 .findLearned
 	ld a, [wPartyGenCandidateCount]
@@ -1977,10 +1987,8 @@ PartyGenEnsureAttack:
 	push de
 	call .attackCandidate
 	pop de                         ; pop keeps the carry
-	jr nc, .learnedLoop
-.write
-	ld c, e                        ; a = the move, c = the slot
-	jp PartyGenWriteMove
+	ret c
+	jr .learnedLoop
 
 ; TM attacks, under the roll's own level gate. PartyGenTMMoveByIndex clobbers d.
 .findTM
@@ -1989,7 +1997,6 @@ PartyGenEnsureAttack:
 	ld a, [wPartyGenTMCount]
 	cp d
 	ret z
-	ret c
 	push de
 	ld a, d
 	call PartyGenTMMoveByIndex     ; a = move, 0 = off the end
@@ -2007,7 +2014,7 @@ PartyGenEnsureAttack:
 	call .attackCandidate
 .tmDone
 	pop de                         ; pop keeps the carry
-	jr c, .write
+	ret c
 	inc d
 	jr .tmLoop
 
@@ -2055,6 +2062,8 @@ PartyGenEnsureAttack:
 	cp DREAM_EATER
 	jr z, .notCandidate
 	ld e, a
+	call PartyGenMoveAlreadyChosen
+	jr c, .notCandidate
 	call PartyGenMoveRank          ; preserves bc/de
 	cp MOVE_RANK_OFFLIST
 	jr z, .notCandidate
@@ -2070,6 +2079,101 @@ PartyGenEnsureAttack:
 .notCandidate
 	xor a                          ; carry clear
 	ret
+
+; Only trainer rolls reach here, after required moves and the attack guarantee.
+; Dream Eater alone passes the damage test. Replace it without forcing sleep
+; or consuming Random. Curated, explicit, rental and natural sets stay intact.
+PartyGenCheckDreamEater:
+	ld e, DREAM_EATER
+	call PartyGenMoveAlreadyChosen
+	ret nc
+; Recount the other slots, since a required move may have replaced a TM.
+	xor a
+	ld [wPartyGenTMUsed], a
+	ld c, a
+	ld b, a                        ; index of Dream Eater
+.scan
+	call PartyGenEnsureAttack.slotMove
+	and a
+	jr z, .search
+	cp DREAM_EATER
+	jr nz, .other
+	ld b, c
+	jr .next
+.other
+	ld e, a
+	call PartyGenChargeTMOnly
+	call PartyGenMoveFlags
+	ld a, e
+	and MOVEFLAG_SLEEP
+	ret nz
+.next
+	inc c
+	ld a, c
+	cp NUM_MOVES
+	jr c, .scan
+.search
+	call PartyGenTMCapReached
+	jr nc, .room
+	xor a
+	ld [wPartyGenTMCount], a
+.room
+	ld e, b
+	push bc                        ; c = number of moves
+	call PartyGenEnsureAttack.findLearned
+	pop bc
+	jr c, .write
+; All attacks exhausted. Try another legal learned move before shortening
+; the set. Keep the last move if removal would leave no moves at all.
+	ld a, [wPartyGenCandidateCount]
+	ld d, a
+.fallback
+	ld a, d
+	and a
+	jr z, .shorten
+	dec d
+	push bc
+	ld c, d
+	ld b, 0
+	ld hl, wPartyGenCandidates
+	add hl, bc
+	ld e, [hl]
+	call PartyGenMoveAlreadyChosen
+	jr c, .skip
+	call PartyGenMoveRank
+	cp MOVE_RANK_OFFLIST
+	jr z, .skip
+	call PartyGenMoveForbidden
+	jr c, .skip
+	pop bc
+	ld a, e
+.write
+	ld c, b
+	jp PartyGenWriteMove
+.skip
+	pop bc
+	jr .fallback
+.shorten
+	dec c
+	ret z
+	call PartyGenEnsureAttack.slotMove
+	push af
+	push bc
+	call PartyGenSlotMonMoves
+	pop bc
+	push bc
+	ld b, 0
+	add hl, bc
+	xor a
+	ld [hl], a
+	ld bc, MON_PP - MON_MOVES
+	add hl, bc
+	ld [hl], a
+	pop bc
+	pop af
+	cp DREAM_EATER
+	ret z
+	jr .write
 
 ; ===========================================================================
 ; PartyGenApplySetMoveset (MSRC_SET)
@@ -2385,6 +2489,12 @@ PartyGenApplySetMovesetMask:
 	ld hl, wPartyGenTMUsed          ; set_tier_mask
 	and [hl]
 	jr z, .recordFail
+; The Cup Lass (MIX_CUP_LASS asks for TIER_CUP_LASS alone) shows sets other
+; trainers cannot reach because their copy evolved before the set's levels, so
+; her records pass at any level (tools/gen_movesets.py tags them).
+	ld a, [hl]
+	cp TIER_CUP_LASS
+	jr z, .anyLevel
 	call .setLevel
 	ld hl, wPartyGenCandidates + 10 ; lvl_min
 	cp [hl]
@@ -2399,6 +2509,7 @@ PartyGenApplySetMovesetMask:
 	ld a, d
 	cp h
 	jr c, .recordFail                 ; lvl_max + slack_below < level
+.anyLevel
 	scf
 	ret
 .recordFail:

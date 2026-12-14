@@ -63,11 +63,29 @@ RosterThemedDraw::
 	jr c, .haveBand
 	ld a, NUM_GYM_BANDS - 1
 .haveBand
+	; Her own pools (data/trainers/cup_lass_pools.asm): a count, then species.
+	add a                           ; dw per band
 	ld e, a
 	ld d, 0
 	ld hl, CupLassBandPools
 	add hl, de
-	ld e, [hl]
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a                         ; hl -> the count
+	ld c, [hl]
+	inc hl
+	push hl
+	call Rangerandom                ; a = 0 .. count-1
+	pop hl
+	ld e, a
+	ld d, 0
+	add hl, de
+	ld a, [hl]
+	ld [wCurPartySpecies], a
+	xor a
+	ld [wSpawnForm], a
+	scf
+	ret
 .draw
 	farcall RogueDrawFromPoolFar    ; wCurPartySpecies; clobbers everything
 	xor a
@@ -78,15 +96,17 @@ RosterThemedDraw::
 	and a
 	ret
 
-; Her pool per 0-based band. Band 0 (rounds 1-2) never spawns her; it reads
-; band 1's pool so a forced battle still has a team.
+; Her pool per 0-based band (the doc's band - 1). Band 0 (rounds 1-2) never
+; spawns her; it reads band 1's pool so a forced battle still has a team.
 CupLassBandPools:
-	table_width 1, CupLassBandPools
-	db POOL_BAND_CupLass_Fod2
-	db POOL_BAND_CupLass_Fod2
-	db POOL_BAND_CupLass_Fod3
-	db POOL_BAND_CupLass_Fod4
+	table_width 2, CupLassBandPools
+	dw CupLassPool2
+	dw CupLassPool2
+	dw CupLassPool3
+	dw CupLassPool4
 	assert_table_length NUM_GYM_BANDS
+
+INCLUDE "data/trainers/cup_lass_pools.asm"
 
 ; How many draws a Cup Lass slot gets to find a Pokemon that has outgrown its
 ; stage (below). Past that the last draw stands: test_cup_lass.py measures how
@@ -156,9 +176,16 @@ RosterEvolvePoolMon::
 	ASSERT BANK(sProcCaveStagingBuffer) == 0
 	ASSERT BANK(sProcFacilityItemGot) == BANK(sProcFacilityStagingBuffer)
 
-; Out: carry = this Super Nerd slot is hers: a round in her window, then
-; CUP_LASS_ODDS of 256. No Random outside the window. Keeps c/de/hl.
+; Out: carry = this Super Nerd slot is hers: Normal difficulty or harder (user,
+; 2026-12-13: not on Easy or Very Easy), a round in her window, then
+; CUP_LASS_ODDS of 256. No Random when she cannot appear. Keeps c/de/hl.
+	ASSERT DIFFICULTY_EASY == 1 && DIFFICULTY_VERY_EASY == 2
 CupLassRollOdds:
+	ld a, [wOptions2]
+	and DIFFICULTY_MASK
+	dec a
+	cp DIFFICULTY_VERY_EASY         ; a-1 < 2: Easy (0) or Very Easy (1)
+	jr c, .no
 	call GetRunRoundStep            ; b = round index; keeps c/de/hl
 	ld a, b
 	cp CUP_LASS_FIRST_ROUND
@@ -375,26 +402,19 @@ CupLassPrizes:
 	db HP_UP, PROTEIN, IRON, CARBOS, CALCIUM, PP_UP
 .end
 
-; Her lines (placeholders, 2026-12-13). In this bank: PrintText reads them while
-; it is mapped, and SaveEndBattleTextPointers saved it for the battle pair.
+; Her lines: placeholders until the owner writes them (2026-12-13). In this bank:
+; PrintText reads them while it is mapped, and SaveEndBattleTextPointers saved it
+; for the battle pair.
 CupLassOfferText:
-	text "My #MON never"
-	line "evolve, but they"
-	cont "know CUP moves!"
-
-	para "Battle me? Win and"
-	line "I'll share my"
-	cont "training stash!"
+	text "INSERT LINE HERE"
 	done
 
 CupLassDeclinedText:
-	text "Aww. Come back"
-	line "when you're ready!"
+	text "INSERT LINE HERE"
 	done
 
 CupLassAfterText:
-	text "Raise your #MON"
-	line "well, OK?"
+	text "INSERT LINE HERE"
 	done
 
 CupLassGotItemText:
@@ -412,12 +432,12 @@ CupLassNoRoomText:
 
 ; In battle: she lost. Line 1 already holds "LASS: " (6 of 18).
 CupLassBeatenText:
-	text "No way!"
-	para "My CUP team lost?"
+	text "INSERT LINE"
+	line "HERE"
 	prompt
 
-; In battle: she won.
+; In battle: she won. Same prefix.
 CupLassWonText:
-	text "Hehe!"
-	para "Small but strong!"
+	text "INSERT LINE"
+	line "HERE"
 	prompt

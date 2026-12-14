@@ -314,8 +314,10 @@ MOVESET_BANKS = [
     ("Movesets 4", 0x26, 0 + 115 - 32),
     # 2026-12-13: the TM-gate slide (TM_GATE_SLIDE_CREDITS) adds ~1.2 KB. $41
     # had 5,664 B free in all three ROMs (one gap); 2,048 B leaves the rest
-    # for the art and songs already pinned there.
-    ("Movesets 5", 0x41, 2048),
+    # for the art and songs already pinned there. Raised to 2,560 B the same day
+    # for the Cup Lass's sets (46 cut sets re-emitted for her, tag_cup_lass): $41
+    # had 4,016 B free in all three ROMs, so ~3.5 KB stays for the art and songs.
+    ("Movesets 5", 0x41, 2560),
 ]
 MOVESET_RECORD_BYTES = 8
 
@@ -868,9 +870,15 @@ def assemble(species_ids, rows, total, stats, learnable):
     by_species = defaultdict(list)
     by_form = defaultdict(list)
     kept = 0
+    emitted_by_row = []                  # (row, its records' [start, end) in its species list)
     for row in rows:
         if row["kind"] == "species" and row["origin"]:
-            kept += emit(row, row["species"], by_species[row["species"]])
+            out = by_species[row["species"]]
+            start = len(out)
+            kept += emit(row, row["species"], out)
+            emitted_by_row.append((row, start, len(out)))
+
+    tag_cup_lass(by_species, emitted_by_row, origin_id_for, stats)
 
     # Character sets (party roster Phases 6-7): every "#### Sets: <tiers>" table in
     # data/trainers/PARTY_ROSTER.md, appended AFTER the corpus so every corpus
@@ -906,6 +914,52 @@ def assemble(species_ids, rows, total, stats, learnable):
 
     assert len(origin_order) <= 255, f"{len(origin_order)} labels overflow the 1-byte origin_id"
     return species_ids, by_species, origin_order, stats, kept, total, by_form
+
+
+CUP_LASS_TIER = "TIER_CUP_LASS"
+
+
+def is_cup_set(row):
+    """A Pika Cup or Petit Cup set (Stadium rental, Smogon or a named player's)."""
+    text = (row["set_name"] + row["heading"] + row["source"] + row["note"]).lower()
+    return "pika cup" in text or "petit cup" in text
+
+
+def tag_cup_lass(by_species, emitted_by_row, origin_id_for, stats):
+    """The Cup Lass (CUP_LASS_PLAN.md) shows sets other trainers never do. For each
+    species in her pools (PARTY_ROSTER.md "### CupLass"), a catalog set is hers when
+    it is a Pika/Petit Cup set, or when no record of it starts before the species'
+    trainer evolution level (a trainer's copy has evolved by then, so no trainer
+    ever draws it). Its first record gets TIER_CUP_LASS added (0 bytes; her mix
+    takes it at any level, PartyGenApplySetMoveset); a set with no record at all
+    (the TM gate cut every window) is emitted for her alone at levels 1-100. One
+    record per distinct four moves, so a set listed twice is not doubled. Every
+    pool species must end with at least one."""
+    import gen_party_roster
+    pool = gen_party_roster.own_pool_species("CupLass")
+    rows_of = defaultdict(list)
+    for row, start, end in emitted_by_row:
+        rows_of[row["species"]].append((row, start, end))
+    for species in pool:
+        recs = by_species[species]
+        evolve = trainer_evolve_level(species)
+        seen = {tuple(r[0]) for r in recs if r[3] < evolve}
+        done = set()
+        for row, start, end in rows_of[species]:
+            moves = tuple(row["moves"])
+            if moves in done or not (is_cup_set(row) or moves not in seen):
+                continue
+            done.add(moves)
+            if end > start:
+                rec = recs[start]
+                recs[start] = (rec[0], rec[1] + " | " + CUP_LASS_TIER) + rec[2:]
+                stats["cup_lass_tagged"] += 1
+            else:
+                origin = origin_id_for(display_text((row["creator"], row["set_name"])))
+                recs.append((list(moves), CUP_LASS_TIER, origin, 1, 100, "cup lass"))
+                stats["cup_lass_emitted"] += 1
+        if not done:
+            raise SystemExit(f"Cup Lass: {species} is in her pool but has no set for her")
 
 
 def build(source_path):
@@ -1001,6 +1055,8 @@ def catalog_header(rows, stats, kept):
         ";   trainer's copy has already evolved and are not emitted (TM_GATE_SLIDE_PAST_EVOLUTION).",
         f"; Plus {stats['roster_sets']} character sets (levels 1-100, tagged `; roster <Prefix>`, not gated)",
         ";   from the Sets tables in data/trainers/PARTY_ROSTER.md.",
+        f"; The Cup Lass: {stats['cup_lass_tagged']} records carry TIER_CUP_LASS too, and {stats['cup_lass_emitted']} are",
+        ";   hers alone (`; cup lass`, levels 1-100): Cup sets and sets no trainer reaches (tag_cup_lass).",
         f"; Plus {stats['form_kept']} regional/eeveelution FORM records in their own",
         ";   section, found through MovesetFormIndex. A form mon never reads its base",
         ";   species' sets: a base set can carry moves the form cannot learn.",

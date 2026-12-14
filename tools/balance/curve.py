@@ -397,7 +397,11 @@ def effective_gap_table(runs, worth) -> dict[int, dict[str, tuple[float, bool]]]
             col = GROUPS.get(kind, kind)
             add, ok = 0.0, True
             if tier:
-                group = "leader" if kind == "leader" else "trainer"
+                # Each kind's own measured rows first; mini-bosses and stage events fall
+                # back to the ordinary-trainer rows when theirs are missing.
+                own = {"leader": "leader", "miniboss": "miniboss", "victory_road": "miniboss",
+                       "stage_event": "stage_event"}.get(kind, "trainer")
+                group = own if (own, rnd, tier) in worth else "trainer"
                 if (group, rnd, tier) in worth:
                     add = worth[(group, rnd, tier)]
                 else:
@@ -414,8 +418,9 @@ def fmt_effective_gaps(table, title: str = "Effective gap: level gap + AI tier w
     if not table:
         return []
     out = [f"### {title}", "",
-           "Tier worth in levels from `data/tier_worth.csv` (tier_value.py, a bot player; values over ~6 "
-           "are extrapolated). `*` = a tier with no measured row, counted at its bare gap.", "",
+           "**Informational only:** no curve rule, target or solve reads this table. Tier worth in levels "
+           "from `data/tier_worth.csv` (tier_value.py, a bot player; values over ~6 are extrapolated). "
+           "`*` = a tier with no measured row, counted at its bare gap.", "",
            "| Round | " + " | ".join(COLUMNS) + " |", "|---" * (len(COLUMNS) + 1) + "|"]
     for r in range(1, 9):
         cells = []

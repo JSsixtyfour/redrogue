@@ -968,7 +968,7 @@ class RolledMovesetSmokeTest(HarnessTestCase):
 
     MIX_ID_OFFSET = RequireFlagsSmokeTest.MIX_ID_OFFSET
 
-    def _roll(self, species_name, moves, source, mix="MIX_ELITE", level=30, seed=None):
+    def _roll(self, species_name, moves, source, mix="MIX_ELITE", level=30, seed=None, form=0):
         h = self.harness
         assert h is not None
         if not getattr(self, "_booted", False):
@@ -991,7 +991,7 @@ class RolledMovesetSmokeTest(HarnessTestCase):
         h.write8("wEnemyPartyCount", 1)
         h.write8("wPartyGenSlot", 0)
         h.write8("wEnemyMon1", species[species_name])
-        h.write8("wEnemyMon1CatchRate", 0)  # form 0
+        h.write8("wEnemyMon1CatchRate", form << 5)
         h.write8("wEnemyMon1Level", level)
         h.write8("wCurEnemyLevel", level)  # GetLevelUpMovesFar's level cap
         for i in range(4):
@@ -1002,6 +1002,124 @@ class RolledMovesetSmokeTest(HarnessTestCase):
         names = {value: name for name, value in move_ids.items()}
         rolled = [names.get(m, m) for m in h.read_bytes("wEnemyMon1Moves", 4)]
         return rolled, h.read_bytes("wEnemyMon1PP", 4)
+
+    def _only_tm(self, move):
+        h = self.harness
+        items = (REPO_ROOT / "constants/item_constants.asm").read_text()
+        index = re.findall(r"add_tm (\w+)", items).index(move)
+        h.write8("wPartyGenTMCount", 1)
+        for byte in range(8):
+            h.write8("wMonHLearnset", 1 << (index & 7) if byte == index >> 3 else 0, offset=byte)
+
+    def test_route_explosive_moves_follow_tm_gates(self):
+        h = self.harness
+        ids = parse_rgbds_constants(REPO_ROOT / "constants/move_constants.asm")
+        ram = parse_rgbds_constants(REPO_ROOT / "constants/ram_constants.asm")
+        # Gengar learns both only by TM. Use a three-TM row so even
+        # Very Easy has room to isolate the gate from the cap.
+        for diff, shift in (("VERY_EASY", 10), ("EASY", 6), ("NORMAL", 3), ("HARD", 0), ("VERY_HARD", 0)):
+            for move, base in (("SELFDESTRUCT", 30), ("EXPLOSION", 36)):
+                mix = "MIX_ROUTE_FINAL" if shift == 0 else "MIX_TRAINER_FINAL"
+                self._roll("GENGAR", [], "MSRC_RANDOM_TM", mix=mix, level=50)
+                self._only_tm(move)
+                h.write8("wOptions2", ram["DIFFICULTY_" + diff])
+                h.write8("wPartyGenCandidateCount", 0)
+                for i in range(4):
+                    h.write8("wEnemyMon1Moves", 0, offset=i)
+                for delta, expected in ((-1, 0), (0, ids[move])):
+                    h.write8("wCurEnemyLevel", base + shift + delta)
+                    h.write8("wPartyGenTMUsed", 0)
+                    h.call_routine("PartyGenPickOne")
+                    self.assertEqual(h.last_call_registers["A"], expected, (diff, move, delta))
+                    self.assertEqual(h.read8("wPartyGenTMUsed"), int(bool(expected)))
+                if shift == 0:
+                    h.call_routine("PartyGenPickOne")
+                    self.assertEqual(h.last_call_registers["A"], 0, "route TM cap already spent")
+
+    def test_route_natural_explosives_ignore_full_tm_cap(self):
+        h = self.harness
+        ids = parse_rgbds_constants(REPO_ROOT / "constants/move_constants.asm")
+        for move, level in (("SELFDESTRUCT", 31), ("EXPLOSION", 48)):
+            for band in ("EARLY", "MID", "LATE", "FINAL"):
+                mix = "MIX_ROUTE_" + band
+                for lv in (level - 1, level):
+                    self._roll("GOLEM", [], "MSRC_RANDOM_TM", mix=mix, level=lv,
+                               form=int(band in ("MID", "LATE")))
+                    candidates = h.read_bytes("wPartyGenCandidates", h.read8("wPartyGenCandidateCount"))
+                    self.assertEqual(ids[move] in candidates, lv == level)
+                self._only_tm(move)
+                for i in range(4):
+                    h.write8("wEnemyMon1Moves", 0, offset=i)
+                h.write8("wPartyGenCandidateCount", 1)
+                h.write8("wPartyGenCandidates", ids[move])
+                h.write8("wPartyGenTMUsed", 1)
+                h.call_routine("PartyGenPickOne")
+                self.assertEqual(h.last_call_registers["A"], ids[move], (move, band))
+                self.assertEqual(h.read8("wPartyGenTMUsed"), 1)
+
+    def _dream(self, moves, learned=None, tm=None, level=48):
+        h = self.harness
+        ids = parse_rgbds_constants(REPO_ROOT / "constants/move_constants.asm")
+        self._roll("GENGAR", [], "MSRC_RANDOM_TM", mix="MIX_ROUTE_FINAL", level=level)
+        if learned is not None:
+            h.write8("wPartyGenCandidateCount", len(learned))
+            for i, name in enumerate(learned):
+                h.write8("wPartyGenCandidates", ids[name], offset=i)
+            h.write8("wPartyGenTMCount", 0)
+        if tm:
+            self._only_tm(tm)
+        for i in range(4):
+            h.write8("wEnemyMon1Moves", ids[moves[i]] if i < len(moves) else 0, offset=i)
+            h.write8("wEnemyMon1PP", 9 if i < len(moves) else 0, offset=i)
+        h.call_routine("PartyGenCheckDreamEater")
+        names = {v: k for k, v in ids.items()}
+        return [names[m] for m in h.read_bytes("wEnemyMon1Moves", 4)], h.read_bytes("wEnemyMon1PP", 4)
+
+    def test_dream_eater_support_and_replacement(self):
+        for partner in ("HYPNOSIS", "SING", "LOVELY_KISS", "SPORE", "SLEEP_POWDER"):
+            moves = ["DREAM_EATER", "LICK", "NIGHT_SHADE", partner]
+            self.assertEqual(self._dream(moves), (moves, [9] * 4))
+        moves = ["CONFUSE_RAY", "DREAM_EATER", "PSYWAVE", "POISON_GAS"]
+        self.assertEqual(self._dream(moves), (["CONFUSE_RAY", "SMOG", "PSYWAVE", "POISON_GAS"], [9, 20, 9, 9]))
+        self.assertEqual(self._dream(["DREAM_EATER"])[0][0], "PSYWAVE")
+
+    def test_dream_eater_trainer_only_after_required_sleep(self):
+        h = self.harness
+        ids = parse_rgbds_constants(REPO_ROOT / "constants/move_constants.asm")
+        sources = parse_rgbds_constants(REPO_ROOT / "constants/party_spec_constants.asm")
+
+        def force_roll(_context):
+            for i, name in enumerate(("DREAM_EATER", "LICK", "NIGHT_SHADE", "NO_MOVE")):
+                h.write8("wEnemyMon1Moves", ids[name], offset=i)
+                h.write8("wEnemyMon1PP", 0 if i == 3 else 9, offset=i)
+
+        for mix in ("MIX_ROUTE_FINAL", "MIX_ELITE"):
+            self._roll("GENGAR", [], "MSRC_RANDOM", mix=mix, level=48)
+            h.register_hook("PartyGenRollMoveset.rolled", force_roll)
+            try:
+                h.call_routine("PartyGenRollMoveset")  # shared entry used by rentals
+                self.assertEqual(h.read8("wEnemyMon1Moves"), ids["DREAM_EATER"])
+                h.write8("wPartyGenSlotSource", sources["MSRC_RANDOM"])
+                h.call_routine("PartyGenApplyMoveset")
+                if mix == "MIX_ELITE":
+                    self.assertEqual(h.read8("wEnemyMon1Moves", offset=3), ids["HYPNOSIS"])
+                    self.assertEqual(h.read8("wEnemyMon1Moves"), ids["DREAM_EATER"])
+                else:
+                    self.assertEqual(h.read8("wEnemyMon1Moves"), ids["PSYWAVE"])
+            finally:
+                h.unregister_hook("PartyGenRollMoveset.rolled", force_roll)
+
+    def test_dream_eater_tm_budget_gate_and_depleted_pool(self):
+        moves = ["DREAM_EATER", "LICK"]
+        # Dream Eater itself frees one TM. A second remaining TM consumes it.
+        self.assertEqual(self._dream(moves, ["LICK"], "THUNDERBOLT", 36),
+                         (["THUNDERBOLT", "LICK", "NO_MOVE", "NO_MOVE"], [15, 9, 0, 0]))
+        self.assertEqual(self._dream(moves, ["LICK"], "THUNDERBOLT", 35),
+                         (["LICK", "NO_MOVE", "NO_MOVE", "NO_MOVE"], [30, 0, 0, 0]))
+        self.assertEqual(self._dream(moves, ["DREAM_EATER"], "THUNDERBOLT")[0][0], "LICK")
+        self.assertEqual(self._dream(moves, ["LICK", "CONFUSE_RAY"])[0][0], "CONFUSE_RAY")
+        self.assertEqual(self._dream(["LICK", "DREAM_EATER"], ["LICK"])[1], [9, 0, 0, 0])
+        self.assertEqual(self._dream(["DREAM_EATER"], [])[0][0], "DREAM_EATER")
 
     def _ensure(self, species_name, moves, level=30, mix="MIX_ELITE"):
         """Build the roll's candidate buffers, then run the guarantee on a chosen set."""
@@ -1056,14 +1174,10 @@ class RolledMovesetSmokeTest(HarnessTestCase):
         """A mon that learns nothing and whose one TM is Hyper Beam (grade S, TM15)."""
         h = self.harness
         move_ids = parse_rgbds_constants(REPO_ROOT / "constants/move_constants.asm")
-        items = (REPO_ROOT / "constants/item_constants.asm").read_text()
-        index = re.findall(r"add_tm (\w+)", items).index("HYPER_BEAM")
         status = ["GROWL", "LEER", "TAIL_WHIP", "HARDEN"]
         self._roll("MR_MIME", [], "MSRC_RANDOM_TM", level=level)
         h.write8("wPartyGenCandidateCount", 0)
-        h.write8("wPartyGenTMCount", 1)
-        for byte in range(8):
-            h.write8("wMonHLearnset", 1 << (index & 7) if byte == index >> 3 else 0, offset=byte)
+        self._only_tm("HYPER_BEAM")
         for i, name in enumerate(status):
             h.write8("wEnemyMon1Moves", move_ids[name], offset=i)
         h.call_routine("PartyGenEnsureAttack", limit=6000)

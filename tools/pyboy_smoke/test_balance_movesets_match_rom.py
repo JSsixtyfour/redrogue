@@ -8,16 +8,15 @@ RUNTIME. ReadTrainer builds real parties; every enemy mon's four moves and its
 wEnemyMoveOrigins byte are then explained by the mirror. The origin byte says
 which path wrote the moves, exactly:
 
-  0  vanilla WriteMonMoves  -> the moves equal movesets.vanilla_moves
+  0  vanilla WriteMonMoves  -> the moves equal movesets.trainer_vanilla_moves
   1  a generated roll       -> movesets.could_generate accepts them for some
                                generated source the mix row can deal
-  2+ a curated set          -> one of movesets.set_records' passing records
+  2+ a curated set          -> one of movesets.passing_sets' records
                                (exact window or the widened one) with that
                                origin id carries exactly these moves
 
 plus the rules that do not depend on the dice: no more set slots than the
-row's set quota, and an ACE_LAST ace takes a set exactly when the mirror says
-a record passes for it (and never on VERY EASY).
+row's set quota, and endgame aces take a passing set at any positive percentage.
 
 Expectations come from movesets.py's own functions, never re-derived here.
 HARNESS LIMIT: at most MAX_CALLS ReadTrainer calls per boot.
@@ -25,8 +24,10 @@ HARNESS LIMIT: at most MAX_CALLS ReadTrainer calls per boot.
 from __future__ import annotations
 
 import io
+import random
 import sys
 import unittest
+from unittest.mock import Mock, patch
 
 from source_constants import parse_rgbds_constants, parse_trainer_class_indexes
 from test_party_spec_coverage import Image, ROMS
@@ -97,6 +98,93 @@ class MovesetTablesMatchRomTest(unittest.TestCase):
                 self.assertEqual([raw[2 * i] | raw[2 * i + 1] << 8 for i in range(len(flags))], flags)
 
 
+class MovesetDecisionsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.g = parse.load_all()
+        cls.d = movesets.load()
+
+    def test_endgame_windows_and_percentage(self):
+        d = self.d
+        elite, hard = d.consts["TIER_ELITE"], d.consts["TIER_HARD"]
+        key = ("MEGANIUM", 0)
+        def record(tier, hi):
+            return movesets.SetRecord(("TACKLE", "NO_MOVE", "NO_MOVE", "NO_MOVE"), tier, 30, hi)
+        ex, ew, hx, hw = record(elite, 50), record(elite, 49), record(hard, 50), record(hard, 49)
+        with patch.dict(d.sets, {key: [hw, hx, ew, ex]}):
+            for expected, label in ((ex, "exact"), (ew, "widened"), (hx, "exact"), (hw, "widened")):
+                self.assertEqual(movesets.passing_sets(d, key, 50, elite), ([expected], label))
+                d.sets[key].pop()
+            self.assertEqual(movesets.passing_sets(d, key, 50, elite), ([], "fallback"))
+        for kind in ("e4", "champion"):
+            battle = model.Battle(kind, 68, [("MEGANIUM", 50)] * 6, True, ace_last=True)
+            for difficulty in model.DIFFICULTIES:
+                slots = movesets.battle_movesets(d, self.g, model.Config(difficulty=difficulty),
+                                                 battle, random.Random(13))
+                self.assertEqual(sum(s.claimed == "SET" for s in slots), 5)
+                ace = slots[-1]
+                if difficulty == "very_easy":
+                    self.assertTrue(all(s.origin == 1 for s in slots))
+                else:
+                    self.assertEqual(ace.source, "SET")
+                    self.assertIn((ace.origin, ace.moves), [(r.origin, list(r.moves)) for r in d.sets[key]
+                                                           if r.tier & hard and r.lo <= 50 <= r.hi])
+                self.assertEqual(ace.pp, [d.pp[m] for m in ace.moves])
+        rng = Mock()
+        rng.randrange.return_value = 99
+        mix = d.mixes[d.e4_mix]
+        self.assertTrue(movesets.allows_set(d, mix, "easy", True, rng))
+        rng.randrange.assert_not_called()
+        self.assertFalse(movesets.allows_set(d, mix, "easy", False, rng))
+
+    def test_attack_repair_after_a_nonempty_roll(self):
+        d = self.d
+        mix = d.mixes[d.e4_mix]
+        mon = d.mons["CHANSEY", 0]
+        # Draw four status moves without replacement, before the guaranteed attack.
+        rng = Mock()
+        rng.randrange.side_effect = [3, 4, 5, 6]
+        moves = movesets.roll_generated(d, mix, mon, 47, movesets.MSRC["LEARNSET_FULL"], rng)
+        self.assertIn("SING", moves)
+        self.assertIn("DOUBLESLAP", moves)
+        self.assertEqual(len(set(moves)), 4)
+        self.assertFalse(movesets.could_generate(d, mix, mon, 47, movesets.MSRC["LEARNSET_FULL"],
+                                                  ["SING", "GROWL", "MINIMIZE", "DEFENSE_CURL"]))
+        self.assertIn("DOUBLESLAP", movesets.trainer_vanilla_moves(d, mix, d.mons["BLISSEY", 0], 47))
+        empty = movesets.Mon(["SING"], [], ["HYPER_BEAM"])
+        for level, expected in ((38, ["SING"]), (39, ["SING", "HYPER_BEAM"])):
+            self.assertEqual(movesets.ensure_attack(d, mix, empty, level, ["SING"], empty.tms, 3), expected)
+        self.assertEqual(movesets.ensure_attack(d, mix, empty, 50, ["SING"]), ["SING"])
+
+    def test_character_sets_and_money_match(self):
+        d, g = self.d, self.g
+        cfg = model.Config(difficulty="very_easy")
+        bet = model.Battle("wild_trainer", 17, [("RHYDON", 30)], True,
+                           step=g.constants["MONEY_MATCH_STEP"], bet=True)
+        self.assertEqual(movesets.mix_for(d, g, bet), d.route_band[1])
+        themed = model.Battle("route", 17, bet.mons, True, themed_gambler=True)
+        slot, = movesets.battle_movesets(d, g, cfg, themed, random.Random(1))
+        self.assertEqual(slot.source, "SET")
+        self.assertIn("FISSURE", slot.moves)
+        for difficulty in model.DIFFICULTIES:
+            cfg = model.Config(difficulty=difficulty)
+            for rnd in range(1, 9):
+                count = (rnd - 1) * R + 1
+                rng = Mock()
+                rng.randrange.return_value = 50
+                eligible = difficulty not in ("very_easy", "easy") and 3 <= rnd <= 7
+                self.assertEqual(model.cup_lass_rolls(g, cfg, count, rng), eligible)
+                if not eligible:
+                    rng.randrange.assert_not_called()
+                    continue
+                rng.randrange.return_value = 51
+                self.assertFalse(model.cup_lass_rolls(g, cfg, count, rng))
+                battle = model.cup_lass_battle(g, cfg, count, random.Random(1))
+                self.assertEqual(battle.step, ROUND["FINAL_ROUTE_STEP"])
+                slots = movesets.battle_movesets(d, g, cfg, battle, random.Random(1))
+                self.assertTrue(slots and all(s.source == "SET" for s in slots))
+
+
 class MovesetMirrorMatchesRomSmokeTest(HarnessTestCase):
     @classmethod
     def setUpClass(cls):
@@ -139,6 +227,8 @@ class MovesetMirrorMatchesRomSmokeTest(HarnessTestCase):
             form = (h.read8("wEnemyMon1CatchRate", offset=slot * stride) & FORM_MASK) >> 5
             name = self.species_of.get((sid, form)) or self.species_of[(sid, 0)]
             moves = [self.move_name[m] for m in h.read_bytes("wEnemyMon1Moves", 4, offset=slot * stride) if m]
+            self.assertEqual(h.read_bytes("wEnemyMon1PP", 4, offset=slot * stride),
+                             [self.d.pp[m] for m in moves] + [0] * (4 - len(moves)), (name, moves))
             out.append((name, h.read8("wEnemyMon1Level", offset=slot * stride), moves,
                         h.read8("wEnemyMoveOrigins", offset=slot)))
         return out
@@ -158,8 +248,7 @@ class MovesetMirrorMatchesRomSmokeTest(HarnessTestCase):
             key = (sp.base_species, sp.form)
             mon = d.mons[key]
             where = f"slot {slot} {name} L{level} {moves} origin {origin} (mix {mix.name})"
-            passing = (movesets.set_records(d, key, level, mix.tier_mask, 0)
-                       or movesets.set_records(d, key, level, mix.tier_mask, d.slack))
+            passing, _ = movesets.passing_sets(d, key, level, mix.tier_mask)
             if origin >= 2:
                 sets += 1
                 self.assertTrue(any([m for m in r.moves if m != "NO_MOVE"] == moves and r.origin == origin
@@ -171,12 +260,11 @@ class MovesetMirrorMatchesRomSmokeTest(HarnessTestCase):
             else:
                 self.assertEqual(moves, movesets.trainer_vanilla_moves(d, rolled, mon, level),
                                  f"vanilla moves: {where}")
-            # The ace's set is certain only at a 100% set chance, impossible at 0%
-            # or with no passing record; in between either outcome is legal.
+            # E4-only aces bypass the draw at every positive percentage.
             if ace_last and slot == len(party) - 1 and mix.quotas[movesets.MSRC["SET"]]:
                 if not passing or set_pct == 0:
                     self.assertLess(origin, 2, f"ace took a set the mirror rules out: {where}")
-                elif set_pct == 100:
+                elif set_pct == 100 or mix.tier_mask == d.consts["TIER_ELITE"]:
                     self.assertGreaterEqual(origin, 2, f"ace skipped a set it must take: {where}")
         self.assertLessEqual(sets, mix.quotas[movesets.MSRC["SET"]], "more set slots than the set quota")
         if set_pct == 0:
@@ -308,8 +396,54 @@ class MovesetMirrorMatchesRomSmokeTest(HarnessTestCase):
                 party = self._build("BROCK", (rnd - 1) * NUM_ROUND_VARIANTS + 2, rnd * R, "very_hard")
                 self._check(self._mix("leader", rnd * R, rnd), party, ace_last=True, difficulty="very_hard")
 
+    def test_status_roll_matches_rom_after_repair(self):
+        self._boot()
+        h, d = self.harness, self.d
+        ids = {name: i for i, name in self.move_name.items()}
+        mix_id = d.mix_id["ELITE"]
+        header = h.address("wEnemyMon2")
+        h.write8("wEnemyMon2", mix_id, offset=4)
+        h.write8("wPartyGenSpecPtr", header & 255)
+        h.write8("wPartyGenSpecPtr", header >> 8, offset=1)
+        h.write8("wEnemyPartyCount", 1)
+        h.write8("wPartyGenSlot", 0)
+        h.write8("wPartyGenSlotSource", movesets.MSRC["RANDOM"])
+        h.write8("wEnemyMon1", self.g.species["CHANSEY"].internal_id)
+        h.write8("wEnemyMon1CatchRate", 0)
+        h.write8("wCurEnemyLevel", 47)
+        h.write8("wEnemyMon1Level", 47)
+        status = ["SING", "GROWL", "MINIMIZE", "DEFENSE_CURL"]
+
+        def force_status(_context):
+            for i, name in enumerate(status):
+                h.write8("wEnemyMon1Moves", ids[name], offset=i)
+                h.write8("wEnemyMon1PP", d.pp[name], offset=i)
+
+        h.register_hook("PartyGenRollMoveset.rolled", force_status)
+        try:
+            h.call_routine("PartyGenApplyMoveset")
+        finally:
+            h.unregister_hook("PartyGenRollMoveset.rolled", force_status)
+        mon = d.mons["CHANSEY", 0]
+        expected = movesets.finish_roll(d, d.mixes[mix_id], mon, 47, status,
+                                       movesets.level_candidates(mon, 47), [], 0)
+        self.assertEqual(h.read_bytes("wEnemyMon1Moves", 4), [ids[m] for m in expected])
+        self.assertEqual(h.read_bytes("wEnemyMon1PP", 4), [d.pp[m] for m in expected])
+        self.assertEqual(h.read8("wEnemyMoveOrigins"), d.consts["LOSS_ORIGIN_GENERATED"])
+
+    def test_endgame_sources_by_difficulty(self):
+        self._boot()
+        for difficulty in model.DIFFICULTIES:
+            count = ROUND["E4_FIRST_BATTLECOUNT"]
+            party = self._build("LORELEI", 1, count, difficulty)
+            self._check(self.d.e4_mix, party, True, difficulty)
+            sources = self.harness.read_bytes("wPartyGenSlotSource", 6)
+            self.assertEqual(sources[-1], movesets.MSRC["SET"])
+            self.assertEqual(sources.count(movesets.MSRC["SET"]), 5)
+            self.assertEqual(sources.count(movesets.MSRC["RANDOM_TM"]), 1)
+
     def test_elite_four(self):
-        """Lorelei and Agatha (MIX_E4_SETS: every slot a set, fallback random+TM)."""
+        """Lorelei and Agatha, five set claims with random+TM fallback."""
         self._boot()
         for member in ("LORELEI", "AGATHA"):
             for tier in (1, 2, 3, 4):

@@ -2328,7 +2328,10 @@ class ProceduralStageSmokeTest(HarnessTestCase):
         self.harness.write8("wBattleCount", threshold - 1)
         self.harness.call_routine("PFacPreload", limit=60000)
         self.assertEqual(self.harness.read_sram_bytes("sProcFacilityBaked", 1), [0])
-        self.assertEqual(self.harness.read_sram_bytes("sProcFacilityItemGot", 1), [0])
+        # The previous Facility's bits are cleared. Bit 4 (BIT_PFAC_LASS) is this
+        # Facility's own fresh Cup Lass roll, made right after the clear; count 47 is
+        # inside her rounds, so it is set one time in five.
+        self.assertEqual(self.harness.read_sram_bytes("sProcFacilityItemGot", 1)[0] & ~0x10, 0)
         for name in reset_events:
             self.assertFalse(self.harness.event_is_set(events[name]), name)
 

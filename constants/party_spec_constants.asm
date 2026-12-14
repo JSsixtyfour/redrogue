@@ -83,7 +83,7 @@ DEF NUM_MOVE_RANKS EQU const_value
 ; uses these as `require_flags` / `forbid_flags`, which is how gimmick
 ; CATEGORIES are controlled: `require` guarantees at least one move carrying
 ; that flag when a legal candidate exists (one sleep move on a late leader),
-; `forbid` removes candidates outright (no Explosion on an early trainer).
+; `forbid` removes matching candidates outright from generated rolls.
 ;
 ; An INDIVIDUAL named move has no distinguishing flag, so pinning one specific
 ; move uses a slot override with BIT_POVR_MOVES instead. Categories via flags,

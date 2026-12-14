@@ -634,54 +634,38 @@ come from here.
 
 ### CupLass (Cup Lass)
 
-A Lass who fields first- and middle-stage Pokemon with Pika Cup and Petit Cup movesets
+A Lass who fields first- and middle-stage Pokemon with movesets other trainers never show
 (CUP_LASS_PLAN.md, 2026-12-13). She takes the Super Nerd's place in the Cave subroom and the
-Facility, only in rounds 3-7. **Her pool is never evolved** (`NO_EVOLVE` in
-`tools/gen_party_roster.py`): list the stage you want her to field. Every entry must be able to
-evolve in the run it is listed for, so a species whose only evolution is Johto content (Onix,
-Scyther, Chansey, Seadra, Golbat) carries `(johto)`; the audit fails otherwise. Band 1 (rounds
-1-2) is never used, and band 4 only in round 7.
+Facility, only in rounds 3-7 and only on Normal or harder. **Her pool is never evolved** (`NO_EVOLVE`
+in `tools/gen_party_roster.py`): list the stage you want her to field. Every entry must be able to
+evolve. **Her pools are not band pools:** `tools/gen_party_roster.py` writes them to
+`data/trainers/cup_lass_pools.asm` (bank $39, where band pools live, has no room), so only Fodder
+lists, untagged Kanto species only, bands 2-4. Band 4 is drawn in round 7 only.
 
 **Under-evolved only:** a mon of hers must be one another trainer would already have evolved at
 its level (her draw is redrawn otherwise, in the game). Trainers evolve by level, and stone or
 trade evolutions at 35 or their level if higher: an Omanyte at 25 does not count (40), a
 Charmander at 20 does (16), Pikachu only from 35, Kadabra and Haunter only from 42 (round 7's
-top level). An entry that can never
-count in its band at HARD's levels is a lint warning (lower difficulties lower her levels).
+top level). An entry that can never count in its band at Hard's levels is a lint warning (Normal
+lowers her levels).
 
-**Phase 1 data:** a placeholder pool and one set per species, enough to prove the path. The full
-pool and set list are Phase 2.
+**The lists** (2026-12-13): every Kanto species with a Pika Cup or Petit Cup set that can count as
+under-evolved somewhere in the band at Hard, except Magikarp and Weedle (left out by the owner).
+Some count only at the top of a band's levels; she redraws when one does not.
+
+**Her sets are not a table here.** `tools/gen_movesets.py` tags `TIER_CUP_LASS` onto every Pika Cup
+and Petit Cup set of her pool species and onto every set other trainers can never draw (none of its
+windows starts before that species' trainer evolution level), and emits the ones the TM gate cut
+entirely at levels 1-100. Her mix takes them at any level, each keeping its own source label.
 
 **Band 2: rounds 3-4**
-- Fodder: Charmander, Squirtle, Bulbasaur, Abra, Pidgey, Rattata, Spearow
+- Fodder: Abra, Bellsprout, Bulbasaur, Charmander, Diglett, Drowzee, Ekans, Gastly, Geodude, Nidoran F, Nidoran M, Oddish, Paras, Pidgey, Poliwag, Rattata, Sandshrew, Spearow, Squirtle, Zubat
 
 **Band 3: rounds 5-6**
-- Fodder: Charmander, Squirtle, Bulbasaur, Abra, Pidgey, Rattata, Gastly, Dratini
+- Fodder: Abra, Bellsprout, Bulbasaur, Charmander, Charmeleon, Clefairy, Cubone, Diglett, Dratini, Drowzee, Eevee, Ekans, Exeggcute, Gastly, Geodude, Goldeen, Growlithe, Horsea, Ivysaur, Jigglypuff, Kabuto, Koffing, Krabby, Machop, Magnemite, Mankey, Meowth, Nidoran F, Nidoran M, Nidorina, Nidorino, Oddish, Omanyte, Paras, Pidgeotto, Pidgey, Pikachu, Poliwag, Poliwhirl, Ponyta, Psyduck, Rattata, Sandshrew, Seel, Shellder, Slowpoke, Spearow, Squirtle, Staryu, Tentacool, Venonat, Voltorb, Vulpix, Wartortle, Zubat
 
 **Band 4: rounds 7-8**
-- Fodder: Pikachu, Ivysaur, Charmeleon, Wartortle, Gastly, Dratini
-
-#### Sets: TIER_CUP_LASS
-
-Her own bit only, so no other trainer draws them. Levels are ignored: a set is fair if the
-species can learn every move at some level or by TM. Sources are the Stadium rentals in
-`tools/corpus/moveset_catalog.tsv`.
-
-| Species | Moves | Notes |
-|---|---|---|
-| Pikachu | Quick Attack, Thunder Wave, Submission, Thunderbolt | Pika Cup rental |
-| Charmander | Fire Blast, Growl, Seismic Toss, Strength | Pika Cup rental |
-| Squirtle | Tackle, Blizzard, Dig, Surf | Pika Cup rental |
-| Bulbasaur | Leech Seed, Double Edge, Toxic, Mega Drain | Pika Cup rental |
-| Abra | Metronome, Psywave, Body Slam, Thunder Wave | Petit Cup rental |
-| Gastly | Confuse Ray, Night Shade, Thunder, Mega Drain | Petit Cup rental |
-| Dratini | Thunder Wave, Wrap, Thunder, Fire Blast | Petit Cup rental |
-| Ivysaur | Swords Dance, Leech Seed, Body Slam, Solarbeam | Pika Cup rental |
-| Charmeleon | Swords Dance, Ember, Mega Kick, Toxic | Pika Cup rental |
-| Wartortle | Body Slam, Reflect, Bide, Surf | Pika Cup rental |
-| Pidgey | Reflect, Double Edge, Fly, Toxic | Pika Cup rental |
-| Rattata | Thunder, Dig, Quick Attack, Blizzard | Pika Cup rental |
-| Spearow | Double Edge, Mimic, Double Team, Fly | Pika Cup rental |
+- Fodder: Abra, Bellsprout, Bulbasaur, Charmander, Charmeleon, Clefairy, Cubone, Diglett, Dratini, Drowzee, Eevee, Ekans, Exeggcute, Gastly, Geodude, Goldeen, Growlithe, Haunter, Horsea, Ivysaur, Jigglypuff, Kabuto, Kadabra, Koffing, Krabby, Machop, Magnemite, Mankey, Meowth, Nidoran F, Nidoran M, Nidorina, Nidorino, Oddish, Omanyte, Paras, Pidgeotto, Pidgey, Pikachu, Poliwag, Poliwhirl, Ponyta, Psyduck, Rattata, Rhyhorn, Sandshrew, Seel, Shellder, Slowpoke, Spearow, Squirtle, Staryu, Tentacool, Venonat, Voltorb, Vulpix, Wartortle, Zubat
 
 ## Champions
 

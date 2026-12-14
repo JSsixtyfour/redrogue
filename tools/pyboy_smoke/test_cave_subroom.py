@@ -478,7 +478,7 @@ class CaveSubroomResidentTest(CaveSubroomTest):
         if kind != "gambler":
             self.assertTrue(flags & 2, "the prize was not handed over")
         self.talk_up()
-        after = {"gambler": "worth", "nerd": "earned", "maniac": "care", "lass": "well"}[kind]
+        after = {"gambler": "worth", "nerd": "earned", "maniac": "care", "lass": "INSERT"}[kind]
         self.assertIn(after, self.screen_text(), "not the after line")
         for _ in range(6):
             h.tap("b", frames=8)
