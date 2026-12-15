@@ -132,7 +132,12 @@
 ; wWildGenericBeaten; nothing moved. wChallengeBadges2 bit 5 now means the JOEY
 ; badge (never set before). Migration joeyChallengeAdded writes both as a new game
 ; does: no challenge on, no badge.
-DEF SAVE_SCHEMA_ID EQU 27
+; Schema 28 (2026-12-15): Red and Green mini-bosses. wMiniBossCount is packed:
+; bits 0-1 still the count, bits 2-6 which bosses were beaten this circuit, bit 7
+; the offered type's extension (all were 0 before, the count never passed 2).
+; Nothing moved. Migration miniBossHistoryAdded keeps the count and clears the
+; rest: an old save cannot say whom it beat, so that boss may return once.
+DEF SAVE_SCHEMA_ID EQU 28
 
 DEF SAVE_HEADER_SIZE EQU 8
 ; Transient invalid magic while a writer owns the save. Completed headers and

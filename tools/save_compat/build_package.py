@@ -82,7 +82,9 @@ ENGINE_WRAM = {"wPlayerName", "wPartyCount", "wPartySpecies", "wBoxCount", "wCur
                # migration wildGenericAdded (schema 24 -> 25)
                "wWildGenericBeaten", "wNumSigns",
                # migration joeyChallengeAdded (schema 26 -> 27)
-               "wRunChallengesExt"}
+               "wRunChallengesExt",
+               # migration miniBossHistoryAdded (schema 27 -> 28)
+               "wMiniBossCount"}
 # (forestGenericAdded, schema 23 -> 24, reads SRAM labels only: every package carries those.)
 
 # Steps whose per-migration table flag_translation() computes and attaches to the target schema.

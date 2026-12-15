@@ -124,7 +124,7 @@ DEF NUM_FLOORS EQU const_value - 1 - NUM_ITEMS
 	const PP_TONIC      ; $64
 
 ; rogue-mode key item: when the last conscious party mon would faint in any
-; battle, revives it at half HP instead (see wKODefianceUsages / TryKODefiance)
+; battle, revives it at 60% HP instead (see wKODefianceUsages / TryKODefiance)
 	const KO_DEFIANCE   ; $65
 
 	const SHINY_CHARM       ; $66

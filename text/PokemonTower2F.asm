@@ -47,13 +47,9 @@ _PokemonTower2FRivalHowsYourDexText::
 	done
 
 _PokemonTower2FChannelerText::
-	text "Even we could not"
-	line "identify the"
-	cont "wayward GHOSTs!"
-
-	para "A SILPH SCOPE"
-	line "might be able to"
-	cont "unmask them."
+	text "The spirits seem"
+	line "to be at peace"
+	cont "for now."
 	done
 
 _PokemonTower2FChanneler1BattleText::

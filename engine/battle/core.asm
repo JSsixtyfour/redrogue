@@ -1281,7 +1281,7 @@ ChooseNextMon:
 ; HP, this isn't a defiance situation at all (the normal single-mon-fainted
 ; flow should run), so it returns with the zero flag CLEAR.
 ; If this IS the last mon and KO_DEFIANCE is in the bag with uses remaining
-; (and it's not a link battle), revives wPlayerMonNumber's mon at half max
+; (and it's not a link battle), revives wPlayerMonNumber's mon at 60% of max
 ; HP, clears its status, and returns with the zero flag SET so the caller
 ; can fall through to its normal "mon is fine, continue" path as if HP had
 ; never reached 0 in the first place, no faint animation ever plays.
@@ -1311,11 +1311,11 @@ TryKODefiance::
 	dec a
 	ld [wKODefianceUsages], a
 
-	; half HP, status and stat stages cleared, and a mon revived asleep does not
+	; 60% HP, status and stat stages cleared, and a mon revived asleep does not
 	; act on a move it never chose (custom_functions/ko_defiance_revive.asm)
 	farcall KODefianceRevive
 
-	; sync the same HP/status to the party slot. Half of a Super Transform
+	; sync the same HP/status to the party slot. 60% of a Super Transform
 	; borrowed max HP can exceed the party mon's own max HP; the shared
 	; write-back caps it.
 	call ReadPlayerMonCurHPAndStatus

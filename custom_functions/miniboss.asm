@@ -11,42 +11,38 @@
 ; kind (mini-boss vs. wild area, see custom_functions/wild_area_selection.asm),
 ; drawing from a combined budget. Transient per-selection mini-boss state is
 ; packed in wRogueFlagsBitfield bits 4-7:
-;   bits 4-5 = offered type (MINIBOSS_TYPE_MASK/SHIFT), bit 6 = which door,
-;   bit 7 = active on the stage being entered. Persistent counters:
-;   wRoutesSinceSpecial (shared escalation), wMiniBossCount (completed bosses),
-;   wWildAreaState (wild-area offer rotation + completed-stage count).
+;   bits 4-5 = offered code (MINIBOSS_TYPE_MASK/SHIFT), bit 6 = which door,
+;   bit 7 = active on the stage being entered; wMiniBossCount bit 7 extends the
+;   code to types 4-5. Persistent counters:
+;   wRoutesSinceSpecial (shared escalation), wMiniBossCount (completed bosses
+;   and which), wWildAreaState (wild-area offer rotation + completed-stage count).
+;
+; This file is the OFFER half: who, which map, which door. What happens on the
+; stage itself is custom_functions/miniboss_stage.asm.
 ; ============================================================
 
-DEF MINIBOSS_ENTRY_SIZE EQU 8
-; Rival, Giovanni and the Karate Master all roll. Raise further as more boss
-; types get their encounter hooks.
-DEF MINIBOSS_MAX_ROLLABLE_TYPE EQU MINIBOSS_KARATE
-
-; Relative pick weights among the types that still have an unvisited map
-; (MiniBossPickTypeAndStage). Karate is half as likely as the others and, with
-; one map guarded by EVENT_FIGHTING_DOJO_VISITED, at most once per run.
-DEF MINIBOSS_WEIGHT_RIVAL    EQU 2
-DEF MINIBOSS_WEIGHT_GIOVANNI EQU 2
+; Relative pick weights among the types that can be offered (MiniBossTypeWeight).
+DEF MINIBOSS_WEIGHT_RIVAL    EQU 3
+DEF MINIBOSS_WEIGHT_GIOVANNI EQU 3
 DEF MINIBOSS_WEIGHT_KARATE   EQU 1
-DEF MINIBOSS_TOTAL_WEIGHT EQU MINIBOSS_WEIGHT_RIVAL + MINIBOSS_WEIGHT_GIOVANNI + MINIBOSS_WEIGHT_KARATE
+DEF MINIBOSS_WEIGHT_RED      EQU 2
+DEF MINIBOSS_WEIGHT_GREEN    EQU 2
 
-; Registry: one entry per real boss type, indexed by (type - 1).
-; db OPP class, sprite id, overworld approach music, placement mode, team-select
-; mode; dw allowed-map list; db pick weight (offset 7).
-MiniBossTable:
-	; MINIBOSS_RIVAL
-	db OPP_RIVAL_MINIBOSS, SPRITE_BLUE, MUSIC_MEET_RIVAL, PLACE_REPLACE_5TH, TEAM_STARTER_BASED
-	dw RivalMaps
-	db MINIBOSS_WEIGHT_RIVAL
-	; MINIBOSS_GIOVANNI
-	db OPP_GIOVANNI_MINIBOSS, SPRITE_GIOVANNI, MUSIC_MEET_RIVAL, PLACE_REPLACE_5TH, TEAM_RANDOM_3_SET
-	dw GiovanniMaps
-	db MINIBOSS_WEIGHT_GIOVANNI
-	; MINIBOSS_KARATE: his own FightingDojo stage (slot 1 is the master)
-	db OPP_KARATE_MINIBOSS, SPRITE_HIKER, MUSIC_MEET_MALE_TRAINER, PLACE_OWN_STAGE, TEAM_RANDOM_3_SET
-	dw KarateMaps
-	db MINIBOSS_WEIGHT_KARATE
-	ASSERT @ - MiniBossTable == MINIBOSS_MAX_ROLLABLE_TYPE * MINIBOSS_ENTRY_SIZE
+; What the picker needs, indexed by (type - 1): dw allowed-map list, db weight.
+; The other half of the registry (class, sprite, team mode) is MiniBossStageTable
+; in custom_functions/miniboss_stage.asm, in its own bank.
+DEF MINIBOSS_PICK_ENTRY_SIZE EQU 3
+MACRO miniboss_pick
+	dw \1
+	db \2
+ENDM
+MiniBossPickTable:
+	miniboss_pick RivalMaps,       MINIBOSS_WEIGHT_RIVAL
+	miniboss_pick GiovanniMaps,    MINIBOSS_WEIGHT_GIOVANNI
+	miniboss_pick KarateMaps,      MINIBOSS_WEIGHT_KARATE
+	miniboss_pick ProtagonistMaps, MINIBOSS_WEIGHT_RED
+	miniboss_pick ProtagonistMaps, MINIBOSS_WEIGHT_GREEN
+	ASSERT @ - MiniBossPickTable == NUM_MINIBOSS_TYPES * MINIBOSS_PICK_ENTRY_SIZE
 
 ; Allowed-map lists (-1 terminated). A mini-boss only manifests on a map whose
 ; stage script calls MiniBossCheckActivate (the encounter hook), so keep these
@@ -80,6 +76,32 @@ KarateMaps:
 	; Not a RogueStageMapTable stage: MiniBossIsMapVisited special-cases it.
 	db FIGHTING_DOJO
 	db -1
+ProtagonistMaps:
+	; Red and Green: every RogueStageMapTable stage except Route 24 (the Nugget
+	; Bridge gates its reward) and the S.S. Anne (its battles are spread over
+	; several rooms).
+	db ROUTE_1
+	db ROUTE_3
+	db ROUTE_5
+	db ROUTE_6
+	db ROUTE_9
+	db ROUTE_12
+	db ROUTE_13
+	db ROUTE_15
+	db UNDERGROUND_PATH_WEST_EAST
+	db ROUTE_25
+	db VIRIDIAN_FOREST
+	db DIGLETTS_CAVE
+	db MT_MOON_1F
+	db ROCK_TUNNEL_1F
+	db ROCKET_HIDEOUT_B1F
+	db POKEMON_TOWER_2F
+	db POKEMON_TOWER_7F
+	db POWER_PLANT
+	db POKEMON_MANSION_1F
+	db SEAFOAM_ISLANDS_1F
+	ASSERT @ - ProtagonistMaps == NUM_STAGE_MAPS - 2
+	db -1
 
 ; ============================================================
 ; SpecialEncounterRollAndAssign  (was MiniBossRollAndAssign)
@@ -91,12 +113,7 @@ KarateMaps:
 ; ============================================================
 SpecialEncounterRollAndAssign::
 	; clear transient mini-boss bits from any prior selection
-	ld hl, wRogueFlagsBitfield
-	res BIT_MINIBOSS_DOOR, [hl]
-	res BIT_MINIBOSS_ACTIVE, [hl]
-	ld a, [hl]
-	and %11001111           ; clear type field (bits 4-5), keep the rest
-	ld [hl], a
+	call MiniBossClearOffer
 	; Phase 7a: clear last selection's stage event. This must happen BEFORE the
 	; gym-next / first-route gates below, not inside .doWildArea, because those
 	; gates return early and would otherwise leave a stale event armed for a
@@ -228,139 +245,163 @@ MiniBossCountBadges:
 	ld a, b
 	ret
 
-; Picks a boss type that still has an unvisited eligible map, weighted by the
-; registry's pick weights among available types; if none is available (endless
-; mode), forces a revisit, weighted over every rollable type.
-; Returns carry set with a = type, b = chosen mini-boss map.
+; Withdraws any offered mini-boss and the active mark. The count and the record
+; of who was beaten stay. Clobbers a/hl.
+MiniBossClearOffer:
+	ld hl, wMiniBossCount
+	res BIT_MINIBOSS_OFFER_EXT, [hl]
+	ld hl, wRogueFlagsBitfield
+	ld a, [hl]
+	and ~(MINIBOSS_TYPE_MASK | 1 << BIT_MINIBOSS_DOOR | 1 << BIT_MINIBOSS_ACTIVE) & $ff
+	ld [hl], a
+	ret
+
+; Picks who is offered, weighted over the types that may appear and still have an
+; unvisited map. If none has one (late Endless), puts the stages back to fresh-run
+; state and picks over every type that may appear, any map.
+; Returns carry set with a = type, b = chosen mini-boss map; carry clear if nobody
+; may appear.
 MiniBossPickTypeAndStage:
 IF DEF(_DEBUG)
 	; Debug 2 can name the boss outright. Door 1 carries the index because a
 	; mini-boss visit only ever has one special door, and the config screen's
 	; list is 1-based over the ROLLABLE types, which is exactly the type id.
+	; It may name one already beaten this circuit, but never the player's double.
 	ld a, [wStatusFlags6]
 	bit BIT_DEBUG2_MODE, a
 	jr z, .noForcedType
 	ld a, [wDebug2ForcedDoor1]
 	and %00011111
-	and a
 	jr z, .noForcedType           ; 0 = random
 	cp MINIBOSS_MAX_ROLLABLE_TYPE + 1
 	jr nc, .noForcedType          ; out of range, or a type with no encounter hook
-	ld c, a                       ; c = forced type, as .foundType expects
+	ld c, a                       ; c = forced type, as .found expects
+	call MiniBossIsPlayersDouble
+	jr z, .noForcedType
 	push bc
+	ld a, c
 	call BossHasUnvisitedMap
 	pop bc
-	jr nc, .forcedExhausted
-	jp .foundType
-.forcedExhausted
-	; PickUnvisitedMapForBoss requires its caller to guarantee an unvisited map
-	; exists, and this boss has none left. Keep the forced type and take any of
-	; its maps, which is what the .endless path below does for the random case.
+	ld e, 0
+	jr c, .found
+	inc e                         ; none left: any of its maps
+	jr .found
+.noForcedType
+ENDC
+	ld e, 0                       ; e = 0: only types with an unvisited map
+	call .roll
+	ret c
+	farcall RecycleStagePool      ; or the boss could be beaten already on arrival
+	ld e, 1                       ; e = 1: any map
+.roll
+	ld b, 0                       ; b = total weight
+	ld c, 1                       ; c = type iterator
+.sum
+	call MiniBossTypeWeight
+	add b
+	ld b, a
+	inc c
 	ld a, c
+	cp MINIBOSS_MAX_ROLLABLE_TYPE + 1
+	jr nz, .sum
+	ld a, b
+	and a
+	ret z                         ; carry clear: nobody
+	ld c, b
+	call Rangerandom              ; a = [0, total - 1]; keeps bc/de/hl
+	ld d, a                       ; d = remaining roll
+	ld c, 1
+.walk
+	call MiniBossTypeWeight       ; 0 = skipped: the subtraction below cannot borrow
+	ld b, a
+	ld a, d
+	sub b
+	jr c, .found
+	ld d, a
+	inc c
+	jr .walk
+.found
+	; c = chosen type, e = 0 unvisited maps only / 1 any
 	push bc
-	call PickAnyMapForBoss        ; b = map
+	ld a, e
+	and a
+	ld a, c
+	jr nz, .anyMap
+	call PickUnvisitedMapForBoss
+	jr .gotMap
+.anyMap
+	call PickAnyMapForBoss
+.gotMap
 	ld a, b
 	pop bc
 	ld b, a                       ; b = map
 	ld a, c                       ; a = type
 	scf
 	ret
-.noForcedType
-ENDC
-	; Pass 1: total pick weight of rollable types with an unvisited map
-	ld b, 0                 ; b = available weight
-	ld c, 1                 ; c = type iterator
-.availLoop
-	ld a, c
-	cp MINIBOSS_MAX_ROLLABLE_TYPE + 1
-	jr z, .availDone
-	push bc
-	ld a, c
-	call BossHasUnvisitedMap
-	pop bc
-	jr nc, .availSkip
-	ld a, c
-	call MiniBossWeightForType ; a = weight (bc/de preserved)
-	add b
-	ld b, a
-.availSkip
-	inc c
-	jr .availLoop
-.availDone
-	ld a, b
-	and a
-	jr z, .endless          ; no boss has an unvisited map
-	; walk the available types until the roll falls inside one's weight
-	ld c, b
-	call Rangerandom        ; a = [0, weight-1]
-	ld d, a                 ; d = remaining roll
-	ld c, 1                 ; c = type iterator
-.pickLoop
-	ld a, c
+
+; The one eligibility rule, used both to total the weights and to walk them.
+; c = type, e = 0 to require an unvisited map. Returns a = its pick weight, or 0
+; if it cannot be offered: the player's double, beaten this circuit, or out of
+; maps. Keeps bc/de; clobbers hl.
+MiniBossTypeWeight:
 	push bc
 	push de
+	call MiniBossIsPlayersDouble
+	jr z, .none
+	call MiniBossDefeatedBit      ; a = its bit in wMiniBossCount
+	ld hl, wMiniBossCount
+	and [hl]
+	jr nz, .none
+	ld a, e
+	and a
+	jr z, .needMap
+	ld a, c
+	cp MINIBOSS_KARATE
+	jr nz, .weight                ; the Dojo is once per run: never revisited
+.needMap
+	push bc
+	ld a, c
 	call BossHasUnvisitedMap
+	pop bc
+	jr nc, .none
+.weight
+	ld a, c
+	call GetBossPickEntry
+	inc hl
+	inc hl
+	ld a, [hl]
+	jr .done
+.none
+	xor a
+.done
 	pop de
 	pop bc
-	jr nc, .pickSkip
-	ld a, c
-	call MiniBossWeightForType
-	ld e, a
-	ld a, d
-	sub e
-	jr c, .foundType        ; roll < this type's weight
-	ld d, a
-.pickSkip
-	inc c
-	jr .pickLoop
-.foundType
-	; c = chosen type; pick an unvisited map for it
-	ld a, c
-	push bc
-	call PickUnvisitedMapForBoss ; b = chosen map
-	ld a, b                 ; a = map
-	pop bc
-	ld b, a                 ; b = map (a about to become type)
-	ld a, c                 ; a = type
-	scf
-	ret
-.endless
-	; every boss exhausted: pick any rollable boss (weighted), any map (ignore
-	; visited)
-	ld c, MINIBOSS_TOTAL_WEIGHT
-	call Rangerandom
-	ld d, a                 ; d = remaining roll
-	ld c, 1                 ; c = type iterator
-.endlessLoop
-	ld a, c
-	call MiniBossWeightForType
-	ld e, a
-	ld a, d
-	sub e
-	jr c, .endlessFound
-	ld d, a
-	inc c
-	jr .endlessLoop
-.endlessFound
-	push bc
-	call PickAnyMapForBoss  ; b = map
-	ld a, b
-	pop bc
-	ld b, a                 ; b = map
-	ld a, c                 ; a = type
-	scf
 	ret
 
-; a = boss type (1-based) -> a = its registry pick weight. Preserves bc/de.
-MiniBossWeightForType:
-	push bc
-	push de
-	call MiniBossEntryForType ; hl -> entry
-	ld bc, 7                ; pick weight is at entry offset 7
-	add hl, bc
-	ld a, [hl]
-	pop de
-	pop bc
+; c = type -> Z if it is the character the player looks like. Clobbers a.
+; Appearance only: not the name, the follower or a run outfit.
+MiniBossIsPlayersDouble:
+	ld a, c
+	cp MINIBOSS_RED
+	ld a, [wPlayerAppearance]
+	jr z, .red
+	cp PLAYER_APPEARANCE_GREEN
+	ret nz
+	ld a, c
+	cp MINIBOSS_GREEN
+	ret
+.red
+	cp PLAYER_APPEARANCE_RED
+	ret
+
+; c = type -> a = its defeated bit in wMiniBossCount. Clobbers b.
+MiniBossDefeatedBit:
+	ld b, c
+	ld a, 1 << (MINIBOSS_DEFEATED_SHIFT - 1)
+.shift
+	add a
+	dec b
+	jr nz, .shift
 	ret
 
 ; a = boss type -> carry set if any map in its list is unvisited/eligible.
@@ -455,25 +496,19 @@ PickAnyMapForBoss:
 	ld b, [hl]
 	ret
 
-; a = boss type -> hl = its allowed-map list pointer (from MiniBossTable).
+; a = boss type -> hl = its allowed-map list. Clobbers a/bc.
 GetBossMapList:
-	dec a                   ; 1-based -> 0-based
-	ld hl, MiniBossTable
-	ld bc, MINIBOSS_ENTRY_SIZE
-	and a
-	jr z, .atEntry
-	ld d, a
-.mul
-	add hl, bc
-	dec d
-	jr nz, .mul
-.atEntry
-	ld bc, 5                ; map-list pointer is at entry offset 5
-	add hl, bc
+	call GetBossPickEntry
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
 	ret
+
+; a = boss type (1-based) -> hl = its MiniBossPickTable entry. Clobbers a/bc.
+GetBossPickEntry:
+	ld hl, MiniBossPickTable - MINIBOSS_PICK_ENTRY_SIZE
+	ld bc, MINIBOSS_PICK_ENTRY_SIZE
+	jp AddNTimes
 
 ; a = map id -> a = 1 if that map is already visited this run OR not a stage
 ; map (ineligible), else a = 0. Clobbers bc/de/hl.
@@ -513,17 +548,30 @@ MiniBossIsMapVisited:
 	ld a, 1
 	ret
 
+DEF MINIBOSS_REPICK_TRIES EQU 32
+
 ; a = boss type, b = mini-boss map. Randomizes which lobby door is the mini-boss;
 ; the other door keeps the normal route (wRogueMap, re-picked if it collides with
-; the mini-boss map). Writes wLobbyDoor1/2StageMap + bits 4-6.
+; the mini-boss map). Writes wLobbyDoor1/2StageMap, bits 4-6 and the extension bit.
 MiniBossAssignDoors:
 	push af                 ; save type (a)
 	push bc                 ; save mini-boss map (b)
-	; make sure the normal route differs from the mini-boss map
+	; Make sure the normal route differs from the mini-boss map. The boss's map is
+	; not marked visited, so a re-pick can draw it again: keep going, or both doors
+	; lead to the boss and the choice is gone. Bounded, because it may be the only
+	; unvisited stage left.
+	ld e, MINIBOSS_REPICK_TRIES
+.rePick
 	ld a, [wRogueMap]
 	cp b
 	jr nz, .haveNormal
-	call _PickRandomUnvisitedStage ; re-pick wRogueMap (rare collision path)
+	push bc
+	push de
+	call _PickRandomUnvisitedStage ; re-picks wRogueMap
+	pop de
+	pop bc
+	dec e
+	jr nz, .rePick
 .haveNormal
 	ld c, 2
 	call Rangerandom        ; a = 0 (door1 = boss) or 1 (door2 = boss)
@@ -545,200 +593,19 @@ MiniBossAssignDoors:
 	ld a, [wRogueMap]
 	ld [wLobbyDoor2StageMap], a
 .setType
-	ld a, [hl]
-	and %11001111 ; clear the type field (bits 4-5), keep the rest
-	ld e, a
-	ld a, d                 ; type (1-3)
-	swap a                  ; -> bits 4-7 (type <= 3, so bits 4-5)
-	and MINIBOSS_TYPE_MASK
-	or e
-	ld [hl], a
-	ret
-
-; ============================================================
-; MiniBossCheckActivate  (called from a stage's setup script, Step 6)
-; If an offered mini-boss's chosen map == the map now being entered, marks it
-; active (wRogueFlagsBitfield bit 7) and returns a = boss type (1-3). Otherwise
-; returns a = 0. Reward-rarity stacking keys off bit 7 (Step 7).
-; ============================================================
-MiniBossCheckActivate::
-	ld a, [wRogueFlagsBitfield]
-	and MINIBOSS_TYPE_MASK
-	jr z, .none             ; no mini-boss offered this selection
-	swap a                  ; type field -> low bits
-	ld e, a                 ; e = offered type
-	ld a, [wRogueFlagsBitfield]
-	bit BIT_MINIBOSS_DOOR, a
-	ld a, [wLobbyDoor1StageMap]
-	jr z, .haveMap
-	ld a, [wLobbyDoor2StageMap]
-.haveMap
-	ld b, a                 ; b = the mini-boss door's stage map
-	ldh a, [hCurMap]
-	cp b
-	jr nz, .none            ; player entered the OTHER door's (normal) route
-	ld hl, wRogueFlagsBitfield
-	set BIT_MINIBOSS_ACTIVE, [hl]
-	ld a, e                 ; return the boss type
-	ret
-.none
-	xor a
-	ret
-
-; a = boss type (1-based) -> hl = MiniBossTable entry pointer for that type.
-; Clobbers a/bc/d.
-MiniBossEntryForType:
-	dec a                        ; 1-based -> 0-based
-	ld hl, MiniBossTable
-	ld bc, MINIBOSS_ENTRY_SIZE
-	and a
-	ret z
-	ld d, a
-.mul
-	add hl, bc
-	dec d
-	jr nz, .mul
-	ret
-
-; -> a = the current map's 5th-trainer object slot (1-based) from
-; MiniBossStageSlots, or 0 if this map has no boss slot registered.
-; Clobbers a/b/hl (leaves c/d/e intact for callers holding state across it).
-MiniBossSlotForCurMap:
-	ldh a, [hCurMap]
-	ld b, a
-	ld hl, MiniBossStageSlots
-.scan
-	ld a, [hli]
-	cp -1
-	jr z, .none
-	cp b
-	jr z, .found
-	inc hl                       ; skip the slot byte
-	jr .scan
-.none
-	xor a
-	ret
-.found
-	ld a, [hl]
-	ret
-
-; ============================================================
-; MiniBossApplyStageTrainer  (farcalled from a stage's setup script)
-; Generic replacement for the per-map hardcoded trainer swap. If this map is the
-; active mini-boss stage, overwrites the 5th-trainer object's wMapSpriteExtraData
-; (2 bytes: OPP class + trainer number) with the rolled boss, read from the
-; registry:
-;   - class  = MiniBossTable[type-1] byte 0 (OPP_*_MINIBOSS)
-;   - number = 1 for TEAM_STARTER_BASED, random 1-3 for TEAM_RANDOM_3_SET
-; wMapSpriteExtraData is read fresh by EngageMapTrainer at engage time, so
-; patching it once here at setup is sufficient; the overworld sprite is swapped
-; separately by MiniBossPatchStageSprite. No-op on a non-mini-boss stage. The
-; object slot per map comes from MiniBossStageSlots (same table the sprite swap
-; uses), so a map is rolled out by adding one MiniBossStageSlots row + one map-
-; list entry + one `farcall MiniBossApplyStageTrainer` in its setup script.
-; Clobbers a/bc/de/hl (safe: farcalled from script setup).
-; ============================================================
-MiniBossApplyStageTrainer::
-	call MiniBossCheckActivate   ; a = boss type (0 = not the mini-boss stage); sets bit 7
-	and a
-	ret z
-	call MiniBossEntryForType    ; hl -> registry entry
-	ld a, [hl]                   ; byte 0 = OPP class
-	ld d, a                      ; d = OPP class (survives the slot lookup)
-	ld bc, 4
-	add hl, bc
-	ld a, [hl]                   ; byte 4 = team-select mode
-	ld e, a                      ; e = team-select mode (survives the slot lookup)
-	call MiniBossSlotForCurMap   ; a = object slot (0 = none); preserves d/e
-	and a
-	ret z
-	; hl = wMapSpriteExtraData + (slot-1)*2  (2 bytes per object: class, number)
-	dec a
-	add a
-	ld c, a
-	ld b, 0
-	ld hl, wMapSpriteExtraData
-	add hl, bc
-	ld a, d                      ; OPP class
-	ld [hli], a                  ; write class; hl -> trainer-number byte
-	ld a, e                      ; team-select mode
-	cp TEAM_RANDOM_3_SET
-	jr z, .random3
-	ld a, 1                      ; TEAM_STARTER_BASED (or default): the single team
-	ld [hl], a
-	ret
-.random3
+	; The caller started from MiniBossClearOffer, so the code field and the
+	; extension bit are both clear.
+	ld a, d                 ; type (1-5)
+	cp MINIBOSS_EXT_TYPE_BASE + 1
+	jr c, .haveCode
 	push hl
-	ld c, 3
-	call Rangerandom             ; a = 0..2 (bc/de preserved)
-	inc a                        ; -> 1..3
+	ld hl, wMiniBossCount
+	set BIT_MINIBOSS_OFFER_EXT, [hl]
 	pop hl
+	sub MINIBOSS_EXT_TYPE_BASE
+.haveCode
+	ASSERT MINIBOSS_TYPE_SHIFT == 4
+	swap a                  ; code 1-3 -> bits 4-5
+	or [hl]
 	ld [hl], a
 	ret
-
-; ============================================================
-; MiniBossPatchStageSprite  (called from LoadMapData in home/overworld.asm)
-; Runs on every map load, in the window between LoadMapHeader (which populates
-; the sprite slots from the map's object list) and InitMapSprites (which loads
-; VRAM tile patterns from each slot's PICTUREID). If the map being loaded is the
-; active mini-boss stage, this repoints the 5th-trainer object's overworld sprite
-; to the boss's sprite BEFORE its tiles are loaded - the same technique the
-; procedural cave/forest boss system uses (the ordering is load-bearing: writing
-; PICTUREID after InitMapSprites would leave the wrong tiles loaded; see
-; FOREST_STATUS_AND_FIX_PLAN.md). The boss sprite is already in the map's sprite
-; set (that's part of what makes the map mini-boss-eligible), so no VRAM reload is
-; needed - this only points the object at an already-loaded tile slot.
-;
-; wMapSpriteExtraData (the trainer CLASS) is patched separately, later, by the
-; route script - that's read at battle-engage time and is unaffected by this.
-; Clobbers a/bc/de/hl (fine: called via farcall, InitMapSprites needs no regs).
-; ============================================================
-MiniBossPatchStageSprite::
-	call MiniBossCheckActivate   ; a = boss type (0 = not the mini-boss stage); sets bit 7
-	and a
-	ret z
-	call MiniBossEntryForType    ; hl -> registry entry
-	inc hl                       ; byte 1 = overworld sprite id
-	ld a, [hl]
-	ld c, a                      ; c = boss sprite id (survives the slot lookup below)
-	call MiniBossSlotForCurMap   ; a = object slot (0 = none registered for this map)
-	and a
-	ret z
-	; wSprite<slot>StateData1PictureID = wSprite01StateData1PictureID + (slot-1)*len
-	dec a
-	ld hl, wSprite01StateData1PictureID
-	and a
-	jr z, .write
-	ld b, a
-	ld de, SPRITESTATEDATA1_LENGTH
-.addSlot
-	add hl, de
-	dec b
-	jr nz, .addSlot
-.write
-	ld a, c                      ; boss sprite id
-	ld [hl], a                   ; PICTUREID of the boss's object slot
-	ret
-
-; map id -> the 5th-trainer object slot (1-based, = the object's const index in
-; that map's objects file) whose sprite gets swapped to the boss. Keep in sync
-; with each route's MiniBossCheckActivate hook and RivalMaps (above). -1 = end.
-MiniBossStageSlots:
-	; Every hooked stage's 5th trainer is object slot 5 (verified per-map).
-	db ROUTE_1, 5
-	db ROUTE_3, 5
-	db UNDERGROUND_PATH_WEST_EAST, 5
-	db ROUTE_9, 5
-	db ROUTE_25, 5
-	db DIGLETTS_CAVE, 5
-	db ROCK_TUNNEL_1F, 5
-	db POKEMON_TOWER_2F, 5
-	db POKEMON_TOWER_7F, 5
-	db POWER_PLANT, 5
-	db POKEMON_MANSION_1F, 5
-	db SEAFOAM_ISLANDS_1F, 5
-	db MT_MOON_1F, 5
-	db VIRIDIAN_FOREST, 5
-	db ROCKET_HIDEOUT_B1F, 5
-	db FIGHTING_DOJO, 1          ; the master himself (PLACE_OWN_STAGE)
-	db -1

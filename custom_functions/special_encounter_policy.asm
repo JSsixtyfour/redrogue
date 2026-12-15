@@ -33,6 +33,7 @@ SpecialEncounterPolicy::
 .halfReady
 	ld h, 0 ; combined deficit
 	ld a, [wMiniBossCount]
+	and MINIBOSS_COUNT_MASK
 	ld l, a
 	ld a, b
 	sub l
@@ -137,21 +138,37 @@ RecordMiniBossVictory::
 	bit BIT_MINIBOSS_ACTIVE, a
 	ret z
 	ld a, [wTrainerClass]
-	cp RIVAL_MINIBOSS
-	jr z, .complete
-	cp GIOVANNI_MINIBOSS
-	jr z, .complete
-	cp KARATE_MINIBOSS
-	ret nz
-.complete
+	ld c, a
+	ld hl, .bosses
+.findBoss
+	ld a, [hli]
+	and a
+	ret z ; an ordinary trainer on the boss's route
+	cp c
+	ld a, [hli] ; its defeated bit; ld keeps the flags
+	jr nz, .findBoss
+	; Record WHO first: the count saturates, and a full count must not lose it.
 	ld hl, wMiniBossCount
-	ld a, [hl]
+	or [hl]
+	ld [hl], a
+	and MINIBOSS_COUNT_MASK
 	cp MINIBOSS_MIN_PER_RUN
 	ret nc
-	inc [hl]
+	inc [hl] ; cannot carry out of bits 0-1
+	ASSERT MINIBOSS_MIN_PER_RUN <= MINIBOSS_COUNT_MASK
 	xor a
 	ld [wRoutesSinceSpecial], a
 	ret
+
+; \1 = trainer class, \2 = MINIBOSS_* type.
+MACRO miniboss_win
+	db \1, 1 << (MINIBOSS_DEFEATED_SHIFT + \2 - 1)
+ENDM
+.bosses
+	miniboss_win RIVAL_MINIBOSS,    MINIBOSS_RIVAL
+	miniboss_win GIOVANNI_MINIBOSS, MINIBOSS_GIOVANNI
+	miniboss_win KARATE_MINIBOSS,   MINIBOSS_KARATE
+	db 0
 
 ; The intro tour reaches Silph Co B1F up the 1F stairs, so the player arrives
 ; facing up. B1F's map script turns them south, but it first runs after the

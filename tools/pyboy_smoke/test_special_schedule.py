@@ -93,7 +93,7 @@ class SpecialScheduleTest(HarnessTestCase):
                         self.assertEqual(len(result), 1)
                         policy = result[0]
                         probes += 1
-                        self.assertEqual(h.read8('wMiniBossCount'), mini)
+                        self.assertEqual(h.read8('wMiniBossCount') & 3, mini)
                         self.assertEqual(h.read8('wWildAreaState') >> 3 & 3, wild)
                         choices = []
                         if not policy & (4 | 8):
@@ -127,14 +127,14 @@ class SpecialScheduleTest(HarnessTestCase):
         doors = [h.read8('wLobbyDoor1StageMap'), h.read8('wLobbyDoor2StageMap')]
         self.assertIn(doors[1 - boss_door], self.wild)
         self.assertNotIn(doors[boss_door], self.wild)
-        self.assertEqual(h.read8('wMiniBossCount'), 0)
+        self.assertEqual(h.read8('wMiniBossCount') & 0x7F, 0)  # bit 7 is the offer's
         self.assertEqual(h.read8('wWildAreaState') >> 3 & 3, 0)
         h.write8('hCurMap', doors[boss_door])
         h.call_routine('MiniBossCheckActivate')
         classes = parse_trainer_class_indexes(REPO_ROOT / 'constants/trainer_constants.asm')
         h.write8('wTrainerClass', classes['YOUNGSTER'])
         h.call_routine('RecordMiniBossVictory')
-        self.assertEqual(h.read8('wMiniBossCount'), 0)
+        self.assertEqual(h.read8('wMiniBossCount') & 0x7F, 0)  # bit 7 is the offer's
         boss_class = ('RIVAL_MINIBOSS', 'GIOVANNI_MINIBOSS', 'KARATE_MINIBOSS')[(flags >> 4 & 3) - 1]
         h.write8('wTrainerClass', classes[boss_class])
         h.write8('wGymLeaderNo', 0)
@@ -142,7 +142,7 @@ class SpecialScheduleTest(HarnessTestCase):
         h.register_hook('TrainerBattleVictory.creditsDone',
                         lambda _: setattr(h.pyboy.register_file, 'PC', victory - 1))
         h.call_routine('TrainerBattleVictory')
-        self.assertEqual(h.read8('wMiniBossCount'), 1)
+        self.assertEqual(h.read8('wMiniBossCount'), 1 | 4 << (flags >> 4 & 3) - 1)
         self.assertEqual(h.read8('wRoutesSinceSpecial'), 0)
         for mini, wild, expected in ((1, 0, 'wild'), (0, 1, 'mini')):
             self.reset()

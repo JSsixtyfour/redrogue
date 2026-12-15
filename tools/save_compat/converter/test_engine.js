@@ -843,6 +843,32 @@ test("schema 5 to 6: a fallen count within the new capacity is kept", () => {
   assert.equal(out.bytes[wramOffset(to, "wFallenCount")], 3);
 });
 
+test("schema 27 to 28: the mini-boss count survives as a count, with nobody recorded as beaten", () => {
+  const full = (id) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "save_schemas", `schema_${id}.json`), "utf8"));
+  const from = full(27), to = full(28), pkg = packageTargeting("28");
+  const at = wramOffset(to, "wMiniBossCount"), flags = wramOffset(to, "wRogueFlagsBitfield");
+  assert.equal(at, wramOffset(from, "wMiniBossCount"));
+  assert.equal(flags, wramOffset(from, "wRogueFlagsBitfield"));
+  const main = to.checksums.find((c) => c.name === "main");
+  const sum = offsetOf(main.at_bank, main.at);
+  for (const [count, want] of [[0, 0], [1, 1], [2, 2], [0xff, 2]]) {
+    const save = syntheticSave("27");
+    save[at] = count; save[at - 1] = 0x5a; save[at + 1] = 0xa5;
+    save[flags] = 0xf1;                   // Koichi offered behind door 2, and active
+    recomputeChecksums(save, from);
+    const out = api.convert(save, pkg, { mode: "continue" });
+    assert.equal(out.ok, true, out.reason);
+    const b = out.bytes;
+    assert.equal(b[at], want, `count ${count}`);
+    assert.equal(b[flags], 0xf1, "the pending offer is untouched");
+    for (let i = 0; i < save.length; i++) {
+      if (i === at || i === sum || (i >= 0x2040 && i < 0x2048)) continue; // field, checksum, header
+      if (b[i] !== save[i]) assert.equal(b[i], save[i], `unrelated byte ${i}`);
+    }
+    assert.equal(api.checksumStatus(b, to).main, true);
+  }
+});
+
 test("schema 26 to 27: the JOEY challenge starts off and unearned, nothing else changes", () => {
   const full = (id) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "save_schemas", `schema_${id}.json`), "utf8"));
   const from = full(26), to = full(27);

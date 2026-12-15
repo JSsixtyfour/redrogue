@@ -99,9 +99,9 @@ class KODefianceAsleepTest(unittest.TestCase):
         seen = self.play(status=3, first_turn=False, lock=True)
         self.assertEqual(seen["selected"], seen["moves"]["THRASH"], seen)
 
-    def test_the_revived_hp_is_half_and_the_bar_fills_to_it(self) -> None:
+    def test_the_revived_hp_is_60_percent_and_the_bar_fills_to_it(self) -> None:
         seen = self.play(status=3, lead="CHANSEY")
-        self.assertEqual(seen["hp"], seen["max_hp"] // 2)
+        self.assertEqual(seen["hp"], max(1, seen["max_hp"] * 3 // 5))
         self.assertGreater(seen["hp"], 255, "fixture: a level 100 Chansey is here for the high byte")
         self.assertEqual(seen["bar"], seen["hp"], "the HP bar lost the revival HP's high byte")
 

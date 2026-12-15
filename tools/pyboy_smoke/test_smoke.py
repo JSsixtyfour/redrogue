@@ -889,10 +889,10 @@ class RouteContractSmokeTest(HarnessTestCase):
             "RogueStageMapTable",
         )
         miniboss_rows = parse_db_table(
-            REPO_ROOT / "custom_functions" / "miniboss.asm",
+            REPO_ROOT / "custom_functions" / "miniboss_stage.asm",
             "MiniBossStageSlots",
         )
-        # PLACE_OWN_STAGE bosses (the Karate Master's FightingDojo) own a map
+        # A boss with his own stage (the Karate Master's FightingDojo) owns a map
         # that is no RogueStageMapTable route, so it has no route contract.
         own_stage_maps = {
             row[0]
@@ -940,7 +940,7 @@ class SaveLoadSmokeTest(HarnessTestCase):
             "wRogueFlagsBitfield": [0x35],
             "wBattleCount": [0x47],
             "wRoutesSinceSpecial": [0x02],
-            "wMiniBossCount": [0x01],
+            "wMiniBossCount": [0xA6],  # count 2, Rival and Red beaten, offer extension
             "wWildAreaState": [0x19],
             "wBridgeOfferedLo": [0x96],
             "wBridgeState": [0x42],

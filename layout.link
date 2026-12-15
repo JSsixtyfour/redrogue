@@ -636,6 +636,9 @@ ROMX $42
 	; $41 had 763 B free. Reached only through SpriteSheetPointerTable, which
 	; carries BANK().
 	"Pokemon Sprites 6"
+	; The stage half of the mini-boss framework, out of "rogue" ($38) to make
+	; room for the Red and Green picker (2026-12-15). Farcall-only.
+	"Mini-boss Stage"
 WRAM0
 	"Audio RAM"
 	org $c100

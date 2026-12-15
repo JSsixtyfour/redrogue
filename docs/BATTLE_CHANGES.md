@@ -356,7 +356,7 @@ Calcium or PP Up.
 
 | Item | Effect |
 |---|---|
-| KO Defiance | When your **last** Pokémon faints, it returns at half HP with status and stat stages cleared. Limited charges. Not in the first rival fight. Revived from sleep, it does not act that turn |
+| KO Defiance | When your **last** Pokémon faints, it returns at 60% of max HP (rounded down, minimum 1 HP) with status and stat stages cleared. Limited charges. Not in the first rival fight. Revived from sleep, it does not act that turn |
 | Turn Rewind | Restores only *your* active Pokémon's HP, PP, status and stages from the start of last turn. The enemy keeps its state. A rewind across a switch or transformation is refused without spending a charge |
 | Element Boy | +10 / 15 / 20% damage for one chosen type |
 | Stat Booster | 2x to 4x stat experience by tier |
@@ -487,6 +487,7 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-15 | - | **KO Defiance** now revives your last Pokémon at 60% of max HP, up from 50%. |
 | 2026-12-15 | - | Generated trainer teams now limit each evolution family to one slot, including split evolutions and regional forms. |
 | 2026-12-15 | - | **The Cup Lass also appears in Forests and Cemeteries.** On the way to the 3rd, 5th and 6th gyms, on Normal, Hard and Very Hard, she takes the Gambler's place in 1 Forest rest house in 5 and the possessed Channeler's in 1 Cemetery in 5. She fights and pays as she does elsewhere: no bet, and one HP Up, Protein, Iron, Carbos, Calcium or PP Up. She does not heal your party the way the Channeler does. **Her teams for the 3rd gym are a little easier:** they no longer include Abra or Squirtle, which still appear for the 5th and 6th |
 | 2026-12-13 | [`e23f4fcf`](https://github.com/JSsixtyfour/redrogue/commit/e23f4fcf) | **Wild-area bosses think like trainers later in the run.** They used to pick a random move every turn. Now they pick their moves with the trainer AI: on Hard, tier 0 from round 3, tier 1 in rounds 5 and 6, and tier 2 in round 8. Normal reaches tier 1 at round 8, Easy uses tier 0 from round 5, Very Hard reaches tier 3 at round 8, and Very Easy stays random. Round 2's boss is random on every setting. See the table under "Wild Pokémon". A boss never switches out, and its DVs and stat experience are unchanged. Against a test bot in our measurements, a boss using tier 0 played like a random-move boss 3 to 4 levels higher, tier 1 like one about 5 higher, and tier 2 like one 7 or more higher. |

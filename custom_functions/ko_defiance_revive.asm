@@ -1,14 +1,32 @@
-; TryKODefiance (core.asm) has decided to revive the active mon: half of max HP (at
-; least 1), major status cleared, stat stages reset as LoadBattleMonFromParty does for
-; a fresh send-out. Out of Battle Core because that bank is full; farcall only, plain
-; WRAM reads and writes, so any bank with room would do. Clobbers af, bc, hl.
+; TryKODefiance (core.asm) revive the active mon: 60% of max HP (at
+; major status cleared, stat stages reset as LoadBattleMonFromParty does for
+; a fresh send-out. Out of Battle Core because that bank is full; farcall only, uses HOME Divide and
+; standard arithmetic scratch, so any bank with room would do. Clobbers af, bc, hl.
 KODefianceRevive::
 	ld hl, wBattleMonMaxHP
 	ld a, [hli]
 	ld b, a
 	ld c, [hl]
-	srl b
-	rr c
+; Floor(max HP * 3 / 5). Triple the in-game HP in 16 bits.
+	ld h, b
+	ld l, c
+	add hl, hl
+	add hl, bc
+	xor a
+	ldh [hDividend], a
+	ldh [hDividend + 1], a
+	ld a, h
+	ldh [hDividend + 2], a
+	ld a, l
+	ldh [hDividend + 3], a
+	ld a, 5
+	ldh [hDivisor], a
+	ld b, 4
+	call Divide
+	ldh a, [hQuotient + 2]
+	ld b, a
+	ldh a, [hQuotient + 3]
+	ld c, a
 	ld a, b
 	or c
 	jr nz, .haveRevivalHP

@@ -388,7 +388,7 @@ BattleItemInfoTable:
 ; Each line may use the box's full 18 tiles; '#' alone takes 4 (POKe).
 .Leftovers:    db "Heals your party@",   "after each battle@"
 .PPTonic:      db "Restores your PP@",   "after each battle@"
-.KODefiance:   db "Revives your last@",  "#MON on a KO@"
+.KODefiance:   db "Revives your last@",  "#MON: 60% HP@"
 ;.ExpAll:       db "Whole party@",    "shares EXP@"
 .ShinyCharm:   db "Raises the odds of@", "finding shinies@"
 .AmuletCoin:   db "Earn more money@",    "from each battle@"

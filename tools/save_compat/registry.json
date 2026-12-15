@@ -193,6 +193,12 @@
    "to": "27",
    "steps": ["joeyChallengeAdded"],
    "verified": "NOT YET (2026-11-27): the JOEY run challenge. wRunChallengesExt carved from the follower reservation's last spare saved byte after wWildGenericBeaten, set to 0; wChallengeBadges2 bit 5 (BIT_CHBADGE_JOEY) cleared; nothing moves. Synthetic test 'schema 26 to 27'. Real-save gate not yet run."
+  },
+  {
+   "from": "27",
+   "to": "28",
+   "steps": ["miniBossHistoryAdded"],
+   "verified": "NOT YET (2026-12-15): Red and Green mini-bosses. wMiniBossCount becomes a packed byte (count, beaten bosses, offer extension); nothing moves. The count carries over, the beaten record starts empty. Synthetic test 'schema 27 to 28'. Real-save gate to run on the finished feature."
   }
  ]
 }

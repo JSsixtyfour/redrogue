@@ -99,12 +99,7 @@ DEF NUM_CHAMPION_POOL EQU 3
 ; CLOBBERS: a, hl
 ; ============================================================
 ForceVictoryRoadDoors::
-	ld hl, wRogueFlagsBitfield
-	res BIT_MINIBOSS_DOOR, [hl]
-	res BIT_MINIBOSS_ACTIVE, [hl]
-	ld a, [hl]
-	and %11001111 ; clear the offered-type field (bits 4-5), keep the rest
-	ld [hl], a
+	call MiniBossClearOffer
 	ld a, VICTORY_ROAD_1F
 	ld [wRogueMap], a
 	ld [wLobbyDoor1StageMap], a
@@ -124,12 +119,7 @@ ForceVictoryRoadDoors::
 ; CLOBBERS: a, bc, de, hl
 ; ============================================================
 ForceElite4Doors::
-	ld hl, wRogueFlagsBitfield
-	res BIT_MINIBOSS_DOOR, [hl]
-	res BIT_MINIBOSS_ACTIVE, [hl]
-	ld a, [hl]
-	and %11001111
-	ld [hl], a
+	call MiniBossClearOffer
 	ld hl, wElite4Flags
 	set BIT_STARTED_ELITE_4, [hl] ; order-independent now; was set in LoreleisRoom (assumed Lorelei was always first)
 	; Self-heal an unrolled lineup rather than letting Elite4FirstRoomMap fall

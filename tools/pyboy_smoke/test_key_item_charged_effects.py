@@ -194,8 +194,8 @@ class ChargedKeyItemEffectTest(HarnessTestCase):
                 for remaining in range(tier,-1,-1):
                     with self.subTest(tier=tier,remaining=remaining):
                         faint(); h.call_routine('TryKODefiance')
-                        self.assertEqual(h.read_bytes('wBattleMonHP',2),[0,50])
-                        self.assertEqual(h.read_bytes('wPartyMon1HP',2),[0,50])
+                        self.assertEqual(h.read_bytes('wBattleMonHP',2),[0,60])
+                        self.assertEqual(h.read_bytes('wPartyMon1HP',2),[0,60])
                         self.assertEqual(h.read8('wBattleMonStatus'),0)
                         self.assertEqual(h.read8('wPartyMon1Status'),0)
                         self.assertEqual(h.read_bytes('wPlayerMonStatMods',6),[7]*6)

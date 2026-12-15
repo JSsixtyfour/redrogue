@@ -269,10 +269,24 @@ DEF BIT_GYM_CHOICE_LATCHED  EQU 7        ; 0 = nothing latched (new game, or a b
 ; wEndlessDepth (ram/wram.asm) saturates here rather than wrapping.
 DEF ENDLESS_DEPTH_MAX EQU $ff
 
-; wRogueFlagsBitfield bits 4-5 encode the offered mini-boss type (see MINIBOSS_* below).
-; Read/written as a 2-bit field: (flags & MINIBOSS_TYPE_MASK) >> MINIBOSS_TYPE_SHIFT.
+; wRogueFlagsBitfield bits 4-5 hold the offered mini-boss CODE (see MINIBOSS_* below):
+; 0 = nothing offered, 1-3 = types 1-3, or types 4-5 as codes 1-2 when
+; wMiniBossCount's BIT_MINIBOSS_OFFER_EXT is set. Nonzero always means "a
+; mini-boss is offered", so presence tests need only this field. Anything that
+; needs to know WHICH boss must go through MiniBossOfferedType
+; (custom_functions/miniboss_stage.asm), never the raw code.
 DEF MINIBOSS_TYPE_SHIFT EQU 4
 DEF MINIBOSS_TYPE_MASK  EQU %00110000
+DEF MINIBOSS_EXT_TYPE_BASE EQU 3 ; type = code + this when the extension bit is set
+
+; wMiniBossCount (ram/wram.asm), packed since schema 28:
+;   bits 0-1 = scheduled mini-bosses beaten this circuit, 0-2
+;   bits 2-6 = which ones: bit (MINIBOSS_DEFEATED_SHIFT + type - 1)
+;   bit 7    = offer extension, see above; part of the OFFER, cleared with it
+DEF MINIBOSS_COUNT_MASK     EQU %00000011
+DEF MINIBOSS_DEFEATED_SHIFT EQU 2
+DEF MINIBOSS_DEFEATED_MASK  EQU %01111100
+DEF BIT_MINIBOSS_OFFER_EXT  EQU 7
 
 ; wWitchChallenge values (1-NUM_WITCH_CHALLENGES; challenge and prize are
 ; rolled independently in PCWitchSetup, no fixed pairing)
@@ -442,16 +456,25 @@ ASSERT BRIDGE_GLOBAL_EFFECT_BYTES == 3
 ; ============================================================
 ; Mini-boss framework (see K:\...\Red Rogue Files\MINIBOSS_FRAMEWORK.md)
 ; ============================================================
-; Offered mini-boss type, stored in wRogueFlagsBitfield bits 4-5 (0-3).
+; Mini-boss types. Saved, as the offered code and the defeated bits above, so
+; append only.
 DEF MINIBOSS_NONE     EQU 0
 DEF MINIBOSS_RIVAL    EQU 1
 DEF MINIBOSS_GIOVANNI EQU 2
-DEF MINIBOSS_KARATE   EQU 3   ; own FightingDojo stage (PLACE_OWN_STAGE)
-DEF NUM_MINIBOSS_TYPES EQU 3  ; number of *real* bosses (excludes NONE), = highest type id
+DEF MINIBOSS_KARATE   EQU 3   ; own FightingDojo stage (not a RogueStageMapTable stage)
+DEF MINIBOSS_RED      EQU 4   ; never offered to a player who looks like Red
+DEF MINIBOSS_GREEN    EQU 5   ; never offered to a player who looks like Green
+DEF NUM_MINIBOSS_TYPES EQU 5  ; number of *real* bosses (excludes NONE), = highest type id
+ASSERT MINIBOSS_KARATE == MINIBOSS_EXT_TYPE_BASE, "types past the 2-bit field use the extension bit"
+ASSERT NUM_MINIBOSS_TYPES - MINIBOSS_EXT_TYPE_BASE <= MINIBOSS_TYPE_MASK >> MINIBOSS_TYPE_SHIFT
+ASSERT ((1 << NUM_MINIBOSS_TYPES) - 1) << MINIBOSS_DEFEATED_SHIFT == MINIBOSS_DEFEATED_MASK
+ASSERT MINIBOSS_COUNT_MASK | MINIBOSS_DEFEATED_MASK | (1 << BIT_MINIBOSS_OFFER_EXT) == $ff
+ASSERT MINIBOSS_COUNT_MASK + MINIBOSS_DEFEATED_MASK + (1 << BIT_MINIBOSS_OFFER_EXT) == $ff
 
-; Registry placement modes
-DEF PLACE_REPLACE_5TH EQU 0   ; swap the route's 5th trainer in place
-DEF PLACE_OWN_STAGE   EQU 1   ; boss IS a dedicated stage (routed to via its own map)
+; Highest type the lobby (and Debug 2) may offer. A type joins only when its
+; whole encounter works: sign, sprite, team, text. RED and GREEN are built but
+; not delivered yet (RED_GREEN_SOL_EXECUTION_PLAN_2026-12-14.md, phase 5).
+DEF MINIBOSS_MAX_ROLLABLE_TYPE EQU MINIBOSS_KARATE
 
 ; Registry set-number modes. The team itself is the round's party spec
 ; (party_specs.asm miniboss_records); the set number only moves the off-type

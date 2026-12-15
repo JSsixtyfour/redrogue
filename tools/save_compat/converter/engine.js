@@ -851,6 +851,18 @@
       return null;
     },
 
+    // Schema 27 -> 28 (2026-12-15, Red and Green mini-bosses): wMiniBossCount was a plain count
+    // (0-2) and is now count in bits 0-1, beaten bosses in bits 2-6, offer extension in bit 7.
+    // The count and any pending offer (wRogueFlagsBitfield, codes 1-3 unchanged) carry over. Who was
+    // beaten was never stored, so it starts empty: that boss can be offered once more this circuit.
+    miniBossHistoryAdded: function (bytes, from, to) {
+      var at = wramOffset(to, "wMiniBossCount");
+      if (at < 0 || wramOffset(from, "wMiniBossCount") !== at) return "mini-boss count layout not recognised";
+      bytes[at] = Math.min(bytes[at], 2);
+      recomputeChecksums(bytes, to, ["main"]);
+      return null;
+    },
+
     lossRecoveryAdded: function (bytes, from, to) {
       var names = ["sLossRecovery1", "sLossRecovery2", "sLossRecovery3", "sLossRecoveryCRC", "sLossRecoveryValid"];
       for (var i = 0; i < names.length; i++) {
