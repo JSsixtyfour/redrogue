@@ -46,11 +46,15 @@ RoomPC::
 	res BIT_DOUBLE_SPACED_MENU, a
 	ldh [hUILayoutFlags], a
 	; RECORDS and CHALLENGES always exist. TOGGLES is gated by the persistent
-	; expansion events: wBuffer + 7 is 1 while it is present (RoomDrawPickList
+	; expansion events or EVERYTHING. wBuffer + 7 is 1 while present (RoomDrawPickList
 	; uses only wBuffer + 0..6).
 	xor a
 	ld [wBuffer + 7], a          ; TOGGLES absent
 	ld c, ROOM_PC_TOGGLES        ; LOG OFF's index without it
+	push bc
+	farcall RogueEverythingActive
+	pop bc
+	jr z, .togglesAvailable
 	CheckEvent EVENT_JOHTO_ACTIVATED
 	jr nz, .togglesAvailable
 	CheckEventReuseA EVENT_KANTO_TIMEWARP_ACTIVATED
@@ -1098,7 +1102,7 @@ RoomDrawPickList:
 	call RoomDrawVisibleEntries
 	jr .input
 .selected
-	call PlaceUnfilledArrowMenuCursor
+	call .finish
 	ldh a, [hCurrentMenuItem]
 	ld b, a
 	ld a, [wBuffer + 14]
@@ -1107,9 +1111,14 @@ RoomDrawPickList:
 	and a                        ; carry clear: a choice was made
 	ret
 .cancelled
-	call PlaceUnfilledArrowMenuCursor
+	call .finish
 	scf
 	ret
+.finish
+	; Restore two-row spacing for the parent menu or vendor YES/NO prompt.
+	ld hl, hUILayoutFlags
+	res BIT_DOUBLE_SPACED_MENU, [hl]
+	jp PlaceUnfilledArrowMenuCursor
 
 ; Draws the wBuffer + 18 visible entries starting at the scroll offset. A
 ; redraw after a scroll first blanks the window, cursor column included:
@@ -1410,6 +1419,8 @@ RogueGroupToggleMenu::
 	; the Warp bit when the first row is selected.
 	xor a
 	ld [wBuffer + 8], a
+	farcall RogueEverythingActive
+	jr z, .bothGroups
 	CheckEvent EVENT_JOHTO_ACTIVATED
 	jr z, .warpOnly
 	ld a, 1 << BIT_GROUP_JOHTO
@@ -1418,6 +1429,12 @@ RogueGroupToggleMenu::
 	; a now holds the Johto group mask, not the event byte, so this must reload.
 	CheckEvent EVENT_KANTO_TIMEWARP_ACTIVATED
 	jr z, .gotRowCount
+	jr .addWarp
+.bothGroups
+	ld a, 1 << BIT_GROUP_JOHTO
+	ld [wBuffer + 7], a
+	ld b, 1
+.addWarp
 	ld a, 1 << BIT_GROUP_WARP
 	ld [wBuffer + 8], a
 	inc b

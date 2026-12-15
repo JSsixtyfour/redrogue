@@ -67,6 +67,10 @@ TrainerNamePointers:
 	dw wTrainerName ; KOGA_E4
 	dw wTrainerName ; FINAL_AI
 	dw wTrainerName ; KARATE_MINIBOSS
+	dw wTrainerName ; RED_MINIBOSS
+	dw wTrainerName ; GREEN_MINIBOSS
+	dw wTrainerName ; RED_CHAMPION
+	dw wTrainerName ; GREEN_CHAMPION
 	assert_table_length NUM_TRAINERS
 
 .YoungsterName:     db "YOUNGSTER@"

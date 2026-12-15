@@ -12,7 +12,7 @@ FocusEnergyEffect_:
 	ld hl, GettingPumpedText
 	jp PrintText
 .alreadyUsing
-	ld c, 50
+	ld c, MOVE_ANNOUNCE_DELAY
 	call DelayFrames
 	jpfar PrintButItFailedText_
 

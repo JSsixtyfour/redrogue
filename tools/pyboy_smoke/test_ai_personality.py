@@ -333,7 +333,8 @@ class AIPersonalityTest(unittest.TestCase):
             "AGATHA", "LANCE", "RIVAL_MINIBOSS", "GIOVANNI_MINIBOSS",
             "JESSIE_JAMES", "FALKNER", "BUGSY", "WHITNEY", "MORTY", "CHUCK",
             "JASMINE", "PRYCE", "CLAIR", "JANINE", "WILL", "KAREN", "KOGA_E4",
-            "FINAL_AI", "KARATE_MINIBOSS",
+            "FINAL_AI", "KARATE_MINIBOSS", "RED_MINIBOSS", "GREEN_MINIBOSS",
+            "RED_CHAMPION", "GREEN_CHAMPION",
         )
         rng_seed = (23, 51, 79, 107)
         for name in excluded:

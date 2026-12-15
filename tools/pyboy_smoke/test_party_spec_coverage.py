@@ -585,8 +585,9 @@ class PartySpecCoverageContractTest(unittest.TestCase):
         expected |= STAGE_EVENT_CLASSES
         expected |= MINIBOSS_CLASSES
         expected |= {"RIVAL3", "PROF_OAK"}
+        expected |= {"RED_MINIBOSS", "GREEN_MINIBOSS", "RED_CHAMPION", "GREEN_CHAMPION"}
         expected |= set(SHARED_SPEC_LISTS)
-        self.assertEqual(len(expected), 34)
+        self.assertEqual(len(expected), 38)
         by_index = {v: k for k, v in self.classes.items()}
         num_trainers = max(by_index)
         for image in self.images:

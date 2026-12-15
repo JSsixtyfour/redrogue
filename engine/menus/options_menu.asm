@@ -31,7 +31,7 @@
 ;   DisplayOptionMenuInGame_ start menu   - the settings plus the CHEAT row
 ; They share ONE row table; the title page's descriptor simply declares one row
 ; fewer, so it stops before CHEAT. The split is deliberate: the CHEAT row writes
-; progression events and calls SaveGameData, and the title screen reaches this
+; saved overrides and calls SaveGameData, and the title screen reaches this
 ; menu BEFORE a save is loaded, where wEventFlags holds nothing meaningful and a
 ; save would write garbage. Declaring a shorter page removes that hazard outright
 ; instead of guarding it with an invented "is a game running" predicate.
@@ -782,7 +782,7 @@ OptCycleValue:
 ; ============================================================================
 ; The CHEAT row (in-game entry only)
 ;
-; A reversible four-way override of active species groups. Never write story
+; A reversible override of active groups and postgame access. Never write story
 ; events: Palm's scenes and first-clear progression remain earned separately.
 ; Debug 2's UPGRADES row calls these same two routines.
 ;
@@ -790,12 +790,13 @@ OptCycleValue:
 ;   index 1  JOHTO       %011
 ;   index 2  TIME WARP   %101
 ;   index 3  WARP/JOHTO  %111
+;   index 4  EVERYTHING  %111 plus postgame access
 ;
 ; Kanto is never removable: RogueGetActiveGroupMask re-adds it unconditionally
 ; and RogueRollGroupForTier assumes it.
 ;
 ; Read the effective mask, including the Room PC's toggles. Writes tag the
-; existing SRAM enable byte as an override, bypassing only species-group gates.
+; existing SRAM enable byte as an override.
 ;
 ; NOT retroactive within a run: wRunGymLineup, wRunElite4 and wRunChampion are
 ; rolled once at run start, so Johto leaders and a Johto Elite Four only appear
@@ -803,15 +804,19 @@ OptCycleValue:
 ; bonus all take effect immediately.
 ; ============================================================================
 
-; Returns a = the CHEAT row's current index, 0-3. Clobbers af.
+; Returns a = the CHEAT row's current index, 0-4. Clobbers af.
 OptCheatIndex:
 	push bc
 	push de
 	push hl
+	farcall RogueEverythingActive
+	ld a, 4
+	jr z, .done
 	farcall RogueGetActiveGroupMaskFar
 	ld a, e
 	and (1 << BIT_GROUP_JOHTO) | (1 << BIT_GROUP_WARP)
 	rrca ; group bits 1-2 -> selector bits 0-1
+.done
 	pop hl
 	pop de
 	pop bc
@@ -841,23 +846,33 @@ OptCycleCheat:
 	bit B_PAD_RIGHT, a
 	ld a, c
 	jr nz, .stepRight
+	and a
+	jr nz, .stepLeft
+	ld a, 5
+.stepLeft
 	dec a
-	and %11
 	jr .indexReady
 .stepRight
 	inc a
-	and %11
+	cp 5
+	jr c, .indexReady
+	xor a
 .indexReady
-; a = the new index. Bit 0 is Johto, bit 1 is Time Warp, and one shift turns
+	cp 4
+	jr nz, .groups
+	ld a, EVERYTHING_OVERRIDE_TAG | GROUP_ENABLE_MASK
+	jr .store
+.groups
+; For indices 0-3, bit 0 is Johto, bit 1 is Time Warp, and one shift turns
 ; that straight into the group mask, since BIT_GROUP_JOHTO/WARP sit one place
 ; higher than the index bits and BIT_GROUP_KANTO is bit 0.
-	ld c, a
 	ASSERT BIT_GROUP_KANTO == 0
 	ASSERT BIT_GROUP_JOHTO == 1
 	ASSERT BIT_GROUP_WARP == 2
 	add a
 	or 1 << BIT_GROUP_KANTO
 	or GROUP_OVERRIDE_TAG
+.store
 	ld b, a
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
@@ -1146,6 +1161,7 @@ OptCheatValues::
 	dw OptTextCheatJohto
 	dw OptTextCheatWarp
 	dw OptTextCheatBoth
+	dw OptTextCheatEverything
 
 ; ----------------------------------------------------------------------------
 ; Labels. Each must end clear of its row's value column.
@@ -1219,6 +1235,7 @@ OptTextCheatKanto: db "     KANTO@"
 OptTextCheatJohto: db "     JOHTO@"
 OptTextCheatWarp:  db " TIME WARP@"
 OptTextCheatBoth:  db "WARP/JOHTO@"
+OptTextCheatEverything: db "EVERYTHING@"
 
 OptTextCancel: db "CANCEL@"
 

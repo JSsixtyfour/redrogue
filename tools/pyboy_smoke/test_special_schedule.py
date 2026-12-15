@@ -135,14 +135,16 @@ class SpecialScheduleTest(HarnessTestCase):
         h.write8('wTrainerClass', classes['YOUNGSTER'])
         h.call_routine('RecordMiniBossVictory')
         self.assertEqual(h.read8('wMiniBossCount') & 0x7F, 0)  # bit 7 is the offer's
-        boss_class = ('RIVAL_MINIBOSS', 'GIOVANNI_MINIBOSS', 'KARATE_MINIBOSS')[(flags >> 4 & 3) - 1]
+        boss = (flags >> 4 & 3) + (3 if h.read8('wMiniBossCount') & 0x80 else 0)
+        boss_class = ('RIVAL_MINIBOSS', 'GIOVANNI_MINIBOSS', 'KARATE_MINIBOSS',
+                      'RED_MINIBOSS', 'GREEN_MINIBOSS')[boss - 1]
         h.write8('wTrainerClass', classes[boss_class])
         h.write8('wGymLeaderNo', 0)
         victory = h.address('TrainerBattleVictory')
         h.register_hook('TrainerBattleVictory.creditsDone',
                         lambda _: setattr(h.pyboy.register_file, 'PC', victory - 1))
         h.call_routine('TrainerBattleVictory')
-        self.assertEqual(h.read8('wMiniBossCount'), 1 | 4 << (flags >> 4 & 3) - 1)
+        self.assertEqual(h.read8('wMiniBossCount') & 0x7F, 1 | 2 << boss)
         self.assertEqual(h.read8('wRoutesSinceSpecial'), 0)
         for mini, wild, expected in ((1, 0, 'wild'), (0, 1, 'mini')):
             self.reset()

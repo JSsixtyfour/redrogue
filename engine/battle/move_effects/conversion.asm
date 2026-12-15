@@ -29,6 +29,8 @@ ConvertedTypeText:
 	text_end
 
 PrintButItFailedText:
+	ld c, MOVE_ANNOUNCE_DELAY
+	call DelayFrames
 	ld hl, PrintButItFailedText_
 CallBankF:
 	ld b, BANK(PrintButItFailedText_)

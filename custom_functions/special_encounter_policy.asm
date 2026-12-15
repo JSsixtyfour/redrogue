@@ -168,6 +168,8 @@ ENDM
 	miniboss_win RIVAL_MINIBOSS,    MINIBOSS_RIVAL
 	miniboss_win GIOVANNI_MINIBOSS, MINIBOSS_GIOVANNI
 	miniboss_win KARATE_MINIBOSS,   MINIBOSS_KARATE
+	miniboss_win RED_MINIBOSS,      MINIBOSS_RED
+	miniboss_win GREEN_MINIBOSS,    MINIBOSS_GREEN
 	db 0
 
 ; The intro tour reaches Silph Co B1F up the 1F stairs, so the player arrives

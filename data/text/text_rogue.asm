@@ -409,7 +409,8 @@ _BridgeRockVariantText::
 ; Room Decoration System - Credit Exchange room vendor
 ; (custom_functions/room_vendor.asm)
 _RoomVendorConfirmText::
-	text "Buy for @"
+	text "Buy for"
+	line "@"
 	text_bcd hCoins, 2 | LEADING_ZEROES | LEFT_ALIGN
 	text " CREDITS?"
 	done

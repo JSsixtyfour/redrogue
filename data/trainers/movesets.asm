@@ -3,11 +3,11 @@
 ; (MOVESET_REVISION_IMPLEMENTATION_PLAN.md). NOT wired into `make` - edit the
 ; catalog, re-run by hand and commit both. Never hand-edit this file.
 ;
-; Catalog: 2576 rows, 2393 ACTIVE, 107 ARCHIVED, 73 EXCLUDED, 1 HELD, 2 REJECTED. Emitted: 2393 sets from the ACTIVE rows.
+; Catalog: 2580 rows, 2397 ACTIVE, 107 ARCHIVED, 73 EXCLUDED, 1 HELD, 2 REJECTED. Emitted: 2397 sets from the ACTIVE rows.
 ; Level-bumped: 33 records had lvl_min raised to the level the mon's
 ;   line first learns all four moves (lvl_max raised to match if passed).
 ;   Mew, Mewtwo, Celebi, Lugia and Ho-Oh are exempt (LEVEL_BUMP_EXEMPT).
-; TM level gate: 939 records had lvl_min raised to the gate of their
+; TM level gate: 940 records had lvl_min raised to the gate of their
 ;   strongest TM-only move (TM_GATE_LEVEL_*, balance_constants.asm); 149
 ;   catalog segments sat wholly under it and are not emitted. Same exemption.
 ;   Status moves open 50% earlier (TM_GATE_STATUS_REDUCE_PCT).
@@ -17,7 +17,7 @@
 ;   trainer's copy has already evolved and are not emitted (TM_GATE_SLIDE_PAST_EVOLUTION).
 ; Plus 28 character sets (levels 1-100, tagged `; roster <Prefix>`, not gated)
 ;   from the Sets tables in data/trainers/PARTY_ROSTER.md.
-; The Cup Lass: 462 records carry TIER_CUP_LASS too, and 52 are
+; The Cup Lass: 465 records carry TIER_CUP_LASS too, and 52 are
 ;   hers alone (`; cup lass`, levels 1-100): Cup sets and sets no trainer reaches (tag_cup_lass).
 ; Plus 233 regional/eeveelution FORM records in their own
 ;   section, found through MovesetFormIndex. A form mon never reads its base
@@ -1015,7 +1015,7 @@ Moveset_NOCTOWL::
 	db FLY, TAKE_DOWN, REFLECT, CONFUSION, TIER_NORMAL, 2, 34, 100 ; salvaged PSYCHIC_M->CONFUSION
 
 SECTION "Movesets 2", ROMX, BANK[$3B]
-; 7520 of 7652 budgeted bytes
+; 7552 of 7652 budgeted bytes
 
 Moveset_VULPIX::
 	db FIRE_BLAST, BODY_SLAM, CONFUSE_RAY, SUBSTITUTE, TIER_HARD | TIER_ELITE | TIER_CUP_LASS, 12, 36, 36
@@ -1047,10 +1047,10 @@ Moveset_NINETALES::
 	db CONFUSE_RAY, DIG, DOUBLE_EDGE, FLAMETHROWER, TIER_HARD, 207, 22, 100
 	db FIRE_SPIN, FIRE_BLAST, FLAMETHROWER, CONFUSE_RAY, TIER_GAMBLER | TIER_HARD, 208, 1, 100 ; roster Gambler
 Moveset_PIKACHU::
-	db THUNDERBOLT, SURF, QUICK_ATTACK, THUNDER_WAVE, TIER_HARD | TIER_ELITE, 12, 30, 34
+	db THUNDERBOLT, SURF, QUICK_ATTACK, THUNDER_WAVE, TIER_HARD | TIER_ELITE, 12, 30, 100
 	db SURF, THUNDER_WAVE, THUNDERBOLT, SEISMIC_TOSS, TIER_HARD | TIER_ELITE | TIER_CUP_LASS, 47, 35, 100
-	db THUNDERBOLT, THUNDER_WAVE, SWIFT, REFLECT, TIER_NORMAL | TIER_CUP_LASS, 107, 75, 100
-	db QUICK_ATTACK, THUNDER_WAVE, SUBMISSION, THUNDERBOLT, TIER_HARD | TIER_CUP_LASS, 39, 26, 31
+	db THUNDERBOLT, THUNDER_WAVE, SWIFT, REFLECT, TIER_NORMAL, 107, 26, 45
+	db QUICK_ATTACK, THUNDER_WAVE, SUBMISSION, THUNDERBOLT, TIER_HARD | TIER_CUP_LASS, 39, 26, 100
 	db THUNDER_WAVE, SLAM, THUNDER, FLASH, TIER_NORMAL | TIER_CUP_LASS, 108, 22, 30
 	db THUNDERBOLT, SLAM, THUNDER_WAVE, SEISMIC_TOSS, TIER_HARD | TIER_CUP_LASS, 5, 45, 55
 	db THUNDERBOLT, SEISMIC_TOSS, THUNDER_WAVE, FLASH, TIER_HARD | TIER_CUP_LASS, 109, 45, 55
@@ -1064,6 +1064,10 @@ Moveset_PIKACHU::
 	db QUICK_ATTACK, SWIFT, THUNDERBOLT, THUNDER_WAVE, TIER_NORMAL, 206, 26, 100
 	db FLASH, SLAM, THUNDERBOLT, THUNDER_WAVE, TIER_NORMAL, 109, 26, 100
 	db MIMIC, RAGE, THUNDERSHOCK, THUNDER_WAVE, TIER_EASY, 206, 8, 100
+	db SURF, SUBMISSION, THUNDER, THUNDER_WAVE, TIER_ELITE | TIER_CUP_LASS, 2, 35, 100
+	db THUNDERBOLT, SURF, SUBMISSION, THUNDER_WAVE, TIER_ELITE | TIER_CUP_LASS, 2, 35, 100
+	db THUNDER, SURF, SUBMISSION, BODY_SLAM, TIER_ELITE | TIER_CUP_LASS, 2, 36, 100
+	db THUNDERBOLT, SURF, THUNDER_WAVE, DOUBLE_TEAM, TIER_ELITE | TIER_CUP_LASS, 2, 35, 100
 	db THUNDERSHOCK, GROWL, BIDE, SWIFT, TIER_CUP_LASS, 2, 1, 100 ; cup lass
 	db THUNDERBOLT, THUNDER_WAVE, SURF, BODY_SLAM, TIER_CUP_LASS, 2, 1, 100 ; cup lass
 Moveset_RAICHU::
@@ -2652,7 +2656,7 @@ MovesetSpeciesIndex::
 	dw Moveset_NINETALES
 	db 11, BANK(Moveset_NINETALES)
 	dw Moveset_PIKACHU
-	db 19, BANK(Moveset_PIKACHU)
+	db 23, BANK(Moveset_PIKACHU)
 	dw Moveset_RAICHU
 	db 13, BANK(Moveset_RAICHU)
 	dw Moveset_LEDYBA

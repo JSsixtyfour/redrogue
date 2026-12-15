@@ -213,6 +213,7 @@ PartySpecOverrideFieldWidths::
 	db 1 ; BIT_POVR_TYPE    - required type
 	db 1 ; BIT_POVR_RARITY  - required rarity tier
 	db 1 ; BIT_POVR_POOL    - pool id
+	db 1 ; BIT_POVR_SETTIER - TIER_* mask
 	assert_table_length NUM_POVR_FIELDS
 
 ; --- Spec records ----------------------------------------------------------
@@ -591,6 +592,14 @@ FOR n, 1, NUM_TRAINERS + 1
 	dw GiovanniMiniBossSpecs
 	ELIF n == KARATE_MINIBOSS
 	dw KarateMiniBossSpecs
+	ELIF n == RED_MINIBOSS
+	dw RedMiniBossSpecs
+	ELIF n == GREEN_MINIBOSS
+	dw GreenMiniBossSpecs
+	ELIF n == RED_CHAMPION
+	dw RedChampionSpecs
+	ELIF n == GREEN_CHAMPION
+	dw GreenChampionSpecs
 	ELSE
 	dw 0
 	ENDC
@@ -938,3 +947,62 @@ ENDM
 	miniboss_records RivalMiniBoss, 1 << BIT_PSPEC_NO_RIVAL_STARTER, RIVAL_STARTER_PLACEHOLDER, POOL_FORM_BASE
 	miniboss_records GiovanniMiniBoss, 0
 	miniboss_records KarateMiniBoss, 0
+
+; ===========================================================================
+; Red and Green (2026-12-15). The same round curve and moveset rows as the other
+; mini-bosses and Champions; only who they field differs, and that is
+; ProtagonistDrawMon's (POOL_PROTAGONIST).
+;
+; Red's last slot pins an ordinary Pikachu above the curve. The tier mask of its
+; curated set is its own too: the mini-boss rows would give it BAD sets in rounds
+; 1-2 and NORMAL ones in 3-4. The Champion row is ELITE already, and always gives
+; the last slot a set.
+; ===========================================================================
+DEF RED_SET_TIER1 EQU TIER_NORMAL
+DEF RED_SET_TIER2 EQU TIER_HARD
+DEF RED_SET_TIER3 EQU TIER_HARD | TIER_ELITE
+DEF RED_SET_TIER4 EQU TIER_ELITE
+
+; \1 = label prefix, \2 = 1 for Red's pinned Pikachu
+MACRO protagonist_miniboss_records
+\1Specs::
+	db NUM_MINIBOSS_TIERS
+	FOR t, 1, NUM_MINIBOSS_TIERS + 1
+	dw \1Spec{d:t}
+	ENDR
+	FOR t, 1, NUM_MINIBOSS_TIERS + 1
+\1Spec{d:t}:
+	DEF _mbband = (t - 1) / GYM_BAND_ROUNDS + 1
+	IF _mbband > NUM_GYM_BANDS
+	DEF _mbband = NUM_GYM_BANDS
+	ENDC
+	party_spec MINIBOSS_R{d:t}_MONS, MINIBOSS_R{d:t}_BASE, MINIBOSS_R{d:t}_STEP, POOL_PROTAGONIST, GYM_BAND{d:_mbband}_MIX, GYM_SPEC_FLAGS
+	IF \2
+	DEF _last = MINIBOSS_R{d:t}_MONS - 1
+	slot_override _last, (1 << BIT_POVR_SPECIES) | (1 << BIT_POVR_LEVEL) | (1 << BIT_POVR_SETTIER)
+	db PIKACHU, POOL_FORM_BASE
+	db ((MINIBOSS_R{d:t}_BASE + _last * MINIBOSS_R{d:t}_STEP) * RED_PIKACHU_LEVEL_PCT + 50) / 100
+	db RED_SET_TIER{d:_mbband}
+	ENDC
+	db PARTY_SPEC_OVERRIDES_END
+	ENDR
+ENDM
+	protagonist_miniboss_records RedMiniBoss, 1
+	protagonist_miniboss_records GreenMiniBoss, 0
+
+RedChampionSpecs::
+	db 1
+	dw RedChampionSpec
+RedChampionSpec:
+	party_spec CHAMPION_R1_MONS, CHAMPION_R1_BASE, CHAMPION_R1_STEP, POOL_PROTAGONIST, MIX_E4_SETS, GYM_SPEC_FLAGS
+	slot_override CHAMPION_R1_MONS - 1, (1 << BIT_POVR_SPECIES) | (1 << BIT_POVR_LEVEL)
+	db PIKACHU, POOL_FORM_BASE
+	db RED_PIKACHU_CHAMPION_LEVEL
+	db PARTY_SPEC_OVERRIDES_END
+
+GreenChampionSpecs::
+	db 1
+	dw GreenChampionSpec
+GreenChampionSpec:
+	party_spec CHAMPION_R1_MONS, CHAMPION_R1_BASE, CHAMPION_R1_STEP, POOL_PROTAGONIST, MIX_E4_SETS, GYM_SPEC_FLAGS
+	db PARTY_SPEC_OVERRIDES_END

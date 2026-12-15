@@ -92,7 +92,7 @@ stat stages, screens, burn and paralysis drops, good and bad.
 
 Neutral accuracy and evasion. Base accuracy values are the same as vanilla for every move.
 
-Direct sleep, poison, paralysis, confusion and stat-lowering moves, plus Mimic and Disable, say the attack missed when they miss. A stat drop blocked by Mist still says “But, it failed!”
+Direct sleep, poison, paralysis, confusion and stat-lowering moves, plus Mimic and Disable, say the attack missed when they miss. The “used” line stays up for at least half a second before a miss or failure message. A stat drop blocked by Mist still says “But, it failed!”
 
 ## Stats, stages and badges
 
@@ -198,6 +198,12 @@ Quick Attack first, Counter last, then Speed, with a 50/50 tie: unchanged. The o
 enemy deciding first is a single postgame boss, which does read your choice.
 
 ## Enemy Pokémon and AI
+
+**EVERYTHING cheat.** Choose EVERYTHING under CHEAT in the in-game options to enable
+Johto and Time Warp and unlock Endless after a normal Hall of Fame clear. From the next
+Champion draw, you can face your rival, Oak or Lance even before your first win against
+Oak or Lance. Lance can only be Champion if he missed the Elite Four. Changing the cheat
+leaves your earned wins intact.
 
 **Trainer teams.** Randomly generated trainer teams get one Pokémon per evolution family.
 Dratini and Dragonair share a family, as do Jolteon and Vaporeon. A trainer's reserved ace
@@ -487,9 +493,12 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-15 | - | **KO Defiance** now revives your last Pokémon at 60% of max HP, up from 50%. |
-| 2026-12-15 | - | Generated trainer teams now limit each evolution family to one slot, including split evolutions and regional forms. |
-| 2026-12-15 | - | **The Cup Lass also appears in Forests and Cemeteries.** On the way to the 3rd, 5th and 6th gyms, on Normal, Hard and Very Hard, she takes the Gambler's place in 1 Forest rest house in 5 and the possessed Channeler's in 1 Cemetery in 5. She fights and pays as she does elsewhere: no bet, and one HP Up, Protein, Iron, Carbos, Calcium or PP Up. She does not heal your party the way the Channeler does. **Her teams for the 3rd gym are a little easier:** they no longer include Abra or Squirtle, which still appear for the 5th and 6th |
+| 2026-12-15 | - | **Every mini-boss pays the same prize.** The Rival, Giovanni and Koichi now all pay 150 times the level of their last Pokémon, plus the usual bonuses. The Rival paid 100, Giovanni 200 and Koichi 150. This includes the Rival on Victory Road |
+| 2026-12-15 | - | The EVERYTHING cheat opens the full Champion draw, both expansions and Endless mode. |
+| 2026-12-15 | - | **You can read which move was used before it misses or fails.** When a confusion, poison or paralysis move missed, “attack missed!” replaced “used Confuse Ray!” at once, so with instant text the move's name was never seen. Mist, Conversion and Transform did the same before “But, it failed!” The name now stays up for 30 frames (half a second) first, as it does for a missed attack, for both sides. Other status moves that waited 50 frames at this point, including Mimic, Leech Seed, Rest and Substitute, now wait 30 too. Hit chances are unchanged. |
+| 2026-12-15 | [`2bb2fdb7`](https://github.com/JSsixtyfour/redrogue/commit/2bb2fdb7) | **KO Defiance** now revives your last Pokémon at 60% of max HP, up from 50%. |
+| 2026-12-15 | [`2bbba561`](https://github.com/JSsixtyfour/redrogue/commit/2bbba561) | Generated trainer teams now limit each evolution family to one slot, including split evolutions and regional forms. |
+| 2026-12-15 | [`2bbba561`](https://github.com/JSsixtyfour/redrogue/commit/2bbba561) | **The Cup Lass also appears in Forests and Cemeteries.** On the way to the 3rd, 5th and 6th gyms, on Normal, Hard and Very Hard, she takes the Gambler's place in 1 Forest rest house in 5 and the possessed Channeler's in 1 Cemetery in 5. She fights and pays as she does elsewhere: no bet, and one HP Up, Protein, Iron, Carbos, Calcium or PP Up. She does not heal your party the way the Channeler does. **Her teams for the 3rd gym are a little easier:** they no longer include Abra or Squirtle, which still appear for the 5th and 6th |
 | 2026-12-13 | [`e23f4fcf`](https://github.com/JSsixtyfour/redrogue/commit/e23f4fcf) | **Wild-area bosses think like trainers later in the run.** They used to pick a random move every turn. Now they pick their moves with the trainer AI: on Hard, tier 0 from round 3, tier 1 in rounds 5 and 6, and tier 2 in round 8. Normal reaches tier 1 at round 8, Easy uses tier 0 from round 5, Very Hard reaches tier 3 at round 8, and Very Easy stays random. Round 2's boss is random on every setting. See the table under "Wild Pokémon". A boss never switches out, and its DVs and stat experience are unchanged. Against a test bot in our measurements, a boss using tier 0 played like a random-move boss 3 to 4 levels higher, tier 1 like one about 5 higher, and tier 2 like one 7 or more higher. |
 | 2026-12-13 | [`6649d3f4`](https://github.com/JSsixtyfour/redrogue/commit/6649d3f4) | Route trainers can now roll Selfdestruct and Explosion under the usual level and TM rules. Trainers who roll Dream Eater without a sleep move now try to replace it with another attack. Hand-picked movesets are unchanged. |
 | 2026-12-13 | [`ba779c21`](https://github.com/JSsixtyfour/redrogue/commit/ba779c21) | **New wild-area trainer: the Cup Lass.** On Normal, Hard and Very Hard, in the wild areas on the way to the 3rd, 5th and 6th gyms, she takes the place of the Super Nerd or PokéManiac in 1 Facility in 5 and about 1 cave in 8. Her Pokémon are never fully evolved, each is one another trainer would already have evolved at its level, and each uses a Pika Cup or Petit Cup set from Pokémon Stadium or a hand-picked set no other trainer can use (514 sets over 55 species). She fights at a route's last-trainer levels (on Hard, 20 to 24 for the 3rd gym up to 37 to 40 for the 6th), one AI tier above that round's other route trainers, and gives an HP Up, Protein, Iron, Carbos, Calcium or PP Up when beaten. See Wild areas above |

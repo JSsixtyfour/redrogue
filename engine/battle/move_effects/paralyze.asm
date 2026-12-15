@@ -59,12 +59,12 @@ ParalyzeEffect_:
 	callfar PlayCurrentMoveAnimation
 	jpfar PrintMayNotAttackText
 .missed
-	jpfar PrintAttackMissedText
+	jpfar PrintAttackMissedTextAfterDelay
 .didntAffect
-	ld c, 50
+	ld c, MOVE_ANNOUNCE_DELAY
 	call DelayFrames
 	jpfar PrintDidntAffectText
 .doesntAffect
-	ld c, 50
+	ld c, MOVE_ANNOUNCE_DELAY
 	call DelayFrames
 	jpfar PrintDoesntAffectText

@@ -12,6 +12,8 @@ MistEffect_:
 	ld hl, ShroudedInMistText
 	jp PrintText
 .mistAlreadyInUse
+	ld c, MOVE_ANNOUNCE_DELAY
+	call DelayFrames
 	jpfar PrintButItFailedText_
 
 ShroudedInMistText:

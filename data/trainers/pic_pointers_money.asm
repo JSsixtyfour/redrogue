@@ -62,8 +62,8 @@ TrainerPicAndMoneyPointers::
 	pic_money ChannelerPic,    MONEY_BASE_TRAINER
 	pic_money AgathaPic,       MONEY_BASE_E4
 	pic_money LancePic,        MONEY_BASE_E4
-	pic_money Rival1Pic,       MONEY_BASE_MINIBOSS_RIVAL
-	pic_money GiovanniPic,     MONEY_BASE_MINIBOSS_GIOVANNI
+	pic_money Rival1Pic,       MONEY_BASE_MINIBOSS
+	pic_money GiovanniPic,     MONEY_BASE_MINIBOSS
 	pic_money JessieJamesPic,  MONEY_BASE_TRAINER
 	pic_money FalknerPic,      MONEY_BASE_LEADER
 	pic_money BugsyPic,        MONEY_BASE_LEADER
@@ -78,5 +78,9 @@ TrainerPicAndMoneyPointers::
 	pic_money KarenPic,        MONEY_BASE_E4
 	pic_money KogaPic,         MONEY_BASE_LEADER ; KOGA_E4 reuses the gym Koga's pic
 	pic_money RedPicFront,     MONEY_BASE_CHAMPION ; FINAL_AI - portrait overridden at runtime by ReadFinalAITrainer
-	pic_money BlackbeltPic,    MONEY_BASE_MINIBOSS_KARATE
+	pic_money BlackbeltPic,    MONEY_BASE_MINIBOSS
+	pic_money RedPicFront,     MONEY_BASE_MINIBOSS
+	pic_money GreenPicFront,   MONEY_BASE_MINIBOSS
+	pic_money RedPicFront,     MONEY_BASE_CHAMPION
+	pic_money GreenPicFront,   MONEY_BASE_CHAMPION
 	assert_table_length NUM_TRAINERS

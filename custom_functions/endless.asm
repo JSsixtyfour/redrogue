@@ -22,7 +22,8 @@ SECTION "Endless", ROMX, BANK[$3C] ; pinned: floating, first-fit moved ~480 B of
 ; clear (never an AI retry), right after the Hall of Fame presentation.
 ;
 ; Eligible when the AI has ever been defeated (EVENT_AI_DEFEATED, ZONE 0, so it
-; survives every run reset) or Debug 2's unsaved override is set. Asks; on YES,
+; survives every run reset), EVERYTHING is active or Debug 2 overrides it.
+; On YES,
 ; prepares the next circuit and sets up the warp to its first route, which the
 ; caller detects as BIT_WARP_FROM_CUR_SCRIPT set in wStatusFlags3. NO or not
 ; eligible returns with nothing changed.
@@ -33,11 +34,8 @@ SECTION "Endless", ROMX, BANK[$3C] ; pinned: floating, first-fit moved ~480 B of
 ; Clobbers everything.
 ; ============================================================
 EndlessOffer::
-	CheckEvent EVENT_AI_DEFEATED
-	jr nz, .eligible
-	ld a, [wEndlessDebugOverride]
-	and a
-	ret z
+	rfarcall EndlessEligible
+	ret nc
 .eligible
 	call ClearScreen
 	call GBPalNormal
@@ -737,7 +735,10 @@ EndlessAceClassEligible:
 	cp GIOVANNI_MINIBOSS
 	jr z, .yes
 	cp KARATE_MINIBOSS
-	jr z, .yes
+	jr c, .roster
+	cp GREEN_MINIBOSS + 1         ; KARATE, RED, GREEN are contiguous
+	ret c
+.roster
 	ld hl, wRunGymLineup
 	ld b, NUM_BADGES
 	call .scan

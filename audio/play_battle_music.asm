@@ -212,6 +212,8 @@ GetBaseBattleMusicCategory:
 	jr z, .finalBattle
 	cp OPP_FINAL_AI
 	jr z, .finalBattle
+	cp OPP_RED_CHAMPION           ; the last two classes: Red and Green as Champion
+	jr nc, .finalBattle
 	cp OPP_LANCE
 	jr z, .checkChampionsRoomLance
 	cp OPP_PROF_OAK

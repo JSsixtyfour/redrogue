@@ -1072,7 +1072,10 @@ TrainerBattleVictory:
 .gymleader
 	ld a, [wTrainerClass]
 	cp RIVAL3 ; final battle against rival
-	jr nz, .notrival
+	jr z, .champion
+	cp RED_CHAMPION ; the last two classes: Red and Green as Champion
+	jr c, .notrival
+.champion
 	ld b, MUSIC_DEFEATED_GYM_LEADER
 	ld hl, wStatusFlags7
 	set BIT_NO_MAP_MUSIC, [hl]

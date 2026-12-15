@@ -27,7 +27,7 @@ ReflectLightScreenEffect_:
 	pop hl
 	jp PrintText
 .moveFailed
-	ld c, 50
+	ld c, MOVE_ANNOUNCE_DELAY
 	call DelayFrames
 	ld hl, PrintButItFailedText_
 	jp EffectCallBattleCore

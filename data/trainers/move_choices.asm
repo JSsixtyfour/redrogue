@@ -74,5 +74,9 @@ TrainerClassMoveChoiceModifications:
 	move_choices 1, 3    ; KOGA_E4 - matches the gym KOGA: 1 plus AI_TYPES
 	move_choices 1, 3    ; FINAL_AI - vestigial; the AI tier drives move choice
 	move_choices 1, 3    ; KARATE_MINIBOSS
+	move_choices 1       ; RED_MINIBOSS (this table is vestigial, see FINAL_AI)
+	move_choices 1       ; GREEN_MINIBOSS
+	move_choices 1       ; RED_CHAMPION
+	move_choices 1       ; GREEN_CHAMPION
 	assert __move_choices__ == NUM_TRAINERS, \
 		"TrainerClassMoveChoiceModifications: expected {d:NUM_TRAINERS} entries, got {d:__move_choices__}"

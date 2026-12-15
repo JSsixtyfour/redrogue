@@ -20,7 +20,7 @@ RocketHideoutB1F_Script:
     farcall RogueRefresh
 
     ; Mini-boss framework (see MINIBOSS_FRAMEWORK.md): if this stage was chosen
-    ; as the mini-boss door's stage, swap its 5th trainer (slot from
+    ; as the mini-boss door's stage, swap its boss trainer (slot from
     ; MiniBossStageSlots) in place to the rolled boss + team (Giovanni here, via
     ; TEAM_RANDOM_3_SET -> random 1-of-3). No-op otherwise; sprite swapped
     ; separately by MiniBossPatchStageSprite; reward unlock unchanged.

@@ -523,6 +523,10 @@ PlayTrainerMusic::
 	                     ; scripted encounters - see Route22.asm), so play it
 	                     ; here on engage instead, through PlayMusic like every
 	                     ; other trainer theme.
+	cp OPP_RED_MINIBOSS
+	jr z, .miniBossRival ; Red and Green share his
+	cp OPP_GREEN_MINIBOSS
+	jr z, .miniBossRival
 	cp OPP_JESSIE_JAMES
 	jr z, .jessieJames   ; own theme; the Wild Area ambush plays it too
 	cp OPP_ROCKET

@@ -64,4 +64,8 @@ TrainerNames::
 	li "KOGA" ; KOGA_E4 - displays as KOGA, same as the gym class
 	li "AI" ; FINAL_AI
 	li "KOICHI" ; KARATE_MINIBOSS
+	li "RED" ; RED_MINIBOSS - literal, whatever the player or rival is called
+	li "GREEN" ; GREEN_MINIBOSS
+	li "RED" ; RED_CHAMPION
+	li "GREEN" ; GREEN_CHAMPION
 	assert_list_length NUM_TRAINERS

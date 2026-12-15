@@ -26,7 +26,7 @@ LeechSeedEffect_:
 	ld hl, WasSeededText
 	jp PrintText
 .moveMissed
-	ld c, 50
+	ld c, MOVE_ANNOUNCE_DELAY
 	call DelayFrames
 	ld hl, EvadedAttackText
 	jp PrintText

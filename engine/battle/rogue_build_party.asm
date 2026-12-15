@@ -136,7 +136,7 @@ PartyGenFindSpec:
 
 ; OUTPUT: a = the 1-based index into the class's spec list. CLOBBERS b.
 ;
-; wTrainerNo for every class but the three mini-bosses, whose list is keyed on
+; wTrainerNo for every class but the five mini-bosses, whose list is keyed on
 ; the ROUND (party roster Phase 4, 2026-10-07): RogueBattleRound + 1, 1-9. Their
 ; wTrainerNo is the stage object's or Victory Road's set number (1-3) and says
 ; nothing about the round, so the round is taken from wBattleCount here, at
@@ -149,7 +149,10 @@ PartyGenSpecIndex:
 	cp GIOVANNI_MINIBOSS
 	jr z, .round
 	cp KARATE_MINIBOSS
-	jr z, .round
+	jr c, .byNumber
+	cp GREEN_MINIBOSS + 1          ; KARATE, RED, GREEN are contiguous
+	jr c, .round
+.byNumber
 	ld a, [wTrainerNo]
 	ret
 .round
@@ -619,7 +622,7 @@ PartyGenBuildSlot:
 ; --- Challenge 11: the ace may become a legendary ---
 ; After the form, because the swap rewrites wSpawnForm, and before AddPartyMon,
 ; which is the creation the species must be final for.
-	call PartyGenLegendaryBossAce
+	farcall PartyGenLegendaryBossAce ; custom_functions/party_gen_aces.asm
 
 ; --- create it ---
 ; wSpawnForm is written immediately before AddPartyMon and nothing between them
@@ -632,67 +635,7 @@ PartyGenBuildSlot:
 
 ; --- moveset ---
 	call PartyGenApplyMoveset
-; Preserve the generated challenge ace before overworld menus reuse the enemy
-; party UNION. Keep the original four moves even if battle uses Transform.
-	ld a, [wLegendaryBossSpecies]
-	and a
-	ret z
-	ld b, a
-	ld a, [wCurPartySpecies]
-	cp b
-	ret nz
-	ld a, [wPartyGenNMons]
-	dec a
-	ld b, a
-	ld a, [wPartyGenSlot]
-	cp b
-	ret nz
-	ld hl, wEnemyMon1Moves
-	ld bc, PARTYMON_STRUCT_LENGTH
-	call AddNTimes
-	ld de, wLegendaryBossMoves
-	ld bc, NUM_MOVES
-	jp CopyData
-
-; ===========================================================================
-; PartyGenLegendaryBossAce
-;
-; Challenge 11 (Legendary Boss). On the team's LAST slot, the ace, asks
-; RollLegendaryBossAce (rogue bank) whether this trainer's ace becomes a
-; legendary. That routine owns every gate (bargain accepted, challenge 11,
-; trainer class in LegendaryBossTable) and writes the species itself, because
-; only the flags survive the farcall back.
-;
-; A swapped ace takes the form RollLegendaryBossAce writes to wSpawnForm (none,
-; except Giovanni's Armored Mewtwo), and retains the slot's ordinary moveset
-; source and difficulty roll. Only Endless Uber aces take the boss marker.
-; The swap runs
-; after the pool draw, so the uber filter in PartyGenPoolCandidateOk never sees
-; the legendary: it keeps every leader uber-free outside this challenge and
-; Endless (EndlessSpecAceUber).
-; ===========================================================================
-PartyGenLegendaryBossAce:
-	ld a, [wPartyGenNMons]
-	dec a
-	ld b, a
-	ld a, [wPartyGenSlot]
-	cp b
-	ret nz                         ; not the ace
-	farcall RollLegendaryBossAce   ; WRAM in (and wSpawnForm out), carry out
-	ret c                          ; challenge uses the slot's ordinary moveset source
-	; Endless: the ace of a leader, Elite Four member, Champion or mini-boss may
-	; become an Uber instead (custom_functions/endless.asm). Same contract, same
-	; boss moveset path.
-	farcall EndlessSpecAceUber
-	ret nc
-.swapped
-	ld a, [wPartyGenSlot]
-	ld c, a
-	ld b, 0
-	ld hl, wPartyGenSlotSource
-	add hl, bc
-	ld [hl], MSRC_SET | (1 << MSRC_LEGENDARY_BOSS_BIT)
-	ret
+	farjp PartyGenKeepLegendaryMoves
 
 ; ===========================================================================
 ; PartyGenResolveLevel
@@ -1286,6 +1229,10 @@ PartyGenPoolCandidateOk:
 ; ===========================================================================
 PartyGenDrawFromPool:
 	call PartyGenSlotPoolId        ; a = pool id
+	cp POOL_PROTAGONIST
+	jr nz, PartyGenDrawFromPoolId
+	ASSERT NUM_TRAINER_POOLS <= POOL_PROTAGONIST
+	farjp ProtagonistDrawMon       ; Red and Green; same outputs, carry set
 ; INPUT a = pool id: the draw with no spec behind it (RogueDrawFromPoolFar).
 PartyGenDrawFromPoolId:
 	call PartyGenPoolEntryId
@@ -1654,7 +1601,24 @@ PartyGenApplyMoveset:
 	jp PartyGenApplyExplicitMoves
 .notExplicit
 	cp MSRC_SET
-	jr nz, PartyGenRollTrainerMoves
+	jp nz, PartyGenRollTrainerMoves
+; A slot with its own tier mask (Red's Pikachu) always tries a set, except on VERY EASY.
+	ld a, [wPartyGenSlot]
+	ld b, a
+	call PartyGenFindOverrideForSlot
+	jr nc, .mixTier
+	ld b, BIT_POVR_SETTIER
+	call PartyGenFieldPtr
+	jr nc, .mixTier
+	ld e, [hl]
+	ld a, [wOptions2]
+	and DIFFICULTY_MASK
+	cp DIFFICULTY_VERY_EASY
+	jr z, .setFallback
+	call PartyGenApplySetMovesetMask
+	ret c
+	jr .setFallback
+.mixTier
 ; DIFF_SET_PCT_* decides whether this set slot uses a curated set at all. A slot
 ; that loses the roll takes its mix row's fallback, the same path as a species
 ; with no matching set. VERY EASY's 0% is the old "never" rule (player feedback #7).

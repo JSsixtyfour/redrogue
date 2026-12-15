@@ -224,6 +224,9 @@ RollChampion:
 ; Preserve bc/de for the Elite Four's used mask and pool size. Warp takes
 ; priority even if CHEAT enabled it before the player ever defeated Lance.
 FirstClearChampion:
+	; EVERYTHING opens the full Champion draw without claiming any wins.
+	call RogueEverythingActive
+	jr z, .none
 	bit BIT_GROUP_WARP, e
 	jr z, .johto
 	CheckEvent EVENT_OAK_CHAMPION_DEFEATED
@@ -610,4 +613,19 @@ Elite4PatchChampionRoomWarps::
 	ld b, 7
 	ld c, 4
 	call PatchWarpEntry
+	ret
+
+; Carry if a normal Hall of Fame clear should offer another circuit.
+EndlessEligible::
+	CheckEvent EVENT_AI_DEFEATED
+	jr nz, .yes
+	ld a, [wEndlessDebugOverride]
+	and a
+	jr nz, .yes
+	call RogueEverythingActive
+	jr z, .yes
+	and a
+	ret
+.yes
+	scf
 	ret

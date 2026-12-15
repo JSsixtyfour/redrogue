@@ -61,6 +61,16 @@ GetRandTrainer:
 	ret
 
 ;gets a random pokemon and puts its hex ID in register a and wcf91
+; farcall entry for a spec-built slot (Green): e = class, results in WRAM. Skips the
+; roster's last-slot test, which reads the caller's d and hl (a farcall has destroyed
+; hl): a spec team's Endless Uber is EndlessSpecAceUber's.
+GetRandMonFar::
+	ld b, e
+	ld c, 0                       ; not the roster's ace
+	push bc                       ; for .done's pops; the caller keeps nothing in hl/bc
+	push bc
+	jr GetRandMon.aceKnown
+
 GetRandMon:
 	push hl
 	push bc

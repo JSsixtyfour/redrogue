@@ -133,7 +133,7 @@ class BalanceTablesMatchRomTest(unittest.TestCase):
 
     def test_amulet_coin_percentages(self):
         for image in self.images:
-            base = image.offset("ReadTrainer.AmuletCoinPctTable")
+            base = image.offset("ComputeTrainerPrize.AmuletCoinPctTable")
             with self.subTest(rom=image.name):
                 self.assertEqual(tuple(image.rom[base:base + 3]), model.AMULET_COIN_PCT)
 

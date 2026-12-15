@@ -735,6 +735,28 @@ RogueGetActiveGroupMask::
 	swap a
 	inc a ; bit 0 is clear after the mask/swap, so this sets Kanto size-neutrally
 	ld b, a
+	call RogueReadGroupOverride
+	jr z, .allGroups
+	cp GROUP_OVERRIDE_TAG
+	jr nz, .applyEnabled
+.allGroups
+	ld b, GROUP_ENABLE_MASK
+.applyEnabled
+	ld a, c
+	set BIT_GROUP_KANTO, a      ; Kanto is always in the pool
+	and b                       ; drop anything not yet unlocked
+	pop bc
+	ret
+
+; Z iff EVERYTHING is selected. The PC can still toggle individual groups.
+RogueEverythingActive::
+	push bc
+	call RogueReadGroupOverride
+	pop bc
+	ret
+
+; c = raw enabled byte, a = exact tag. Legacy $ff matches neither tag.
+RogueReadGroupOverride:
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
 	ASSERT BANK("Save Data") == 1
@@ -746,14 +768,7 @@ RogueGetActiveGroupMask::
 	ld [rRAMG], a               ; never leave SRAM enabled across a return
 	ld a, c
 	and GROUP_OVERRIDE_MASK
-	cp GROUP_OVERRIDE_TAG
-	jr nz, .applyEnabled
-	ld b, GROUP_ENABLE_MASK
-.applyEnabled
-	ld a, c
-	set BIT_GROUP_KANTO, a      ; Kanto is always in the pool
-	and b                       ; drop anything not yet unlocked
-	pop bc
+	cp EVERYTHING_OVERRIDE_TAG
 	ret
 
 ; ---------------------------------------------------------------------------

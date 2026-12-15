@@ -9,6 +9,7 @@ import autoplay_world as world
 from harness import RedRogueHarness
 from source_constants import parse_map_constants
 from test_key_item_equipment import bits
+from test_eevee_form_gate import CHAR_TO_BYTE
 from purchase_scenario import act, evidence, snapshot
 from source_constants import parse_rgbds_constants
 from test_item_descriptions import ItemDescriptionRuntimeBase
@@ -215,12 +216,7 @@ class CreditStoreRuntimeTest(ItemDescriptionRuntimeBase):
 class CreditStoreLiveTest(unittest.TestCase):
     """Constructed arrival/ownership fixture; genuine vendor inputs and return."""
 
-    def live(self, case, *, cgb=False, output=None, assert_contract=True,
-             harness=None, initialize=True, funds_override=None):
-        fixture = credit_fixture(case)
-        upgrade, tier = fixture["upgrade"], fixture["tier"]
-        target = (4, 3) if upgrade else (2, 3)
-        art = Path(output) if output is not None else Path(__file__).parent / "artifacts" / f"credit_live_{case}_{'cgb' if cgb else 'dmg'}"
+    def approach_counter(self, target, art, cgb=False, harness=None, initialize=True):
         art.mkdir(parents=True, exist_ok=True)
         maps = parse_map_constants(REPO_ROOT / "constants/map_constants.asm")
         # Reuse the entrance-warp fixture pattern. This does not claim natural
@@ -253,6 +249,68 @@ class CreditStoreLiveTest(unittest.TestCase):
             agent.walk(path[0])
         self.assertEqual(agent.position(), target)
         agent.press("up", 2, 20)
+        return h, agent, maps
+
+    def check_choice(self, h, choice):
+        tiles = h.read_bytes("wTileMap", 360)
+        self.assertEqual(h.read8("hCurrentMenuItem"), choice)
+        for y, label in ((8, "YES"), (10, "NO")):
+            start = y * 20 + 16
+            self.assertEqual(tiles[start:start + len(label)], [CHAR_TO_BYTE[c] for c in label])
+        self.assertEqual(tiles[8 * 20 + 15:11 * 20 + 15:20],
+                         [0x7F, 0x7F, 0xED] if choice else [0xED, 0x7F, 0x7F])
+        for row in (14, 16):
+            self.assertEqual(tiles[row * 20 + 19], 0x7C, "prompt overwrote the border")
+
+    def test_room_vendor_confirmations(self):
+        art = Path(__file__).parent / "artifacts" / "credit_live_rooms"
+        h, agent, _ = self.approach_counter((6, 3), art)
+        h.write_sram_bytes("sRoomOwned", [0] * 4)
+        h.write8("wPlayerCoins", 0)
+        h.write8("wPlayerCoins", 0x99, 1)
+
+        def press(key):
+            agent.press(key, 3, 50)
+
+        press("a")
+        for category in range(5):
+            with self.subTest(category=category):
+                if category:
+                    press("down")
+                self.assertEqual(h.read8("hCurrentMenuItem"), category)
+                press("a")
+                if category == 4:
+                    press("down")
+                    press("down")  # OMANYTE
+                press("a")
+                self.check_choice(h, 0)
+                press("down")
+                self.check_choice(h, 1)
+                press("a")
+                self.assertEqual(h.read_bytes("wPlayerCoins", 2), [0, 0x99])
+                self.assertEqual(h.read_sram_bytes("sRoomOwned", 4), [0] * 4)
+                press("b")
+                self.assertEqual(h.read_bytes("wTileMap", 1, (2 + 2 * category) * 20 + 1), [0xED])
+
+        # Reopen PALS, return from NO to YES and buy OMANYTE (piece 16).
+        for key in ("a", "down", "down", "a", "down", "up"):
+            press(key)
+        self.check_choice(h, 0)
+        self.assertEqual(h.read_bytes("wTileMap", 11, 16 * 20 + 1),
+                         [CHAR_TO_BYTE[c] for c in "20 CREDITS?"])
+        press("a")
+        h.tick(120)
+        self.assertEqual(h.read_bytes("wPlayerCoins", 2), [0, 0x79])
+        self.assertEqual(h.read_sram_bytes("sRoomOwned", 4), [0, 0, 1, 0])
+
+    def live(self, case, *, cgb=False, output=None, assert_contract=True,
+             harness=None, initialize=True, funds_override=None, check_cursor=False):
+        fixture = credit_fixture(case)
+        upgrade, tier = fixture["upgrade"], fixture["tier"]
+        target = (4, 3) if upgrade else (2, 3)
+        art = Path(output) if output is not None else Path(__file__).parent / "artifacts" / f"credit_live_{case}_{'cgb' if cgb else 'dmg'}"
+        # CGB scenarios also call live() with a separate unittest class.
+        h, agent, maps = CreditStoreLiveTest.approach_counter(self, target, art, cgb, harness, initialize)
         before_flags = fixture["flags"]
         tiers = fixture["tiers"]
         funds = fixture["funds"] if funds_override is None else funds_override
@@ -296,6 +354,11 @@ class CreditStoreLiveTest(unittest.TestCase):
                 evidence(h, art, "list")
                 captured_list = True
             if confirm["count"] and visits["count"] == 1:
+                if check_cursor:
+                    self.check_choice(h, 0)
+                    agent.press("down", 3, 20)
+                    self.check_choice(h, 1)
+                    check_cursor = False
                 agent.press("b" if case in ("decline", "upgrade_decline") else "a")
             elif visits["count"] >= 2:
                 agent.press("b")
@@ -351,7 +414,7 @@ class CreditStoreLiveTest(unittest.TestCase):
         self.live("exact")
 
     def test_live_decline(self):
-        self.live("decline")
+        self.live("decline", check_cursor=True)
 
     def test_live_insufficient(self):
         self.live("insufficient")
@@ -366,7 +429,7 @@ class CreditStoreLiveTest(unittest.TestCase):
         self.live("upgrade_final")
 
     def test_live_upgrade_decline(self):
-        self.live("upgrade_decline")
+        self.live("upgrade_decline", check_cursor=True)
 
     def test_live_upgrade_insufficient(self):
         self.live("upgrade_insufficient")

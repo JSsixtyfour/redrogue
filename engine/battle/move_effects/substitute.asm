@@ -1,5 +1,5 @@
 SubstituteEffect_:
-	ld c, 50
+	ld c, MOVE_ANNOUNCE_DELAY
 	call DelayFrames
 	ld hl, wBattleMonMaxHP
 	ld de, wPlayerSubstituteHP

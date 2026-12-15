@@ -5,8 +5,22 @@ import io
 from source_constants import parse_rgbds_constants
 from test_smoke import HarnessTestCase, REPO_ROOT
 
+SELECTIONS = (0x81, 0x83, 0x85, 0x87, 0x8F)
+
 
 class CheatProgressionTest(HarnessTestCase):
+    def test_everything_reaches_endless_prompt_without_ai_win(self):
+        h = self.harness
+        h.boot_fight2(seed=1)
+        events = parse_rgbds_constants(REPO_ROOT / "constants/event_constants.asm")
+        prompt = h.hook_flag("EndlessOffer.eligible")
+        h.park_before_hijack()
+        h.write8("wEventFlags", 0, offset=events["EVENT_AI_DEFEATED"] // 8)
+        h.write8("wEndlessDebugOverride", 0)
+        h.write_sram_bytes("sRogueSpeciesGroupsEnabled", [0x8F])
+        # Stop at the first screen operation. The hijacked call cannot wait for VBlank.
+        h.probe_routine_until("EndlessOffer", lambda: bool(prompt["count"]), limit=10)
+
     def test_cycle_preserves_story_and_saves_active_selection(self):
         h = self.harness
         h.boot_fight2(seed=1)
@@ -30,24 +44,30 @@ class CheatProgressionTest(HarnessTestCase):
                     h.write8("wEventFlags", story, offset=event_offset)
                     h.write_sram_bytes("sRogueSpeciesGroupsEnabled", [1], bank=1)
                     index = 0
-                    for _ in range(4):
+                    h.write8("wEndlessDebugOverride", 0)
+                    for _ in SELECTIONS:
                         h.write8("hJoy5", 0x10 if right else 0x20)
                         h.write8("hCurrentMenuItem", 7)
                         cursor.clear()
                         h.call_routine("OptCycleCheat")
-                        index = (index + (1 if right else -1)) % 4
+                        index = (index + (1 if right else -1)) % len(SELECTIONS)
                         self.assertEqual(h.read_sram_bytes(
-                            "sRogueSpeciesGroupsEnabled", 1), [0x81 | (index << 1)])
+                            "sRogueSpeciesGroupsEnabled", 1), [SELECTIONS[index]])
                         self.assertEqual(h.read8("wEventFlags", offset=event_offset),
                                          story)
                         self.assertEqual(cursor.get("value"), 7)
                         h.call_routine("RogueGetActiveGroupMaskFar")
-                        self.assertEqual(h.last_call_registers["E"], 1 | (index << 1))
+                        self.assertEqual(h.last_call_registers["E"], SELECTIONS[index] & 7)
                         # Exercise the real save written by OptCycleCheat.
                         h.write8("wEventFlags", 0, offset=event_offset)
                         h.call_routine("LoadMainData")
                         self.assertEqual(h.read8("wEventFlags", offset=event_offset),
                                          story)
+                        h.call_routine("OptCheatIndex")
+                        self.assertEqual(h.last_call_registers["A"], index)
+                        h.call_routine("EndlessEligible")
+                        self.assertEqual(bool(h.last_call_registers["F"] & 0x10),
+                                         index == 4 or bool(story & 0x10))
 
     def test_pc_disabled_groups_drive_selector_and_pool(self):
         h = self.harness
@@ -62,7 +82,7 @@ class CheatProgressionTest(HarnessTestCase):
                 h.write8("hJoy5", 0x10)
                 h.call_routine("OptCycleCheat")
                 self.assertEqual(h.read_sram_bytes("sRogueSpeciesGroupsEnabled", 1),
-                                 [0x81 | (((index + 1) % 4) << 1)])
+                                 [SELECTIONS[index + 1]])
                 self.assertTrue(h.event_is_set(events["EVENT_JOHTO_ACTIVATED"]))
                 self.assertTrue(h.event_is_set(events["EVENT_KANTO_TIMEWARP_ACTIVATED"]))
 
@@ -77,6 +97,7 @@ class CheatProgressionTest(HarnessTestCase):
             (0, 0xff, 1), (0, 7, 1), (0x20, 0xff, 3),
             (0x60, 0xff, 7), (0x60, 1, 1),
             (0, 0x83, 3), (0, 0x85, 5), (0, 0x87, 7),
+            (0, 0x8F, 7), (0, 0x8B, 3), (0, 0x8D, 5),
         ):
             with self.subTest(story=story, enabled=enabled):
                 h.load_state(baseline)
@@ -85,3 +106,10 @@ class CheatProgressionTest(HarnessTestCase):
                 h.call_routine("RogueGetActiveGroupMaskFar")
                 self.assertEqual(h.last_call_registers["E"], expected)
                 self.assertEqual(h.read8("wEventFlags", offset=offset), story)
+                h.pyboy.register_file.E = 7
+                h.call_routine("FirstClearChampion")
+                everything = enabled in (0x8F, 0x8B, 0x8D)
+                self.assertEqual(h.last_call_registers["A"] == 0, everything)
+                h.write8("wEndlessDebugOverride", 0)
+                h.call_routine("EndlessEligible")
+                self.assertEqual(bool(h.last_call_registers["F"] & 0x10), everything)

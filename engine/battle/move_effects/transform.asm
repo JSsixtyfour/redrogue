@@ -208,6 +208,8 @@ TransformEffect_:
 	jp CopyData
 
 .failed
+	ld c, MOVE_ANNOUNCE_DELAY
+	call DelayFrames
 	ld hl, PrintButItFailedText_
 	jp EffectCallBattleCore
 

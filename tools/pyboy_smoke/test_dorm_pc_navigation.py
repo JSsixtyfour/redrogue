@@ -31,11 +31,13 @@ def text(value):
 class DormPCNavigationTest(unittest.TestCase):
     toggles = False
 
-    def open_pc(self):
+    def open_pc(self, *, everything=False):
         h = self.h = RedRogueHarness(ROOT, ARTIFACTS)
         self.addCleanup(h.close)
         h.boot_debug1(MAPS["SILPH_CO_DORM"])
-        if self.toggles:
+        if everything:
+            h.write_sram_bytes("sRogueSpeciesGroupsEnabled", [0x8F])
+        elif self.toggles:
             h.set_event(EVENTS["EVENT_JOHTO_ACTIVATED"])
         for _ in range(10):
             if h.read8("wYCoord") <= 2:
@@ -221,6 +223,29 @@ class DormPCNavigationTest(unittest.TestCase):
 class DormPCNavigationTogglesTest(DormPCNavigationTest):
     """The same, with the single-spaced seven-row menu."""
     toggles = True
+
+    def test_everything_exposes_both_groups_without_story_events(self):
+        self.open_pc(everything=True)
+        self.choose(5)
+        self.at("JOHTO", 1, 0)
+        self.press("a", 30)
+        self.press("down")
+        self.at("KANTO WARP", 2, 1)
+        self.assertEqual(self.h.read_sram_bytes("sRogueSpeciesGroupsEnabled", 1), [0x8D])
+        self.press("b", 40)
+        self.at_main(5)
+
+    def test_toggle_rows_and_return(self):
+        self.open_pc()
+        self.h.set_event(EVENTS["EVENT_KANTO_TIMEWARP_ACTIVATED"])
+        self.choose(5)
+        self.at("JOHTO", 1, 0)
+        self.assertEqual(self.tiles()[1][1], CURSOR)
+        self.press("down")
+        self.at("KANTO WARP", 2, 1)
+        self.assertEqual(self.tiles()[2][1], CURSOR)
+        self.press("b", 40)
+        self.at_main(5)
 
 
 if __name__ == "__main__":

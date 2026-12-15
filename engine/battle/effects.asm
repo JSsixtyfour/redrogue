@@ -87,6 +87,12 @@ SleepEffect:
 ; A status move that fails its accuracy roll says it missed, as a damaging
 ; move does, instead of "It didn't affect" (kept for immunities and targets
 ; that already have a status). Placed here so Sleep and Poison reach it by jr.
+; Poison, confusion and paralysis enter at AfterDelay: they are ResidualEffects1
+; moves, so nothing has waited since "used <move>!", and with instant text the
+; miss line would replace it at once. The other callers have already waited.
+PrintAttackMissedTextAfterDelay:
+	ld c, MOVE_ANNOUNCE_DELAY
+	call DelayFrames
 PrintAttackMissedText:
 	ld hl, AttackMissedText
 	jp PrintText
@@ -141,7 +147,7 @@ PoisonEffect:
 	pop hl
 	ld a, [wMoveMissed]
 	and a
-	jr nz, PrintAttackMissedText
+	jr nz, PrintAttackMissedTextAfterDelay
 	jr .inflictPoison
 .sideEffectTest
 	push hl
@@ -184,7 +190,7 @@ PoisonEffect:
 	cp POISON_EFFECT
 	ret nz
 .didntAffect
-	ld c, 50
+	ld c, MOVE_ANNOUNCE_DELAY
 	call DelayFrames
 	jp PrintDidntAffectText
 
@@ -1175,7 +1181,7 @@ ConfusionEffect:
 	call MoveHitTest
 	ld a, [wMoveMissed]
 	and a
-	jp nz, PrintAttackMissedText
+	jp nz, PrintAttackMissedTextAfterDelay
 
 ConfusionSideEffectSuccess:
 	ldh a, [hWhoseTurn]
@@ -1210,7 +1216,7 @@ BecameConfusedText:
 ConfusionEffectFailed:
 	cp CONFUSION_SIDE_EFFECT
 	ret z
-	ld c, 50
+	ld c, MOVE_ANNOUNCE_DELAY
 	call DelayFrames
 	jp ConditionalPrintButItFailed
 
@@ -1253,7 +1259,7 @@ RageEffect:
 	ret
 
 MimicEffect:
-	ld c, 50
+	ld c, MOVE_ANNOUNCE_DELAY
 	call DelayFrames
 	call MoveHitTest
 	ld a, [wMoveMissed]

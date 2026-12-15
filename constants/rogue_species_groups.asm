@@ -29,6 +29,7 @@ DEF BIT_GROUP_WARP  EQU SPECIES_GROUP_WARP
 DEF GROUP_ENABLE_MASK EQU (1 << NUM_SPECIES_GROUPS) - 1
 DEF GROUP_OVERRIDE_MASK EQU $ff ^ GROUP_ENABLE_MASK
 DEF GROUP_OVERRIDE_TAG EQU $80
+DEF EVERYTHING_OVERRIDE_TAG EQU $88 ; same low toggle bits, plus postgame access
 
 ; Rarity tiers, in ascending order of value. Tier ids are an index into a
 ; group's tier table, so they are NOT the same as the 1-based class numbers the

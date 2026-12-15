@@ -42,7 +42,7 @@ HealEffect_:
 	push hl
 	push de
 	push af
-	ld c, 50
+	ld c, MOVE_ANNOUNCE_DELAY
 	call DelayFrames
 	ld hl, wBattleMonStatus
 	ldh a, [hWhoseTurn]
@@ -147,7 +147,7 @@ HealEffect_:
 	ld hl, RegainedHealthText
 	jp PrintText
 .failed
-	ld c, 50
+	ld c, MOVE_ANNOUNCE_DELAY
 	call DelayFrames
 	ld hl, PrintButItFailedText_
 	jp EffectCallBattleCore

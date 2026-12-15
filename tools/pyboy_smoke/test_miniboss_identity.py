@@ -17,6 +17,8 @@ CLASSES = parse_trainer_class_indexes(REPO_ROOT / "constants/trainer_constants.a
 
 RIVAL, GIOVANNI, KARATE, RED, GREEN = range(1, 6)
 WEIGHTS = {RIVAL: 3, GIOVANNI: 3, KARATE: 1, RED: 2, GREEN: 2}
+BOSS_CLASS = {RIVAL: "RIVAL_MINIBOSS", GIOVANNI: "GIOVANNI_MINIBOSS", KARATE: "KARATE_MINIBOSS",
+              RED: "RED_MINIBOSS", GREEN: "GREEN_MINIBOSS"}
 LOOKS_RED, LOOKS_GREEN, NUM_APPEARANCES = 0x00, 0x19, 0x20
 DOUBLES = {LOOKS_RED: RED, LOOKS_GREEN: GREEN}
 NUM_STAGES = 22
@@ -171,7 +173,6 @@ class MiniBossIdentityTest(HarnessTestCase):
 
     def test_offer_round_trips_for_every_boss_and_door(self):
         h = self.harness
-        stage_table = {RIVAL: "RIVAL_MINIBOSS", GIOVANNI: "GIOVANNI_MINIBOSS", KARATE: "KARATE_MINIBOSS"}
         for t in WEIGHTS:
             for door in (0, 1):
                 history = defeated(RIVAL) | 1
@@ -198,10 +199,9 @@ class MiniBossIdentityTest(HarnessTestCase):
                 h.write8("hCurMap", MAPS["FIGHTING_DOJO"])
                 self.assertEqual(self.call("MiniBossCheckActivate")[0], t)
                 self.assertTrue(h.read8("wRogueFlagsBitfield") & ACTIVE)
-                if t in stage_table:
-                    h.write8("wMapSpriteExtraData", 0)
-                    self.call("MiniBossApplyStageTrainer")
-                    self.assertEqual(h.read8("wMapSpriteExtraData"), 160 + CLASSES[stage_table[t]])
+                h.write8("wMapSpriteExtraData", 0)
+                self.call("MiniBossApplyStageTrainer")
+                self.assertEqual(h.read8("wMapSpriteExtraData"), 160 + CLASSES[BOSS_CLASS[t]])
 
     def test_codes_no_boss_has_read_as_nothing_offered(self):
         self.put(flags=0x30, count=OFFER_EXT)  # extension with code 3
@@ -238,8 +238,7 @@ class MiniBossIdentityTest(HarnessTestCase):
 
     def test_a_win_records_who_even_when_the_count_is_full(self):
         h = self.harness
-        bosses = {"RIVAL_MINIBOSS": RIVAL, "GIOVANNI_MINIBOSS": GIOVANNI, "KARATE_MINIBOSS": KARATE}
-        for name, t in bosses.items():
+        for t, name in BOSS_CLASS.items():
             for count in (0, 1, 2):
                 self.put(count=count, flags=ACTIVE | 0x10)
                 h.write8("wRoutesSinceSpecial", 3)
@@ -255,6 +254,7 @@ class MiniBossIdentityTest(HarnessTestCase):
         cases = [("YOUNGSTER", ACTIVE | 0x10, 1),        # an ordinary trainer on the boss's route
                  ("BLACKBELT", ACTIVE | 0x30, 1),        # the Dojo's own
                  ("GIOVANNI", ACTIVE | 0x20, 1),         # the gym leader class
+                 ("RED_CHAMPION", ACTIVE | 0x10, 1),     # the other role
                  ("RIVAL_MINIBOSS", 0x10, 1),            # offered, not entered
                  ("RIVAL_MINIBOSS", ACTIVE | 0x10, 0xFF)]  # Victory Road's own Rival
         for name, flags, badges in cases:

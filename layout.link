@@ -639,6 +639,16 @@ ROMX $42
 	; The stage half of the mini-boss framework, out of "rogue" ($38) to make
 	; room for the Red and Green picker (2026-12-15). Farcall-only.
 	"Mini-boss Stage"
+	; ReadTrainer's prize money, out of "Trainer Parties" ($39); farcall-only.
+	"Trainer Prize"
+	; Red and Green's species draw, and the AI Champion's party load (out of $39 to
+	; make room for Red and Green's specs). Both farcall-only.
+	"Protagonist Team"
+	"Final AI Trainer"
+	"Party Gen Aces"
+	; Pinned 2026-12-15: four more names no longer fit where it floated ($0B, Debug
+	; $10). Read through BANK(TrainerNames).
+	"Trainer Names"
 WRAM0
 	"Audio RAM"
 	org $c100

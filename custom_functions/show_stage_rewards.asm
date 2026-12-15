@@ -4,7 +4,7 @@
 ; RogueShowStageRewards - show the stage's reward objects now.
 ;
 ; For a stage that hides its reward pokeballs and trade NPC at setup and
-; reveals them later (SS Anne B1F: once all five SSAnneB1FRooms trainers are
+; reveals them later (SS Anne B1F: once all four SSAnneB1FRooms trainers are
 ; beaten). Shows the same set RogueRefresh (engine/events/rogue_reward_menu.asm)
 ; would: trade NPC in place of pokeball 1 while BIT_ROGUE_TRADE_ACTIVE, and
 ; nothing at all under the witch's no-reward-pokemon challenge. Keep the two in

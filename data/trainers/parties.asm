@@ -123,6 +123,10 @@ TrainerDataPointers:
 	dw KogaE4Data           ; KOGA_E4
 	dw Rival3Data           ; FINAL_AI - never read: ReadTrainer loads the archive before this lookup
 	dw KarateMiniBossData   ; KARATE_MINIBOSS
+	dw ProtagonistData      ; RED_MINIBOSS
+	dw ProtagonistData      ; GREEN_MINIBOSS
+	dw ProtagonistData      ; RED_CHAMPION
+	dw ProtagonistData      ; GREEN_CHAMPION
 	assert_table_length NUM_TRAINERS
 
 ; if first byte != $FF, then
@@ -317,6 +321,9 @@ GiovanniMiniBossData:
 	spec_covered_stub
 
 KarateMiniBossData:
+	spec_covered_stub
+
+ProtagonistData: ; Red and Green, both roles
 	spec_covered_stub
 
 LoreleiData:

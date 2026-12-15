@@ -127,7 +127,16 @@ ENDM
 ; Karate Master mini-boss (Fighting Dojo, KARATE_MINIBOSS_PLAN.md). Own class
 ; so his three fighting teams stay isolated from the vanilla Blackbelt roster.
 	trainer_const KARATE_MINIBOSS ; $40 - OPP_KARATE_MINIBOSS = 224
+; Red and Green, as mini-bosses and as Champions (2026-12-15). Two roles, two
+; classes, as RIVAL_MINIBOSS and RIVAL3 are. Range checks rely on the order:
+; KARATE, RED, GREEN mini-bosses together, then the two Champions last.
+	trainer_const RED_MINIBOSS    ; $41
+	trainer_const GREEN_MINIBOSS  ; $42
+	trainer_const RED_CHAMPION    ; $43
+	trainer_const GREEN_CHAMPION  ; $44
 DEF NUM_TRAINERS EQU const_value - 1
+ASSERT GREEN_MINIBOSS == KARATE_MINIBOSS + 2
+ASSERT RED_CHAMPION == GREEN_MINIBOSS + 1 && GREEN_CHAMPION == NUM_TRAINERS
 
 ; Trainer-card face/badge blocks (gfx/trainer_card/badges.png, blitted by
 ; DrawTrainerInfo, drawn by DrawBadges). One block per gym leader that can ever

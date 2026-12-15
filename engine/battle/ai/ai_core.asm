@@ -177,7 +177,9 @@ AIResolveTier::
 	cp GIOVANNI_MINIBOSS
 	jr z, .miniBoss
 	cp KARATE_MINIBOSS
-	jr nz, .notMiniBoss
+	jr c, .notMiniBoss
+	cp GREEN_MINIBOSS + 1 ; KARATE, RED, GREEN are contiguous
+	jr nc, .notMiniBoss
 .miniBoss
 	inc b
 .notMiniBoss

@@ -14,6 +14,11 @@ DEF ENEMY_MAX_LEVEL EQU 255
 DEF PSYWAVE_BYTE_MAX_LEVEL EQU 170
 	ASSERT PSYWAVE_BYTE_MAX_LEVEL + PSYWAVE_BYTE_MAX_LEVEL / 2 <= 255
 
+; Frames "<mon> used <move>!" stays up when no animation follows it. That line
+; does not wait for a button, so with instant text the next message would replace
+; it at once. Same wait as a missed damaging move (PlayerCheckIfFlyOrChargeEffect).
+DEF MOVE_ANNOUNCE_DELAY EQU 30
+
 ; maximum moves known per mon
 DEF NUM_MOVES EQU 4
 

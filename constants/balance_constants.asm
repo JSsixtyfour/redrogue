@@ -155,6 +155,11 @@ DEF MINIBOSS_R8_STEP EQU 1
 DEF MINIBOSS_R9_MONS EQU 6
 DEF MINIBOSS_R9_BASE EQU 53
 DEF MINIBOSS_R9_STEP EQU 1
+; Red's Pikachu, his last Pokemon: this percent of the round's ordinary last level
+; as a mini-boss, to the nearest level, and a fixed level as Champion. Both before
+; the LEVELS setting. It is paid for as an ordinary last Pokemon (MONEY_BASE_MINIBOSS).
+DEF RED_PIKACHU_LEVEL_PCT EQU 120
+DEF RED_PIKACHU_CHAMPION_LEVEL EQU 75
 
 ; --- Wild-area stage-event trainers (optional battle) ------------------------
 ; Jessie & James, Psychic, Burglar, Joy, Jenny... One spec per round (1-9).
@@ -204,11 +209,12 @@ DEF MONEY_BASE_LEADER_GIOVANNI EQU 160 ; GIOVANNI's own gym-leader row differs f
 DEF MONEY_BASE_E4 EQU 200
 DEF MONEY_BASE_RIVAL1 EQU 100
 DEF MONEY_BASE_RIVAL2 EQU 150
-DEF MONEY_BASE_CHAMPION EQU 300 ; RIVAL3, FINAL_AI
+DEF MONEY_BASE_CHAMPION EQU 300 ; RIVAL3, RED_CHAMPION, GREEN_CHAMPION, FINAL_AI
 DEF MONEY_BASE_OAK EQU 300
-DEF MONEY_BASE_MINIBOSS_RIVAL EQU 100
-DEF MONEY_BASE_MINIBOSS_GIOVANNI EQU 200
-DEF MONEY_BASE_MINIBOSS_KARATE EQU 150
+; Every mini-boss class, the Victory Road Rival included. Rival 100, Giovanni 200
+; and Koichi 150 until 2026-12-15. All five also pay for the same level at the
+; same round: Red's Pikachu bonus is left out (TrainerPrizeLevel).
+DEF MONEY_BASE_MINIBOSS EQU 150
 
 ; --- Difficulty (LEVELS option) ------------------------------------------------
 ; One pair per stored DIFFICULTY_* value (constants/ram_constants.asm). The labels

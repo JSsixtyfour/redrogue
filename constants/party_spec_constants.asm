@@ -241,6 +241,10 @@ DEF POOL_TABLE_ENTRY_SIZE EQU 5
 	const BIT_POVR_TYPE     ; 4 - +1: required type for this slot's pool roll
 	const BIT_POVR_RARITY   ; 5 - +1: required rarity tier for the pool roll
 	const BIT_POVR_POOL     ; 6 - +1: pool id this slot rolls from instead of the spec's
+	const BIT_POVR_SETTIER  ; 7 - +1: TIER_* mask this slot's curated set is drawn from,
+	                        ;         instead of the mix's. Only read if the slot's source
+	                        ;         is MSRC_SET; it then always tries a set, except on
+	                        ;         VERY EASY. The flag byte is full.
 DEF NUM_POVR_FIELDS EQU const_value
 
 DEF PARTY_SPEC_OVERRIDES_END EQU $FF ; terminates a spec's override list
@@ -257,6 +261,10 @@ DEF PARTY_SPEC_OVERRIDES_END EQU $FF ; terminates a spec's override list
 ; PartyGenAssignSources ignores it (it claims no source), and the slot lookups
 ; for rarity/type demands find no such fields on it.
 DEF PARTY_GEN_OFFTYPE_SLOT EQU $FE
+
+; Pool id of Red and Green's specs: no TrainerPoolTable row, the draw is
+; ProtagonistDrawMon's (custom_functions/protagonist_team.asm).
+DEF POOL_PROTAGONIST EQU $FE
 
 ; --- Generator scratch -----------------------------------------------------
 ; Level-up move candidates buffered per mon. MEASURED, not guessed: the longest

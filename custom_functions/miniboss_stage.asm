@@ -9,15 +9,13 @@
 SECTION "Mini-boss Stage", ROMX
 
 ; Indexed by (type - 1): db OPP class, overworld sprite, team-select mode.
-; Red and Green have placeholder classes until theirs exist; neither can be
-; offered yet (MINIBOSS_MAX_ROLLABLE_TYPE).
 DEF MINIBOSS_STAGE_ENTRY_SIZE EQU 3
 MiniBossStageTable:
 	db OPP_RIVAL_MINIBOSS,    SPRITE_BLUE,     TEAM_STARTER_BASED
 	db OPP_GIOVANNI_MINIBOSS, SPRITE_GIOVANNI, TEAM_RANDOM_3_SET
 	db OPP_KARATE_MINIBOSS,   SPRITE_HIKER,    TEAM_RANDOM_3_SET
-	db OPP_RIVAL_MINIBOSS,    SPRITE_RED,      TEAM_STARTER_BASED
-	db OPP_RIVAL_MINIBOSS,    SPRITE_GREEN,    TEAM_STARTER_BASED
+	db OPP_RED_MINIBOSS,      SPRITE_RED,      TEAM_STARTER_BASED
+	db OPP_GREEN_MINIBOSS,    SPRITE_GREEN,    TEAM_STARTER_BASED
 	ASSERT @ - MiniBossStageTable == NUM_MINIBOSS_TYPES * MINIBOSS_STAGE_ENTRY_SIZE
 
 ; ============================================================
@@ -73,7 +71,7 @@ MiniBossEntryForType:
 	ld bc, MINIBOSS_STAGE_ENTRY_SIZE
 	jp AddNTimes
 
-; -> a = the current map's 5th-trainer object slot (1-based) from
+; -> a = the current map's boss-trainer object slot (1-based) from
 ; MiniBossStageSlots, or 0 if this map has no boss slot registered.
 ; Clobbers a/b/hl (leaves c/d/e intact for callers holding state across it).
 MiniBossSlotForCurMap:
@@ -98,7 +96,7 @@ MiniBossSlotForCurMap:
 ; ============================================================
 ; MiniBossApplyStageTrainer  (farcalled from a stage's setup script)
 ; Generic replacement for the per-map hardcoded trainer swap. If this map is the
-; active mini-boss stage, overwrites the 5th-trainer object's wMapSpriteExtraData
+; active mini-boss stage, overwrites the boss-trainer object's wMapSpriteExtraData
 ; (2 bytes: OPP class + trainer number) with the rolled boss, read from the
 ; registry:
 ;   - class  = MiniBossStageTable[type-1] byte 0 (OPP_*_MINIBOSS)
@@ -153,7 +151,7 @@ MiniBossApplyStageTrainer::
 ; Runs on every map load, in the window between LoadMapHeader (which populates
 ; the sprite slots from the map's object list) and InitMapSprites (which loads
 ; VRAM tile patterns from each slot's PICTUREID). If the map being loaded is the
-; active mini-boss stage, this repoints the 5th-trainer object's overworld sprite
+; active mini-boss stage, this repoints the boss-trainer object's overworld sprite
 ; to the boss's sprite BEFORE its tiles are loaded - the same technique the
 ; procedural cave/forest boss system uses (the ordering is load-bearing: writing
 ; PICTUREID after InitMapSprites would leave the wrong tiles loaded; see
@@ -192,12 +190,12 @@ MiniBossPatchStageSprite::
 	ld [hl], a                   ; PICTUREID of the boss's object slot
 	ret
 
-; map id -> the 5th-trainer object slot (1-based, = the object's const index in
+; map id -> the boss-trainer object slot (1-based, = the object's const index in
 ; that map's objects file) whose sprite gets swapped to the boss. Keep in sync
 ; with each route's MiniBossApplyStageTrainer hook and the map lists in
 ; custom_functions/miniboss.asm. -1 = end.
 MiniBossStageSlots:
-	; Every hooked stage's 5th trainer is object slot 5 (verified per-map).
+	; The boss is a stage's 4th and last battle, in slot 5: slot 1 is padding.
 	db ROUTE_1, 5
 	db ROUTE_3, 5
 	db UNDERGROUND_PATH_WEST_EAST, 5
