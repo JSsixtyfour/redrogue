@@ -32,6 +32,8 @@ ProcBossPatchStageSprite::
 	jr z, .grotto
 	cp PROCEDURAL_FACILITY_SUBROOM
 	jr z, .grotto                 ; only the optional encounter to patch
+	cp PROCEDURAL_FOREST_REST_HOUSE
+	jr z, .restHouse
 	cp PROCEDURAL_CEMETERY_1
 	jp z, .cemetery
 	cp PROCEDURAL_CEMETERY_2
@@ -42,11 +44,11 @@ ProcBossPatchStageSprite::
 	jp z, .cemetery
 	ret
 .dorm
-	farcall RoomPatchSprites
-	ret
+	rfarjp RoomPatchSprites
+.restHouse
+	rfarjp CupLassPatchSprites    ; the gambler's object, when she has it
 .grotto
-	farcall OptionalEncounterPatchSprite
-	ret
+	rfarjp OptionalEncounterPatchSprite
 .caveSubroom
 	farcall CaveSubroomPatchSprites ; the lake and mountain Pokemon
 	farcall OptionalEncounterPatchSprite

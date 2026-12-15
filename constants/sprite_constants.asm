@@ -146,6 +146,10 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_MUK                      ; $88 (2026-12-14) no-flip (PrepareOAMNoFlip)
 	const SPRITE_SCYTHER                  ; $89 (2026-12-14)
 	const SPRITE_GENERIC_QUAD2            ; $8A (2026-12-14) canid/feline category sheet
+	const SPRITE_GENERIC_BAT              ; $8B (2026-12-15) bat category sheet
+	const SPRITE_GENERIC_SERPENT          ; $8C (2026-12-15) serpent category sheet
+	const SPRITE_GENERIC_MONGOOSE         ; $8D (2026-12-15) bipedal mammal category sheet
+	const SPRITE_MR_MIME_BROOM            ; $8E (2026-12-15) Red's House 1F NPC
 DEF NUM_SPRITES EQU const_value - 1
 
 ; SpriteSheetPointerTable bank byte, bit 7: a 12-tile sheet with standing poses
@@ -170,4 +174,8 @@ DEF SPRITE_SHEET_STAND_ONLY   EQU 1 << SPRITE_SHEET_STAND_ONLY_F
 	const MON_SPRITE_CATEGORY_PLANT     ; category bug / grass / quadruped
 	const MON_SPRITE_CATEGORY_QUAD
 	const MON_SPRITE_CATEGORY_QUAD2     ; 2026-12-14 canid/feline quadrupeds
+	const MON_SPRITE_CATEGORY_BAT       ; 2026-12-15
+	const MON_SPRITE_CATEGORY_SERPENT   ; 2026-12-15 snake party icon species
+	const MON_SPRITE_CATEGORY_MONGOOSE  ; 2026-12-15 bipedal mammals
 DEF NUM_MON_SPRITE_CATEGORIES EQU const_value
+	ASSERT NUM_MON_SPRITE_CATEGORIES <= 16, "PokemonSpriteCategoryTable stores a category in a nybble"

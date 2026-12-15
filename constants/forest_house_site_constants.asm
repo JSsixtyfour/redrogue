@@ -73,3 +73,12 @@ DEF BIT_PF_OBJECTS_SHOWN EQU 7
 	; this forest (custom_functions/money_match.asm). He stays and says his
 	; after line instead of the offer.
 DEF BIT_PF_MONEY_MATCH_WON EQU 5
+	; sProcForestItemGot bit 6: the Cup Lass has the gambler's place in this
+	; house (custom_functions/cup_lass.asm); bit 5 then records her defeat.
+DEF BIT_PF_CUP_LASS EQU 6
+	; The object she wears: the gambler's (asserted in the house's object file).
+DEF PF_HOUSE_GAMBLER_SLOT EQU 7
+	; Nonzero = her prize was handed over (zeroed with her roll). The byte after
+	; the two mart lists in the generation scratch: free once the forest is
+	; baked, and part of the state a deep forest exchanges with its floor.
+DEF PF_HOUSE_LASS_PAID EQUS "(sProcForestGenScratch + 64)"

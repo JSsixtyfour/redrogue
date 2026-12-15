@@ -162,4 +162,8 @@ SpriteSheetPointerTable:
 	overworld_sprite MukSprite,                  12 ; SPRITE_MUK
 	overworld_sprite ScytherSprite,              12 ; SPRITE_SCYTHER
 	overworld_sprite GenericQuad2Sprite,         12 ; SPRITE_GENERIC_QUAD2
+	overworld_sprite GenericBatSprite,           12 ; SPRITE_GENERIC_BAT
+	overworld_sprite GenericSerpentSprite,       12 ; SPRITE_GENERIC_SERPENT
+	overworld_sprite GenericMongooseSprite,      12 ; SPRITE_GENERIC_MONGOOSE
+	overworld_sprite MrMimeBroomSprite,          12 ; SPRITE_MR_MIME_BROOM
 	assert_table_length NUM_SPRITES

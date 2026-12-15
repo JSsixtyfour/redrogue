@@ -357,3 +357,20 @@ DragonairSprite::
 MagikarpSprite::
 	INCBIN "gfx/sprites/magikarp.2bpp"
 	ASSERT @ - MagikarpSprite == 24 tiles
+
+; Overworlds batch 2 (2026-12-15). $41 had 763 B free and these need 1,536, so
+; they are pinned to $42 in layout.link. Reached only through
+; SpriteSheetPointerTable, which carries BANK().
+SECTION "Pokemon Sprites 6", ROMX
+GenericBatSprite:: ; Zubat line and Gligar
+	INCBIN "gfx/sprites/generic_bat.2bpp"
+	ASSERT @ - GenericBatSprite == 24 tiles
+GenericSerpentSprite:: ; snake party icon species
+	INCBIN "gfx/sprites/generic_serpent.2bpp"
+	ASSERT @ - GenericSerpentSprite == 24 tiles
+GenericMongooseSprite:: ; bipedal mammals
+	INCBIN "gfx/sprites/generic_mongoose.2bpp"
+	ASSERT @ - GenericMongooseSprite == 24 tiles
+MrMimeBroomSprite:: ; the NPC in Red's House 1F
+	INCBIN "gfx/sprites/mr_mime_broom.2bpp"
+	ASSERT @ - MrMimeBroomSprite == 24 tiles

@@ -541,6 +541,7 @@ INCLUDE "data/pokemon/form_evos_moves.asm"
 ; Pokedex page 3 (what a mon evolves into). Same bank rule: it walks the lists
 ; in place and calls the real evolution gate; ASSERTed in the file.
 INCLUDE "custom_functions/dex_evo_page.asm"
+INCLUDE "engine/battle/trainer_families.asm"
 
 SECTION "Pokemon Data 1", ROMX    ; marcelnote - new, moved from Battle Engine 7
 

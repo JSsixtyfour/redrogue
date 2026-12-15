@@ -176,6 +176,57 @@ class PartySpecSmokeTest(HarnessTestCase):
             "pool draw looks stuck rather than random",
         )
 
+    def test_roster_family_lookup(self):
+        import sys
+        sys.path.insert(0, str(REPO_ROOT / "tools"))
+        try:
+            from balance import parse
+        finally:
+            sys.path.pop(0)
+        h = self.harness
+        species = parse.load_species()
+        families = parse.trainer_families(species)
+        start = (h.symbols.bank("TrainerFamilies") - 1) * 0x4000 + h.address("TrainerFamilies")
+        rom = h.rom_path.read_bytes()
+        for name, mon in species.items():
+            self.assertEqual(rom[start + mon.internal_id], families[name], name)
+
+        h.boot_fight2(seed=1)
+        used = []
+        h.register_hook("TrainerFamilyUsed.used", lambda ctx: used.append(True))
+        h.write8("wEnemyPartyCount", 1)
+        h.write8("wEnemyPartySpecies", species["DRATINI"].internal_id)
+        for name in ("DRAGONAIR", "DRAGONITE", "MAGIKARP"):
+            used.clear()
+            h.write8("wCurPartySpecies", species[name].internal_id)
+            h.call_routine("RosterSpeciesAlreadyUsed", limit=600)
+            self.assertEqual(bool(used), name != "MAGIKARP")
+
+    def test_family_filter(self):
+        h = self.harness
+        h.boot_fight2(seed=1)
+        species = parse_rgbds_constants(REPO_ROOT / "constants/pokemon_constants.asm")
+        verdict = []
+        h.register_hook("PartyGenPoolCandidateOk.accept", lambda ctx: verdict.append(True))
+        h.register_hook("PartyGenPoolCandidateOk.reject", lambda ctx: verdict.append(False))
+        ptr = h.address("FalknerSpec2")
+        h.write8("wPartyGenSpecPtr", ptr & 255)
+        h.write8("wPartyGenSpecPtr", ptr >> 8, offset=1)
+        h.write8("wPartyGenSlot", 0)
+        for built, draw, expected in (
+            ("DRATINI", "DRAGONAIR", False), ("DRAGONITE", "DRATINI", False),
+            ("VAPOREON", "JOLTEON", False), ("DRATINI", "SPEAROW", True),
+            ("DRATINI", "PIDGEY", False),  # pinned Pidgeot
+        ):
+            for reserved in (False, True):
+                verdict.clear()
+                h.write8("wEnemyPartyCount", int(not reserved))
+                h.write8("wEnemyPartySpecies", species[built])
+                h.write8("wPartyGenAceSpecies", species[built] if reserved else 0)
+                h.write8("wCurPartySpecies", species[draw])
+                h.call_routine("PartyGenPoolCandidateOk", limit=600)
+                self.assertEqual(verdict, [expected], (built, draw, reserved))
+
     def test_no_dupes_flag_is_honoured(self):
         """NO_DUPES must also see species PINNED by a not-yet-built slot.
 

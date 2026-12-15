@@ -587,6 +587,20 @@ PartyGenBuildSlot:
 	dec c
 	push bc
 	jr nz, .speciesRetry
+; Respect future pins even when the active pool runs out of families.
+	ld hl, .reserves
+.reserve
+	ld a, [hli]
+	ld [wCurPartySpecies], a
+	push hl
+	call PartyGenSpeciesAlreadyUsed
+	pop hl
+	jr c, .reserve
+	xor a
+	ld [wSpawnForm], a
+	jr .poolForm
+.reserves
+	db FARFETCHD, TANGELA, LICKITUNG, DROWZEE, KRABBY, PSYDUCK
 .poolForm
 	and a                         ; carry clear = resolve the pool form spec
 .resolvedForm
@@ -758,6 +772,8 @@ PartyGenResolveSpecies:
 	ld [wCurPartySpecies], a
 	ld a, [wPartyGenAceForm]
 	ld [wSpawnForm], a
+	xor a                          ; consume the reservation before checking this slot
+	ld [wPartyGenAceSpecies], a
 	and a                          ; carry clear = from the pool
 	ret
 .notPreRolled
@@ -1165,58 +1181,20 @@ PartyGenPoolCandidateOk:
 	add hl, bc
 	bit BIT_PSPEC_NO_DUPES, [hl]
 	jr z, .dupesOk
-; TEST THE SPECIES THIS SLOT WILL ACTUALLY FIELD, not the one drawn.
-; PartyGenSpeciesAlreadyUsed compares against wEnemyPartySpecies, which holds
-; BUILT - i.e. post-evolution - species. Comparing the raw draw against those
-; made NO_DUPES a no-op for exactly the pools most likely to set it: a pool
-; listing ABRA, KADABRA and ALAKAZAM would pass ABRA against an already-built
-; ALAKAZAM and then evolve it into a second one.
-;
-; The level is already resolved here - PartyGenBuildSlot calls
-; PartyGenResolveLevel before the species roll precisely so
-; ScaleTrainer_evolution has one. This preliminary probe catches deterministic
-; duplicates cheaply; PartyGenBuildSlot also checks the actual evolved result
-; because a split evolution can choose a different branch on the real build.
-; A keep entry (a gym ace) is fielded as drawn, so dedupe it as drawn.
-	ld a, [wSpawnForm]
-	call PartyGenFormSpecKeeps
-	jr c, .dupeTestAsDrawn
-	ld a, [wCurPartySpecies]
-	cp EEVEE
-	jr z, .dupeTestAsDrawn         ; see below
-	push af                        ; the draw, to put back either way
-	ld d, a
-	farcall ScaleTrainer_evolution ; wCurPartySpecies = what we would field
-	call PartyGenSpeciesAlreadyUsed
-	jr c, .dupeRejectRestore
-	pop af
-	ld [wCurPartySpecies], a
-	jr .dupesOk
-.dupeRejectRestore
-	pop af
-	ld [wCurPartySpecies], a
-	jp .reject
-.dupeTestAsDrawn
-; Eevee's form-aware branch roll is deferred to the real build. Check it as
-; drawn here; PartyGenBuildSlot checks its actual evolved species afterwards.
+; All branches remain in the same family.
 	call PartyGenSpeciesAlreadyUsed
 	jp c, .reject
 .dupesOk
 
 ; --- the rival's own starter ---
-; Pools list base forms and wRivalStarter is one of the three offered base
-; starters, so comparing the draw blocks the whole line: Rival3's pool may list
-; CHARMANDER without a Charmeleon ever standing next to his Charizard ace.
-; Exact species only - an EEVEE starter does not block pool eeveelutions.
+; Reserve every branch of the starter line.
 	call PartyGenSpecHeader
 	ld bc, 5
 	add hl, bc
 	bit BIT_PSPEC_NO_RIVAL_STARTER, [hl]
 	jr z, .starterOk
 	ld a, [wRivalStarter]
-	ld b, a
-	ld a, [wCurPartySpecies]
-	cp b
+	call PartyGenSameFamily
 	jr z, .reject
 .starterOk
 
@@ -1482,42 +1460,30 @@ RogueDrawFromPoolFar::
 	ret
 
 ; ===========================================================================
-; PartyGenSpeciesAlreadyUsed
-;
-; OUTPUT: carry SET if wCurPartySpecies is already on the team, where "on the
-;         team" means EITHER already built OR pinned by a slot override that
-;         has not been built yet.
-;
-; The second half is not an extra: without it BIT_PSPEC_NO_DUPES is broken for
-; exactly the specs most likely to use it. Slots are built in order, so a spec
-; whose ace is pinned to PIDGEOT has an empty party while slots 0 and 1 roll -
-; and a pool containing PIDGEOT will happily hand it to slot 0, producing a team
-; with two Pidgeot and a NO_DUPES flag that appeared to do nothing. Caught by
-; test_no_dupes_flag_is_honoured on its second build.
-; ===========================================================================
-PartyGenSpeciesAlreadyUsed:
+; Compare a with the candidate, preserving the override list cursor.
+PartyGenSameFamily:
+	push hl
+	push bc
+	push de
+	ld e, a
 	ld a, [wCurPartySpecies]
-	ld c, a                        ; c = the species being tested, throughout
+	ld d, a
+	farcall TrainerSameFamily
+	pop de
+	pop bc
+	pop hl
+	ret
 
-; --- already built ---
-	ld a, [wEnemyPartyCount]
-	and a
-	jr z, .checkPinned
-	ld b, a
-	ld hl, wEnemyPartySpecies
-.builtLoop
-	ld a, [hli]
-	cp c
-	jr z, .yes
-	dec b
-	jr nz, .builtLoop
+PartyGenSpeciesAlreadyUsed:
+	farcall TrainerFamilyUsed
+	ret c
 
 ; --- the pre-rolled ace, not built yet ---
 .checkPinned
 	ld a, [wPartyGenAceSpecies]
 	and a
 	jr z, .noAce
-	cp c
+	call PartyGenSameFamily
 	jr z, .yes
 .noAce
 ; --- pinned by an override, built or not ---
@@ -1541,7 +1507,11 @@ PartyGenSpeciesAlreadyUsed:
 	pop bc                         ; restores c = the species under test
 	jr nc, .nextOverride
 	ld a, [hl]
-	cp c
+	cp RIVAL_STARTER_PLACEHOLDER
+	jr nz, .compare
+	ld a, [wRivalStarter]
+.compare
+	call PartyGenSameFamily
 	jr z, .yesPop
 .nextOverride
 	pop hl                         ; the first-field pointer

@@ -2706,6 +2706,7 @@ PFinalizeForest::
     ; Phase 4: who is home in this forest's rest house (toggles, WRAM).
     call PFRestHouseRollResidents
     call PFRestHouseRollOffers          ; leaves SRAM open on bank 0
+    rfarcall CupLassRollForest          ; the gambler, or the Cup Lass; SRAM stays open
 
     ; Fresh entry only. The lobby clerk header occupies this byte until we leave.
     rfarcall SetWildAreaBudget   ; wild_area_budget.asm: the cap less the area's trainers
@@ -3838,7 +3839,9 @@ PFRestHouseLoad::
 DEF PF_HOUSE_MART_LEN EQU 12        ; count, 10 items, $FF (LoadItemList's format)
 DEF PF_HOUSE_MART_HEALING EQUS "sProcForestGenScratch + 40"
 DEF PF_HOUSE_MART_STOCK   EQUS "sProcForestGenScratch + 52"
-	ASSERT 52 + PF_HOUSE_MART_LEN <= 72, "house marts must stay below the clearing record (72-79)"
+	; Byte 64 is PF_HOUSE_LASS_PAID (constants/forest_house_site_constants.asm);
+	; the clearing record starts at 72.
+	ASSERT 52 + PF_HOUSE_MART_LEN <= 64, "house marts must stay below PF_HOUSE_LASS_PAID"
 
 ; PFRestHouseRollOffers
 ; First visit, after the bake. Leaves SRAM open on bank 0 (the caller writes

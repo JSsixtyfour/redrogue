@@ -69,7 +69,7 @@ CemChannelerRoll::
 	ld a, d
 	cp 4
 	jr c, .flag
-	ret
+	rfarjp CupLassRollCemetery      ; him, or the Cup Lass; SRAM stays open
 
 .toggles
 	db TOGGLE_CEMETERY_1_CHANNELER, TOGGLE_CEMETERY_2_CHANNELER
@@ -128,14 +128,27 @@ CemChanIsHere:
 	and a
 	ret
 
+; Out: nz = the Cup Lass has his place in this Cemetery (custom_functions/
+; cup_lass.asm). Clobbers a/b.
+CemChanIsLass:
+	call CemChanOpenSRAM
+	ld a, [sProcCemeteryReady]
+	ld b, a
+	call CemChanCloseSRAM
+	bit BIT_CEM_LASS, b
+	ret
+
 ; ProcBossPatchStageSprite's Cemetery branch, every floor load before
 ; InitMapSprites: his picture only on his floor (a zero picture costs no VRAM
 ; slot). Clobbers everything.
 CemChannelerPatchSprite::
 	call CemChanIsHere
+	ld a, 0
+	jr nc, .write
+	call CemChanIsLass
 	ld a, SPRITE_CHANNELER
-	jr c, .write
-	xor a
+	jr z, .write
+	ld a, SPRITE_COOLTRAINER_F      ; a Lass's own sheet (WGTClasses' Lass)
 .write
 	ld [wSprite{02d:CEMETERY_1_CHANNELER}StateData1 + SPRITESTATEDATA1_PICTUREID], a
 	ret
@@ -143,6 +156,10 @@ CemChannelerPatchSprite::
 ; From his text_asm (the caller keeps bc). Offers, and on a YES arms the
 ; battle: the overworld starts it once the text closes.
 CemChannelerTalk::
+	call CemChanIsLass
+	jr z, .him
+	rfarjp CupLassTalk
+.him
 	call CemChanOpenSRAM
 	ld a, [sProcCemeteryItemGot]
 	ld b, a
@@ -211,6 +228,10 @@ CemChannelerSettle::
 ; MUSIC_PKMN_HEALED, and the wait for it span forever.) From the floor's heal
 ; text_asm. Clobbers everything.
 CemChannelerHeal::
+	call CemChanIsLass
+	jr z, .him
+	rfarjp CupLassPrize             ; she gives an item, and heals nobody
+.him
 	ld hl, CemChannelerHealText
 	call PrintText
 	predef HealParty

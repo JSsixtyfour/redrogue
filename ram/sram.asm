@@ -35,7 +35,8 @@ sProcCemeteryBallY:: ds 4      ; pokeball block Y per map
 sProcCemeteryItem:: ds 4       ; item ID per map (for pickup)
 sProcCemeteryReady:: db        ; bit N = floor N has been generated (lazy per-map);
                                 ; bits 4-5 = the boss's form index (PCemRollBoss /
-                                ; PCemRestoreBossSpecies), bits 6-7 unused
+                                ; PCemRestoreBossSpecies), bits 6-7 = the Cup Lass
+                                ; (cemetery_channeler_constants.asm)
 sProcCemeteryItemGot:: db      ; bit N = floor N item has been collected; cleared on new generation
 sProcCemeteryUsedPrefabs:: dw  ; bit N = prefab N (PCemPrefabTable) already used this run;
                                 ; at most 4 bits ever set (one per floor), cleared per-run

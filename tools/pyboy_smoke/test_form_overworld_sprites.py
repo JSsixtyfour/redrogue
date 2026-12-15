@@ -3,8 +3,7 @@
 
 PCGetDedicatedPokemonSprite resolves a form through its .formSprites
 list (Galarian Mr. Mime -> the Mr. Mime sheet), then its .anyFormSprites
-list, whose species (Rattata, Raticate, Sandshrew, Sandslash, Charizard, Clefairy, Raichu, Grimer, Muk) use their sheet for every form. Base and Armored Mewtwo both
-use the generic monster, and every unlisted form keeps the category
+list, whose species (Rattata, Raticate, Sandshrew, Sandslash, Charizard, Clefairy, Raichu, Grimer, Muk, Mewtwo) use their sheet for every form. Every unlisted form keeps the category
 fallback. Driven through FollowerResolveLeadPicture so the follower's
 catch-rate bits -> form index normalisation is measured too.
 """
@@ -75,10 +74,12 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('MR_MIME', 0, 'SPRITE_MR_MIME'),
             ('MR_MIME', FORM_1, 'SPRITE_MR_MIME'),       # Galarian Mr. Mime
             ('MR_RIME', 0, 'SPRITE_MR_MIME'),
-            ('MEWTWO', 0, 'SPRITE_MONSTER'),
-            ('MEWTWO', FORM_1, 'SPRITE_MONSTER'),
+            ('MEWTWO', 0, 'SPRITE_MEWTWO'),
+            ('MEWTWO', FORM_1, 'SPRITE_MEWTWO'),
             ('MR_MIME', FORM_1 | 0b00001000, None),      # special form: fallback
             ('MR_MIME', 0b00000010, None),               # fusion: fallback
+            ('DROWZEE', 0, 'SPRITE_DROWZEE'),            # own sheet
+            ('DROWZEE', 0b00000010, 'SPRITE_GENERIC_MONGOOSE'),  # fusion: category
             ('FARFETCHD', 0, None),                      # no sheet at all
             ('EXEGGUTOR', FORM_1, None),                 # unlisted form (Alolan): fallback
             ('EXEGGUTOR', 0, 'SPRITE_EXEGGUTOR'),        # 2026-12-14 base-only sheets
@@ -97,8 +98,8 @@ class FormOverworldSpritesTest(unittest.TestCase):
     def test_lookup_takes_a_form_index(self):
         # The cave/boss encoding: D = wRoguePokemonForm1's plain form index.
         for species, form, sprite in [('MR_MIME', 1, 'SPRITE_MR_MIME'),
-                                      ('MEWTWO', 0, None),
-                                      ('MEWTWO', 1, None),
+                                      ('MEWTWO', 0, 'SPRITE_MEWTWO'),
+                                      ('MEWTWO', 1, 'SPRITE_MEWTWO'),
                                       ('MR_MIME', 2, None),
                                       ('MR_MIME', 0xFF, None)]:
             with self.subTest(species=species, form=form):
@@ -122,7 +123,8 @@ class FormOverworldSpritesTest(unittest.TestCase):
                                 ('CLEFAIRY', 'SPRITE_CLEFAIRY'),
                                 ('RAICHU', 'SPRITE_RAICHU'),  # 2026-12-13, Alolan included
                                 ('GRIMER', 'SPRITE_GRIMER'),  # 2026-12-14, Alolan included
-                                ('MUK', 'SPRITE_MUK')]:
+                                ('MUK', 'SPRITE_MUK'),
+                                ('MEWTWO', 'SPRITE_MEWTWO')]:  # 2026-12-15, Armored included
             for bits in (0, FORM_1, FORM_1 | 0b00001000, 0b00000010, 0b00001000):
                 with self.subTest(species=species, follower_bits=bits):
                     out = self.follower_picture(species, bits)
@@ -181,8 +183,6 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('TOGETIC', 0, 'SPRITE_FAIRY'),
             ('CELEBI', 0, 'SPRITE_FAIRY'),
             ('HO_OH', 0, 'SPRITE_BIRD'),          # shares Celebi's byte
-            ('SNUBBULL', 0, 'SPRITE_GENERIC_QUAD'),
-            ('GRANBULL', 0, 'SPRITE_GENERIC_QUAD'), # shares Qwilfish's byte
             ('SIRFETCHD', 0, 'SPRITE_BIRD'),      # shares Magnezone's byte
             # 2026-12-09 generic sheets; dedicated sheets still win over them.
             ('BULBASAUR', 0, 'SPRITE_GENERIC_PLANT'),
@@ -206,16 +206,70 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('RAIKOU', 0, 'SPRITE_GENERIC_QUAD2'),
             ('ENTEI', 0, 'SPRITE_GENERIC_QUAD2'),
             ('SUICUNE', 0, 'SPRITE_GENERIC_QUAD2'),
-            ('PERSIAN', 2, 'SPRITE_MONSTER'),
-            ('MEOWTH', 0, 'SPRITE_MONSTER'),
-            ('ONIX', 0, 'SPRITE_MONSTER'),
             ('NOCTOWL', 0, 'SPRITE_BIRD'),
             ('PIKACHU', 0, 'SPRITE_PIKACHU'),
             ('WIGGLYTUFF', 0, 'SPRITE_FAIRY'),
             ('WEEZING', 0, 'SPRITE_MONSTER'),
             ('SKARMORY', 0, 'SPRITE_BIRD'),
             ('STANTLER', 0, 'SPRITE_GENERIC_QUAD'),
-            ('AIPOM', 0, 'SPRITE_GENERIC_QUAD'),     # shares Jumpluff's byte
+            # 2026-12-15 bat, serpent and mongoose sheets, then byte partners.
+            ('ZUBAT', 0, 'SPRITE_GENERIC_BAT'),
+            ('GOLBAT', 0, 'SPRITE_GENERIC_BAT'),
+            ('CROBAT', 0, 'SPRITE_GENERIC_BAT'),
+            ('GLIGAR', 0, 'SPRITE_GENERIC_BAT'),
+            ('EKANS', 0, 'SPRITE_GENERIC_SERPENT'),
+            ('ARBOK', 0, 'SPRITE_GENERIC_SERPENT'),
+            ('ONIX', 0, 'SPRITE_GENERIC_SERPENT'),
+            ('GYARADOS', 0, 'SPRITE_GENERIC_SERPENT'),
+            ('DUNSPARCE', 0, 'SPRITE_GENERIC_SERPENT'),
+            ('STEELIX', 0, 'SPRITE_GENERIC_SERPENT'),
+            ('SLUGMA', 0, 'SPRITE_GENERIC_SERPENT'),
+            ('MANKEY', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('PRIMEAPE', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('ANNIHILAPE', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('MEOWTH', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('ELECTABUZZ', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('ELECTIVIRE', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('ABRA', 0, 'SPRITE_MONSTER'),
+            ('KADABRA', 0, 'SPRITE_MONSTER'),
+            ('ALAKAZAM', 0, 'SPRITE_MONSTER'),
+            ('HYPNO', 0, 'SPRITE_MONSTER'),
+            ('CYNDAQUIL', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('QUILAVA', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('TYPHLOSION', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('SENTRET', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('FURRET', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('AIPOM', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('SNUBBULL', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('GRANBULL', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('TEDDIURSA', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('URSARING', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('SNEASEL', 0, 'SPRITE_MONSTER'),
+            ('WEAVILE', 0, 'SPRITE_MONSTER'),
+            ('MILTANK', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('MARILL', 0, 'SPRITE_FAIRY'),
+            ('AZUMARILL', 0, 'SPRITE_FAIRY'),
+            ('MAREEP', 0, 'SPRITE_GENERIC_QUAD'),
+            ('FLAAFFY', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('AMPHAROS', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('MEOWTH', 1, 'SPRITE_GENERIC_MONGOOSE'),
+            ('MEOWTH', 2, 'SPRITE_GENERIC_MONGOOSE'),
+            ('PERSIAN', 2, 'SPRITE_GENERIC_MONGOOSE'),
+            ('URSARING', 1, 'SPRITE_GENERIC_QUAD'),
+            ('MEW', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('SEEL', 0, 'SPRITE_SEEL'),
+            ('DUGTRIO', 0, 'SPRITE_MONSTER'),
+            ('HOOTHOOT', 0, 'SPRITE_BIRD'),
+            ('PIDGEOTTO', 0, 'SPRITE_BIRD'),
+            ('HAUNTER', 0, 'SPRITE_MONSTER'),
+            ('MAROWAK', 0, 'SPRITE_MONSTER'),
+            ('SUDOWOODO', 0, 'SPRITE_MONSTER'),
+            ('MAMOSWINE', 0, 'SPRITE_GENERIC_QUAD'),
+            ('HERACROSS', 0, 'SPRITE_GENERIC_BUG'),
+            ('MAGCARGO', 0, 'SPRITE_MONSTER'),
+            ('HITMONTOP', 0, 'SPRITE_MONSTER'),
+            ('LICKILICKY', 0, 'SPRITE_MONSTER'),
+            ('MAGMORTAR', 0, 'SPRITE_MONSTER'),
             ('CHARMANDER', 0, 'SPRITE_MONSTER'),     # shares Skiploom's byte
             ('BUTTERFREE', 0, 'SPRITE_BUTTERFREE'),
             ('RATTATA', 0, 'SPRITE_RATTATA'),
@@ -251,11 +305,11 @@ class FormOverworldSpritesTest(unittest.TestCase):
                 self.assertTrue(out['carry'])
                 self.assertEqual(out['E'], SPRITES[follower])
 
-    def test_mewtwo_encounter_picture_uses_generic_monster(self):
+    def test_mewtwo_encounter_picture_uses_its_own_sheet(self):
         for form in (0, 1):
             with self.subTest(form=form):
                 out = self.run_direct('PCGetSpeciesOWSprite', D=form, E=SPECIES['MEWTWO'])
-                self.assertEqual(out['E'], SPRITES['SPRITE_MONSTER'])
+                self.assertEqual(out['E'], SPRITES['SPRITE_MEWTWO'])
 
 
 if __name__ == '__main__':

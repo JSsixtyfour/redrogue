@@ -375,6 +375,23 @@ def load_species() -> dict[str, Species]:
     return out
 
 
+def trainer_families(species):
+    """Lowest internal ID in each connected evolution graph, including forms."""
+    ids = {k: v.internal_id for k, v in species.items()}
+    parent = list(range(256))
+
+    def root(i):
+        while parent[i] != i:
+            i = parent[i]
+        return i
+
+    for k, mon in species.items():
+        for _, _, target in mon.evos:
+            a, b = root(ids[k]), root(ids[target])
+            parent[max(a, b)] = min(a, b)
+    return {k: root(i) for k, i in ids.items()}
+
+
 # --- rarity pools (GetRandMon / Random_Pokemon_Selection) --------------------
 
 @dataclass
@@ -675,6 +692,12 @@ def load_wild_paths() -> dict[str, dict[str, list[int]]]:
 
 @dataclass
 class GameData:
+    @property
+    def families(self):
+        if not hasattr(self, "_families"):
+            self._families = trainer_families(self.species)
+        return self._families
+
     knobs: dict[str, int]
     tables: Tables
     species: dict[str, Species]

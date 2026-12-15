@@ -10,7 +10,7 @@
 ; and this house has no other state. AFTER_MONEY_MATCH is armed by the
 ; gambler's text the moment the player accepts.
 DEF SCRIPT_PFRESTHOUSE_DEFAULT           EQU 0
-DEF SCRIPT_PFRESTHOUSE_AFTER_MONEY_MATCH EQU 1
+; SCRIPT_PFRESTHOUSE_AFTER_MONEY_MATCH (constants/ram_constants.asm) is 1.
 
 ProceduralForestRestHouse_Script:
 	call EnableAutoTextBoxDrawing
@@ -33,7 +33,14 @@ ProceduralForestRestHouse_Script:
 	ldh a, [hIsInBattle]
 	inc a
 	ret z
-	farjp MoneyMatchHouseRecordWin
+	farcall MoneyMatchHouseRecordWin
+	; The Cup Lass in his place hands over her prize: her own talk gives it when
+	; she is beaten and has not paid.
+	farcall CupLassHouseIsHers
+	ret nc
+	ld a, TEXT_PFRESTHOUSE_GAMBLER
+	ldh [hTextID], a
+	jp DisplayTextID
 
 ProceduralForestRestHouse_TextPointers:
 	def_text_pointers
@@ -94,7 +101,11 @@ PFRestHouseSalesmanText:
 PFRestHouseGamblerText:
 	text_asm
 	push bc
+	farcall CupLassHouseTalk        ; carry = she has his place, and has talked
+	ccf
+	jr nc, .talked
 	farcall MoneyMatchHouseTalk     ; carry = the player accepted
+.talked
 	pop bc
 	jr nc, .done
 	ld hl, wStatusFlags3

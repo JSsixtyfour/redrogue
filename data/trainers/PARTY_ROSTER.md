@@ -636,7 +636,7 @@ come from here.
 
 A Lass who fields first- and middle-stage Pokemon with movesets other trainers never show
 (CUP_LASS_PLAN.md, 2026-12-13). She takes the Super Nerd's place in the Cave subroom and the
-Facility, only in rounds 3, 5 and 6 (rounds 4 and 7 have no wild area) and only on
+Facility, the Gambler's in the Forest rest house and the Channeler's in the Cemetery, only in rounds 3, 5 and 6 (rounds 4 and 7 have no wild area) and only on
 Normal or harder. **Her pool is never evolved** (`NO_EVOLVE`
 in `tools/gen_party_roster.py`): list the stage you want her to field. Every entry must be able to
 evolve. **Her pools are not band pools:** `tools/gen_party_roster.py` writes them to
@@ -652,7 +652,7 @@ her rounds). An entry that can never count in its band at Hard's levels is a lin
 lowers her levels).
 
 **The lists** (2026-12-13): every Kanto species with a Pika Cup or Petit Cup set that can count as
-under-evolved somewhere in the band at Hard, except Magikarp and Weedle (left out by the owner).
+under-evolved somewhere in the band at Hard, except Magikarp and Weedle, and in band 2 Abra and Squirtle (too strong in round 3).
 Some count only at the top of a band's levels; she redraws when one does not.
 
 **Her sets are not a table here.** `tools/gen_movesets.py` tags `TIER_CUP_LASS` onto every Pika Cup
@@ -661,7 +661,7 @@ windows starts before that species' trainer evolution level), and emits the ones
 entirely at levels 1-100. Her mix takes them at any level, each keeping its own source label.
 
 **Band 2: rounds 3-4**
-- Fodder: Abra, Bellsprout, Bulbasaur, Charmander, Diglett, Drowzee, Ekans, Gastly, Geodude, Nidoran F, Nidoran M, Oddish, Paras, Pidgey, Poliwag, Rattata, Sandshrew, Spearow, Squirtle, Zubat
+- Fodder: Bellsprout, Bulbasaur, Charmander, Diglett, Drowzee, Ekans, Gastly, Geodude, Nidoran F, Nidoran M, Oddish, Paras, Pidgey, Poliwag, Rattata, Sandshrew, Spearow, Zubat
 
 **Band 3: rounds 5-6**
 - Fodder: Abra, Bellsprout, Bulbasaur, Charmander, Charmeleon, Clefairy, Cubone, Diglett, Dratini, Drowzee, Eevee, Ekans, Exeggcute, Gastly, Geodude, Goldeen, Growlithe, Horsea, Ivysaur, Jigglypuff, Kabuto, Koffing, Krabby, Machop, Magnemite, Mankey, Meowth, Nidoran F, Nidoran M, Nidorina, Nidorino, Oddish, Omanyte, Paras, Pidgeotto, Pidgey, Pikachu, Poliwag, Poliwhirl, Ponyta, Psyduck, Rattata, Sandshrew, Seel, Shellder, Slowpoke, Spearow, Squirtle, Staryu, Tentacool, Venonat, Voltorb, Vulpix, Wartortle, Zubat

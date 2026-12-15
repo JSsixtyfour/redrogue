@@ -16,7 +16,7 @@ _SPRITES=parse_rgbds_constants(geometry.ROOT/'constants/sprite_constants.asm')
 # picture fails. Golduck and Onix have no dedicated sheet: the monster is right.
 OPTIONAL_OW_SPRITE={_MONS[m]:_SPRITES[s] for m,s in (
     ('BUTTERFREE','SPRITE_BUTTERFREE'),('PSYDUCK','SPRITE_PSYDUCK'),
-    ('GOLDUCK','SPRITE_MONSTER'),('ONIX','SPRITE_MONSTER'),('SNORLAX','SPRITE_SNORLAX'))}
+    ('GOLDUCK','SPRITE_MONSTER'),('ONIX','SPRITE_GENERIC_SERPENT'),('SNORLAX','SPRITE_SNORLAX'))}
 def optional_sprite(h):
     return OPTIONAL_OW_SPRITE[h.read8('wOptionalEncounterSpecies')]
 

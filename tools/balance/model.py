@@ -70,7 +70,7 @@ def class_name(camel: str) -> str:
     """Record label -> trainer class constant: LtSurge -> LT_SURGE, KogaE4 -> KOGA_E4."""
     out = ""
     for i, ch in enumerate(camel):
-        if i and (ch.isupper() or (ch.isdigit() and not camel[i - 1].isdigit())):
+        if i and ch.isupper():
             out += "_"
         out += ch.upper()
     return out
@@ -476,6 +476,11 @@ def ai_tier(g: GameData, battle: "Battle", difficulty: str) -> int | None:
                        miniboss=battle.kind in MINIBOSS_KINDS, final=final)
 
 
+def family_reserve(g, occupied):
+    reserves = ("FARFETCHD", "TANGELA", "LICKITUNG", "DROWZEE", "KRABBY", "PSYDUCK")
+    return next(s for s in reserves if g.families[s] not in occupied)
+
+
 def roster_battle(g: GameData, cfg: Config, count: int, rng: random.Random,
                   step: int | None = None) -> Battle:
     """GetRandRoster: route-step or gym-trainer-step roster. step overrides the
@@ -500,9 +505,17 @@ def roster_battle(g: GameData, cfg: Config, count: int, rng: random.Random,
             if skip:
                 skip = False
                 continue
-            sp = get_rand_mon(g, cfg, 4 - class_slot, rng)
-            lv = apply_difficulty(base + (rng.randrange(block.level_range) if block.level_range else 0), cfg.difficulty, cfg.level_bonus)
-            mons.append((scale_trainer_evolution(g, cfg, sp, lv, rng), lv))
+            occupied = {g.families[m] for m, _ in mons}
+            for _retry in range(4 * PARTY_GEN_MAX_RETRIES):
+                sp = get_rand_mon(g, cfg, 4 - class_slot, rng)
+                lv = apply_difficulty(base + (rng.randrange(block.level_range) if block.level_range else 0),
+                                      cfg.difficulty, cfg.level_bonus)
+                sp = scale_trainer_evolution(g, cfg, sp, lv, rng)
+                if g.families[sp] not in occupied:
+                    break
+            else:
+                sp = family_reserve(g, occupied)
+            mons.append((sp, lv))
     kind = (("gym_final" if final else "gym_trainer") if gym else ("route_final" if final else "route"))
     return Battle(kind, count, mons, True, g.knobs["MONEY_BASE_TRAINER"], step=rem)
 
@@ -552,7 +565,7 @@ def cup_lass_battle(g: GameData, cfg: Config, count: int, rng: random.Random) ->
     (levels and team size of the route's last trainer), species from her band's own
     pool, never evolved, each one a trainer's copy WOULD have evolved at its level
     (RosterEvolvePoolMon: up to CUP_LASS_DRAW_TRIES draws, then the last stands),
-    no duplicates (RosterSpeciesAlreadyUsed, PARTY_GEN_MAX_RETRIES, then accepted).
+    one per family (RosterSpeciesAlreadyUsed).
     Her moves come from MIX_CUP_LASS (movesets.py, cup_lass)."""
     k = g.knobs
     idx = round_of(g, count)
@@ -563,14 +576,17 @@ def cup_lass_battle(g: GameData, cfg: Config, count: int, rng: random.Random) ->
     for _ in range(sum(block.final_counts)):
         lv = apply_difficulty(base + (rng.randrange(block.level_range) if block.level_range else 0),
                               cfg.difficulty, cfg.level_bonus)
-        for _retry in range(PARTY_GEN_MAX_RETRIES):
+        occupied = {g.families[m] for m, _ in mons}
+        for _retry in range(4 * PARTY_GEN_MAX_RETRIES):
             sp = rng.choice(pool)
             for _try in range(CUP_LASS_DRAW_TRIES - 1):
                 if scale_trainer_evolution(g, cfg, sp, lv, rng) != sp:
                     break
                 sp = rng.choice(pool)
-            if sp not in [m for m, _ in mons]:
+            if g.families[sp] not in occupied:
                 break
+        else:
+            sp = family_reserve(g, occupied)
         mons.append((sp, lv))
     return Battle("wild_trainer_final", count, mons, True, k["MONEY_BASE_TRAINER"],
                   step=k["FINAL_ROUTE_STEP"], cup_lass=True)
@@ -579,24 +595,19 @@ def cup_lass_battle(g: GameData, cfg: Config, count: int, rng: random.Random) ->
 def draw_pool(g: GameData, cfg: Config, pool: str, level: int, used: list[str], allow_uber: bool,
               rng: random.Random, no_rival: str | None = None, keep: bool = False,
               fallback: str | None = None) -> str:
-    """PartyGenRollFromPool + PartyGenPoolCandidateOk: NO_DUPES on the FIELDED
-    species, uber filter, bounded retries (the last draw stands), then
-    ScaleTrainer_evolution. keep = a gym ace pool (POOL_FORM_KEEP: used as
-    written, deduped as drawn). fallback = the off-type pool a slot on the
-    spec's own pool retries from when every draw failed
-    (PartyGenTryOffTypeFallback); if that fails too the on-type draw stands."""
+    """Try the active pool, then its off-type backup. Relax soft filters
+    after bounded retries, but always keep the reserved families distinct."""
     def eligible_of(name: str) -> list[str]:
         runs = g.pools[name]
         return [s for grp in parse.GROUPS if grp in cfg.groups for s in runs[grp]]
 
+    occupied = {g.families[s] for s in used}
+    if no_rival:
+        occupied.add(g.families[no_rival])
+
     def ok(draw: str) -> bool:
-        fielded = draw if keep or draw == "EEVEE" else scale_trainer_evolution(g, cfg, draw, level, random.Random(0))
-        # ROM duplicate and rival-starter preferences compare species bytes,
-        # even when two entries carry different forms of that species.
         cls = parse.classify(g.rarity, g.species[draw].base_species, cfg.groups)
-        already_used = g.species[fielded].base_species in {g.species[s].base_species for s in used}
-        rival = no_rival is not None and g.species[draw].base_species == g.species[no_rival].base_species
-        return not (already_used or (not allow_uber and cls and cls[1] == parse.TIER_UBER) or rival)
+        return g.families[draw] not in occupied and not (not allow_uber and cls and cls[1] == parse.TIER_UBER)
 
     eligible = eligible_of(pool)
     if not eligible:
@@ -604,18 +615,22 @@ def draw_pool(g: GameData, cfg: Config, pool: str, level: int, used: list[str], 
         # list is Kanto, Johto, Warp back to back, so that is the first entry of
         # the first non-empty run.
         eligible = [s for grp in parse.GROUPS for s in g.pools[pool][grp]][:1]
-    draw = eligible[0]
-    for _ in range(PARTY_GEN_MAX_RETRIES):
-        draw = rng.choice(eligible)
-        if ok(draw):
+    backup = eligible_of(fallback) if fallback else []
+    for _slot in range(PARTY_GEN_MAX_RETRIES):
+        for _ in range(PARTY_GEN_MAX_RETRIES):
+            draw = rng.choice(eligible)
+            if ok(draw):
+                break
+        else:
+            for _ in range(PARTY_GEN_MAX_RETRIES if backup else 0):
+                d2 = rng.choice(backup)
+                if ok(d2):
+                    draw = d2
+                    break
+        if g.families[draw] not in occupied:
             break
     else:
-        backup = eligible_of(fallback) if fallback else []
-        for _ in range(PARTY_GEN_MAX_RETRIES if backup else 0):
-            d2 = rng.choice(backup)
-            if ok(d2):
-                draw = d2
-                break
+        return family_reserve(g, occupied)
     return draw if keep else scale_trainer_evolution(g, cfg, draw, level, rng)
 
 
@@ -632,7 +647,10 @@ def spec_battle(g: GameData, cfg: Config, kind: str, count: int, n: int, base: i
         elif slot == n - 1 and ace:
             sp = ace
         else:
-            sp = draw_pool(g, cfg, pool, lv, [m for m, _ in mons], allow_uber, rng,
+            used = [m for m, _ in mons]
+            if ace and ace != "RIVAL_STARTER_PLACEHOLDER":
+                used.append(ace)
+            sp = draw_pool(g, cfg, pool, lv, used, allow_uber, rng,
                            no_rival=rival_starter if ace == "RIVAL_STARTER_PLACEHOLDER" else None)
         mons.append((sp, lv))
     return Battle(kind, count, mons, True, money_base, ace_last=ace is not None)
@@ -819,6 +837,8 @@ def wild_area_trainers(g: GameData, cfg: Config, wtype: str, count: int,
       - the Cave subroom's resident (CaveSubroomPlaceLadders): Gambler, Super Nerd,
         or PokeManiac (CAVESUB_*_ODDS);
       - the Facility subroom's Super Nerd, or a PokeManiac (FAC_MANIAC_ODDS).
+    In her rounds the Cup Lass may have any of those residents' places
+    (cup_lass_rolls), except the Cave's Gambler.
     bet marks the two Gambler fights (forest, and the cave roll under
     CAVESUB_GAMBLER_ODDS); Super Nerd, PokeManiac and Channeler pay no bet.
     Under BIT_MONEY_MATCH_ACTIVE a PokeManiac fights at FINAL_ROUTE_STEP (the route
@@ -831,6 +851,9 @@ def wild_area_trainers(g: GameData, cfg: Config, wtype: str, count: int,
     # local_step = wBattleCount's step (GetRunRoundStep); count is progress.
     out = [roster_battle(g, cfg, count, rng, local_step)]
     if wtype in ("cemetery", "forest"):
+        # CupLassRollCemetery / CupLassRollForest: the Channeler's or Gambler's place.
+        if cup_lass_rolls(g, cfg, count, rng):
+            return [wild(out[0]), cup_lass_battle(g, cfg, count, rng)]
         bt = roster_battle(g, cfg, count, rng, mm)
         out.append(replace(bt, bet=wtype == "forest"))
     elif wtype == "cave":

@@ -37,7 +37,7 @@ OBJECT_CONTRACTS = {
 # 16x96 sheets whose six frames are one front-facing pose alternating with a
 # second front-facing pose (a party-menu bounce). They are the right size for
 # the walking-slot loader but cannot turn, so they are room dolls only.
-PARTY_POSE = ("MEW", "MEWTWO")
+PARTY_POSE = ("MEW",)  # Mewtwo got a real walking sheet 2026-12-15
 
 # Sheet frame order: standing down, up, left, then walking down, up, left.
 FRAME_NAMES = ("stand down", "stand up", "stand left", "walk down", "walk up", "walk left")

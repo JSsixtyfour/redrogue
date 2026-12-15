@@ -522,6 +522,8 @@ DEF BIT_MONEY_MATCH_NO_PAYOUT EQU 6
 ; or the Facility (FacSuperNerdSettle). The forest rest house uses 1 in the same
 ; byte; the Safari Zone is unreachable and the maps never run at once.
 DEF SCRIPT_SUPER_NERD_AFTER_BATTLE EQU 2
+; The forest rest house's resident (scripts/ProceduralForestRestHouse.asm).
+DEF SCRIPT_PFRESTHOUSE_AFTER_MONEY_MATCH EQU 1
 ; The turn count lives below both flags and saturates at TURNS_MASK, so it can
 ; never set NO_PAYOUT (at 7 bits a 64-turn Gambler match lost its payout). The
 ; payout floor is reached by 15 turns past the free ones (at most 22), well

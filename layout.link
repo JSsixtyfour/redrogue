@@ -631,6 +631,11 @@ ROMX $41
 	; from $2D (2026-09-25) to $37, then here (2026-12-12) to make room in $37
 	; for player back pics.
 	"Room Sprites"
+ROMX $42
+	; Bat, serpent, mongoose and broom Mr. Mime walking sheets (2026-12-15);
+	; $41 had 763 B free. Reached only through SpriteSheetPointerTable, which
+	; carries BANK().
+	"Pokemon Sprites 6"
 WRAM0
 	"Audio RAM"
 	org $c100

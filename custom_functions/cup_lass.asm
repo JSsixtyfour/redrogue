@@ -1,7 +1,7 @@
 ; custom_functions/cup_lass.asm
 ;
 ; The Cup Lass (K:\...\Red Rogue Files\CUP_LASS_PLAN.md, 2026-12-13): a rare
-; wild-area resident in the Super Nerd's place, who fields first- and
+; wild-area resident in another resident's place, who fields first- and
 ; middle-stage Pokemon with Pika Cup / Petit Cup movesets.
 ;
 ; She fights on the Money Match path, like every resident: a route trainer of
@@ -165,11 +165,14 @@ RosterEvolvePoolMon::
 ; ===========================================================================
 ; The resident (Phase 1 step 2): she takes the Super Nerd's object, his or the
 ; PokeManiac's, in the Facility (and its subroom) and in the cave (its subroom,
-; Cave 1's fallback spot, and a deep cave's floor 2), CUP_LASS_ODDS of the time
+; Cave 1's fallback spot, and a deep cave's floor 2), the gambler's in the forest
+; rest house, or the Channeler's in the Cemetery, CUP_LASS_ODDS of the time
 ; in rounds CUP_LASS_FIRST_ROUND..CUP_LASS_LAST_ROUND. Her bit sits beside his in
 ; the host stage's state byte (BIT_PFAC_LASS = BIT_CAVESUB_LASS, with SUPER_NERD
 ; set), so his settle code (FacSuperNerdSettle) records her win too; his talk and
-; prize routines hand her case to CupLassTalk / CupLassPrize below.
+; prize routines hand her case to CupLassTalk / CupLassPrize below. The forest's
+; and the Cemetery's bits are elsewhere (CupLassHostFlags gathers them), and
+; their own after-battle scripts record the win.
 ;
 ; Every roll happens before the first InitMapSprites of the map that shows her
 ; (project memory: on a fresh Facility the picture patch runs before generation).
@@ -208,6 +211,31 @@ CupLassRollFacility::
 	ret nc
 	ld hl, sProcFacilityItemGot
 	set BIT_PFAC_LASS, [hl]
+	ret
+
+; PFinalizeForest, every new forest (and a deep one's floor 2), after the rest
+; house's residents and offers: the gambler, always home, or her in his place.
+; SRAM open on bank 0, and left open. Clobbers a/b/hl.
+CupLassRollForest::
+	ASSERT BANK(sProcForestItemGot) == 0 && BANK(sProcForestGenScratch) == 0
+	xor a
+	ld [PF_HOUSE_LASS_PAID], a
+	ld hl, sProcForestItemGot
+	res BIT_PF_CUP_LASS, [hl]
+	call CupLassRollOdds            ; keeps hl
+	ret nc
+	set BIT_PF_CUP_LASS, [hl]
+	ret
+
+; CemChannelerRoll's tail, every new Cemetery (its preload zeroed the byte): the
+; possessed Channeler, or her in his place. SRAM open on bank 0, and left open.
+; Clobbers a/b/hl.
+CupLassRollCemetery::
+	ASSERT BANK(sProcCemeteryReady) == 0
+	call CupLassRollOdds
+	ret nc
+	ld hl, sProcCemeteryReady
+	set BIT_CEM_LASS, [hl]
 	ret
 
 ; CaveSubroomPlaceLadders' resident roll. In and out: e = the CAVESUB_STATE
@@ -275,6 +303,8 @@ CupLassSettleFloor2::
 ; is not on this floor. Clobbers everything.
 CupLassPatchSprites::
 	ldh a, [hCurMap]
+	cp PROCEDURAL_FOREST_REST_HOUSE
+	jr z, .restHouse                ; ProcBossPatchStageSprite's own call
 	ld hl, wSprite{d:FACILITY_SUPER_NERD}StateData1 + SPRITESTATEDATA1_PICTUREID
 	cp PROCEDURAL_FACILITY
 	jr z, .slot
@@ -289,6 +319,7 @@ CupLassPatchSprites::
 	ld a, [hl]
 	cp SPRITE_SUPER_NERD
 	ret nz
+.check
 	push hl
 	call CupLassHostFlags
 	pop hl
@@ -296,16 +327,116 @@ CupLassPatchSprites::
 	ret z
 	ld [hl], SPRITE_COOLTRAINER_F   ; a Lass's own sheet (WGTClasses' Lass)
 	ret
+.restHouse
+	ld hl, wSprite{02d:PF_HOUSE_GAMBLER_SLOT}StateData1 + SPRITESTATEDATA1_PICTUREID
+	jr .check
 
-; Out: a = the resident state byte of the stage hosting this map (FacSubOpenHost's
-; choice: CAVESUB_STATE for the cave and its subroom, else sProcFacilityItemGot).
-; SRAM closed again. Clobbers a/hl.
+; Out: a = the stage hosting her on this map, as the wSafariZoneGateCurScript
+; value its after-battle script waits for: the forest rest house's, the
+; Cemetery's, or the Super Nerd's (the Facility and the cave). Keeps the rest.
+CupLassHostScript:
+	ldh a, [hCurMap]
+	cp PROCEDURAL_FOREST_REST_HOUSE
+	jr z, .forest
+	cp PROCEDURAL_CEMETERY_1
+	jr z, .cemetery
+	cp PROCEDURAL_CEMETERY_2
+	jr z, .cemetery
+	cp PROCEDURAL_CEMETERY_3
+	jr z, .cemetery
+	cp PROCEDURAL_CEMETERY_4
+	jr z, .cemetery
+	ld a, SCRIPT_SUPER_NERD_AFTER_BATTLE
+	ret
+.forest
+	ld a, SCRIPT_PFRESTHOUSE_AFTER_MONEY_MATCH
+	ret
+.cemetery
+	ld a, SCRIPT_CHANNELER_AFTER_BATTLE
+	ret
+
+; Out: a = her state on this map, in the Facility byte's bits (BIT_PFAC_LASS,
+; BIT_PFAC_SUPER_NERD_WON, BIT_PFAC_SUPER_NERD_PAID): the byte itself in the
+; Facility and the cave, gathered from the stage's own bits in the forest rest
+; house and the Cemetery. SRAM closed again. Clobbers a/b/hl.
 CupLassHostFlags:
+	call CupLassHostScript
+	cp SCRIPT_PFRESTHOUSE_AFTER_MONEY_MATCH
+	jr z, .forest
+	cp SCRIPT_CHANNELER_AFTER_BATTLE
+	jr z, .cemetery
 	call CupLassOpenHost
 	ld a, [hl]
 	push af
 	call CupLassCloseSRAM
 	pop af
+	ret
+.forest
+	call CupLassOpenBank0
+	ld b, 0
+	ld a, [PF_HOUSE_LASS_PAID]
+	and a
+	jr z, .forestUnpaid
+	set BIT_PFAC_SUPER_NERD_PAID, b
+.forestUnpaid
+	ld a, [sProcForestItemGot]
+	bit BIT_PF_MONEY_MATCH_WON, a
+	jr z, .forestLass
+	set BIT_PFAC_SUPER_NERD_WON, b
+.forestLass
+	bit BIT_PF_CUP_LASS, a
+	jr .lass
+.cemetery
+	call CupLassOpenBank0
+	ld b, 0
+	ld a, [sProcCemeteryItemGot]
+	bit BIT_CEM_CHANNELER_WON, a
+	jr z, .cemeteryPaid
+	set BIT_PFAC_SUPER_NERD_WON, b
+.cemeteryPaid
+	ld a, [sProcCemeteryReady]
+	bit BIT_CEM_LASS_PAID, a
+	jr z, .cemeteryLass
+	set BIT_PFAC_SUPER_NERD_PAID, b
+.cemeteryLass
+	bit BIT_CEM_LASS, a
+.lass
+	jr z, .gathered
+	set BIT_PFAC_LASS, b
+.gathered
+	call CupLassCloseSRAM
+	ld a, b
+	ret
+
+; Records that her prize was handed over, in this map's stage. SRAM closed
+; again. Clobbers a/hl.
+CupLassSetPaid:
+	call CupLassHostScript
+	cp SCRIPT_PFRESTHOUSE_AFTER_MONEY_MATCH
+	jr z, .forest
+	cp SCRIPT_CHANNELER_AFTER_BATTLE
+	jr z, .cemetery
+	call CupLassOpenHost
+	set BIT_PFAC_SUPER_NERD_PAID, [hl]
+	jr CupLassCloseSRAM
+.forest
+	call CupLassOpenBank0
+	ld a, 1
+	ld [PF_HOUSE_LASS_PAID], a
+	jr CupLassCloseSRAM
+.cemetery
+	call CupLassOpenBank0
+	ld hl, sProcCemeteryReady
+	set BIT_CEM_LASS_PAID, [hl]
+	jr CupLassCloseSRAM
+
+CupLassOpenBank0:
+	ld a, RAMG_SRAM_ENABLE
+	ld [rRAMG], a
+	ld a, BMODE_ADVANCED
+	ld [rBMODE], a
+	xor a
+	ld [rRAMB], a
 	ret
 
 ; FacSubOpenHost's copy (that one is in $3F). Out: hl = the state byte, SRAM
@@ -336,7 +467,26 @@ CupLassCloseSRAM:
 	ld [rRAMG], a
 	ret
 
-; FacSuperNerdTalk hands her here (rfarjp), from a text_asm whose caller keeps
+; The forest rest house's after-battle script: out carry = the resident is her.
+; Clobbers a/b/hl.
+CupLassHouseIsHers::
+	call CupLassHostFlags
+	and 1 << BIT_PFAC_LASS          ; carry clear
+	ret z
+	scf
+	ret
+
+; The rest house gambler's text, first: carry = she has his place and the whole
+; exchange is done (a YES armed her battle); carry clear = it is him.
+; Clobbers everything.
+CupLassHouseTalk::
+	call CupLassHouseIsHers
+	ret nc
+	call CupLassTalk
+	scf
+	ret
+
+; FacSuperNerdTalk and CemChannelerTalk hand her here (rfarjp), from a text_asm whose caller keeps
 ; bc. Offers, and on a YES arms the battle exactly as he does (the overworld
 ; starts it once the text closes), as a LASS. Won: her after line, or the prize
 ; a full bag left owed.
@@ -347,10 +497,10 @@ CupLassTalk::
 	jr z, .offer
 	bit BIT_PFAC_SUPER_NERD_PAID, b
 	jp z, CupLassPrize              ; owed from a full bag
-	ld hl, CupLassAfterText
+	ld hl, CupLassPostBattleText
 	jp PrintText
 .offer
-	ld hl, CupLassOfferText
+	ld hl, CupLassPreBattleText
 	call PrintText
 	call YesNoChoice
 	ldh a, [hCurrentMenuItem]
@@ -366,19 +516,19 @@ CupLassTalk::
 	ld hl, wStatusFlags3
 	set BIT_TALKED_TO_TRAINER, [hl]
 	set BIT_PRINT_END_BATTLE_TEXT, [hl]
-	ld hl, CupLassBeatenText
-	ld de, CupLassWonText
+	ld hl, CupLassEndBattleText
+	ld de, CupLassEndBattleLoseText
 	call SaveEndBattleTextPointers  ; this bank, read back after the battle
 	ld a, OPP_LASS
 	ld [wCurOpponent], a
 	ld a, 1                         ; her party is the roster's (her pool)
 	ld [wTrainerNo], a
 	ld [wIsTrainerBattle], a
-	ld a, SCRIPT_SUPER_NERD_AFTER_BATTLE
+	call CupLassHostScript
 	ld [wSafariZoneGateCurScript], a
 	ret
 
-; FacSuperNerdPrize hands her here (rfarjp), and CupLassTalk when it was owed:
+; FacSuperNerdPrize and CemChannelerHeal hand her here (rfarjp), and CupLassTalk when it was owed:
 ; one item from CupLassPrizes. A full bag leaves it owed (PAID stays clear and
 ; talking to her again retries). Prints. Clobbers everything.
 CupLassPrize::
@@ -393,9 +543,7 @@ CupLassPrize::
 	call GiveItem                   ; the name goes to wStringBuffer
 	ld hl, CupLassNoRoomText
 	jr nc, .say
-	call CupLassOpenHost
-	set BIT_PFAC_SUPER_NERD_PAID, [hl]
-	call CupLassCloseSRAM
+	call CupLassSetPaid
 	ld hl, CupLassGotItemText
 .say
 	jp PrintText
@@ -404,19 +552,26 @@ CupLassPrizes:
 	db HP_UP, PROTEIN, IRON, CARBOS, CALCIUM, PP_UP
 .end
 
-; Her lines: placeholders until the owner writes them (2026-12-13). In this bank:
+; Her lines. In this bank:
 ; PrintText reads them while it is mapped, and SaveEndBattleTextPointers saved it
 ; for the battle pair.
-CupLassOfferText:
-	text "INSERT LINE HERE"
+CupLassPreBattleText:
+	text "Beat my tiny"
+	line "titans and I'll"
+	cont "give you a"
+	cont "VITAMIN."
 	done
 
 CupLassDeclinedText:
-	text "INSERT LINE HERE"
+	text "Probably a smart"
+	line "choice for you."
 	done
 
-CupLassAfterText:
-	text "INSERT LINE HERE"
+CupLassPostBattleText:
+	text "Evolution isn't the"
+	line "only way to make"
+	cont "your #MON"
+	cont "strong!"
 	done
 
 CupLassGotItemText:
@@ -433,13 +588,12 @@ CupLassNoRoomText:
 	done
 
 ; In battle: she lost. Line 1 already holds "LASS: " (6 of 18).
-CupLassBeatenText:
-	text "INSERT LINE"
-	line "HERE"
+CupLassEndBattleText:
+	text "Ooooh"
+	line "My cuties!"
 	prompt
 
 ; In battle: she won. Same prefix.
-CupLassWonText:
-	text "INSERT LINE"
-	line "HERE"
+CupLassEndBattleLoseText:
+	text "Nice Try!"
 	prompt

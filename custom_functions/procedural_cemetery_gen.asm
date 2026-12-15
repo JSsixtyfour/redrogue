@@ -230,7 +230,7 @@ PCemRollBoss:
 	ld [sProcCemeteryBossMove], a
 	; the rolled form (final after PCemAvoidGhostBoss) rides in bits 4-5 of
 	; sProcCemeteryReady, whose floor bits 0-3 are only ever touched through a
-	; 1<<floor mask. Without it the boss fought and was gifted as its base
+	; 1<<floor mask (6-7, the Cup Lass, were rolled just before this). Without it the boss fought and was gifted as its base
 	; species. Packed rather than given its own byte so the save layout is
 	; unchanged: an older save reads 0 there, the base species.
 	ld a, [wRoguePokemonForm1]
@@ -239,7 +239,7 @@ PCemRollBoss:
 	ld c, a
 	ld hl, sProcCemeteryReady
 	ld a, [hl]
-	and %00001111                     ; keep the floor bits
+	and %11001111                     ; keep the floor bits and the Cup Lass's
 	or c
 	ld [hl], a
 	ld a, BMODE_SIMPLE

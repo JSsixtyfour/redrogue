@@ -39,6 +39,8 @@ RedsHouse1F_Script:
 RedsHouse1F_TextPointers:
 	def_text_pointers
 	dw_const RedsHouse1FMomText, TEXT_REDSHOUSE1F_MOM
+	; object text ids come first: DisplayTextID reads an id <= wNumSprites as a sprite
+	dw_const RedsHouse1FMrMimeText, TEXT_REDSHOUSE1F_MR_MIME
 	dw_const RedsHouse1FTVText,  TEXT_REDSHOUSE1F_TV
 	dw_const RedsHouse1F_Gift_Text, TEXT_REDSHOUSE1F_GIFT_1
 	EXPORT TEXT_REDSHOUSE1F_GIFT_1 ; used by engine/events/rogue_reward_menu.asm BridgeGiftMenu
@@ -115,6 +117,13 @@ RedsHouse1FMomYouShouldRestText:
 RedsHouse1FMomLookingGreatText:
 	text_far _RedsHouse1FMomLookingGreatText
 	text_end
+
+RedsHouse1FMrMimeText:
+	text_far _RedsHouse1FMrMimeText
+	text_asm
+	ld a, MR_MIME
+	call PlayCry
+	jp TextScriptEnd
 
 RedsHouse1FTVText:
 	text_asm

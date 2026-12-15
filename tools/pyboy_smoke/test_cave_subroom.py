@@ -21,6 +21,7 @@ from pathlib import Path
 
 from harness import RedRogueHarness
 from source_constants import parse_map_constants, parse_rgbds_constants
+from text_contract import text_blocks
 
 ROOT = Path(__file__).resolve().parents[2]
 ARTIFACTS = ROOT / "tools/pyboy_smoke/artifacts"
@@ -478,7 +479,8 @@ class CaveSubroomResidentTest(CaveSubroomTest):
         if kind != "gambler":
             self.assertTrue(flags & 2, "the prize was not handed over")
         self.talk_up()
-        after = {"gambler": "worth", "nerd": "earned", "maniac": "care", "lass": "INSERT"}[kind]
+        after = {"gambler": "worth", "nerd": "earned", "maniac": "care", "lass": text_blocks(
+            ROOT / "custom_functions/cup_lass.asm")["CupLassPostBattleText"][0].split()[0]}[kind]
         self.assertIn(after, self.screen_text(), "not the after line")
         for _ in range(6):
             h.tap("b", frames=8)

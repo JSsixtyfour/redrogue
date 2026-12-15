@@ -329,7 +329,7 @@ GetRandRosterLoop:
 .keepMon
     ; No-duplicates retry budget, kept on the stack because every register in
     ; this loop is live. Popped after AddPartyMon below.
-    ld a, PARTY_GEN_MAX_RETRIES
+    ld a, 4 * PARTY_GEN_MAX_RETRIES
 .rerollMon
     push af
     ; A themed pool instead of the rarity-class roll: Gambler's Paradise's
@@ -377,20 +377,20 @@ GetRandRosterLoop:
 	pop de
 	pop bc
 	pop hl
-; No duplicates on a rolled roster. Tested HERE, after the evolve, because
-; wEnemyPartySpecies holds fielded species: a Kabuto drawn next to a built
-; Kabutops would pass a pre-evolve test and then become a second Kabutops (the
-; NO_DUPES bug class, rogue_build_party.asm). Eevee needs no special case, the
-; evolve above was the real one. Bounded, then accepted, so a small pool cannot
-; hang. Gamblers too: their pool holds 21 species, and exempting them let one
-; Gambler field two Rhydon and two Steelix. A redraw goes back through the
-; Gambler pool at .rerollMon, so the themed roster is kept.
+; Check the family after resolving the actual evolution.
 	call RosterSpeciesAlreadyUsed
 	jr nc, .rosterUnique
 	pop af                  ; retry budget
 	dec a
 	jr nz, .rerollMon
-	push af                 ; out of retries: accept the duplicate
+	push af
+	push hl
+	push bc
+	push de
+	farcall TrainerFamilyReserve
+	pop de
+	pop bc
+	pop hl
 .rosterUnique
 ; wSpawnForm already holds this explicit pool entry's evolved form.
 IF FORCE_TRAINER_FORM_TEST
@@ -422,23 +422,13 @@ ENDC
 
 ; ============================================================
 ; RosterSpeciesAlreadyUsed
-; Carry set if wCurPartySpecies is already in wEnemyPartySpecies ($FF
-; terminated; ReadTrainer starts it empty). Preserves bc/de/hl.
-; ============================================================
+; Preserve the live roster loop registers.
 RosterSpeciesAlreadyUsed:
 	push hl
 	push bc
-	ld a, [wCurPartySpecies]
-	ld b, a
-	ld hl, wEnemyPartySpecies
-.loop
-	ld a, [hli]
-	cp $FF
-	jr z, .done             ; carry clear: a == $FF
-	cp b
-	jr nz, .loop
-	scf
-.done
+	push de
+	farcall TrainerFamilyUsed
+	pop de
 	pop bc
 	pop hl
 	ret

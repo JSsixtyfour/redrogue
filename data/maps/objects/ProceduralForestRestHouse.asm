@@ -8,6 +8,7 @@
 	const_export PFRESTHOUSE_TRADER
 	const_export PFRESTHOUSE_SALESMAN
 	const_export PFRESTHOUSE_GAMBLER
+	ASSERT PFRESTHOUSE_GAMBLER == PF_HOUSE_GAMBLER_SLOT ; custom_functions/cup_lass.asm
 
 ProceduralForestRestHouse_Object:
 	db $a ; border block

@@ -92,12 +92,10 @@ _VermilionGymSailorEndBattleText::
 _VermilionGymSailorAfterBattleText::
 	text "LT.SURGE set up"
 	line "double locks!"
-	cont "Here's a hint!"
 
-	para "When you open the"
-	line "1st lock, the 2nd"
-	cont "lock is right"
-	cont "next to it!"
+	para "But some kid came"
+	line "through here and"
+	cont "broke them."
 	done
 
 _VermilionGymGymGuideChampInMakingText::
