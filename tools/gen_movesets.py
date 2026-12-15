@@ -878,7 +878,7 @@ def assemble(species_ids, rows, total, stats, learnable):
             kept += emit(row, row["species"], out)
             emitted_by_row.append((row, start, len(out)))
 
-    tag_cup_lass(by_species, emitted_by_row, origin_id_for, stats)
+    tag_cup_lass(by_species, emitted_by_row, origin_id_for, learnable, stats)
 
     # Character sets (party roster Phases 6-7): every "#### Sets: <tiers>" table in
     # data/trainers/PARTY_ROSTER.md, appended AFTER the corpus so every corpus
@@ -925,17 +925,23 @@ def is_cup_set(row):
     return "pika cup" in text or "petit cup" in text
 
 
-def tag_cup_lass(by_species, emitted_by_row, origin_id_for, stats):
+def tag_cup_lass(by_species, emitted_by_row, origin_id_for, learnable, stats):
     """The Cup Lass (CUP_LASS_PLAN.md) shows sets other trainers never do. For each
     species in her pools (PARTY_ROSTER.md "### CupLass"), a catalog set is hers when
     it is a Pika/Petit Cup set, or when no record of it starts before the species'
     trainer evolution level (a trainer's copy has evolved by then, so no trainer
-    ever draws it). Its first record gets TIER_CUP_LASS added (0 bytes; her mix
-    takes it at any level, PartyGenApplySetMoveset); a set with no record at all
-    (the TM gate cut every window) is emitted for her alone at levels 1-100. One
-    record per distinct four moves, so a set listed twice is not doubled. Every
+    ever draws it). Its first record gets TIER_CUP_LASS added (0 bytes). A set with
+    no record at all (the TM gate cut every window) is emitted for her alone with its
+    own grade, lvl_min = the level the gate opens it at, and lvl_max 0, which no
+    other trainer's level window can pass. Retired and excluded rows are not hers.
+    She takes the set that reaches least above the mon's level and her rounds' grade
+    (CupLassPickSet, custom_functions/cup_lass.asm), so both fields must be real.
+    One record per distinct four moves, so a set listed twice is not doubled. Every
     pool species must end with at least one."""
     import gen_party_roster
+    # lvl_max 0 + the slack passes levels up to the slack; lvl_min must be above it.
+    with open(os.path.join(ROOT, "constants", "balance_constants.asm"), encoding="utf-8") as f:
+        slack = int(re.search(r"^DEF SET_LEVEL_SLACK_BELOW EQU (\d+)", f.read(), re.M).group(1))
     pool = gen_party_roster.own_pool_species("CupLass")
     rows_of = defaultdict(list)
     for row, start, end in emitted_by_row:
@@ -947,6 +953,8 @@ def tag_cup_lass(by_species, emitted_by_row, origin_id_for, stats):
         done = set()
         for row, start, end in rows_of[species]:
             moves = tuple(row["moves"])
+            if row["status"] != "ACTIVE":
+                continue
             if moves in done or not (is_cup_set(row) or moves not in seen):
                 continue
             done.add(moves)
@@ -956,7 +964,10 @@ def tag_cup_lass(by_species, emitted_by_row, origin_id_for, stats):
                 stats["cup_lass_tagged"] += 1
             else:
                 origin = origin_id_for(display_text((row["creator"], row["set_name"])))
-                recs.append((list(moves), CUP_LASS_TIER, origin, 1, 100, "cup lass"))
+                lo, hi, tier = (row.get("segments") or [(row["lo"], row["hi"], row["tier"])])[0]
+                lo, _ = bump_level(row["moves"], learnable[species], lo, hi, defaultdict(int))
+                lo = max(lo, tm_gate_level(row["moves"], species), slack + 1)
+                recs.append((list(moves), tier + " | " + CUP_LASS_TIER, origin, lo, 0, "cup lass"))
                 stats["cup_lass_emitted"] += 1
         if not done:
             raise SystemExit(f"Cup Lass: {species} is in her pool but has no set for her")
@@ -1056,7 +1067,7 @@ def catalog_header(rows, stats, kept):
         f"; Plus {stats['roster_sets']} character sets (levels 1-100, tagged `; roster <Prefix>`, not gated)",
         ";   from the Sets tables in data/trainers/PARTY_ROSTER.md.",
         f"; The Cup Lass: {stats['cup_lass_tagged']} records carry TIER_CUP_LASS too, and {stats['cup_lass_emitted']} are",
-        ";   hers alone (`; cup lass`, levels 1-100): Cup sets and sets no trainer reaches (tag_cup_lass).",
+        ";   hers alone (`; cup lass`, lvl_max 0): Cup sets and sets no trainer reaches (tag_cup_lass).",
         f"; Plus {stats['form_kept']} regional/eeveelution FORM records in their own",
         ";   section, found through MovesetFormIndex. A form mon never reads its base",
         ";   species' sets: a base set can carry moves the form cannot learn.",

@@ -167,13 +167,13 @@ RockTunnel1FCooltrainerMBattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .Normal
 	ret z
-	ld hl, .RivalMiniBoss
+	ld hl, .MiniBoss
 	ret
 .Normal
 	text_far _RockTunnel1FCooltrainerF1BattleText
 	text_end
-.RivalMiniBoss
-	text_far _CeruleanCityRivalPreBattleText
+.MiniBoss
+	text_far MiniBossBattleText
 	text_end
 
 RockTunnel1FCooltrainerMEndBattleText:
@@ -182,13 +182,13 @@ RockTunnel1FCooltrainerMEndBattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .Normal
 	ret z
-	ld hl, .RivalMiniBoss
+	ld hl, .MiniBoss
 	ret
 .Normal
 	text_far _RockTunnel1FCooltrainerF1EndBattleText
 	text_end
-.RivalMiniBoss
-	text_far _Route22Rival1DefeatedText
+.MiniBoss
+	text_far MiniBossEndBattleText
 	text_end
 
 RockTunnel1FCooltrainerMAfterBattleText:

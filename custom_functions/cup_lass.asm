@@ -11,7 +11,8 @@
 ;     evolved: RosterThemedDraw / RosterEvolvePoolMon below, from
 ;     GetRandRoster (func_enc_gen.asm, whose bank is full);
 ;   - moves from MIX_CUP_LASS, every slot a TIER_CUP_LASS set
-;     (RogueRosterMixId, rogue_build_party.asm);
+;     (RogueRosterMixId, rogue_build_party.asm), the one that reaches least
+;     above the mon's level and her rounds' grade (CupLassPickSet);
 ;   - the route's final-trainer levels and +1 AI tier (DVs, Stat Exp and play),
 ;     like the PokeManiac: both step overrides send LASS to FINAL_ROUTE_STEP,
 ;     whose BIT_ROGUE_FINAL_TRAINER AIResolveTier reads.
@@ -160,6 +161,134 @@ RosterEvolvePoolMon::
 	ld a, d
 	ld [wCurPartySpecies], a
 	ret
+
+; The Cup Lass's set for one mon, from PartyGenApplySetMovesetMask. Of its
+; species' TIER_CUP_LASS records she takes the one that reaches least:
+;   1. a set the mon is old enough for (lvl_min <= its level; lvl_max is not
+;      read, an older set is fine) before any other, and failing that the set
+;      whose lvl_min is nearest above;
+;   2. then her station's grades, drawn alike, before any above them. The station
+;      is the round's: the grades its gym leader uses and any below them, NORMAL
+;      up to gym 4, NORMAL and HARD from gym 5 (GYM_BAND<n>_MIX's set_tier_mask,
+;      which test_cup_lass.py compares with this). Above it, HARD, then ELITE.
+;      In her last round CUP_LASS_ELITE_ODDS of her mons have ELITE alone as their
+;      station: an ELITE set first, then HARD, then the rest. Levels still come first.
+; Equal records are drawn evenly (the n-th tie replaces the pick 1 time in n).
+; In: wPartyGenCandidates+0..3 = the species' record array (address, count, bank),
+; count not 0; wCurEnemyLevel. Out: carry = the record is in
+; wPartyGenCandidates+4..11; carry clear = no record of hers. Clobbers everything.
+DEF CUP_LASS_SET_INDEX  EQUS "wPartyGenCandidates + 12"
+DEF CUP_LASS_SET_BEST   EQUS "wPartyGenCandidates + 13" ; levels short * 4 + grade step
+DEF CUP_LASS_SET_TIES   EQUS "wPartyGenCandidates + 14"
+DEF CUP_LASS_SET_CHOSEN EQUS "wPartyGenCandidates + 15"
+DEF CUP_LASS_STATION    EQUS "wPartyGenTMCount"         ; TIER_* bits in her station
+DEF CUP_LASS_MAX_REACH  EQU 62          ; caps levels short so the score fits a byte
+DEF CUP_LASS_HARD_ROUND EQU 2 * GYM_BAND_ROUNDS         ; first round index of band 3
+DEF CUP_LASS_ELITE_ODDS EQU 51          ; of 256 (1 in 5), per mon, in CUP_LASS_LAST_ROUND
+	ASSERT CUP_LASS_LAST_ROUND >= CUP_LASS_HARD_ROUND
+
+CupLassPickSet::
+	call GetRunRoundStep            ; b = round index (HOME)
+	ld a, b
+	cp CUP_LASS_HARD_ROUND
+	ld a, TIER_BAD | TIER_EASY | TIER_NORMAL
+	jr c, .gotStation
+	ld a, b
+	cp CUP_LASS_LAST_ROUND
+	jr nz, .noElite
+	call Random
+.eliteRoll
+	cp CUP_LASS_ELITE_ODDS
+	ld a, TIER_ELITE
+	jr c, .gotStation
+.noElite
+	ld a, TIER_BAD | TIER_EASY | TIER_NORMAL | TIER_HARD
+.gotStation
+	ld [CUP_LASS_STATION], a
+	xor a
+	ld [CUP_LASS_SET_INDEX], a
+	dec a
+	ld [CUP_LASS_SET_BEST], a       ; $ff: nothing yet, above any score
+.loop
+	ld a, [CUP_LASS_SET_INDEX]
+	call .loadRecord
+	ld a, [wPartyGenCandidates + 8] ; tier
+	ld c, a
+	and TIER_CUP_LASS
+	jr z, .next
+	ld b, 0                         ; b = grade step
+	ld a, [CUP_LASS_STATION]
+	and c
+	jr nz, .gotGrade
+	inc b
+	ld a, c
+	and TIER_HARD
+	jr nz, .gotGrade
+	inc b
+.gotGrade
+	ld a, [wCurEnemyLevel]
+	ld c, a
+	ld a, [wPartyGenCandidates + 10] ; lvl_min
+	sub c
+	jr nc, .gotReach
+	xor a                           ; old enough
+.gotReach
+	cp CUP_LASS_MAX_REACH
+	jr c, .reachFits
+	ld a, CUP_LASS_MAX_REACH
+.reachFits
+	add a
+	add a
+	add b
+	ld hl, CUP_LASS_SET_BEST
+	cp [hl]
+	jr z, .tie
+	jr nc, .next
+	ld [hl], a
+	ld a, 1
+	ld [CUP_LASS_SET_TIES], a
+	jr .take
+.tie
+	ld hl, CUP_LASS_SET_TIES
+	inc [hl]
+	ld c, [hl]
+	call Rangerandom                ; 0 .. ties-1
+	and a
+	jr nz, .next
+.take
+	ld a, [CUP_LASS_SET_INDEX]
+	ld [CUP_LASS_SET_CHOSEN], a
+.next
+	ld hl, CUP_LASS_SET_INDEX
+	inc [hl]
+	ld a, [wPartyGenCandidates + 2] ; count
+	cp [hl]
+	jr nz, .loop
+	ld a, [CUP_LASS_SET_BEST]
+	inc a
+	ret z                           ; none: carry clear (the cp above was equal)
+	ld a, [CUP_LASS_SET_CHOSEN]
+	call .loadRecord
+	scf
+	ret
+
+; Record a of the array -> wPartyGenCandidates+4..11. Clobbers everything.
+.loadRecord
+	ASSERT MOVESET_RECORD_SIZE == 8
+	ld l, a
+	ld h, 0
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	ld a, [wPartyGenCandidates]
+	ld c, a
+	ld a, [wPartyGenCandidates + 1]
+	ld b, a
+	add hl, bc
+	ld a, [wPartyGenCandidates + 3] ; bank
+	ld de, wPartyGenCandidates + 4
+	ld bc, MOVESET_RECORD_SIZE
+	jp FarCopyData2
 
 
 ; ===========================================================================

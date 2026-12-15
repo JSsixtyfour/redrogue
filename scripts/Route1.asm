@@ -186,13 +186,13 @@ Route1JrTrainerMBattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .JrTrainerM
 	ret z
-	ld hl, .RivalMiniBoss
+	ld hl, .MiniBoss
 	ret
 .JrTrainerM
 	text_far _Route1JrTrainerMBattleText
 	text_end
-.RivalMiniBoss
-	text_far _CeruleanCityRivalPreBattleText
+.MiniBoss
+	text_far MiniBossBattleText
 	text_end
 
 Route1JrTrainerMEndBattleText:
@@ -201,13 +201,13 @@ Route1JrTrainerMEndBattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .Youngster
 	ret z
-	ld hl, .RivalMiniBoss
+	ld hl, .MiniBoss
 	ret
 .Youngster
 	text_far _Route1JrTrainerMEndBattleText
 	text_end
-.RivalMiniBoss
-	text_far _Route22Rival1DefeatedText
+.MiniBoss
+	text_far MiniBossEndBattleText
 	text_end
 
 Route1JrTrainerMAfterBattleText:

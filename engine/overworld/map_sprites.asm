@@ -364,9 +364,10 @@ InitOutsideMapSprites:
 	ld a, l
 	cp 11 * SPRITESTATEDATA2_LENGTH + SPRITESTATEDATA2_PICTUREID ; reached 11th sprite slot?
 	jr nz, .loadSpriteSetLoop
-	; Yellow reserves fixed-set entry 0/image base 2 for the follower.
-	call .isFollowerOutsideMap
-	call c, .insertFollowerIntoSpriteSet
+	; Yellow reserves fixed-set entry 0/image base 2 for the follower. Red and
+	; Green, as mini-bosses, take an entry the map does not use.
+	rfarcall AdjustOutsideSpriteSet
+	ld hl, wSprite11StateData2PictureID
 	ld b, 4 ; 4 remaining sprite slots
 .zeroRemainingSlotsLoop ; loop to zero the picture ID's of the remaining sprite slots
 	ld a, SPRITESTATEDATA2_LENGTH
@@ -446,109 +447,6 @@ InitOutsideMapSprites:
 	jr nz, .storeVRAMSlotsLoop
 	scf
 	ret
-
-.insertFollowerIntoSpriteSet
-	; Yellow gives fixed-set entry 0/base 2 to the follower and retains eight
-	; authored walking sheets. If the resolved follower sheet is already one of
-	; those nine, remove that duplicate first. Otherwise find one the current map
-	; does not author, including either live half of split maps. Keeping the
-	; adjusted walking entries unique is required because the graphics loader
-	; deduplicates sheets before map objects derive their bases from wSpriteSet.
-	ld a, [wSprite15StateData1 + SPRITESTATEDATA1_PICTUREID]
-	ld d, a
-	ld hl, wSpriteSet
-	ld c, 0
-.findExistingFollowerEntry
-	ld a, [hli]
-	cp d
-	jr z, .haveDropIndex
-	inc c
-	ld a, c
-	cp 9
-	jr c, .findExistingFollowerEntry
-	ld c, 0
-.findUnusedWalkingEntry
-	ld hl, wSpriteSet
-	ld a, c
-	add l
-	ld l, a
-	ld d, [hl]
-	ld a, [wNumSprites]
-	ld b, a
-	ld hl, wSprite01StateData1 + SPRITESTATEDATA1_PICTUREID
-.checkAuthoredPictures
-	ld a, b
-	and a
-	jr z, .haveDropIndex
-	ld a, [hl]
-	cp d
-	jr z, .entryUsed
-	ld a, SPRITESTATEDATA1_LENGTH
-	add l
-	ld l, a
-	dec b
-	jr .checkAuthoredPictures
-.entryUsed
-	inc c
-	ld a, c
-	cp 9
-	jr c, .findUnusedWalkingEntry
-	; Static coverage requires every ordinary outside map to have a spare sheet.
-	; Suppress safely if future object data violates that contract.
-	xor a
-	ld [wSprite15StateData1 + SPRITESTATEDATA1_PICTUREID], a
-	ld [wSprite15StateData2 + SPRITESTATEDATA2_PICTUREID], a
-	jr .rebuildLoaderPictures
-.haveDropIndex
-	ld hl, wSpriteSet
-	ld a, c
-	add l
-	ld l, a
-	ld d, h
-	ld e, l
-	inc de
-	ld a, 8
-	sub c
-	ld b, a
-.removeWalkingEntry
-	ld a, b
-	and a
-	jr z, .shiftForFollower
-	ld a, [de]
-	inc de
-	ld [hli], a
-	dec b
-	jr .removeWalkingEntry
-.shiftForFollower
-	ld hl, wSpriteSet + 7
-	ld de, wSpriteSet + 8
-	ld b, 8
-.shiftWalkingEntries
-	ld a, [hld]
-	ld [de], a
-	dec de
-	dec b
-	jr nz, .shiftWalkingEntries
-	ld a, [wSprite15StateData1 + SPRITESTATEDATA1_PICTUREID]
-	ld [wSpriteSet], a
-
-	; The tile loader consumes the synthetic picture IDs in slots 1..11.
-	; Rebuild them from the adjusted fixed set so Pikachu is physically loaded
-	; into base 2 and every authored sheet retains its lookup/base agreement.
-.rebuildLoaderPictures
-	ld hl, wSprite01StateData2PictureID
-	ld de, wSpriteSet
-	ld b, SPRITE_SET_LENGTH
-.copyAdjustedSet
-	ld a, [de]
-	inc de
-	ld [hl], a
-	dec b
-	ret z
-	ld a, SPRITESTATEDATA2_LENGTH
-	add l
-	ld l, a
-	jr .copyAdjustedSet
 
 .isFollowerOutsideMap
 	ld a, [wSprite15StateData1 + SPRITESTATEDATA1_PICTUREID]

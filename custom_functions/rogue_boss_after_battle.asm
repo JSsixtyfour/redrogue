@@ -62,23 +62,19 @@ RogueBossAfterBattle::
 	ld hl, wMapSpriteExtraData
 	add hl, bc
 	ld a, [hl]                      ; talking sprite's trainer class
-	ld hl, RivalMiniBossAfterBattleText
 	cp OPP_RIVAL_MINIBOSS
 	jr z, .miniBoss
-	ld hl, GiovanniMiniBossAfterBattleText
 	cp OPP_GIOVANNI_MINIBOSS
+	jr z, .miniBoss
+	cp OPP_RED_MINIBOSS
+	jr z, .miniBoss
+	cp OPP_GREEN_MINIBOSS
 	ret nz
 .miniBoss
+	ld hl, .text
 	call PrintText
 	ld d, BOSS_AFTER_DONE
 	ret
-
-
-; Both lines are vanilla's own, reused rather than copied into this bank.
-RivalMiniBossAfterBattleText:
-	text_far _Route22RivalAfterBattleText1
-	text_end
-
-GiovanniMiniBossAfterBattleText:
-	text_far _RocketHideoutB4FGiovanniHopeWeMeetAgainText
+.text
+	text_far MiniBossAfterBattleText ; picks the line (custom_functions/miniboss_text.asm)
 	text_end

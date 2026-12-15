@@ -658,7 +658,14 @@ Some count only at the top of a band's levels; she redraws when one does not.
 **Her sets are not a table here.** `tools/gen_movesets.py` tags `TIER_CUP_LASS` onto every Pika Cup
 and Petit Cup set of her pool species and onto every set other trainers can never draw (none of its
 windows starts before that species' trainer evolution level), and emits the ones the TM gate cut
-entirely at levels 1-100. Her mix takes them at any level, each keeping its own source label.
+entirely, with their own grade and the level the gate opens them at (`lvl_max` 0 keeps every other
+trainer off them). Retired and excluded catalog rows are not hers. Each keeps its own source label.
+
+**She reaches up only when she must** (2026-12-15, `CupLassPickSet`): first a set the mon is old
+enough for, then the grades of that round's gym leader and any below (NORMAL in round 3, NORMAL and
+HARD in rounds 5 and 6), then the next grade up; when every set is above its level, the nearest one.
+Ties are drawn evenly. In round 6 each mon has `CUP_LASS_ELITE_ODDS` (1 in 5) to look for an ELITE set
+first, then HARD.
 
 **Band 2: rounds 3-4**
 - Fodder: Bellsprout, Bulbasaur, Charmander, Diglett, Drowzee, Ekans, Gastly, Geodude, Nidoran F, Nidoran M, Oddish, Paras, Pidgey, Poliwag, Rattata, Sandshrew, Spearow, Zubat

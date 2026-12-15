@@ -914,6 +914,8 @@ INCLUDE "custom_functions/turn_rewind.asm"
 INCLUDE "custom_functions/bridge_intimidate.asm"
 INCLUDE "custom_functions/special_encounter_policy.asm"
 INCLUDE "custom_functions/miniboss_stage.asm"
+INCLUDE "custom_functions/miniboss_text.asm" ; same section
+INCLUDE "custom_functions/outside_sprite_set.asm"
 INCLUDE "custom_functions/trainer_prize.asm"
 INCLUDE "custom_functions/protagonist_team.asm"
 INCLUDE "custom_functions/final_ai_trainer.asm"

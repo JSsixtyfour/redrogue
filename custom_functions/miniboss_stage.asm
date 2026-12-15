@@ -155,9 +155,9 @@ MiniBossApplyStageTrainer::
 ; to the boss's sprite BEFORE its tiles are loaded - the same technique the
 ; procedural cave/forest boss system uses (the ordering is load-bearing: writing
 ; PICTUREID after InitMapSprites would leave the wrong tiles loaded; see
-; FOREST_STATUS_AND_FIX_PLAN.md). The boss sprite is already in the map's sprite
-; set (that's part of what makes the map mini-boss-eligible), so no VRAM reload is
-; needed - this only points the object at an already-loaded tile slot.
+; FOREST_STATUS_AND_FIX_PLAN.md). Outdoors the
+; picture must also be in the map's fixed sprite set: AdjustOutsideSpriteSet
+; (outside_sprite_set.asm) puts it there when it is not.
 ;
 ; wMapSpriteExtraData (the trainer CLASS) is patched separately, later, by the
 ; route script - that's read at battle-engage time and is unaffected by this.
@@ -198,8 +198,13 @@ MiniBossStageSlots:
 	; The boss is a stage's 4th and last battle, in slot 5: slot 1 is padding.
 	db ROUTE_1, 5
 	db ROUTE_3, 5
+	db ROUTE_5, 5
+	db ROUTE_6, 5
 	db UNDERGROUND_PATH_WEST_EAST, 5
 	db ROUTE_9, 5
+	db ROUTE_12, 5
+	db ROUTE_13, 5
+	db ROUTE_15, 5
 	db ROUTE_25, 5
 	db DIGLETTS_CAVE, 5
 	db ROCK_TUNNEL_1F, 5

@@ -18,6 +18,7 @@ class YellowFollowerSliceTests(unittest.TestCase):
         cls.core = (ROOT / "engine/overworld/follower_yellow_test.asm").read_text()
         cls.main = (ROOT / "main.asm").read_text()
         cls.loader = (ROOT / "engine/overworld/map_sprites.asm").read_text()
+        cls.outside_set = (ROOT / "custom_functions/outside_sprite_set.asm").read_text()
         cls.update = (ROOT / "engine/overworld/sprite_collisions.asm").read_text()
         cls.healing = (ROOT / "engine/overworld/healing_machine.asm").read_text()
         cls.overworld = (ROOT / "home/overworld.asm").read_text()
@@ -547,15 +548,28 @@ class YellowFollowerSliceTests(unittest.TestCase):
             outside,
             r"(?s)call \.isFollowerOutsideMap\s+jr c, \.loadSpriteSet",
         )
+        # The adjustment itself is in outside_sprite_set.asm since 2026-12-15;
+        # test_miniboss_delivery compares the VRAM it produces with the sheets.
         self.assertRegex(
             outside,
-            r"(?s)call \.isFollowerOutsideMap\s+call c, "
-            r"\.insertFollowerIntoSpriteSet.*?\.insertFollowerIntoSpriteSet.*?"
-            r"\.findExistingFollowerEntry.*?cp d.*?jr z, \.haveDropIndex.*?cp 9.*?"
-            r"\.findUnusedWalkingEntry.*?ld a, \[wNumSprites\].*?"
-            r"\.checkAuthoredPictures.*?cp d.*?\.entryUsed.*?cp 9.*?"
-            r"ld hl, wSpriteSet \+ 7.*?"
-            r"ld de, wSpriteSet \+ 8.*?ld b, 8.*?"
+            r"(?s)rfarcall AdjustOutsideSpriteSet\s+ld hl, wSprite11StateData2PictureID",
+        )
+        self.assertRegex(
+            self.outside_set,
+            r"(?s)AdjustOutsideSpriteSet::\s+"
+            r"ld a, \[wSprite15StateData1 \+ SPRITESTATEDATA1_PICTUREID\]\s+and a\s+"
+            r"call nz, InsertFollowerIntoSpriteSet\s+call InsertBossIntoSpriteSet",
+        )
+        unused = self.outside_set.split("FindUnusedWalkingEntry:", 1)[1].split(
+            "InsertFollowerIntoSpriteSet:", 1
+        )[0]
+        self.assertIn("ld a, [wNumSprites]", unused)
+        self.assertIn("cp NUM_WALKING_SET_ENTRIES", unused)
+        insert = self.outside_set.split("\nInsertFollowerIntoSpriteSet:", 1)[1]
+        self.assertRegex(
+            insert,
+            r"(?s)\.findExistingFollowerEntry.*?cp d\s+jr z, \.haveDropIndex.*?"
+            r"call FindUnusedWalkingEntry\s+jr c, \.haveDropIndex.*?"
             r"ld a, \[wSprite15StateData1 \+ SPRITESTATEDATA1_PICTUREID\]\s+"
             r"ld \[wSpriteSet\], a",
         )
@@ -602,11 +616,11 @@ class YellowFollowerSliceTests(unittest.TestCase):
             r"db SPRITE_PIKACHU\s+db SPRITE_CHANSEY",
         )
         self.assertRegex(
-            outside,
+            self.outside_set,
             r"(?s)ld hl, wSprite01StateData2PictureID\s+"
             r"ld de, wSpriteSet\s+ld b, SPRITE_SET_LENGTH.*?"
-            r"\.copyAdjustedSet.*?ld \[hl\], a\s+dec b\s+ret z\s+"
-            r"ld a, SPRITESTATEDATA2_LENGTH",
+            r"\.copyAdjustedSet.*?ld \[hl\], a\s+"
+            r"ld a, SPRITESTATEDATA2_LENGTH.*?dec b\s+jr nz, \.copyAdjustedSet",
         )
         generic_loader = self.loader.split("LoadMapSpriteTilePatterns:", 1)[1].split(
             "InitOutsideMapSprites:", 1

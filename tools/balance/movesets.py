@@ -553,15 +553,44 @@ def level_candidates(mon: Mon, level: int) -> list[str]:
 
 
 def set_records(d: Data, key: tuple[str, int], level: int, mask: int, slack: int) -> list[SetRecord]:
-    """.recordPasses: tier & mask, lvl_min <= level <= lvl_max + slack; a mask of
-    exactly TIER_CUP_LASS (MIX_CUP_LASS) takes its records at any level."""
-    if mask == d.consts["TIER_CUP_LASS"]:
-        return [r for r in d.sets.get(key, ()) if r.tier & mask]
+    """.recordPasses: tier & mask, lvl_min <= level <= lvl_max + slack."""
     return [r for r in d.sets.get(key, ()) if r.tier & mask and r.lo <= level <= r.hi + slack]
 
 
-def passing_sets(d: Data, key: tuple[str, int], level: int, mask: int) -> tuple[list[SetRecord], str]:
-    """Exhaust both ELITE windows before trying HARD on the E4-only row."""
+def cup_lass_station(d: Data, round_index: int) -> int:
+    """The grades she may use without reaching up: the same round's gym leader's
+    (GYM_BAND<n>_MIX) and any below them."""
+    mix = d.mixes[d.gym_band[min(round_index // d.gym_band_rounds, d.num_bands - 1)]]
+    top = max(d.consts[t] for t in ("TIER_NORMAL", "TIER_HARD") if mix.tier_mask & d.consts[t])
+    return 2 * top - 1
+
+
+CUP_LASS_ELITE_ODDS = 51                # custom_functions/cup_lass.asm, of 256
+
+
+def cup_lass_sets(d: Data, key: tuple[str, int], level: int, round_index: int,
+                  elite: bool = False) -> list[SetRecord]:
+    """CupLassPickSet (custom_functions/cup_lass.asm): her records that reach least,
+    by levels short of lvl_min, then by grade (her station's, HARD, ELITE). elite =
+    the mon won the last round's CUP_LASS_ELITE_ODDS: its station is ELITE alone."""
+    station = d.consts["TIER_ELITE"] if elite else cup_lass_station(d, round_index)
+
+    def reach(r):
+        grade = 0 if r.tier & station else 1 if r.tier & d.consts["TIER_HARD"] else 2
+        return min(max(r.lo - level, 0), 62), grade
+
+    recs = [r for r in d.sets.get(key, ()) if r.tier & d.consts["TIER_CUP_LASS"]]
+    least = min(map(reach, recs), default=None)
+    return [r for r in recs if reach(r) == least]
+
+
+def passing_sets(d: Data, key: tuple[str, int], level: int, mask: int,
+                 round_index: int = 0, elite: bool = False) -> tuple[list[SetRecord], str]:
+    """Exhaust both ELITE windows before trying HARD on the E4-only row. The Cup
+    Lass's row ranks its records instead (cup_lass_sets), by round index."""
+    if mask == d.consts["TIER_CUP_LASS"]:
+        records = cup_lass_sets(d, key, level, round_index, elite)
+        return records, "exact" if records else "fallback"
     masks = (mask, d.consts["TIER_HARD"]) if mask == d.consts["TIER_ELITE"] else (mask,)
     for tier in masks:
         for slack, label in ((0, "exact"), (d.slack, "widened")):
@@ -770,7 +799,10 @@ def battle_movesets(d: Data, g: parse.GameData, cfg: model.Config, b: model.Batt
             if not allows_set(d, mix, cfg.difficulty, slot == len(b.mons) - 1, rng):
                 result = "skipped"
             else:
-                recs, result = passing_sets(d, key, level, mix.tier_mask)
+                round_index = model.round_of(g, b.count)
+                elite = (b.cup_lass and round_index == g.constants["CUP_LASS_LAST_ROUND"]
+                         and rng.randrange(256) < CUP_LASS_ELITE_ODDS)
+                recs, result = passing_sets(d, key, level, mix.tier_mask, round_index, elite)
                 if recs:
                     record = rng.choice(recs)
                     moves = [m for m in record.moves if m != "NO_MOVE"]

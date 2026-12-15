@@ -326,11 +326,31 @@ round's other route trainers. Her Pokémon are never fully evolved, and each is 
 already have evolved at its level: a Charmander at level 20 counts, an Omanyte at 25 does not. Evolutions
 by stone or trade count from level 35, or from the level they need if that is higher. She draws from 55
 species: 18 on the way to the 3rd gym (no Abra or Squirtle), all 55 for the 5th and 6th (no Magikarp or Weedle). Every one of her
-Pokémon uses a hand-picked set, whatever its level: a Pika Cup or Petit Cup set from Pokémon Stadium, or a
-set no other trainer can use because their copy of that Pokémon has evolved before the set's levels (514
-sets in all, such as Bulbasaur with Sleep Powder, Razor Leaf, Body Slam and Substitute).
+Pokémon uses a hand-picked set: a Pika Cup or Petit Cup set from Pokémon Stadium, or a set no other trainer
+can use because their copy of that Pokémon has evolved before the set's levels. She only reaches above her
+station when she has to. She looks first for a set the Pokémon is old enough for, of a grade that round's
+gym leader uses or lower: ordinary sets on the way to the 3rd gym, ordinary and hard ones for the 5th and
+6th. With none of those she takes the next grade up. On the way to the 6th gym, each of her Pokémon also has
+a 1 in 5 chance to look for an elite set first, then a hard one. Only when every set is above its level does
+she take the one closest to it (a level 20 Bulbasaur uses a level 22 set, such as Leech Seed, Toxic, Mega
+Drain and Tackle). On Hard that is about 4 Pokémon in 10 on the way to the 3rd gym, 1 in 6 for the 5th and
+none for the 6th.
 There is no bet and her prize money is normal; beating her also gives one HP Up, Protein, Iron, Carbos,
 Calcium or PP Up.
+
+**Red and Green.** Both can now be a route's mini-boss, next to the Rival, Giovanni and Koichi, on 20 of the
+22 routes (not Route 24 or the S.S. Anne). You never meet the one you play as. When every boss is available,
+the chance for each is 3 in 11 for the Rival and for Giovanni, 2 in 11 for Red and for Green, and 1 in 11
+for Koichi. They bring 3 Pokémon on the way to the 2nd gym, 4 for the 3rd and 4th, 5 for the 5th and 6th,
+and 6 for the 7th and 8th, at the levels of the other mini-bosses, and pay the same prize.
+
+- **Red** draws from a list of his own that grows during the run: the starters and a few classics first,
+  then Scyther and Aerodactyl, Snorlax, Lapras, Tauros and Gyarados, and near the end the legendary birds
+  (and beasts with Johto). His last Pokémon is always a Pikachu, about 20% higher in level than another
+  boss's best: 18 on the way to the 2nd gym and 61 for the 8th, on Hard.
+- **Green** has no list. The team follows the same rarity as the last trainer of the route, with one
+  Pokémon a step rarer.
+- Both avoid repeating a Pokémon's first type. Legendaries are exempt.
 
 ## EXP and levelling
 
@@ -493,9 +513,11 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-15 | - | **Every mini-boss pays the same prize.** The Rival, Giovanni and Koichi now all pay 150 times the level of their last Pokémon, plus the usual bonuses. The Rival paid 100, Giovanni 200 and Koichi 150. This includes the Rival on Victory Road |
-| 2026-12-15 | - | The EVERYTHING cheat opens the full Champion draw, both expansions and Endless mode. |
-| 2026-12-15 | - | **You can read which move was used before it misses or fails.** When a confusion, poison or paralysis move missed, “attack missed!” replaced “used Confuse Ray!” at once, so with instant text the move's name was never seen. Mist, Conversion and Transform did the same before “But, it failed!” The name now stays up for 30 frames (half a second) first, as it does for a missed attack, for both sides. Other status moves that waited 50 frames at this point, including Mimic, Leech Seed, Rest and Substitute, now wait 30 too. Hit chances are unchanged. |
+| 2026-12-15 | - | **Red and Green can be mini-bosses**, on 20 routes, with their own teams. You never meet the one you play as. |
+| 2026-12-15 | - | **The Cup Lass no longer uses any of her sets at any level.** Each of her Pokémon takes a set it is old enough for, of the grades that round's gym leader uses or lower (ordinary for the 3rd gym, ordinary and hard for the 5th and 6th), and a higher grade only if it has none. On the way to the 6th gym each also has a 1 in 5 chance to look for an elite set first. Only if every set is above its level does it take the closest one. Before, every set was equally likely at any level. Seven retired sets she could still use are gone (Ekans 3, Cubone 2, Growlithe 1, Shellder 1). |
+| 2026-12-15 | [`5fad3eda`](https://github.com/JSsixtyfour/redrogue/commit/5fad3eda) | **Every mini-boss pays the same prize.** The Rival, Giovanni and Koichi now all pay 150 times the level of their last Pokémon, plus the usual bonuses. The Rival paid 100, Giovanni 200 and Koichi 150. This includes the Rival on Victory Road |
+| 2026-12-15 | [`5fad3eda`](https://github.com/JSsixtyfour/redrogue/commit/5fad3eda) | The EVERYTHING cheat opens the full Champion draw, both expansions and Endless mode. |
+| 2026-12-15 | [`5fad3eda`](https://github.com/JSsixtyfour/redrogue/commit/5fad3eda) | **You can read which move was used before it misses or fails.** When a confusion, poison or paralysis move missed, “attack missed!” replaced “used Confuse Ray!” at once, so with instant text the move's name was never seen. Mist, Conversion and Transform did the same before “But, it failed!” The name now stays up for 30 frames (half a second) first, as it does for a missed attack, for both sides. Other status moves that waited 50 frames at this point, including Mimic, Leech Seed, Rest and Substitute, now wait 30 too. Hit chances are unchanged. |
 | 2026-12-15 | [`2bb2fdb7`](https://github.com/JSsixtyfour/redrogue/commit/2bb2fdb7) | **KO Defiance** now revives your last Pokémon at 60% of max HP, up from 50%. |
 | 2026-12-15 | [`2bbba561`](https://github.com/JSsixtyfour/redrogue/commit/2bbba561) | Generated trainer teams now limit each evolution family to one slot, including split evolutions and regional forms. |
 | 2026-12-15 | [`2bbba561`](https://github.com/JSsixtyfour/redrogue/commit/2bbba561) | **The Cup Lass also appears in Forests and Cemeteries.** On the way to the 3rd, 5th and 6th gyms, on Normal, Hard and Very Hard, she takes the Gambler's place in 1 Forest rest house in 5 and the possessed Channeler's in 1 Cemetery in 5. She fights and pays as she does elsewhere: no bet, and one HP Up, Protein, Iron, Carbos, Calcium or PP Up. She does not heal your party the way the Channeler does. **Her teams for the 3rd gym are a little easier:** they no longer include Abra or Squirtle, which still appear for the 5th and 6th |

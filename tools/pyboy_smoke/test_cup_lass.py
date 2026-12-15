@@ -8,8 +8,11 @@ in rounds 3 and 6 (the two edges of her window: rounds 4 and 7 have no wild area
     as drawn: never evolved, so never fully evolved for the run;
   - and under-evolved: another trainer's copy would already have evolved at its
     level (gen_movesets.trainer_evolve_level, the lint's mirror of the ROM rule);
-  - every slot carries one of her TIER_CUP_LASS sets for that species, whatever
-    its level (a set is not level-gated), with her origin id;
+  - every slot carries one of her TIER_CUP_LASS sets for that species, with its
+    origin id, and it is one that reaches least: a set the mon is old enough for
+    before any other, then her round's grades (the gym leader's), then the next
+    grade up (CupLassPickSet). In her last round some mons look for an ELITE
+    set first (CUP_LASS_ELITE_ODDS);
   - levels are the route's final trainer's (the PokeManiac's: FINAL_ROUTE_STEP);
   - she plays one AI tier above a Super Nerd fought in the same round, and her
     DVs meet that tier's floor;
@@ -58,10 +61,38 @@ def _final_route_levels(round_index: int) -> tuple[int, int]:
     return block[1] + block[6], block[1] + block[0] - 1 + block[6]
 
 
-def _cup_sets() -> dict[str, list[tuple[list[str], int]]]:
-    """{species: [(moves, origin id)]}: every record tools/gen_movesets.py tagged
+GRADES = (("TIER_BAD", "TIER_EASY", "TIER_NORMAL"), ("TIER_HARD",), ("TIER_ELITE",))
+
+
+def _station(round_index: int) -> int:
+    """The highest grade step that round's gym leader uses (GYM_BAND<n>_MIX's
+    tier mask in party_specs.asm): hers without reaching up."""
+    text = (REPO_ROOT / "data/trainers/party_specs.asm").read_text(encoding="utf-8")
+    band = round_index // int(re.search(r"^DEF GYM_BAND_ROUNDS\s+EQU (\d+)", text, re.M).group(1)) + 1
+    mix = re.search(rf"^DEF GYM_BAND{band}_MIX\s+EQU MIX_(\w+)", text, re.M).group(1)
+    row = re.search(rf"^\tmix [^;]*; {mix}$", text, re.M).group(0)
+    return max(i for i, names in enumerate(GRADES) if any(re.search(rf"\b{n}\b", row) for n in names))
+
+
+def _least_reach(sets, level: int, round_index: int, elite: bool = False):
+    """[(moves, origin)] of the sets she may pick at this level: fewest levels short
+    of lvl_min, then her round's grades alike, then the next grade up. elite = the
+    mon won her last round's roll: an ELITE set, then HARD, then the rest."""
+    station = _station(round_index)
+
+    def reach(rec):
+        if elite:
+            return max(rec[2] - level, 0), 0 if rec[4] & {"TIER_ELITE"} else \
+                1 if rec[4] & {"TIER_HARD"} else 2
+        return max(rec[2] - level, 0), 0 if rec[3] <= station else rec[3]
+    least = min(map(reach, sets), default=None)
+    return [rec[:2] for rec in sets if reach(rec) == least]
+
+
+def _cup_sets() -> dict[str, list[tuple[list[str], int, int, int, set[str]]]]:
+    """{species: [(moves, origin id, lvl_min, grade step, tiers)]}: every record tools/gen_movesets.py tagged
     TIER_CUP_LASS (tag_cup_lass), with the origin label it keeps."""
-    out: dict[str, list[tuple[list[str], int]]] = {}
+    out: dict[str, list[tuple[list[str], int, int, int, set[str]]]] = {}
     species = None
     text = (REPO_ROOT / "data/trainers/movesets.asm").read_text(encoding="utf-8")
     for line in text.splitlines():
@@ -72,12 +103,14 @@ def _cup_sets() -> dict[str, list[tuple[list[str], int]]]:
         m = re.match(r"\s*db (\w+), (\w+), (\w+), (\w+), ([\w |]+), (\d+), (\d+), (\d+)", line)
         if m and species and "TIER_CUP_LASS" in m.group(5):
             moves = [mv for mv in m.group(1, 2, 3, 4) if mv != "NO_MOVE"]
-            out.setdefault(species, []).append((moves, int(m.group(6))))
+            tiers = {t.strip() for t in m.group(5).split("|")}
+            grade = next(i for i, names in enumerate(GRADES) if tiers & set(names))
+            out.setdefault(species, []).append((moves, int(m.group(6)), int(m.group(7)), grade, tiers))
     return out
 
 
 def _only_hers() -> dict[str, list[tuple[list[str], int]]]:
-    """The records emitted for her alone (`; cup lass`: TIER_CUP_LASS and nothing else)."""
+    """The records emitted for her alone (`; cup lass`: lvl_max 0)."""
     out: dict[str, list[tuple[list[str], int]]] = {}
     species = None
     text = (REPO_ROOT / "data/trainers/movesets.asm").read_text(encoding="utf-8")
@@ -86,7 +119,7 @@ def _only_hers() -> dict[str, list[tuple[list[str], int]]]:
         if m:
             species = m.group(1)
             continue
-        m = re.match(r"\s*db (\w+), (\w+), (\w+), (\w+), TIER_CUP_LASS, (\d+), ", line)
+        m = re.match(r"\s*db (\w+), (\w+), (\w+), (\w+), [\w |]+, (\d+), \d+, 0 ; cup lass", line)
         if m and species:
             out.setdefault(species, []).append(
                 ([mv for mv in m.group(1, 2, 3, 4) if mv != "NO_MOVE"], int(m.group(5))))
@@ -167,14 +200,124 @@ class CupLassPartyTest(HarnessTestCase):
                         self.assertTrue(any(self.groups.get(t) == "kanto"
                                             for t in self.graph.get(sp, [])),
                                         "{} is fully evolved in a Kanto run".format(sp))
-                        self.assertIn((mon["moves"], mon["origin"]), self.sets.get(sp, []),
-                                      "{} L{} moves {} are not one of her sets".format(
+                        self.assertIn((mon["moves"], mon["origin"]),
+                                      _least_reach(self.sets.get(sp, []), mon["level"], round_index)
+                                      + (_least_reach(self.sets.get(sp, []), mon["level"], round_index, True)
+                                         if round_index == RAM["CUP_LASS_LAST_ROUND"] else []),
+                                      "{} L{} moves {} are not one of her sets nearest its level".format(
                                           sp, mon["level"], mon["moves"]))
                         self.assertLessEqual(gen_movesets.trainer_evolve_level(sp), mon["level"],
                                              "{} L{} is not under-evolved".format(sp, mon["level"]))
                         self.assertTrue(lo <= mon["level"] <= hi,
                                         "{} L{} outside the final route step's {}-{}".format(
                                             sp, mon["level"], lo, hi))
+
+    def test_her_grade_follows_the_round(self) -> None:
+        """The expectation itself: her first and last rounds differ."""
+        self.assertEqual([_station(r) for r in EDGE_ROUNDS], [0, 1])
+
+    def _pick_cases(self, round_index):
+        """{label: (species, level)}: one per rung of her ladder, found in the data."""
+        cases = {}
+        for sp, sets in sorted(self.sets.items()):
+            for level in range(17, 41):
+                fits = [rec for rec in sets if rec[2] <= level]
+                if fits:
+                    lowest = min(rec[3] for rec in fits)
+                    label = "old enough, grade step {}".format(lowest)
+                    # A tie, and a set the rule must refuse, or the case proves nothing.
+                    picks = _least_reach(sets, level, round_index)
+                    useful = len(picks) < len(sets)
+                    if lowest == 0:       # a HARD set it may (late) or may not (early) use
+                        useful = useful and len(picks) > 1 and {r[3] for r in fits} >= {0, 1}
+                else:
+                    label, useful = "reaches up", len(sets) > 1
+                if useful:
+                    cases.setdefault(label, (sp, level))
+        return cases
+
+    def test_set_reaches_up_only_when_it_must(self) -> None:
+        """CupLassPickSet on each rung, against a real record array: only the sets
+        that reach least come back, and every one of them does."""
+        import io
+        h = self.harness
+        ids = {name: value for value, name in self.species_name.items()}
+        bank, index = h.symbols.get("MovesetSpeciesIndex")
+        h.park_before_hijack()
+        base = io.BytesIO()
+        h.save_state(base)
+        cases = []
+        for round_index in EDGE_ROUNDS:
+            found = self._pick_cases(round_index)
+            self.assertEqual(sorted(found), ["old enough, grade step 0", "old enough, grade step 1",
+                                             "old enough, grade step 2", "reaches up"])
+            cases += [(label, round_index, *case, False) for label, case in found.items()]
+        # Her last round's ELITE roll won: a mon with an ELITE-only set and others, and one
+        # with no ELITE set it is old enough for, which must take a HARD one.
+        last = RAM["CUP_LASS_LAST_ROUND"]
+        for label, test in (
+                ("elite roll, has one", lambda fits: any(r[4] & {"TIER_ELITE"} and r[3] == 2 for r in fits)
+                    and any(r[3] < 2 for r in fits)),
+                ("elite roll, has none", lambda fits: not any(r[4] & {"TIER_ELITE"} for r in fits)
+                    and {r[3] for r in fits} >= {0, 1})):
+            cases.append((label, last, *next(
+                (sp, level) for sp, sets in sorted(self.sets.items()) for level in range(37, 41)
+                if test([r for r in sets if r[2] <= level])), True))
+        forced = {}
+        h.register_hook("CupLassPickSet.eliteRoll",
+                        lambda _c: setattr(h.pyboy.register_file, "A", forced["a"]))
+        for label, round_index, species, level, elite in cases:
+            forced["a"] = 0 if elite else 255
+            want = _least_reach(self.sets[species], level, round_index, elite)
+            got = set()
+            for i in range(16 * len(want)):
+                base.seek(0)
+                h.load_state(base)
+                h.seed_rng((i * 7 + 1, (i * 13) ^ 0xA5, level, 1))
+                entry = [h.pyboy.memory[bank, index + ids[species] * 4 + n] for n in range(4)]
+                for n, value in enumerate(entry):
+                    h.write8("wPartyGenCandidates", value, offset=n)
+                h.write8("wCurEnemyLevel", level)
+                h.write8("wEndlessDepth", 0)
+                h.write8("wBattleCount", round_index * R + 1)
+                found = h.call_routine("CupLassPickSet",
+                                       capture=lambda hh: bool(hh.pyboy.register_file.F & 0x10))
+                self.assertTrue(found, f"{label}: {species} L{level} found no set")
+                record = h.read_bytes("wPartyGenCandidates", 8, offset=4)
+                got.add((tuple(self.move_name[m] for m in record[:4] if m), record[5]))
+            with self.subTest(case=label, round=round_index + 1, species=species, level=level):
+                self.assertEqual(got, {(tuple(moves), origin) for moves, origin in want})
+
+    def test_elite_roll_only_in_her_last_round(self) -> None:
+        """About CUP_LASS_ELITE_ODDS/256 of picks have ELITE as their station in her
+        last round, and none before it."""
+        import io
+        h = self.harness
+        ids = {name: value for value, name in self.species_name.items()}
+        bank, index = h.symbols.get("MovesetSpeciesIndex")
+        entry = [h.pyboy.memory[bank, index + ids["PIKACHU"] * 4 + n] for n in range(4)]
+        text = (REPO_ROOT / "constants/party_spec_constants.asm").read_text(encoding="utf-8")
+        elite = 1 << int(re.search(r"^DEF TIER_ELITE\s+EQU 1 << (\d+)", text, re.M).group(1))
+        h.park_before_hijack()
+        base = io.BytesIO()
+        h.save_state(base)
+        last, samples = RAM["CUP_LASS_LAST_ROUND"], 128
+        hits = {}
+        for round_index in (RAM["CUP_LASS_FIRST_ROUND"], last - 1, last):
+            hits[round_index] = 0
+            for i in range(samples):
+                base.seek(0)
+                h.load_state(base)
+                h.seed_rng((i * 7 + 1, (i * 13) ^ 0xA5, i, 1))
+                for n, value in enumerate(entry):
+                    h.write8("wPartyGenCandidates", value, offset=n)
+                h.write8("wCurEnemyLevel", 38)
+                h.write8("wEndlessDepth", 0)
+                h.write8("wBattleCount", round_index * R + 1)
+                h.call_routine("CupLassPickSet")
+                hits[round_index] += h.read8("wPartyGenTMCount") == elite
+        self.assertEqual([hits[r] for r in hits if r != last], [0, 0], hits)
+        self.assertTrue(0.1 <= hits[last] / samples <= 0.3, hits)
 
     def test_one_tier_up_with_its_dv_floor(self) -> None:
         for round_index in EDGE_ROUNDS:

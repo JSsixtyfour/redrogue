@@ -220,13 +220,13 @@ ViridianForestYoungster5BattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .Vanilla
 	ret z
-	ld hl, .GiovanniMiniBoss
+	ld hl, .MiniBoss
 	ret
 .Vanilla
 	text_far _ViridianForestYoungster5BattleText
 	text_end
-.GiovanniMiniBoss
-	text_far _RocketHideoutB4FGiovanniImpressedYouGotHereText
+.MiniBoss
+	text_far MiniBossBattleText
 	text_end
 
 ViridianForestYoungster5EndBattleText:
@@ -235,13 +235,13 @@ ViridianForestYoungster5EndBattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .Vanilla
 	ret z
-	ld hl, .GiovanniMiniBoss
+	ld hl, .MiniBoss
 	ret
 .Vanilla
 	text_far _ViridianForestYoungster5EndBattleText
 	text_end
-.GiovanniMiniBoss
-	text_far _GiovanniMiniBossEndBattleText
+.MiniBoss
+	text_far MiniBossEndBattleText
 	text_end
 
 ViridianForestYoungster5AfterBattleText:

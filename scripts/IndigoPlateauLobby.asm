@@ -159,8 +159,7 @@ LobbyDoor1SignText:
 	ld a, [wRogueFlagsBitfield]
 	bit BIT_MINIBOSS_DOOR, a
 	jr nz, .noMiniBoss            ; door 2 is the boss door, not this one
-	ld a, [wRogueDoor1]           ; this door's item category (0-3)
-	call LobbyMiniBossSign        ; hl -> "boss + reward category" combined text
+	ld hl, LobbyMiniBossSign
 	ret
 .noMiniBoss
 ; Gym next: door 1 is the first of the two latched gyms (or the single hidden
@@ -225,8 +224,7 @@ LobbyDoor2SignText:
 	ld a, [wRogueFlagsBitfield]
 	bit BIT_MINIBOSS_DOOR, a
 	jr z, .noMiniBoss             ; door 1 is the boss door, not this one
-	ld a, [wRogueDoor2]           ; this door's item category (0-3)
-	call LobbyMiniBossSign        ; hl -> "boss + reward category" combined text
+	ld hl, LobbyMiniBossSign
 	ret
 .noMiniBoss
 	ld a, [wRogueFlagsBitfield]
@@ -674,130 +672,10 @@ LobbyBridgeSignTable:
 	line "LAB@"
 	text_end
 
-; Optional door number, named encounter, then item prize. The far text keeps these
-; permutations out of the tight map bank. Preserve bc, the live text cursor.
-; INPUT: a = item category; type and door come from wRogueFlagsBitfield.
+; The boss door's sign. Who, which door and which prize are all read by the far
+; text (custom_functions/miniboss_text.asm). Keeps bc, the live text cursor.
 LobbyMiniBossSign:
-	ld e, a
-	ld a, [wRogueFlagsBitfield]
-	and MINIBOSS_TYPE_MASK
-	swap a
-	dec a
-	add a
-	add a
-	add e
-	ld e, a
-	ld a, [wRogueFlagsBitfield]
-	bit BIT_MINIBOSS_DOOR, a
-	jr z, .doorReady
-	ld a, e
-	add 12
-	ld e, a
-.doorReady
-	ld d, 0
-	ld hl, .texts
-	add hl, de
-	add hl, de
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
-	ret
-.texts
-	dw .LobbyDoor1RivalHealing
-	dw .LobbyDoor1RivalStat
-	dw .LobbyDoor1RivalTM
-	dw .LobbyDoor1RivalMoney
-	dw .LobbyDoor1GiovanniHealing
-	dw .LobbyDoor1GiovanniStat
-	dw .LobbyDoor1GiovanniTM
-	dw .LobbyDoor1GiovanniMoney
-	dw .LobbyDoor1KarateHealing
-	dw .LobbyDoor1KarateStat
-	dw .LobbyDoor1KarateTM
-	dw .LobbyDoor1KarateMoney
-	dw .LobbyDoor2RivalHealing
-	dw .LobbyDoor2RivalStat
-	dw .LobbyDoor2RivalTM
-	dw .LobbyDoor2RivalMoney
-	dw .LobbyDoor2GiovanniHealing
-	dw .LobbyDoor2GiovanniStat
-	dw .LobbyDoor2GiovanniTM
-	dw .LobbyDoor2GiovanniMoney
-	dw .LobbyDoor2KarateHealing
-	dw .LobbyDoor2KarateStat
-	dw .LobbyDoor2KarateTM
-	dw .LobbyDoor2KarateMoney
-.LobbyDoor1RivalHealing
-	text_far _LobbyDoor1RivalHealingText
-	text_end
-.LobbyDoor1RivalStat
-	text_far _LobbyDoor1RivalStatText
-	text_end
-.LobbyDoor1RivalTM
-	text_far _LobbyDoor1RivalTMText
-	text_end
-.LobbyDoor1RivalMoney
-	text_far _LobbyDoor1RivalMoneyText
-	text_end
-.LobbyDoor1GiovanniHealing
-	text_far _LobbyDoor1GiovanniHealingText
-	text_end
-.LobbyDoor1GiovanniStat
-	text_far _LobbyDoor1GiovanniStatText
-	text_end
-.LobbyDoor1GiovanniTM
-	text_far _LobbyDoor1GiovanniTMText
-	text_end
-.LobbyDoor1GiovanniMoney
-	text_far _LobbyDoor1GiovanniMoneyText
-	text_end
-.LobbyDoor1KarateHealing
-	text_far _LobbyDoor1KarateHealingText
-	text_end
-.LobbyDoor1KarateStat
-	text_far _LobbyDoor1KarateStatText
-	text_end
-.LobbyDoor1KarateTM
-	text_far _LobbyDoor1KarateTMText
-	text_end
-.LobbyDoor1KarateMoney
-	text_far _LobbyDoor1KarateMoneyText
-	text_end
-.LobbyDoor2RivalHealing
-	text_far _LobbyDoor2RivalHealingText
-	text_end
-.LobbyDoor2RivalStat
-	text_far _LobbyDoor2RivalStatText
-	text_end
-.LobbyDoor2RivalTM
-	text_far _LobbyDoor2RivalTMText
-	text_end
-.LobbyDoor2RivalMoney
-	text_far _LobbyDoor2RivalMoneyText
-	text_end
-.LobbyDoor2GiovanniHealing
-	text_far _LobbyDoor2GiovanniHealingText
-	text_end
-.LobbyDoor2GiovanniStat
-	text_far _LobbyDoor2GiovanniStatText
-	text_end
-.LobbyDoor2GiovanniTM
-	text_far _LobbyDoor2GiovanniTMText
-	text_end
-.LobbyDoor2GiovanniMoney
-	text_far _LobbyDoor2GiovanniMoneyText
-	text_end
-.LobbyDoor2KarateHealing
-	text_far _LobbyDoor2KarateHealingText
-	text_end
-.LobbyDoor2KarateStat
-	text_far _LobbyDoor2KarateStatText
-	text_end
-.LobbyDoor2KarateTM
-	text_far _LobbyDoor2KarateTMText
-	text_end
-.LobbyDoor2KarateMoney
-	text_far _LobbyDoor2KarateMoneyText
+	text_far MiniBossSignText
 	text_end
 
 IndigoPlateauLobbyNurseText:

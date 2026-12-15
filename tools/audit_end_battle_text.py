@@ -45,9 +45,13 @@ ROOT = Path(__file__).resolve().parent.parent
 WIDTH = 18
 RIVAL_CLASSES = {"RIVAL1", "RIVAL2", "RIVAL3", "RIVAL_MINIBOSS"}
 NAME_LEN = 7  # <PLAYER>, <RIVAL>, wRivalName, wPlayerName
-# Local label of a mini-boss handler branch -> the class that battle really uses.
-MINIBOSS_BRANCH_CLASS = {"GiovanniMiniBoss": "GIOVANNI_MINIBOSS",
-                         "RivalMiniBoss": "RIVAL_MINIBOSS"}
+# The stages' `.MiniBoss` branches all lead to MiniBossEndBattleText
+# (custom_functions/miniboss_text.asm), which picks one of these by who was
+# offered. Each is measured once, against its own class's name.
+MINIBOSS_TEXTS = {"RIVAL_MINIBOSS": "_Route22Rival1DefeatedText",
+                  "GIOVANNI_MINIBOSS": "_GiovanniMiniBossEndBattleText",
+                  "RED_MINIBOSS": "_RedMiniBossEndBattleText",
+                  "GREEN_MINIBOSS": "_GreenMiniBossEndBattleText"}
 # text_ram buffers whose width is known well enough to count.
 RAM_WIDTH = {"wPlayerName": NAME_LEN, "wRivalName": NAME_LEN,
              "wNameBuffer": 10, "wStringBuffer": 10}
@@ -346,13 +350,17 @@ def main(argv):
             targets = [t for t in handler_targets(label, cmds) if t in idx]
         if targets:
             for t in targets:
+                if t.endswith(".MiniBoss"):
+                    continue  # measured below, per boss
                 tkind, tcmds = body_at(idx, t)
-                # custom_functions/miniboss.asm swaps the map trainer's class for
-                # the mini-boss's, so that branch prints the mini-boss's name.
-                tcls = MINIBOSS_BRANCH_CLASS.get(t.split(".")[-1], cls)
-                sources.append((where, f"{label} -> {t}", tcls, tkind, tcmds, wrapper_holds(idx, t)))
+                sources.append((where, f"{label} -> {t}", cls, tkind, tcmds, wrapper_holds(idx, t)))
         else:
             sources.append((where, label, cls, kind, cmds, False))
+    picker = (ROOT / "custom_functions/miniboss_text.asm").read_text(encoding="utf-8")
+    for cls, label in MINIBOSS_TEXTS.items():
+        assert label in picker, f"MiniBossEndBattleText no longer uses {label}"
+        kind, cmds = body_at(idx, label)
+        sources.append(("custom_functions/miniboss_text.asm", label, cls, kind, cmds, False))
     for where, label, cls, kind, cmds, jingle in sources:
         name, nlen = names.get(cls, ("?", 13)) if cls else ("?", 0)
         prefix = nlen + 2

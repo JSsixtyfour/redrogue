@@ -146,13 +146,13 @@ UndergroundPathWestEastCueBallBattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .CueBall
 	ret z
-	ld hl, .GiovanniMiniBoss
+	ld hl, .MiniBoss
 	ret
 .CueBall
 	text_far _UndergroundPathWestEastCueBallBattleText
 	text_end
-.GiovanniMiniBoss
-	text_far _RocketHideoutB4FGiovanniImpressedYouGotHereText
+.MiniBoss
+	text_far MiniBossBattleText
 	text_end
 UndergroundPathWestEastCueBallEndBattleText:
 	text_asm
@@ -160,13 +160,13 @@ UndergroundPathWestEastCueBallEndBattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .CueBall
 	ret z
-	ld hl, .GiovanniMiniBoss
+	ld hl, .MiniBoss
 	ret
 .CueBall
 	text_far _UndergroundPathWestEastCueBallEndBattleText
 	text_end
-.GiovanniMiniBoss
-	text_far _GiovanniMiniBossEndBattleText
+.MiniBoss
+	text_far MiniBossEndBattleText
 	text_end
 UndergroundPathWestEastCueBallAfterBattleText:
 	; Reward menu only once all four are beaten; otherwise (and after the

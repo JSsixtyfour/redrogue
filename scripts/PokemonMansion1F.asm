@@ -284,13 +284,13 @@ PokemonMansion1FScientist2BattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .Normal
 	ret z
-	ld hl, .RivalMiniBoss
+	ld hl, .MiniBoss
 	ret
 .Normal
 	text_far _PokemonMansion1FScientist2BattleText
 	text_end
-.RivalMiniBoss
-	text_far _CeruleanCityRivalPreBattleText
+.MiniBoss
+	text_far MiniBossBattleText
 	text_end
 
 PokemonMansion1FScientist2EndBattleText:
@@ -299,13 +299,13 @@ PokemonMansion1FScientist2EndBattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .Normal
 	ret z
-	ld hl, .RivalMiniBoss
+	ld hl, .MiniBoss
 	ret
 .Normal
 	text_far _PokemonMansion1FScientist2EndBattleText
 	text_end
-.RivalMiniBoss
-	text_far _Route22Rival1DefeatedText
+.MiniBoss
+	text_far MiniBossEndBattleText
 	text_end
 
 PokemonMansion1FScientist2AfterBattleText:

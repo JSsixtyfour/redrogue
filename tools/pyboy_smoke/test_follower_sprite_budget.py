@@ -140,6 +140,19 @@ class FollowerSpriteBudgetTests(unittest.TestCase):
                         f"{paths_by_map[map_name]}",
                     )
 
+    def test_outdoor_boss_stages_have_a_second_spare_entry(self):
+        """Red and Green are in no outdoor set: they need an entry besides the follower's."""
+        sizes = sprite_sizes()
+        sprite_sets, map_sets, pictures_by_map, _ = outdoor_sprite_contracts()
+        source = (ROOT / "custom_functions/miniboss_stage.asm").read_text(encoding="utf-8")
+        stages = {m for m in re.findall(r"^\tdb (\w+), 5$", source, re.M) if m in map_sets}
+        self.assertEqual(len(stages), 9)
+        for map_name in stages:
+            walking = {p for p in pictures_by_map[map_name] if sizes[p] == 12}
+            for set_name in map_sets[map_name]:
+                with self.subTest(map=map_name, sprite_set=set_name):
+                    self.assertGreaterEqual(len(set(sprite_sets[set_name][:9]) - walking), 2)
+
     def test_checkpoint_c_reservation_is_contained_to_safe_maps(self):
         loader = (ROOT / "engine/overworld/map_sprites.asm").read_text()
         self.assertIn(

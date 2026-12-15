@@ -744,16 +744,21 @@ Debug2GiftFloraText:      db "FLORAGROTTO@"
 Debug2GiftOaksLabText:    db "   OAKS LAB@"
 
 ; These two are short enough to be worth writing inline.
-; KEEP IN SYNC with MINIBOSS_RIVAL/GIOVANNI/KARATE (constants/ram_constants.asm).
-; The count above follows MINIBOSS_MAX_ROLLABLE_TYPE, which now includes Karate.
+; KEEP IN SYNC with MINIBOSS_* (constants/ram_constants.asm). The player's own
+; double can be chosen here, but the lobby then rolls another boss.
 Debug2MiniBossNames:
 	dw Debug2MiniBossRivalText
 	dw Debug2MiniBossGiovanniText
 	dw Debug2MiniBossKarateText
+	dw Debug2MiniBossRedText
+	dw Debug2MiniBossGreenText
+	ASSERT @ - Debug2MiniBossNames == NUM_MINIBOSS_TYPES * 2
 
 Debug2MiniBossRivalText:    db "      RIVAL@"
 Debug2MiniBossGiovanniText: db "   GIOVANNI@"
 Debug2MiniBossKarateText:   db "     KARATE@"
+Debug2MiniBossRedText:      db "        RED@"
+Debug2MiniBossGreenText:    db "      GREEN@"
 
 ; KEEP IN SYNC with WildAreaTypeMaps (custom_functions/wild_area_selection.asm).
 Debug2WildAreaNames:

@@ -2245,6 +2245,9 @@ PartyGenApplySetMovesetMask:
 	ld a, [wPartyGenCandidates + 2]
 	and a
 	jp z, .noMatch                  ; this species has no curated sets at all
+	ld a, [wPartyGenTMUsed]
+	cp TIER_CUP_LASS                ; MIX_CUP_LASS asks for it alone
+	jr z, .cupLass
 
 	xor a
 	ld [wPartyGenCandidates + 13], a ; exact window first: no slack
@@ -2305,6 +2308,12 @@ PartyGenApplySetMovesetMask:
 ; No bound check on i here: pass 1 already proved at least (target+1) records
 ; among the first `count` pass the SAME filter, so pass 2 finding its target
 ; before i reaches count is guaranteed, not merely hoped for.
+
+; The Cup Lass ranks her sets instead of filtering them (custom_functions/
+; cup_lass.asm): carry = the chosen record is in wPartyGenCandidates+4..11.
+.cupLass
+	rfarcall CupLassPickSet
+	jr nc, .noMatch
 .pass2Found:
 	ld a, [wPartyGenCandidates + 9] ; origin_id = this set's LossOriginLabels index
 	call PartyGenRecordOrigin
@@ -2423,12 +2432,6 @@ PartyGenApplySetMovesetMask:
 	ld hl, wPartyGenTMUsed          ; set_tier_mask
 	and [hl]
 	jr z, .recordFail
-; The Cup Lass (MIX_CUP_LASS asks for TIER_CUP_LASS alone) shows sets other
-; trainers cannot reach because their copy evolved before the set's levels, so
-; her records pass at any level (tools/gen_movesets.py tags them).
-	ld a, [hl]
-	cp TIER_CUP_LASS
-	jr z, .anyLevel
 	call .setLevel
 	ld hl, wPartyGenCandidates + 10 ; lvl_min
 	cp [hl]
@@ -2443,7 +2446,6 @@ PartyGenApplySetMovesetMask:
 	ld a, d
 	cp h
 	jr c, .recordFail                 ; lvl_max + slack_below < level
-.anyLevel
 	scf
 	ret
 .recordFail:

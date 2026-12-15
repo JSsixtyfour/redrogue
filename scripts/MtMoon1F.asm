@@ -176,13 +176,13 @@ MtMoon1FHikerBattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .Vanilla
 	ret z
-	ld hl, .GiovanniMiniBoss
+	ld hl, .MiniBoss
 	ret
 .Vanilla
 	text_far _MtMoon1FHikerBattleText
 	text_end
-.GiovanniMiniBoss
-	text_far _RocketHideoutB4FGiovanniImpressedYouGotHereText
+.MiniBoss
+	text_far MiniBossBattleText
 	text_end
 
 MtMoon1FHikerEndBattleText:
@@ -191,13 +191,13 @@ MtMoon1FHikerEndBattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .Vanilla
 	ret z
-	ld hl, .GiovanniMiniBoss
+	ld hl, .MiniBoss
 	ret
 .Vanilla
 	text_far _MtMoon1FHikerEndBattleText
 	text_end
-.GiovanniMiniBoss
-	text_far _GiovanniMiniBossEndBattleText
+.MiniBoss
+	text_far MiniBossEndBattleText
 	text_end
 
 MtMoon1FHikerAfterBattleText:

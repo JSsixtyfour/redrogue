@@ -639,7 +639,7 @@ def _curated_runs():
                 runs[name] = []
         elif name:
             r = _RECORD_RE.match(line)
-            if r:
+            if r and int(r.group(8)):   # lvl_max 0: the Cup Lass's alone, no window passes it
                 runs[name].append((list(r.group(i) for i in range(1, 5)),
                                    {t.strip() for t in r.group(5).split("|")},
                                    int(r.group(7)), int(r.group(8))))

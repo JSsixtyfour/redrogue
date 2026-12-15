@@ -472,9 +472,8 @@ ASSERT MINIBOSS_COUNT_MASK | MINIBOSS_DEFEATED_MASK | (1 << BIT_MINIBOSS_OFFER_E
 ASSERT MINIBOSS_COUNT_MASK + MINIBOSS_DEFEATED_MASK + (1 << BIT_MINIBOSS_OFFER_EXT) == $ff
 
 ; Highest type the lobby (and Debug 2) may offer. A type joins only when its
-; whole encounter works: sign, sprite, team, text. RED and GREEN are built but
-; not delivered yet (RED_GREEN_SOL_EXECUTION_PLAN_2026-12-14.md, phase 5).
-DEF MINIBOSS_MAX_ROLLABLE_TYPE EQU MINIBOSS_KARATE
+; whole encounter works: sign, sprite, team, text.
+DEF MINIBOSS_MAX_ROLLABLE_TYPE EQU MINIBOSS_GREEN
 
 ; Registry set-number modes. The team itself is the round's party spec
 ; (party_specs.asm miniboss_records); the set number only moves the off-type

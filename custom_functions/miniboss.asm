@@ -50,8 +50,8 @@ MiniBossPickTable:
 RivalMaps:
 	; ONLY maps whose stage script calls MiniBossApplyStageTrainer (the
 	; encounter hook) belong here, so a door never promises a boss that can't
-	; appear. Excludes Giovanni's maps, USS Anne, Route 24's nugget gate, and
-	; the sprite-set-incompatible outdoor routes 6/12/13/15 and split Route 5.
+	; appear. His own list, kept as it was: Routes 5, 6, 12, 13 and 15 carry the
+	; hook for Red and Green, and would serve him too.
 	db ROUTE_1
 	db ROUTE_3
 	db ROUTE_9
@@ -65,8 +65,7 @@ RivalMaps:
 	db SEAFOAM_ISLANDS_1F
 	db -1
 GiovanniMaps:
-	; Giovanni is indoor-only (SPRITE_GIOVANNI is in no outdoor sprite set) and
-	; stays exclusive to these dungeon maps (never in RivalMaps).
+	; Giovanni keeps to these dungeon maps (never in RivalMaps).
 	db MT_MOON_1F
 	db UNDERGROUND_PATH_WEST_EAST
 	db VIRIDIAN_FOREST

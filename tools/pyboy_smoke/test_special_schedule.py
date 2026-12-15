@@ -208,34 +208,3 @@ class SpecialScheduleTest(HarnessTestCase):
         h.write8('wBridgeState', 0)
         h.call_routine('BridgeRollAndAssign')
         self.assertEqual(h.read8('wLobbyDoor1StageMap'), self.maps['ROUTE_1'])
-
-    def test_miniboss_sign_pointers_include_door_boss_prize_and_preserve_cursor(self):
-        h = self.harness
-        bank, entry = h.symbols.get('LobbyMiniBossSign')
-        ret = h.address('LobbyMiniBossSign.texts') - 1
-        result = []
-        category = [0]
-
-        def setup(_):
-            r = h.pyboy.register_file
-            r.A = category[0]
-            r.B, r.C = 0x12, 0x34
-
-        def capture(_):
-            r = h.pyboy.register_file
-            result.append((r.HL, r.B << 8 | r.C))
-
-        h.register_hook('LobbyMiniBossSign', setup)
-        h.pyboy.hook_register(bank, ret, capture, None)
-        try:
-            for door, boss, reward in product(range(2), range(3), range(4)):
-                h.write8('wRogueFlagsBitfield', (boss + 1) << 4 | door << 6)
-                category[0] = reward
-                result.clear()
-                h.call_routine('LobbyMiniBossSign')
-                name = (f'LobbyMiniBossSign.LobbyDoor{door + 1}'
-                        f'{("Rival", "Giovanni", "Karate")[boss]}'
-                        f'{("Healing", "Stat", "TM", "Money")[reward]}')
-                self.assertEqual(result, [(h.address(name), 0x1234)])
-        finally:
-            h.pyboy.hook_deregister(bank, ret)

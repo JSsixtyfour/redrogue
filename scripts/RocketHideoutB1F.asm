@@ -169,7 +169,7 @@ RocketHideoutB1FRocket5EndBattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .Vanilla
 	ret z
-	ld hl, .GiovanniMiniBoss
+	ld hl, .MiniBoss
 	ret
 .Vanilla
 	text_far _RocketHideoutB1FRocket5EndBattleText
@@ -180,8 +180,8 @@ RocketHideoutB1FRocket5EndBattleText:
 .prompt_end1
 	text_promptbutton
 	text_end
-.GiovanniMiniBoss
-	text_far _GiovanniMiniBossEndBattleText
+.MiniBoss
+	text_far MiniBossEndBattleText
 	text_asm
 	SetEvent EVENT_BEAT_ROCKET_HIDEOUT_1_TRAINER_3
 	ld hl, .end2
@@ -231,13 +231,13 @@ RocketHideoutB1FRocket5BattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .Vanilla
 	ret z
-	ld hl, .GiovanniMiniBoss
+	ld hl, .MiniBoss
 	ret
 .Vanilla
 	text_far _RocketHideoutB1FRocket5BattleText
 	text_end
-.GiovanniMiniBoss
-	text_far _RocketHideoutB4FGiovanniImpressedYouGotHereText
+.MiniBoss
+	text_far MiniBossBattleText
 	text_end
 
 RocketHideoutB1FRocket5AfterBattleText:

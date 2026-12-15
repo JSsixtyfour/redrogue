@@ -202,13 +202,13 @@ Route25CooltrainerMBattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .Normal
 	ret z
-	ld hl, .RivalMiniBoss
+	ld hl, .MiniBoss
 	ret
 .Normal
 	text_far _Route25CooltrainerMBattleText
 	text_end
-.RivalMiniBoss
-	text_far _CeruleanCityRivalPreBattleText
+.MiniBoss
+	text_far MiniBossBattleText
 	text_end
 
 Route25CooltrainerMEndBattleText:
@@ -217,13 +217,13 @@ Route25CooltrainerMEndBattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .Normal
 	ret z
-	ld hl, .RivalMiniBoss
+	ld hl, .MiniBoss
 	ret
 .Normal
 	text_far _Route25CooltrainerMEndBattleText
 	text_end
-.RivalMiniBoss
-	text_far _Route22Rival1DefeatedText
+.MiniBoss
+	text_far MiniBossEndBattleText
 	text_end
 
 Route25CooltrainerMAfterBattleText:

@@ -434,11 +434,11 @@ FDFEndDoubleSpeed:
 	ret
 
 ; ============================================================
-; The load-time half (X4, X5): every Facility load. Farcall/farjp only, in $15
-; (542 B free, 2026-11-19), because the whole module (680 B) is larger than
-; $14's 622 B. Same split as the cave's cave_deep_floor_post.asm.
+; The load-time half (X4, X5): every Facility load. Farcall/farjp only, in $42
+; (out of $15, full since 2026-12-15): the whole module (680 B) did not fit in
+; $14. Same split as the cave's cave_deep_floor_post.asm.
 ; ============================================================
-SECTION "Facility Deep Floor 2", ROMX, BANK[$15]
+SECTION "Facility Deep Floor 2", ROMX, BANK[$42]
 
 ; ------------------------------------------------------------
 ; X4. ProcStageLoadDispatch, every PROCEDURAL_FACILITY load, after PFacFinalize

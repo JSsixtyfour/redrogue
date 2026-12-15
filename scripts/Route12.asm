@@ -19,6 +19,11 @@ Route12_Script:
     farcall Random_Item_Selection
     farcall RogueRefresh
 
+    ; Mini-boss framework (see MINIBOSS_FRAMEWORK.md): if this stage was chosen
+    ; as the mini-boss door's stage, swap its boss trainer (slot from
+    ; MiniBossStageSlots) in place to the rolled boss + team. No-op otherwise.
+    farcall MiniBossApplyStageTrainer
+
     .normal
     CheckEvent EVENT_ROGUE_POKEMON_OFFERED
     jr nz, .afterRewardCheck
@@ -229,11 +234,33 @@ Route12Fisher3Text:
 	jp TextScriptEnd
 
 Route12Fisher3BattleText:
+	text_asm
+	ld a, [wRogueFlagsBitfield]
+	bit BIT_MINIBOSS_ACTIVE, a
+	ld hl, .Normal
+	ret z
+	ld hl, .MiniBoss
+	ret
+.Normal
 	text_far _Route12Fisher3BattleText
+	text_end
+.MiniBoss
+	text_far MiniBossBattleText
 	text_end
 
 Route12Fisher3EndBattleText:
+	text_asm
+	ld a, [wRogueFlagsBitfield]
+	bit BIT_MINIBOSS_ACTIVE, a
+	ld hl, .Normal
+	ret z
+	ld hl, .MiniBoss
+	ret
+.Normal
 	text_far _Route12Fisher3EndBattleText
+	text_end
+.MiniBoss
+	text_far MiniBossEndBattleText
 	text_end
 
 Route12Fisher3AfterBattleText:

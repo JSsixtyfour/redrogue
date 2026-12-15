@@ -182,13 +182,13 @@ SeafoamIslands1FPokemaniacBattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .Normal
 	ret z
-	ld hl, .RivalMiniBoss
+	ld hl, .MiniBoss
 	ret
 .Normal
 	text_far _SeafoamIslands1FPokemaniacBattleText
 	text_end
-.RivalMiniBoss
-	text_far _CeruleanCityRivalPreBattleText
+.MiniBoss
+	text_far MiniBossBattleText
 	text_end
 
 SeafoamIslands1FPokemaniacEndBattleText:
@@ -197,13 +197,13 @@ SeafoamIslands1FPokemaniacEndBattleText:
 	bit BIT_MINIBOSS_ACTIVE, a
 	ld hl, .Normal
 	ret z
-	ld hl, .RivalMiniBoss
+	ld hl, .MiniBoss
 	ret
 .Normal
 	text_far _SeafoamIslands1FPokemaniacEndBattleText
 	text_end
-.RivalMiniBoss
-	text_far _Route22Rival1DefeatedText
+.MiniBoss
+	text_far MiniBossEndBattleText
 	text_end
 
 SeafoamIslands1FPokemaniacAfterBattleText:
