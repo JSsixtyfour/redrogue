@@ -923,8 +923,7 @@ PCGetDedicatedPokemonSprite::
 	db SLOWPOKE, 1, SPRITE_SLOWPOKE ; Galarian Slowpoke
 	db TENTACOOL, 1, SPRITE_MONSTER ; Toedscool (Tentacool is Seel)
 	db TENTACRUEL, 1, SPRITE_MONSTER ; Toedscruel (Tentacruel is Seel)
-	db VULPIX, 1, SPRITE_FAIRY     ; Alolan Vulpix (Vulpix is Monster)
-	db NINETALES, 1, SPRITE_FAIRY  ; Alolan Ninetales
+	db PERSIAN, 2, SPRITE_MONSTER  ; Perrserker stands upright (Persian is Quad2)
 .formSpritesEnd
 
 ; ============================================================
@@ -996,6 +995,7 @@ PCBossSpriteCategoryTable:
 	db SPRITE_GENERIC_BUG   ; MON_SPRITE_CATEGORY_BUG
 	db SPRITE_GENERIC_PLANT ; MON_SPRITE_CATEGORY_PLANT
 	db SPRITE_GENERIC_QUAD  ; MON_SPRITE_CATEGORY_QUAD
+	db SPRITE_GENERIC_QUAD2 ; MON_SPRITE_CATEGORY_QUAD2
 	assert @ - PCBossSpriteCategoryTable == NUM_MON_SPRITE_CATEGORIES
 
 ; 95-byte nibble-packed species -> neutral overworld sprite category table.
@@ -1007,6 +1007,8 @@ PCBossSpriteCategoryTable:
 ; is the bug, grass or quadruped category (vanilla pret's icons for 1-151, whose
 ; party icons are now species-unique) and that has no dedicated sheet, except
 ; the Hoppip line, which keeps the fairy sheet by choice.
+; D=QUAD2(C): since 2026-12-14 canid/feline quadrupeds without a dedicated sheet
+; (Vulpix, Growlithe and Houndour lines, Persian, the Eevee line, the beasts).
 PokemonSpriteCategoryTable:
 	db $00 ; $01,$02 RHYDON,KANGASKHAN
 	db $03 ; $03,$04 NIDORAN_M,CLEFAIRY
@@ -1017,14 +1019,14 @@ PokemonSpriteCategoryTable:
 	db $00 ; $0D,$0E GRIMER,GENGAR
 	db $00 ; $0F,$10 NIDORAN_F,NIDOQUEEN
 	db $0B ; $11,$12 CUBONE,RHYHORN
-	db $2B ; $13,$14 LAPRAS,ARCANINE
+	db $2C ; $13,$14 LAPRAS,ARCANINE
 	db $00 ; $15,$16 MEW,GYARADOS
 	db $62 ; $17,$18 SHELLDER,TENTACOOL
 	db $09 ; $19,$1A GASTLY,SCYTHER
 	db $60 ; $1B,$1C STARYU,BLASTOISE
 	db $9A ; $1D,$1E PINSIR,TANGELA
 	db $0A ; $1F,$20 skip,CHIKORITA(M)
-	db $B0 ; $21,$22 GROWLITHE,ONIX
+	db $C0 ; $21,$22 GROWLITHE,ONIX
 	db $11 ; $23,$24 FEAROW,PIDGEY
 	db $20 ; $25,$26 SLOWPOKE,KADABRA
 	db $08 ; $27,$28 GRAVELER,CHANSEY
@@ -1048,8 +1050,8 @@ PokemonSpriteCategoryTable:
 	db $10 ; $4B,$4C ZAPDOS,DITTO
 	db $00 ; $4D,$4E MEOWTH,KRABBY
 	db $B1 ; $4F,$50 FURRET,HOOTHOOT (bird sprite for Hoothoot, matches Pidgey/Fearow)
-	db $1B ; $51,$52 NOCTOWL,VULPIX (bird sprite for Noctowl)
-	db $B7 ; $53,$54 NINETALES,PIKACHU
+	db $1C ; $51,$52 NOCTOWL,VULPIX (bird sprite for Noctowl)
+	db $C7 ; $53,$54 NINETALES,PIKACHU
 	db $09 ; $55,$56 RAICHU,LEDYBA
 	db $90 ; $57,$58 LEDIAN,DRATINI
 	db $06 ; $59,$5A DRAGONAIR,KABUTO
@@ -1058,9 +1060,9 @@ PokemonSpriteCategoryTable:
 	db $90 ; $5F,$60 ARIADOS,SANDSHREW
 	db $06 ; $61,$62 SANDSLASH,OMANYTE
 	db $63 ; $63,$64 OMASTAR,JIGGLYPUFF
-	db $3B ; $65,$66 WIGGLYTUFF,EEVEE
-	db $BB ; $67,$68 FLAREON,JOLTEON
-	db $B0 ; $69,$6A VAPOREON,MACHOP
+	db $3C ; $65,$66 WIGGLYTUFF,EEVEE
+	db $CC ; $67,$68 FLAREON,JOLTEON
+	db $C0 ; $69,$6A VAPOREON,MACHOP
 	db $00 ; $6B,$6C ZUBAT,EKANS
 	db $90 ; $6D,$6E PARAS,POLIWHIRL
 	db $09 ; $6F,$70 POLIWRATH,WEEDLE
@@ -1079,7 +1081,7 @@ PokemonSpriteCategoryTable:
 	db $10 ; $89,$8A XATU,KINGLER (bird sprite for Xatu)
 	db $0B ; $8B,$8C CLOYSTER,MAREEP
 	db $43 ; $8D,$8E ELECTRODE,CLEFABLE
-	db $00 ; $8F,$90 WEEZING,PERSIAN
+	db $0C ; $8F,$90 WEEZING,PERSIAN
 	db $0B ; $91,$92 MAROWAK,FLAAFFY
 	db $00 ; $93,$94 HAUNTER,ABRA
 	db $01 ; $95,$96 ALAKAZAM,PIDGEOTTO
@@ -1124,13 +1126,13 @@ PokemonSpriteCategoryTable:
 	db $BB ; $D9,$DA SWINUB,PILOSWINE
 	db $22 ; $DB,$DC CORSOLA,REMORAID
 	db $02 ; $DD,$DE OCTILLERY,MANTINE (Seel sprite for Mantine)
-	db $1B ; $DF,$E0 SKARMORY,HOUNDOUR (bird sprite for Skarmory)
-	db $B2 ; $E1,$E2 HOUNDOOM,KINGDRA (Seel sprite for Kingdra)
+	db $1C ; $DF,$E0 SKARMORY,HOUNDOUR (bird sprite for Skarmory)
+	db $C2 ; $E1,$E2 HOUNDOOM,KINGDRA (Seel sprite for Kingdra)
 	db $BB ; $E3,$E4 PHANPY,DONPHAN
 	db $0B ; $E5,$E6 PORYGON2,STANTLER
 	db $0B ; $E7,$E8 HITMONTOP,MILTANK
-	db $8B ; $E9,$EA BLISSEY,RAIKOU (Chansey sprite for Blissey)
-	db $BB ; $EB,$EC ENTEI,SUICUNE
+	db $8C ; $E9,$EA BLISSEY,RAIKOU (Chansey sprite for Blissey)
+	db $CC ; $EB,$EC ENTEI,SUICUNE
 	db $00 ; $ED,$EE LARVITAR,PUPITAR
 	db $01 ; $EF,$F0 TYRANITAR,LUGIA (bird sprite for Lugia)
 	db $13 ; $F1,$F2 HO_OH,CELEBI (bird sprite for Ho-oh, fairy for Celebi)

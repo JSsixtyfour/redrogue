@@ -153,18 +153,18 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('SLOWBRO', 1, 'SPRITE_MONSTER'),     # Galarian Slowbro follows its base
             ('NATU', 0, 'SPRITE_BIRD'),
             ('SLOWPOKE', 1, 'SPRITE_SLOWPOKE'),   # Galarian Slowpoke
-            ('VAPOREON', 0, 'SPRITE_GENERIC_QUAD'), # quadruped party icon
-            ('VAPOREON', 1, 'SPRITE_GENERIC_QUAD'), # Glaceon follows its base
-            ('VAPOREON', 2, 'SPRITE_GENERIC_QUAD'), # Sylveon follows its base
+            ('VAPOREON', 0, 'SPRITE_GENERIC_QUAD2'), # quadruped party icon
+            ('VAPOREON', 1, 'SPRITE_GENERIC_QUAD2'), # Glaceon follows its base
+            ('VAPOREON', 2, 'SPRITE_GENERIC_QUAD2'), # Sylveon follows its base
             ('QWILFISH', 0, 'SPRITE_SEEL'),
             ('QWILFISH', 1, 'SPRITE_SEEL'),       # Hisuian Qwilfish follows its base
             ('QWILFISH', 2, 'SPRITE_SEEL'),       # Overqwil follows its base
             ('TENTACOOL', 0, 'SPRITE_SEEL'),
             ('TENTACOOL', 1, 'SPRITE_MONSTER'),   # Toedscool
             ('TENTACRUEL', 1, 'SPRITE_MONSTER'),  # Toedscruel
-            ('VULPIX', 0, 'SPRITE_GENERIC_QUAD'),
-            ('VULPIX', 1, 'SPRITE_FAIRY'),        # Alolan Vulpix
-            ('NINETALES', 1, 'SPRITE_FAIRY'),     # Alolan Ninetales
+            ('VULPIX', 0, 'SPRITE_GENERIC_QUAD2'),
+            ('VULPIX', 1, 'SPRITE_GENERIC_QUAD2'),        # Alolan Vulpix
+            ('NINETALES', 1, 'SPRITE_GENERIC_QUAD2'),     # Alolan Ninetales
             ('DRAGONAIR', 0, 'SPRITE_DRAGONAIR'),  # own no-flip sheet 2026-12-09 (was MONSTER)
             ('KINGDRA', 0, 'SPRITE_SEEL'),
             ('MAGIKARP', 0, 'SPRITE_MAGIKARP'),    # own no-flip sheet 2026-12-09 (was SEEL)
@@ -188,7 +188,33 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('BULBASAUR', 0, 'SPRITE_GENERIC_PLANT'),
             ('CATERPIE', 0, 'SPRITE_GENERIC_BUG'),
             ('SCIZOR', 0, 'SPRITE_GENERIC_BUG'),
-            ('ARCANINE', 0, 'SPRITE_GENERIC_QUAD'),
+            ('ARCANINE', 0, 'SPRITE_GENERIC_QUAD2'),
+            # 2026-12-14 canid/feline sheet, and the byte partners of its rows.
+            ('NINETALES', 0, 'SPRITE_GENERIC_QUAD2'),
+            ('GROWLITHE', 0, 'SPRITE_GENERIC_QUAD2'),
+            ('GROWLITHE', 1, 'SPRITE_GENERIC_QUAD2'),
+            ('ARCANINE', 1, 'SPRITE_GENERIC_QUAD2'),
+            ('PERSIAN', 0, 'SPRITE_GENERIC_QUAD2'),
+            ('PERSIAN', 1, 'SPRITE_GENERIC_QUAD2'),
+            ('JOLTEON', 0, 'SPRITE_GENERIC_QUAD2'),
+            ('JOLTEON', 1, 'SPRITE_GENERIC_QUAD2'),
+            ('JOLTEON', 2, 'SPRITE_GENERIC_QUAD2'),
+            ('FLAREON', 0, 'SPRITE_GENERIC_QUAD2'),
+            ('FLAREON', 1, 'SPRITE_GENERIC_QUAD2'),
+            ('HOUNDOUR', 0, 'SPRITE_GENERIC_QUAD2'),
+            ('HOUNDOOM', 0, 'SPRITE_GENERIC_QUAD2'),
+            ('RAIKOU', 0, 'SPRITE_GENERIC_QUAD2'),
+            ('ENTEI', 0, 'SPRITE_GENERIC_QUAD2'),
+            ('SUICUNE', 0, 'SPRITE_GENERIC_QUAD2'),
+            ('PERSIAN', 2, 'SPRITE_MONSTER'),
+            ('MEOWTH', 0, 'SPRITE_MONSTER'),
+            ('ONIX', 0, 'SPRITE_MONSTER'),
+            ('NOCTOWL', 0, 'SPRITE_BIRD'),
+            ('PIKACHU', 0, 'SPRITE_PIKACHU'),
+            ('WIGGLYTUFF', 0, 'SPRITE_FAIRY'),
+            ('WEEZING', 0, 'SPRITE_MONSTER'),
+            ('SKARMORY', 0, 'SPRITE_BIRD'),
+            ('STANTLER', 0, 'SPRITE_GENERIC_QUAD'),
             ('AIPOM', 0, 'SPRITE_GENERIC_QUAD'),     # shares Jumpluff's byte
             ('CHARMANDER', 0, 'SPRITE_MONSTER'),     # shares Skiploom's byte
             ('BUTTERFREE', 0, 'SPRITE_BUTTERFREE'),

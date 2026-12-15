@@ -145,6 +145,7 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_GRIMER                   ; $87 (2026-12-14)
 	const SPRITE_MUK                      ; $88 (2026-12-14) no-flip (PrepareOAMNoFlip)
 	const SPRITE_SCYTHER                  ; $89 (2026-12-14)
+	const SPRITE_GENERIC_QUAD2            ; $8A (2026-12-14) canid/feline category sheet
 DEF NUM_SPRITES EQU const_value - 1
 
 ; SpriteSheetPointerTable bank byte, bit 7: a 12-tile sheet with standing poses
@@ -168,4 +169,5 @@ DEF SPRITE_SHEET_STAND_ONLY   EQU 1 << SPRITE_SHEET_STAND_ONLY_F
 	const MON_SPRITE_CATEGORY_BUG       ; 2026-12-09 generic sheets: party icon
 	const MON_SPRITE_CATEGORY_PLANT     ; category bug / grass / quadruped
 	const MON_SPRITE_CATEGORY_QUAD
+	const MON_SPRITE_CATEGORY_QUAD2     ; 2026-12-14 canid/feline quadrupeds
 DEF NUM_MON_SPRITE_CATEGORIES EQU const_value

@@ -343,6 +343,9 @@ GenericPlantSprite::
 GenericQuadSprite::
 	INCBIN "gfx/sprites/generic_quad.2bpp"
 	ASSERT @ - GenericQuadSprite == 24 tiles
+GenericQuad2Sprite:: ; canid/feline quadrupeds (2026-12-14)
+	INCBIN "gfx/sprites/generic_quad2.2bpp"
+	ASSERT @ - GenericQuad2Sprite == 24 tiles
 ; No-flip walking sheets (2026-12-09): the walk down/up frame is symmetric, so
 ; PrepareOAMNoFlip draws step 3 unmirrored and the cycle is 1 4 1 4.
 DratiniSprite::

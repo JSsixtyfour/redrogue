@@ -161,4 +161,5 @@ SpriteSheetPointerTable:
 	overworld_sprite GrimerSprite,               12 ; SPRITE_GRIMER
 	overworld_sprite MukSprite,                  12 ; SPRITE_MUK
 	overworld_sprite ScytherSprite,              12 ; SPRITE_SCYTHER
+	overworld_sprite GenericQuad2Sprite,         12 ; SPRITE_GENERIC_QUAD2
 	assert_table_length NUM_SPRITES
