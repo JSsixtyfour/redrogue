@@ -130,7 +130,10 @@ class Config:
                                                       "facility": 0.5, "cemetery": 0.5})
     policy: str = "carry"            # carry: the starter takes every KO; rotate: KOs spread
     amulet_coin: int = 0             # 0 = none, 1-3 = tier
-    champion: str = "RIVAL3"
+    champion: str = "RIVAL3"         # RIVAL3, RED, GREEN, or DRAW (see champion_for_run)
+    # What the player looks like: "RED" or "GREEN" removes that mini-boss and Champion
+    # from every draw (MiniBossIsPlayersDouble). None = anything else.
+    appearance: str | None = None
     reward_joins: int = 1            # reward mons that join per stage (bench)
     # The player's starter: "random" = Oak's Lab's roll (rogue_pokemon_randomized_batch,
     # the reward odds ladder), or a GROWTH_* name to pin the starter's curve (what-if).
@@ -408,9 +411,13 @@ class Battle:
     # Gambler's Paradise only. A Money Match bet uses the ordinary route mix.
     themed_gambler: bool = False
 
+    # Red's mini-boss pays for the level an ordinary mini-boss ace has in this round
+    # (TrainerPrizeLevel), not for his Pikachu above the curve. 0 = the last mon's.
+    prize_level: int = 0
+
     @property
     def money_level(self) -> int:
-        return self.mons[-1][1]
+        return self.prize_level or self.mons[-1][1]
 
 
 def round_of(g: GameData, count: int) -> int:
@@ -707,6 +714,8 @@ def miniboss_battle(g: GameData, cfg: Config, who: str, count: int, rival_starte
     when the band has one, every other slot Fod<band>. The stage writes set 1-3 at
     random for Giovanni / Karate and set 1 for the rival, which is all the variant
     still moves."""
+    if who in ("RED", "GREEN"):
+        return protagonist_battle(g, cfg, who, count, rng)
     k = g.knobs
     r = round_of(g, count) + 1
     n, base, step = k[f"MINIBOSS_R{r}_MONS"], k[f"MINIBOSS_R{r}_BASE"], k[f"MINIBOSS_R{r}_STEP"]
@@ -736,6 +745,100 @@ def miniboss_battle(g: GameData, cfg: Config, who: str, count: int, rival_starte
             sp = draw_pool(g, cfg, f"{pre}Fod{band}", lv, used, False, rng, no_rival=no_rival, fallback=off)
         mons.append((sp, lv))
     return Battle(kind, count, mons, True, g.money[f"{who}_MINIBOSS"], ace_last=True, spec_round=r)
+
+
+# --- Red and Green (custom_functions/protagonist_team.asm) -------------------
+MINIBOSS_WEIGHTS = {"RIVAL": 3, "GIOVANNI": 3, "KARATE": 1, "RED": 2, "GREEN": 2}   # miniboss.asm
+# GreenClasses: rounds 1-9, one row each, weakest first (the Champion uses round 9's).
+# 3 = Great ball class, 2 = Ultra, 1 = Master (GetRandMon's inverted classes).
+GREEN_CLASSES = (
+    (3, 3, 0, 0, 0, 0), (3, 3, 3, 0, 0, 0), (3, 3, 3, 3, 0, 0), (3, 3, 3, 3, 0, 0),
+    (3, 3, 2, 2, 2, 0), (3, 2, 2, 2, 2, 0), (3, 2, 2, 2, 2, 1), (3, 2, 2, 2, 2, 1),
+    (2, 2, 2, 2, 1, 1),
+)
+_RED_POOL: list[tuple[int, str, str]] | None = None
+
+
+def red_pool() -> list[tuple[int, str, str]]:
+    """RedPool as (first band 1-4, group, species), one row per species."""
+    global _RED_POOL
+    if _RED_POOL is None:
+        text = (parse.ROOT / "custom_functions" / "protagonist_team.asm").read_text(encoding="utf-8")
+        rows = []
+        for m in re.finditer(r"^\s*red_pool\s+(\d+),\s*BIT_GROUP_(\w+),\s*([A-Z0-9_, ]+)", text, re.M):
+            for sp in m.group(3).split(","):
+                rows.append((int(m.group(1)), m.group(2), sp.strip()))
+        _RED_POOL = rows
+    return _RED_POOL
+
+
+def pick_miniboss(cfg: Config, defeated: set[str], dojo_seen: bool, rng: random.Random) -> str:
+    """MiniBossPickTypeAndStage over the circuit's offers: weighted, never the
+    player's double, never one already beaten this circuit, the Dojo once a run."""
+    eligible = [(who, w) for who, w in MINIBOSS_WEIGHTS.items()
+                if who not in defeated and who != cfg.appearance and not (who == "KARATE" and dojo_seen)]
+    if not eligible:
+        return rng.choice(("RIVAL", "GIOVANNI"))     # the ROM recycles the pool; never hit within 2 wins
+    roll = rng.randrange(sum(w for _, w in eligible))
+    for who, w in eligible:
+        if roll < w:
+            return who
+        roll -= w
+    raise AssertionError
+
+
+def protagonist_battle(g: GameData, cfg: Config, who: str, count: int, rng: random.Random,
+                       champion: bool = False) -> Battle:
+    """Red or Green as a mini-boss or the Champion: the ordinary round curve with
+    POOL_PROTAGONIST for species. Red's last slot is a Pikachu above the curve, Green
+    draws by rarity class. One slot per family. NOT modelled: the primary-type
+    preference (up to 40 redraws per slot), which changes which species show up
+    but not the levels, and Red's Pikachu set tier."""
+    k = g.knobs
+    if champion:
+        n, base, step = k["CHAMPION_R1_MONS"], k["CHAMPION_R1_BASE"], k["CHAMPION_R1_STEP"]
+        idx, band = 8, 4
+        money, kind = g.money[f"{who}_CHAMPION"], "champion"
+    else:
+        idx = round_of(g, count)
+        n, base, step = k[f"MINIBOSS_R{idx + 1}_MONS"], k[f"MINIBOSS_R{idx + 1}_BASE"], k[f"MINIBOSS_R{idx + 1}_STEP"]
+        band = idx // GYM_BAND_ROUNDS + 1
+        money, kind = g.money[f"{who}_MINIBOSS"], "miniboss"
+    mons: list[tuple[str, int]] = []
+    prize = 0
+    for slot in range(n):
+        raw = max(1, min(base + slot * step, ENEMY_MAX_LEVEL))
+        lv = apply_difficulty(raw, cfg.difficulty, cfg.level_bonus)
+        if who == "RED" and slot == n - 1:
+            if champion:
+                pika = k["RED_PIKACHU_CHAMPION_LEVEL"]
+            else:
+                pika = (raw * k["RED_PIKACHU_LEVEL_PCT"] + 50) // 100
+                prize = lv
+            mons.append(("PIKACHU", apply_difficulty(max(1, min(pika, ENEMY_MAX_LEVEL)), cfg.difficulty, cfg.level_bonus)))
+            continue
+        occupied = {g.families[m] for m, _ in mons} | ({g.families["PIKACHU"]} if who == "RED" else set())
+        for _try in range(40):
+            if who == "RED":
+                sp = rng.choice([s for b, grp, s in red_pool() if b <= band and grp in cfg.groups])
+            else:
+                sp = roll_tier_species(g, cfg, 4 - GREEN_CLASSES[idx][slot], rng)
+            sp = scale_trainer_evolution(g, cfg, sp, lv, rng)
+            if g.families[sp] not in occupied:
+                break
+        else:
+            sp = family_reserve(g, occupied)
+        mons.append((sp, lv))
+    return Battle(kind, count, mons, True, money, ace_last=True, spec_round=idx + 1, prize_level=prize)
+
+
+def champion_for_run(cfg: Config, rng: random.Random) -> str:
+    """RIVAL3 / RED / GREEN for this circuit. DRAW = RollChampion once the AI is beaten:
+    equal odds over everyone but the player's double. Lance and Oak are fixed teams the
+    model does not field, so DRAW covers the Rival, Red and Green only."""
+    if cfg.champion != "DRAW":
+        return cfg.champion
+    return rng.choice([w for w in ("RIVAL3", "RED", "GREEN") if w != cfg.appearance])
 
 
 def e4_battle(g: GameData, cfg: Config, member: parse.E4Record, count: int, rng: random.Random) -> Battle:
@@ -1397,6 +1500,8 @@ class Simulator:
         c = g.constants
         tag = f"E{self.depth} " if self.depth else ""
         mb_done = wa_done = since_special = 0   # completed encounters (the ROM counts completions)
+        beaten: set[str] = set()          # wMiniBossCount bits: who is beaten this circuit
+        dojo_seen = False                 # EVENT_FIGHTING_DOJO_VISITED, once a run
         for rnd in range(1, k["NUM_ROGUE_ROUNDS"] + 1):
             self.cur_round = rnd
             badges = rnd - 1
@@ -1451,7 +1556,10 @@ class Simulator:
                 wa_done = min(wa_done + 1, 3)          # completion count, bits 3-4 of wWildAreaState
             elif kind == "miniboss_forced" or (kind == "miniboss" and rng.random() < cfg.take_miniboss):
                 self.run.stages.append("miniboss")
-                self.route(rng.choice(("RIVAL", "GIOVANNI")))
+                who = pick_miniboss(cfg, beaten, dojo_seen, rng)
+                dojo_seen = dojo_seen or who == "KARATE"
+                beaten.add(who)
+                self.route(who)
                 if mb_done < c["MINIBOSS_MIN_PER_RUN"]:  # RecordMiniBossVictory
                     mb_done += 1
                     since_special = 0
@@ -1487,8 +1595,12 @@ class Simulator:
             self.p()
             self.fight(e4_battle(g, cfg, member, self.count, rng))
         self.p()
-        champ = spec_battle(g, cfg, "champion", self.count, 6, k["CHAMPION_BASE_LEVEL"], k["CHAMPION_LEVEL_STEP"], "POOL_BAND_Rival3_Fod1",
-                            "RIVAL_STARTER_PLACEHOLDER", False, g.money["RIVAL3"], rng, self.rival_starter)
+        who = champion_for_run(cfg, rng)
+        if who == "RIVAL3":
+            champ = spec_battle(g, cfg, "champion", self.count, 6, k["CHAMPION_BASE_LEVEL"], k["CHAMPION_LEVEL_STEP"], "POOL_BAND_Rival3_Fod1",
+                                "RIVAL_STARTER_PLACEHOLDER", False, g.money["RIVAL3"], rng, self.rival_starter)
+        else:
+            champ = protagonist_battle(g, cfg, who, self.count, rng, champion=True)
         self.final_count = self.count
         self.checkpoint(10, tag + "Champion", champ.mons[-1][1])
         self.fight(champ)
@@ -1792,6 +1904,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-deep-floors", action="store_true",
                     help="never roll a deep floor (the model before 2026-12-12)")
     ap.add_argument("--amulet-coin", type=int, default=0, choices=(0, 1, 2, 3))
+    ap.add_argument("--champion", default="RIVAL3", choices=("RIVAL3", "RED", "GREEN", "DRAW"),
+                    help="who the Champion is; DRAW = equal odds over Rival, Red and Green (Lance and Oak not modelled)")
+    ap.add_argument("--appearance", default=None, choices=("RED", "GREEN"),
+                    help="the player looks like Red or Green: that character is never a mini-boss or Champion")
     ap.add_argument("--groups", default="KANTO", help="comma list: KANTO,JOHTO,WARP")
     ap.add_argument("--endless", type=int, default=0, metavar="DEPTH",
                     help="Endless circuits played past the first Champion")
@@ -1849,6 +1965,8 @@ def main(argv: list[str] | None = None) -> int:
         amulet_coin=args.amulet_coin,
         starter=args.starter,
         endless_depth=args.endless,
+        champion=args.champion,
+        appearance=args.appearance,
     )
     if args.trace:
         sim = Simulator(g, cfg, args.seed * 100003)
