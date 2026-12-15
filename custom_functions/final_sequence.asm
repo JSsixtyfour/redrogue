@@ -69,12 +69,16 @@ Elite4RoomMaps:
 
 ; The Champion candidate pool, as trainer class ids, in availability order.
 ; RIVAL3 is always available; LANCE needs Johto AND to have missed the Elite
-; Four draw; PROF_OAK needs the Kanto Time Warp group.
+; Four draw; PROF_OAK needs the Kanto Time Warp group; Red and Green need the AI
+; beaten, and neither faces a player who looks like them.
 ChampionPool:
-	db RIVAL3        ; 0
-	db LANCE         ; 1
-	db PROF_OAK      ; 2
-DEF NUM_CHAMPION_POOL EQU 3
+	db RIVAL3         ; 0
+	db LANCE          ; 1
+	db PROF_OAK       ; 2
+	db RED_CHAMPION   ; 3
+	db GREEN_CHAMPION ; 4
+DEF NUM_CHAMPION_POOL EQU 5
+ASSERT NUM_CHAMPION_POOL <= 8, "the availability mask in RollChampion is one byte"
 ;
 ; CALLING CONVENTION: every entry point below marked "farcall entry point"
 ; is reached via `farcall` from a script file in a different bank. `farcall`
@@ -185,6 +189,20 @@ RollChampion:
 	jr z, .noOak
 	set 2, b
 .noOak
+
+	; Red and Green open with Endless: the AI beaten, or the EVERYTHING cheat.
+	; A mini-boss win against either this circuit changes nothing here.
+	call EndlessEligible                ; carry = yes; keeps bc
+	jr nc, .noProtagonists
+	ld a, [wPlayerAppearance]
+	cp PLAYER_APPEARANCE_RED
+	jr z, .noRed
+	set 3, b
+.noRed
+	cp PLAYER_APPEARANCE_GREEN
+	jr z, .noProtagonists
+	set 4, b
+.noProtagonists
 
 .randomChampion
 	; Count the available candidates, draw one, then walk the mask to it.
@@ -615,7 +633,8 @@ Elite4PatchChampionRoomWarps::
 	call PatchWarpEntry
 	ret
 
-; Carry if a normal Hall of Fame clear should offer another circuit.
+; Carry if a normal Hall of Fame clear should offer another circuit. RollChampion
+; opens Red and Green on the same condition. Keeps bc/de.
 EndlessEligible::
 	CheckEvent EVENT_AI_DEFEATED
 	jr nz, .yes

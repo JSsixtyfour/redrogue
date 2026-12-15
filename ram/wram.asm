@@ -3073,7 +3073,8 @@ wBadgeSlotOrder:: ds 8
 wRunElite4::      ds 4
 
 ; This run's Champion, as a trainer class id: RIVAL3, LANCE (Johto, and only if
-; he missed the Elite Four draw) or PROF_OAK (Kanto Time Warp).
+; he missed the Elite Four draw), PROF_OAK (Kanto Time Warp), or RED_CHAMPION or
+; GREEN_CHAMPION (the AI beaten).
 wRunChampion::    db
 
 ; One bit per pool leader (16 leaders, bit = pool index) marking leaders already

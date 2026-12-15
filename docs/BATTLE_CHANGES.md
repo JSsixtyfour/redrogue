@@ -352,6 +352,12 @@ and 6 for the 7th and 8th, at the levels of the other mini-bosses, and pay the s
   Pokémon a step rarer.
 - Both avoid repeating a Pokémon's first type. Legendaries are exempt.
 
+**Red and Green as Champion.** Once you have beaten the AI, both can also be the Champion, again never the
+one you play as. Every Champion available in a run is equally likely: the Rival always, Lance with Johto if
+he is not in that run's Elite Four, Prof. Oak with Kanto Time Warp, and these two. A first win you still
+owe Lance or Prof. Oak comes before the draw, and beating Red or Green as a mini-boss does not rule out the
+rematch. On Hard their teams are level 60 to 65 like the other Champions', except Red's Pikachu at 75.
+
 ## EXP and levelling
 
 | Change | Vanilla | Red Rogue | Tag |
@@ -513,8 +519,9 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-15 | - | **Red and Green can be mini-bosses**, on 20 routes, with their own teams. You never meet the one you play as. |
-| 2026-12-15 | - | **The Cup Lass no longer uses any of her sets at any level.** Each of her Pokémon takes a set it is old enough for, of the grades that round's gym leader uses or lower (ordinary for the 3rd gym, ordinary and hard for the 5th and 6th), and a higher grade only if it has none. On the way to the 6th gym each also has a 1 in 5 chance to look for an elite set first. Only if every set is above its level does it take the closest one. Before, every set was equally likely at any level. Seven retired sets she could still use are gone (Ekans 3, Cubone 2, Growlithe 1, Shellder 1). |
+| 2026-12-15 | - | **Red and Green can be the Champion** once the AI is beaten, with the same odds as every other Champion available. |
+| 2026-12-15 | [`8fb0607e`](https://github.com/JSsixtyfour/redrogue/commit/8fb0607e) | **Red and Green can be mini-bosses**, on 20 routes, with their own teams. You never meet the one you play as. |
+| 2026-12-15 | [`8fb0607e`](https://github.com/JSsixtyfour/redrogue/commit/8fb0607e) | **The Cup Lass no longer uses any of her sets at any level.** Each of her Pokémon takes a set it is old enough for, of the grades that round's gym leader uses or lower (ordinary for the 3rd gym, ordinary and hard for the 5th and 6th), and a higher grade only if it has none. On the way to the 6th gym each also has a 1 in 5 chance to look for an elite set first. Only if every set is above its level does it take the closest one. Before, every set was equally likely at any level. Seven retired sets she could still use are gone (Ekans 3, Cubone 2, Growlithe 1, Shellder 1). |
 | 2026-12-15 | [`5fad3eda`](https://github.com/JSsixtyfour/redrogue/commit/5fad3eda) | **Every mini-boss pays the same prize.** The Rival, Giovanni and Koichi now all pay 150 times the level of their last Pokémon, plus the usual bonuses. The Rival paid 100, Giovanni 200 and Koichi 150. This includes the Rival on Victory Road |
 | 2026-12-15 | [`5fad3eda`](https://github.com/JSsixtyfour/redrogue/commit/5fad3eda) | The EVERYTHING cheat opens the full Champion draw, both expansions and Endless mode. |
 | 2026-12-15 | [`5fad3eda`](https://github.com/JSsixtyfour/redrogue/commit/5fad3eda) | **You can read which move was used before it misses or fails.** When a confusion, poison or paralysis move missed, “attack missed!” replaced “used Confuse Ray!” at once, so with instant text the move's name was never seen. Mist, Conversion and Transform did the same before “But, it failed!” The name now stays up for 30 frames (half a second) first, as it does for a missed attack, for both sides. Other status moves that waited 50 frames at this point, including Mimic, Leech Seed, Rest and Substitute, now wait 30 too. Hit chances are unchanged. |

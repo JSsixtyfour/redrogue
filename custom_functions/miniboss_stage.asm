@@ -164,6 +164,9 @@ MiniBossApplyStageTrainer::
 ; Clobbers a/bc/de/hl (fine: called via farcall, InitMapSprites needs no regs).
 ; ============================================================
 MiniBossPatchStageSprite::
+	ldh a, [hCurMap]
+	cp CHAMPIONS_ROOM
+	jr z, ChampionPatchSprite
 	call MiniBossCheckActivate   ; a = boss type (0 = not the mini-boss stage); sets bit 7
 	and a
 	ret z
@@ -188,6 +191,21 @@ MiniBossPatchStageSprite::
 .write
 	ld a, c                      ; boss sprite id
 	ld [hl], a                   ; PICTUREID of the boss's object slot
+	ret
+
+; Red and Green as Champion use the Rival's object (slot 1), which the room shows
+; for every Champion but Lance and Oak. Only its picture differs.
+ChampionPatchSprite:
+	ld a, [wRunChampion]
+	ld b, SPRITE_RED
+	cp RED_CHAMPION
+	jr z, .write
+	ld b, SPRITE_GREEN
+	cp GREEN_CHAMPION
+	ret nz
+.write
+	ld a, b
+	ld [wSprite01StateData1PictureID], a
 	ret
 
 ; map id -> the boss-trainer object slot (1-based, = the object's const index in

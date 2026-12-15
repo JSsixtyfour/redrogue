@@ -38,6 +38,36 @@ def tiles(text):
             if c.islower() else ord(c) - ord("A") + 0x80 for c in text]
 
 
+def rom_lines(h, label):
+    """The first two lines of a text, as tiles read from the ROM: Green's words are the
+    author's to change. A line stops at a name or other token that expands when printed."""
+    bank, address = h.symbols.get(label)
+    data = h.rom_path.read_bytes()
+    at = bank * 0x4000 + address - 0x4000 + 1  # past TX_START
+    lines, open_line = [[]], True
+    while len(lines) < 3:
+        byte = data[at]
+        at += 1
+        if byte == 0x4F:  # line
+            lines.append([])
+            open_line = True
+        elif byte in (0x50, 0x51, 0x55, 0x57, 0x58):  # end, para, cont, done, prompt
+            break
+        elif byte < 0x60:
+            open_line = False
+        elif open_line:
+            lines[-1].append(byte)
+    return (lines + [[]])[:2]
+
+
+def box_shows(h, lines, prefix=""):
+    """The text box starts with these lines, the first one after prefix."""
+    first, second = lines
+    rows = [h.read_bytes("wTileMap", 17, row * 20 + 1) for row in (14, 16)]
+    first = tiles(prefix) + first
+    return rows[0][:len(first)] == first and rows[1][:len(second)] == second and any(first + second)
+
+
 def offer(t, door=0):
     """(wRogueFlagsBitfield bits 4-6, wMiniBossCount) of boss t offered at a door."""
     return ((t - 3 if t > 3 else t) << 4 | door << 6), (0x80 if t > 3 else 0)
@@ -176,21 +206,27 @@ class MiniBossStageDeliveryTest(HarnessTestCase):
                 h.write8("wEnemyPartyCount", 1)
                 h.write8("wEnemyMonHP", 0)
                 h.write8("wEnemyMonHP", 1, 1)
+            for i in (0, 1):
+                h.write8("wEnemyMonType", 0, i)  # NORMAL: a Ghost would be immune to Swift
             h.write8("wBattleMonMoves", MOVES["SWIFT"])
             h.write8("wBattleMonPP", 20)
 
-    def check_encounter(self, stage, boss, line, defeat):
+    def check_encounter(self, stage, boss):
         h = self.harness
+        name = NAMES[boss].capitalize()
+        before, defeat, after = (rom_lines(h, f"_{name}MiniBoss{part}Text")
+                                 for part in ("Battle", "EndBattle", "AfterBattle"))
         self.enter(stage, boss, True)
         contract = next(c for c in ROUTE_CONTRACTS if c.map_constant == stage)
         for event in contract.trainer_events[:3]:
             h.set_event(EVENTS[event])
         self.stand_in_front()
-        self.advance("a", lambda: self.says(line), "battle line", 400)
+        self.advance("a", lambda: box_shows(h, before), "battle line", 400)
         self.advance("a", lambda: h.read8("hIsInBattle") == 2 and h.read8("wEnemyPartyCount"), "battle")
         self.assertEqual(h.read8("wTrainerClass"), CLASSES[f"{NAMES[boss]}_MINIBOSS"])
         self.assertGreaterEqual(h.read8("wEnemyPartyCount"), 2)
-        self.advance("a", lambda: self.says(*defeat), "defeat line", step=self.weaken)
+        self.advance("a", lambda: box_shows(h, defeat, f"{NAMES[boss]}: "), "defeat line",
+                     step=self.weaken)
         self.advance("a", lambda: self.says("You may choose", "one reward."), "reward")
         self.assertEqual(h.read8("wMiniBossCount"), 0x80 | 1 << (boss + 1) | 1)
         self.assertTrue(h.event_is_set(EVENTS[contract.trainer_events[3]]))
@@ -199,15 +235,15 @@ class MiniBossStageDeliveryTest(HarnessTestCase):
         self.advance("b", lambda: not h.read8("wFontLoaded") & 1 and h.read8("hWY") == 0x90, "reward closed")
         h.tick(30)
         self.stand_in_front()
-        self.advance("a", lambda: self.says(line), "re-talk line", 600)
+        self.advance("a", lambda: box_shows(h, after), "re-talk line", 600)
         self.assertEqual(h.read8("hIsInBattle"), 0)
 
     def test_every_stage_from_first_word_to_last(self):
         for stage in OUTDOOR + INDOOR:
             with self.subTest(stage=stage, boss="RED"):
-                self.check_encounter(stage, RED, "...", ("RED: ...",))
+                self.check_encounter(stage, RED)
             with self.subTest(stage=stage, boss="GREEN"):
-                self.check_encounter(stage, GREEN, "INSERT TEXT HERE", ("GREEN:", "INSERT TEXT HERE"))
+                self.check_encounter(stage, GREEN)
 
     def test_old_bosses_still_draw(self):
         for stage, boss in (("ROUTE_1", RIVAL), ("ROUTE_9", RIVAL), ("MT_MOON_1F", GIOVANNI)):
@@ -341,15 +377,16 @@ class MiniBossWordsTest(HarnessTestCase):
                         self.assert_row(grid, 14, "RARITY BOOST", context=context)
                         self.assert_row(grid, 16, words, context=context)
 
-    def test_red_is_silent_and_green_is_a_placeholder(self):
-        for label in ("MiniBossBattleText", "MiniBossAfterBattleText"):
-            self.assert_row(self.render(label, RED), 14, "...", context=label)
-            self.assert_row(self.render(label, GREEN), 14, "INSERT TEXT HERE", context=label)
-        grid = self.render("MiniBossEndBattleText", RED, at=(14, 6))  # after "RED: "
-        self.assert_row(grid, 14, "...", column=6)
-        grid = self.render("MiniBossEndBattleText", GREEN, at=(14, 8))  # after "GREEN: "
-        self.assert_row(grid, 14, "", column=8)
-        self.assert_row(grid, 16, "INSERT TEXT HERE")
+    def test_red_is_silent_and_green_has_three_lines(self):
+        for part in ("Battle", "EndBattle", "AfterBattle"):
+            self.assertEqual(rom_lines(self.harness, f"_RedMiniBoss{part}Text"), [tiles("..."), []])
+            for boss, column in ((RED, 6), (GREEN, 8)):  # past "RED: " / "GREEN: "
+                start = column if part == "EndBattle" else 1
+                grid = self.render(f"MiniBoss{part}Text", boss, at=(14, start))
+                grid = self.first_page or grid
+                first, second = rom_lines(self.harness, f"_{NAMES[boss].capitalize()}MiniBoss{part}Text")
+                self.assertEqual(grid[280 + start:280 + start + len(first)], first, (part, boss))
+                self.assertEqual(grid[321:321 + len(second)], second, (part, boss))
 
     def test_old_bosses_keep_their_lines(self):
         for label, boss, words in (("MiniBossEndBattleText", RIVAL, "A"),

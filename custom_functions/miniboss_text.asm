@@ -124,7 +124,7 @@ _RedMiniBossAfterBattleText::
 	done
 
 _GreenMiniBossAfterBattleText::
-	text "INSERT TEXT HERE"
+	text "See you around!"
 	done
 
 ; The lobby sign of the door that leads to the boss: door number if both doors are

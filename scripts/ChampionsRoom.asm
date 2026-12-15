@@ -21,7 +21,8 @@ ChampionsRoomPatchWarps:
 ; ============================================================
 ; ChampionsRoomHideUnusedChampion
 ; Exactly one of Blue/Lance/Oak-as-champion is this run's Champion
-; (wRunChampion). Explicitly restore the selected champion: HideObject flags
+; (wRunChampion). Red and Green stand in Blue's object, with their own picture
+; (ChampionPatchSprite, custom_functions/miniboss_stage.asm). Explicitly restore the selected champion: HideObject flags
 ; persist between runs, so an earlier visit may have hidden this run's choice.
 ; Then hide the other two. This also repairs existing saves on room entry.
 ; CLOBBERS: a
@@ -178,6 +179,8 @@ ChampionsRoomRivalReadyToBattleScript:
 	jp z, .lance
 	cp PROF_OAK
 	jp z, .oak
+	cp RED_CHAMPION ; the last two classes: Red and Green
+	jp nc, .protagonist
 
 .rival3
 	ld a, TEXT_CHAMPIONSROOM_RIVAL
@@ -198,7 +201,7 @@ ChampionsRoomRivalReadyToBattleScript:
 	call Rangerandom
 	inc a
 	ld [wTrainerNo], a
-	jr .startBattle
+	jp .startBattle
 
 .lance
 	ld a, TEXT_CHAMPIONSROOM_LANCE
@@ -234,6 +237,33 @@ ChampionsRoomRivalReadyToBattleScript:
 	ld c, 3 ; NUM_PROF_OAK_TEAMS (party_specs.asm): 3 numbers, one record
 	call Rangerandom
 	inc a
+	ld [wTrainerNo], a
+	jr .startBattle
+
+.protagonist
+	ld a, TEXT_CHAMPIONSROOM_RIVAL ; his object; the text picks the speaker
+	ldh [hTextID], a
+	call DisplayTextID
+	call Delay3
+	ld hl, wStatusFlags3
+	set BIT_TALKED_TO_TRAINER, [hl]
+	set BIT_PRINT_END_BATTLE_TEXT, [hl]
+	ld a, [wRunChampion]
+	cp GREEN_CHAMPION
+	jr z, .green
+	ld hl, RedChampionDefeatedText
+	ld de, RedChampionVictoryText
+	call SaveEndBattleTextPointers
+	ld a, OPP_RED_CHAMPION
+	jr .protagonistClass
+.green
+	ld hl, GreenChampionDefeatedText
+	ld de, GreenChampionVictoryText
+	call SaveEndBattleTextPointers
+	ld a, OPP_GREEN_CHAMPION
+.protagonistClass
+	ld [wCurOpponent], a
+	ld a, 1 ; one record each
 	ld [wTrainerNo], a
 
 .startBattle
@@ -272,6 +302,9 @@ ChampionsRoomRivalDefeatedScript:
 	jr z, .lance
 	cp PROF_OAK
 	jr z, .oak
+	cp RED_CHAMPION ; Red and Green: no story event, the story is over by then
+	ld a, TEXT_CHAMPIONSROOM_RIVAL
+	jr nc, .display
 .rival3
 	SetEvent EVENT_RIVAL_CHAMPION_DEFEATED
 	ld a, TEXT_CHAMPIONSROOM_RIVAL
@@ -356,16 +389,16 @@ ChampionsRoomOakCongratulatesPlayerScript:
 	ret
 
 ; RIVAL3: Oak is disappointed with the rival. LANCE: full epilogue, same beat,
-; rewritten to be about Lance instead (HANDOFF spec). PROF_OAK
-; never reaches this state.
+; rewritten for the player instead (HANDOFF spec). It names no Champion, so Red
+; and Green use it too. PROF_OAK never reaches this state.
 ; Only the rival beat turns Oak right toward the Champion's tile: the Lance
 ; text is addressed to the player, so Oak keeps facing down from the
 ; congratulations beat instead of turning to Lance.
 ChampionsRoomOakDisappointedWithRivalScript:
 	ld a, [wRunChampion]
-	cp LANCE
+	cp RIVAL3
 	ld a, TEXT_CHAMPIONSROOM_OAK_DISAPPOINTED_WITH_LANCE
-	jr z, .textChosen
+	jr nz, .textChosen
 	ld a, CHAMPIONSROOM_OAK
 	ldh [hSpriteIndex], a
 	ld a, SPRITE_FACING_RIGHT
@@ -483,8 +516,14 @@ ChampionsRoom_TextPointers:
 	dw_const ChampionsRoomOakChampionCongratulatesText, TEXT_CHAMPIONSROOM_OAK_CHAMPION_CONGRATULATES
 	dw_const ChampionsRoomOakComeWithMeText,            TEXT_CHAMPIONSROOM_OAK_COME_WITH_ME
 
+; The Rival, or Red or Green standing in his object.
 ChampionsRoomRivalText:
 	text_asm
+	ld a, [wRunChampion]
+	cp RED_CHAMPION
+	jr z, .red
+	cp GREEN_CHAMPION
+	jr z, .green
 	CheckEvent EVENT_BEAT_CHAMPION_RIVAL
 	ld hl, .IntroText
 	jr z, .printText
@@ -492,9 +531,53 @@ ChampionsRoomRivalText:
 .printText
 	call PrintText
 	jp TextScriptEnd
+.red
+	CheckEvent EVENT_BEAT_CHAMPION_RIVAL
+	ld hl, .RedIntroText
+	jr z, .printText
+	ld hl, .RedAfterBattleText
+	jr .printText
+.green
+	CheckEvent EVENT_BEAT_CHAMPION_RIVAL
+	ld hl, .GreenIntroText
+	jr z, .printText
+	ld hl, .GreenAfterBattleText
+	jr .printText
 
 .IntroText:
 	text_far _ChampionsRoomRivalIntroText
+	text_end
+
+.RedIntroText:
+	text_far _RedChampionIntroText
+	text_end
+
+.RedAfterBattleText:
+	text_far _RedChampionAfterBattleText
+	text_end
+
+.GreenIntroText:
+	text_far _GreenChampionIntroText
+	text_end
+
+.GreenAfterBattleText:
+	text_far _GreenChampionAfterBattleText
+	text_end
+
+RedChampionDefeatedText:
+	text_far _RedChampionDefeatedText
+	text_end
+
+RedChampionVictoryText:
+	text_far _RedChampionVictoryText
+	text_end
+
+GreenChampionDefeatedText:
+	text_far _GreenChampionDefeatedText
+	text_end
+
+GreenChampionVictoryText:
+	text_far _GreenChampionVictoryText
 	text_end
 
 RivalDefeatedText:

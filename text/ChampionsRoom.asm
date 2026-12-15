@@ -331,3 +331,49 @@ _ChampionsRoomOakChampionCongratulatesText::
 	line "champion!"
 	cont "Come with me!"
 	done
+
+; ============================================================
+; RED AND GREEN AS CHAMPION. Edit freely: 17 tiles a line at most.
+; Their mini-boss lines are in custom_functions/miniboss_text.asm.
+; Red only ever says "...". Green's are placeholders.
+; ============================================================
+
+; 1. Before the battle. Ends in `done`.
+_RedChampionIntroText::
+	text "..."
+	done
+
+_GreenChampionIntroText::
+	text "INSERT TEXT HERE"
+	done
+
+; 2. Defeated, still in the battle. Prints after "RED: " / "GREEN: ", so the first
+; line has only 12 / 10 tiles left. Ends in `prompt`, with no `done`.
+_RedChampionDefeatedText::
+	text "..."
+	prompt
+
+_GreenChampionDefeatedText::
+	text ""
+	line "INSERT TEXT HERE"
+	prompt
+
+; 3. The player lost. NEVER SHOWN TODAY, for any Champion: a loss goes straight to
+; the blackout screen. Same name prefix and limits as 2 if that changes.
+_RedChampionVictoryText::
+	text "..."
+	prompt
+
+_GreenChampionVictoryText::
+	text ""
+	line "INSERT TEXT HERE"
+	prompt
+
+; 4. After the battle, before Oak walks in. Ends in `done`.
+_RedChampionAfterBattleText::
+	text "..."
+	done
+
+_GreenChampionAfterBattleText::
+	text "INSERT TEXT HERE"
+	done
