@@ -434,7 +434,9 @@ class PartySpecCoverageContractTest(unittest.TestCase):
         tree (see authored_rosters). The LEVEL half of this check is
         retired (2026-09-28): curve D raised the leader levels on purpose
         (BALANCE_PHASE5_PLAN.md D), so the authored level envelopes no longer
-        describe the game. Team sizes did not change and are still held.
+        describe the game. Team sizes are still held, except round 2's: it
+        gained a third mon on purpose (2026-12-15, L17/19/21), so it is pinned
+        to its own value below.
         """
         rosters = authored_rosters()
         sizes = {}
@@ -456,6 +458,9 @@ class PartySpecCoverageContractTest(unittest.TestCase):
 
         for round_no, (mons, base, step) in GYM_CURVE.items():
             with self.subTest(round=round_no):
+                if round_no == 2:
+                    self.assertEqual((sizes[2], mons, base, step), ({2}, 3, 17, 2))
+                    continue
                 self.assertEqual(
                     sizes[round_no], {mons},
                     f"round {round_no}: authored rosters carry "

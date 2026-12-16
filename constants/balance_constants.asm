@@ -27,14 +27,14 @@ DEF WILD_EXP_MATCHES_TRAINER EQU 1
 ; Round 1 was 2 mons, L11-13 until 2026-12-04: a playtest team at L13 found the
 ; ace in easy reach. Then L12-14 (ace gap +1.1 -> +2.1 in model.py). Curve H, 2026-12-12:
 ; Gyms 1-2 played as a free space on HARD, so both slots rose: round 1 L13-15
-; (+3.1), round 2 L17/20 -> L19/21 (+2.2 -> +3.2). A third (fodder) slot for
-; round 2 was modelled (starter +0.2 at Gym 3, gone by Gym 8) and deferred:
-; FOLLOWUPS.md.
+; (+3.1), round 2 L17/20 -> L19/21 (+2.2 -> +3.2). 2026-12-15: round 2 gained a
+; third mon, L17/19/21, same ace. The 2026-12-13 AI tier fix had left its leader
+; softer than rounds 1 and 3 (bot losses 49% against 71% and 65%).
 DEF GYM_R1_MONS EQU 2
 DEF GYM_R1_BASE EQU 13
 DEF GYM_R1_STEP EQU 2
-DEF GYM_R2_MONS EQU 2
-DEF GYM_R2_BASE EQU 19
+DEF GYM_R2_MONS EQU 3
+DEF GYM_R2_BASE EQU 17
 DEF GYM_R2_STEP EQU 2
 DEF GYM_R3_MONS EQU 3
 DEF GYM_R3_BASE EQU 22
