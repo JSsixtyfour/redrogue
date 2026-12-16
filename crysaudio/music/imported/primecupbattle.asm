@@ -369,8 +369,7 @@ Music_PrimeCupBattle_Ch2::
 	octave 3
 	note D_, 2
 	note F#, 2
-	note F_, 1
-	note F_, 1
+	note F_, 2
 	note A_, 6
 	note G#, 6
 	note A_, 4
@@ -429,10 +428,10 @@ Music_PrimeCupBattle_Ch2::
 	note D_, 8
 	note E_, 8
 	note C#, 8
-	sound_call Music_PrimeCupBattle_Sub4
+	sound_call Music_PrimeCupBattle_Sub3
 	note D_, 2
 	note E_, 2
-	sound_call Music_PrimeCupBattle_Sub4
+	sound_call Music_PrimeCupBattle_Sub3
 	octave 2
 	note F#, 2
 	note F#, 2
@@ -577,11 +576,13 @@ Music_PrimeCupBattle_Ch3::
 	note C_, 2
 	note C_, 2
 .loop0:
-	sound_call Music_PrimeCupBattle_Sub3
-	sound_loop 4, .loop0
+	sound_call Music_PrimeCupBattle_Sub4
+	octave 3
+	sound_loop 3, .loop0
+	sound_call Music_PrimeCupBattle_Sub4
 .mainloop:
 	note_type 12, 1, 6
-	octave 2
+	octave 3
 	sound_call Music_PrimeCupBattle_Sub7
 	note G_, 2
 	note G_, 2
@@ -619,6 +620,7 @@ Music_PrimeCupBattle_Ch3::
 .loop1:
 	note F#, 2
 	sound_loop 6, .loop1
+	octave 2
 	note A#, 2
 	note A#, 2
 	sound_call Music_PrimeCupBattle_Sub11
@@ -643,44 +645,39 @@ Music_PrimeCupBattle_Ch3::
 	octave 2
 	sound_call Music_PrimeCupBattle_Sub1
 	note F_, 2
-	octave 2
 	note F_, 2
 	rest 2
 .loop2:
 	note F_, 2
 	note F_, 2
+	octave 4
+	note C_, 2
 	octave 3
-	note F_, 2
-	octave 2
 	sound_loop 2, .loop2
 	note F_, 2
 	note F_, 2
+	octave 2
 	note A_, 2
 	rest 2
 	note B_, 2
 	note A_, 4
 	sound_call Music_PrimeCupBattle_Sub1
-	octave 2
 	note E_, 2
-	octave 3
-	note E_, 2
+	note B_, 2
 	rest 2
-	note E_, 2
-	octave 2
-	note E_, 2
+	note B_, 2
 	note E_, 2
 	note E_, 2
 	note E_, 2
-	octave 3
+	note E_, 2
 	note F#, 2
-	octave 2
 	note F#, 2
 	rest 2
 	note F#, 2
 	note F#, 2
-	octave 3
+	octave 4
 	note F#, 2
-	octave 2
+	octave 3
 	sound_call Music_PrimeCupBattle_Sub8
 	rest 6
 	note G#, 2
@@ -788,6 +785,7 @@ Music_PrimeCupBattle_Sub1:
 	note B_, 1
 	note A_, 2
 	note B_, 4
+	octave 3
 	note D_, 4
 	note D_, 2
 	note D_, 2
@@ -812,28 +810,21 @@ Music_PrimeCupBattle_Sub1:
 	note E_, 2
 	note F#, 2
 	note D_, 2
-	octave 3
-	note D_, 2
+	note A_, 2
 	rest 2
-	octave 2
 	note D_, 2
 	note D_, 2
-	octave 3
-	note D_, 2
-	octave 2
+	note A_, 2
 	note D_, 2
 	note D_, 2
 	note E_, 2
-	octave 3
-	note E_, 2
+	note B_, 2
 	rest 2
-	octave 2
 	note E_, 2
 	note E_, 2
-	octave 3
-	note E_, 2
-	note E_, 2
-	note E_, 2
+	note B_, 2
+	note B_, 2
+	note B_, 2
 	sound_ret
 
 Music_PrimeCupBattle_Sub2:
@@ -871,20 +862,6 @@ Music_PrimeCupBattle_Sub2:
 
 Music_PrimeCupBattle_Sub3:
 	octave 2
-	note C#, 2
-	rest 1
-	note C#, 2
-	rest 1
-	note C#, 2
-	rest 2
-	note E_, 2
-	note C#, 2
-	octave 1
-	note B_, 2
-	sound_ret
-
-Music_PrimeCupBattle_Sub4:
-	octave 2
 	note F#, 2
 	note F#, 2
 	octave 4
@@ -910,6 +887,19 @@ Music_PrimeCupBattle_Sub4:
 	note E_, 1
 	note D_, 1
 	note F#, 1
+	sound_ret
+
+Music_PrimeCupBattle_Sub4:
+	note C#, 2
+	rest 1
+	note C#, 2
+	rest 1
+	note C#, 2
+	rest 2
+	note E_, 2
+	note C#, 2
+	octave 2
+	note B_, 2
 	sound_ret
 
 Music_PrimeCupBattle_Sub5:
@@ -959,9 +949,9 @@ Music_PrimeCupBattle_Sub7:
 	note C#, 2
 	note E_, 2
 	note C#, 2
-	octave 1
-	note B_, 2
 	octave 2
+	note B_, 2
+	octave 3
 	note E_, 2
 	note E_, 2
 	note E_, 2

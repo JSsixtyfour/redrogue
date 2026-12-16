@@ -6,7 +6,7 @@ weakened. The draw tests write the rule out here instead of reading it back from
 import io
 import re
 
-from harness import RedRogueHarness
+import save_reload
 from source_constants import (parse_map_constants, parse_rgbds_constants,
                               parse_trainer_class_indexes)
 from test_miniboss_delivery import box_shows, rom_lines, tiles
@@ -115,8 +115,9 @@ class ChampionDrawTest(HarnessTestCase):
         self.assertEqual(got, ["RIVAL3", "RED_CHAMPION", "GREEN_CHAMPION"])
 
 
-class ChampionRoomTest(HarnessTestCase):
-    """RIVAL3, LANCE and PROF_OAK run too: the branches the two joined were theirs."""
+class ChampionRoom(HarnessTestCase):
+    """The room from its door to the Hall of Fame. No tests of its own: test_protagonist_endless.py
+    plays it too."""
 
     PICTURE = {"RIVAL3": "SPRITE_BLUE", "LANCE": "SPRITE_LANCE", "PROF_OAK": "SPRITE_OAK",
                "RED_CHAMPION": "SPRITE_RED", "GREEN_CHAMPION": "SPRITE_GREEN"}
@@ -200,8 +201,12 @@ class ChampionRoomTest(HarnessTestCase):
 
     def play(self, champion):
         """Door to Hall of Fame. Returns the text ids shown, in order."""
-        h = self.harness
         self.enter(champion)
+        return self.play_on(champion)
+
+    def play_on(self, champion):
+        """From inside the door."""
+        h = self.harness
         slot, picture = self.SLOT[champion], SPRITES[self.PICTURE[champion]]
         self.assertEqual(self.visible(), {slot: picture}, champion)
         self.assertEqual(self.standing_sheet(slot), self.rom_sheet(picture), champion)
@@ -232,18 +237,23 @@ class ChampionRoomTest(HarnessTestCase):
 
     # ids in ChampionsRoom_TextPointers order
     RIVAL, OAK, LANCE, OAK_CHAMPION, CONGRATULATES, ABOUT_RIVAL, ABOUT_PLAYER, OAK_WON, COME = range(1, 10)
+    _PROTAGONIST = [RIVAL, RIVAL, OAK, CONGRATULATES, ABOUT_PLAYER, COME]
+    SPEECHES = {"RED_CHAMPION": _PROTAGONIST, "GREEN_CHAMPION": _PROTAGONIST,
+                "RIVAL3": [RIVAL, RIVAL, OAK, CONGRATULATES, ABOUT_RIVAL, COME],
+                "LANCE": [LANCE, LANCE, OAK, CONGRATULATES, ABOUT_PLAYER, COME],
+                "PROF_OAK": [OAK_CHAMPION, OAK_WON]}
+
+
+class ChampionRoomTest(ChampionRoom):
+    """RIVAL3, LANCE and PROF_OAK run too: the branches the two joined were theirs."""
 
     def test_red_and_green_from_door_to_hall_of_fame(self):
         for champion in ("RED_CHAMPION", "GREEN_CHAMPION"):
-            self.assertEqual(self.check(champion), [self.RIVAL, self.RIVAL, self.OAK, self.CONGRATULATES,
-                                                    self.ABOUT_PLAYER, self.COME], champion)
+            self.assertEqual(self.check(champion), self.SPEECHES[champion], champion)
 
     def test_the_other_three_are_unchanged(self):
-        self.assertEqual(self.check("RIVAL3"), [self.RIVAL, self.RIVAL, self.OAK, self.CONGRATULATES,
-                                                self.ABOUT_RIVAL, self.COME])
-        self.assertEqual(self.check("LANCE"), [self.LANCE, self.LANCE, self.OAK, self.CONGRATULATES,
-                                               self.ABOUT_PLAYER, self.COME])
-        self.assertEqual(self.check("PROF_OAK"), [self.OAK_CHAMPION, self.OAK_WON])
+        for champion in ("RIVAL3", "LANCE", "PROF_OAK"):
+            self.assertEqual(self.check(champion), self.SPEECHES[champion], champion)
 
     def test_a_loss_ends_the_run_and_records_nothing(self):
         h = self.harness
@@ -267,6 +277,90 @@ class ChampionRoomTest(HarnessTestCase):
             self.assertFalse(h.event_is_set(EVENTS["EVENT_BEAT_CHAMPION_RIVAL"]))
             for event in self.WON.values():
                 self.assertFalse(h.event_is_set(EVENTS[f"EVENT_{event}_CHAMPION_DEFEATED"]))
+
+
+class ChampionSaveTest(ChampionRoom):
+    """A save on the Champion's doorstep. The room itself has no moment to save in: the player is
+    walked to the battle and from it to the Hall of Fame."""
+
+    ROOM = "WILLS_ROOM"  # the fourth Elite Four member's, already beaten: the last legal save
+
+    def doorstep(self, champion):
+        """Lobby -> the beaten fourth member's room, whose script arms and links the Champion's."""
+        h = self.harness
+        self.lobby.seek(0)
+        h.load_state(self.lobby)
+        h.write8("wRunChampion", CLASSES[champion])
+        for i, name in enumerate(("LORELEI", "BRUNO", "AGATHA", "WILL")):
+            h.write8("wRunElite4", CLASSES[name], offset=i)
+        h.write8("wPlayerAppearance", LOOKS_OTHER)
+        h.set_event(EVENTS["EVENT_BEAT_WILLS_ROOM_TRAINER_0"])
+        h.enter_stage_door1(MAPS[self.ROOM], description=self.ROOM)
+        self.assertTrue(save_reload.settle(h))
+        self.assertEqual(h.read8("wChampionsRoomCurScript"), 1, "the Champion's room is not armed")
+
+    def walk_in(self):
+        h = self.harness
+        for _ in range(40):
+            if h.read8("hCurMap") != MAPS[self.ROOM]:
+                break
+            h.pyboy.button_press("left" if h.read8("wXCoord") > 4 else "up")
+            h.tick(16)
+            h.pyboy.button_release("left")
+            h.pyboy.button_release("up")
+            h.tick(2)
+        h.wait_until(lambda: h.read8("hCurMap") == MAPS["CHAMPIONS_ROOM"], "the Champion's door", 600)
+        h.tick(180)
+
+    def test_save_before_the_room_then_continue(self):
+        for champion in ("RED_CHAMPION", "GREEN_CHAMPION"):
+            with self.subTest(champion):
+                self.doorstep(champion)
+                first = self.harness
+                first.park_before_hijack(idle=True)
+                save_reload.save_now(first)
+                boot = save_reload.Reboot(save_reload.sram_image(first))
+                try:
+                    boot.load()
+                    self.assertTrue(boot.overworld)
+                    self.harness = h = boot.h
+                    h.tick(60)
+                    self.shown = []
+                    rolls = h.hook_flag("RollChampion")
+                    h.register_hook("DisplayTextID", lambda _: self.shown.append(h.read8("hTextID")))
+                    self.assertEqual(h.read8("hCurMap"), MAPS[self.ROOM])
+                    self.assertEqual(h.read8("wRunChampion"), CLASSES[champion])
+                    self.walk_in()
+                    self.assertEqual(h.read8("wRunChampion"), CLASSES[champion])
+                    # picture, sheet, words, name, class and epilogue, on the reloaded game
+                    self.assertEqual(self.play_on(champion), self.SPEECHES[champion])
+                    self.assertEqual(rolls["count"], 0, "the Champion was drawn again")
+                    self.assertEqual(h.hook_errors, [])
+                finally:
+                    self.harness = first
+                    boot.close()
+
+    def test_the_room_never_lets_the_player_open_the_menu(self):
+        """START held and tapped from door to Hall of Fame. If this ever opens, the room needs an
+        in-room save test."""
+        for champion in ("RED_CHAMPION", "GREEN_CHAMPION"):
+            h = self.harness
+            opened = []
+            h.register_hook("DisplayStartMenu", lambda _: opened.append(h.read8("hCurMap")))
+            self.enter(champion)
+            polls = h.hook_flag("JoypadOverworld")
+            for i in range(20000):
+                if h.read8("hCurMap") == MAPS["HALL_OF_FAME"]:
+                    break
+                if h.read8("hIsInBattle") == 0 and h.read8("wFontLoaded") & 1 == 0:
+                    h.tap("start", 1)  # free to open a menu: press on every other frame
+                elif i % 24 == 0:
+                    h.tap("a", 4)
+                h.tick(1)
+                self.weaken()
+            self.assertEqual(h.read8("hCurMap"), MAPS["HALL_OF_FAME"])
+            self.assertGreater(polls["count"], 50)
+            self.assertEqual([m for m in opened if m == MAPS["CHAMPIONS_ROOM"]], [], champion)
 
 
 class ChampionTextTest(HarnessTestCase):

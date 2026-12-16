@@ -2,6 +2,7 @@
 import random
 import unittest
 from collections import Counter
+from unittest import mock
 
 import model
 import parse
@@ -24,11 +25,37 @@ class PickTests(unittest.TestCase):
             who = model.pick_miniboss(model.Config(appearance="RED"), {"RIVAL"}, True, rng)
             self.assertNotIn(who, ("RED", "RIVAL", "KARATE"))
 
-    def test_no_repeat_in_a_circuit_and_dojo_once(self):
-        for seed in range(60):
-            run = model.Simulator(G, CFG, seed).simulate()
-            picks = [b for b in run.battles if b.kind == "miniboss"]
-            self.assertLessEqual(len(picks), 3)
+
+
+class CircuitTests(unittest.TestCase):
+    """Who Simulator.circuit really fights on its scheduled routes. Victory Road's Rival and
+    the Champion have their own battle kinds and are not in the trace."""
+
+    def circuits(self, cfg, seed):
+        run = model.Simulator(G, cfg, seed).simulate()
+        fought = [b for b in run.battles if b.kind == "miniboss"]
+        self.assertEqual(len(fought), len(run.minibosses))
+        self.assertEqual(run.stages.count("miniboss"), len(run.minibosses))
+        return [[who for depth, who in run.minibosses if depth == d] for d in range(cfg.endless_depth + 1)]
+
+    def test_two_different_bosses_every_circuit(self):
+        seen = set()
+        for looks in (None, "RED", "GREEN"):
+            for take in (1.0, 0.5, 0.0):  # 0 declines every boss that can be declined
+                cfg = model.Config(appearance=looks, take_miniboss=take, endless_depth=2)
+                for seed in range(12):
+                    for picks in self.circuits(cfg, seed):
+                        self.assertEqual((len(picks), len(set(picks))), (2, 2), (looks, take, seed, picks))
+                        self.assertNotIn(looks, picks)
+                        seen.update(picks)
+        self.assertEqual(seen, set(model.MINIBOSS_WEIGHTS))
+
+    def test_koichi_comes_back_in_the_next_circuit_but_not_in_the_same_one(self):
+        with mock.patch.dict(model.MINIBOSS_WEIGHTS, KARATE=10 ** 9):
+            for seed in range(6):
+                for picks in self.circuits(model.Config(endless_depth=2), seed):
+                    self.assertEqual(picks[0], "KARATE")
+                    self.assertEqual(picks.count("KARATE"), 1)
 
 
 class TeamTests(unittest.TestCase):

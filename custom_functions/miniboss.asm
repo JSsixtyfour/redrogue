@@ -176,6 +176,8 @@ ENDC
 	pop de
 	ret nc
 	push de
+	bit 2, e
+	call z, MiniBossSeparateRoute ; a mandatory boss takes both doors: nothing to separate
 	call MiniBossAssignDoors
 	pop de
 	bit 2, e
@@ -205,7 +207,7 @@ ENDC
 .doBoth:
 	call MiniBossPickTypeAndStage
 	ret nc
-	call MiniBossAssignDoors
+	call MiniBossAssignDoors      ; the wild area replaces the normal route below
 	call WildAreaPickType
 	call WildAreaTypeToMap
 	ld b, a
@@ -356,7 +358,7 @@ MiniBossTypeWeight:
 	jr z, .needMap
 	ld a, c
 	cp MINIBOSS_KARATE
-	jr nz, .weight                ; the Dojo is once per run: never revisited
+	jr nz, .weight                ; the Dojo is once per circuit: never revisited
 .needMap
 	push bc
 	ld a, c
@@ -510,10 +512,11 @@ GetBossPickEntry:
 	jp AddNTimes
 
 ; a = map id -> a = 1 if that map is already visited this run OR not a stage
-; map (ineligible), else a = 0. Clobbers bc/de/hl.
+; map (ineligible), else a = 0. For a stage map, also hl = its byte of
+; wVisitedStagesBitfield and b = its bit there. Clobbers bc/de/hl.
 MiniBossIsMapVisited:
 	; The Karate Master's Dojo is no RogueStageMapTable stage; its own run-zone
-	; event makes it once per run.
+	; event makes it once per circuit (EndlessContinue resets it).
 	cp FIGHTING_DOJO
 	jr nz, .stageMap
 	ld a, [wEventFlags + EVENT_FIGHTING_DOJO_VISITED / 8]
@@ -547,31 +550,45 @@ MiniBossIsMapVisited:
 	ld a, 1
 	ret
 
-DEF MINIBOSS_REPICK_TRIES EQU 32
+; b = mini-boss map. Re-picks the normal route (wRogueMap) if it is that map, or both
+; doors would lead to the boss: the lobby walls off door 2, and the one door left may
+; carry the normal route's sign. The boss's map counts as visited for the draw, so the
+; draw cannot repeat it. If it was the last unvisited stage, the picker starts the pool
+; again, one visit earlier than it would have; that draw can land on the boss's map, and
+; the second pass cannot. The boss's map ends unvisited either way. Keeps a/b.
+MiniBossSeparateRoute:
+	push af
+.check
+	ld a, [wRogueMap]
+	cp b
+	jr nz, .done
+	push bc
+	call MiniBossIsMapVisited      ; hl/b = its byte and bit: wRogueMap is a stage
+	ld a, [hl]
+	or b
+	ld [hl], a
+	push hl
+	push bc
+	call _PickRandomUnvisitedStage ; -> wRogueMap
+	pop bc
+	pop hl
+	ld a, b
+	cpl
+	and [hl]
+	ld [hl], a
+	pop bc
+	jr .check
+.done
+	pop af
+	ret
 
-; a = boss type, b = mini-boss map. Randomizes which lobby door is the mini-boss;
-; the other door keeps the normal route (wRogueMap, re-picked if it collides with
-; the mini-boss map). Writes wLobbyDoor1/2StageMap, bits 4-6 and the extension bit.
+; a = boss type, b = mini-boss map. Randomizes which lobby door is the mini-boss; the
+; other door gets the normal route (wRogueMap). The caller sees to it that the two
+; differ when both are to stay open (MiniBossSeparateRoute). Writes
+; wLobbyDoor1/2StageMap, bits 4-6 and the extension bit.
 MiniBossAssignDoors:
 	push af                 ; save type (a)
 	push bc                 ; save mini-boss map (b)
-	; Make sure the normal route differs from the mini-boss map. The boss's map is
-	; not marked visited, so a re-pick can draw it again: keep going, or both doors
-	; lead to the boss and the choice is gone. Bounded, because it may be the only
-	; unvisited stage left.
-	ld e, MINIBOSS_REPICK_TRIES
-.rePick
-	ld a, [wRogueMap]
-	cp b
-	jr nz, .haveNormal
-	push bc
-	push de
-	call _PickRandomUnvisitedStage ; re-picks wRogueMap
-	pop de
-	pop bc
-	dec e
-	jr nz, .rePick
-.haveNormal
 	ld c, 2
 	call Rangerandom        ; a = 0 (door1 = boss) or 1 (door2 = boss)
 	pop bc                  ; b = mini-boss map

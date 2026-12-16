@@ -744,8 +744,9 @@ One row per set, four moves. `tools/gen_movesets.py` copies them into the curate
 (`data/trainers/movesets.asm`) with the tiers the heading names, and `MIX_GAMBLER` gives every
 gambler slot one through `TIER_GAMBLER`. `TIER_HARD` also puts them in the shared pool: any
 trainer whose moveset row draws hard sets (gym leaders and mini-bosses from gym 5 on, and the
-gyms 7-8 gym trainers) can roll one for a species listed here. Drop `TIER_HARD` from the
-heading to make them gambler-only again. **Every species the pool can field needs a row**, its evolutions included:
+gyms 7-8 gym trainers) can roll one for a species listed here, from the level an ordinary curated
+set with those moves would start at. Gamblers ignore that level and use their sets at any level.
+Drop `TIER_HARD` from the heading to make them gambler-only again. **Every species the pool can field needs a row**, its evolutions included:
 `gen_party_roster.py --check` (part of `make audit`) fails otherwise, and also fails when
 `movesets.asm` is out of step with this table. A species may have more than one row; one is
 picked at random.

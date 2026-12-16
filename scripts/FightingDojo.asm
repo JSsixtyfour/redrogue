@@ -12,7 +12,7 @@ FightingDojo_Script:
 	; (the endless-mode revisit fallback can bring the player back).
 	ResetEventRange EVENT_BEAT_KARATE_MASTER, EVENT_BEAT_FIGHTING_DOJO_TRAINER_3
 	ResetEvent EVENT_DEFEATED_FIGHTING_DOJO
-	SetEvent EVENT_FIGHTING_DOJO_VISITED ; once per run (MiniBossIsMapVisited)
+	SetEvent EVENT_FIGHTING_DOJO_VISITED ; once per circuit (MiniBossIsMapVisited)
 
 	call FightingDojoRollPair
 

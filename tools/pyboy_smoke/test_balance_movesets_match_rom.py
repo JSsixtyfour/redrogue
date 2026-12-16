@@ -333,6 +333,39 @@ class MovesetMirrorMatchesRomSmokeTest(HarnessTestCase):
                 else:
                     self.assertIn(got, [[m for m in r.moves if m != "NO_MOVE"] for r in want])
 
+    def test_gambler_sets_ignore_levels_for_him_alone(self):
+        """The Gambler gets his set far below its lvl_min; a trainer drawing HARD
+        sets gets it from lvl_min on and never one level before."""
+        d, gambler, hard = self.d, self.d.consts["TIER_GAMBLER"], self.d.consts["TIER_HARD"]
+        shared = {sp: r for (sp, form), recs in sorted(d.sets.items()) if not form
+                  for r in recs if r.tier & gambler and r.tier & hard}
+        self.assertTrue(shared)
+        for sp, r in shared.items():
+            self.assertGreater(r.lo, 1, f"{sp}: a shared set must carry its real level")
+        self._boot()
+        h = self.harness
+        h.park_before_hijack()
+        base = io.BytesIO()
+        h.save_state(base)
+
+        def draws(species, level, mask, count):
+            out = []
+            for i in range(count):
+                h.load_state(base)
+                h.seed_rng((i * 7 + 1, (i * 13) ^ 0xA5, level, 1))
+                self.calls = 0          # load_state rewinds the stack the ceiling protects
+                out.append(self._select(species, level, mask))
+            return out
+
+        for sp in ("ONIX", "DUGTRIO", "TANGELA"):
+            r = shared[sp]
+            want = [m for m in r.moves if m != "NO_MOVE"]
+            with self.subTest(species=sp, lvl_min=r.lo):
+                for level in (5, r.lo - 1, r.lo):
+                    self.assertEqual(draws(sp, level, gambler, 2), [want] * 2, f"Gambler at L{level}")
+                self.assertNotIn(want, draws(sp, r.lo - 1, hard, 40), "a HARD draw got it early")
+                self.assertIn(want, draws(sp, r.lo, hard, 80), "a HARD draw never gets it at lvl_min")
+
     def _probe(self, label: str, at: str, registers: dict[str, int]) -> int:
         """Run `label` from a direct jump with `registers` set and return `a` the
         moment execution reaches `at`, then restore the machine (test_ai_fairplay's

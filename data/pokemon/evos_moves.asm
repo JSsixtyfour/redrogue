@@ -814,9 +814,9 @@ ShellderEvosMoves:
 	db 14, SUPERSONIC
 	db 17, LEER
 	db 20, AURORA_BEAM
+	db 23, CLAMP
 	db 25, BUBBLEBEAM
 	db 35, ICE_BEAM
-	db 43, CLAMP
 	db 50, BLIZZARD
 	db 52, EXPLOSION
 	db 0
@@ -836,11 +836,11 @@ TentacoolEvosMoves:
 	db 18, ACID
 	db 18, POISON_STING ; Red/Blue level-up move restored
 	db 23, BUBBLEBEAM
+	db 24, WRAP
 	db 27, CONSTRICT
 	db 35, BARRIER
 	db 40, SCREECH
 	db 43, SLUDGE
-	db 47, WRAP
 	db 50, HYDRO_PUMP
 	db 0
 
@@ -951,12 +951,12 @@ PinsirEvosMoves:
 ; Learnset
 	db 5, HARDEN
 	db 8, FOCUS_ENERGY
+	db 21, BIND
 	db 25, SEISMIC_TOSS
 	db 30, TWINEEDLE
 	db 36, SUBMISSION
 	db 42, SLASH
 	db 45, GUILLOTINE
-	db 48, BIND
 	db 54, SWORDS_DANCE
 	db 0
 
@@ -1050,13 +1050,13 @@ OnixEvosMoves:
 	db 0
 ; Learnset
 	db 12, ROCK_THROW
+	db 17, BIND
 	db 19, DIG
 	db 25, RAGE
 	db 29, HARDEN
 	db 31, SLAM
 	db 37, ROCK_SLIDE
 	db 43, EARTHQUAKE
-	db 48, BIND
 	db 0
     
 ; Tutoring Learnset   
@@ -4102,12 +4102,12 @@ BellsproutEvosMoves:
 ; Learnset
 	db 13, POISONPOWDER
 	db 21, STUN_SPORE
+	db 24, WRAP
 	db 25, ACID
 	db 27, HEADBUTT
 	db 29, RAZOR_LEAF
 	db 36, SLUDGE
 	db 42, SLAM ; Red/Blue level-up move restored
-	db 43, WRAP
 	db 48, SLEEP_POWDER
 	db 0
 ; Tutoring Learnset   
@@ -4122,11 +4122,11 @@ WeepinbellEvosMoves:
 ; Learnset
 	db 15, POISONPOWDER ; Red/Blue level-up move restored
 	db 21, STUN_SPORE
+	db 24, WRAP
 	db 25, ACID
 	db 27, HEADBUTT
 	db 29, RAZOR_LEAF
 	db 36, SLUDGE
-	db 43, WRAP
 	db 48, SLEEP_POWDER
 	db 49, SLAM ; Red/Blue level-up move restored
 	db 0
@@ -4142,11 +4142,11 @@ VictreebelEvosMoves:
 	db 13, POISONPOWDER
 	db 14, VINE_WHIP
 	db 21, STUN_SPORE
+	db 24, WRAP
 	db 25, ACID
 	db 27, HEADBUTT
 	db 29, RAZOR_LEAF
 	db 36, SLUDGE
-	db 43, WRAP
 	db 48, SLEEP_POWDER
 	db 0
 ; Tutoring Learnset   
@@ -4401,16 +4401,16 @@ SteelixEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset - canon Gen 2 levels (tmp/pokegold, since KEP's own Steelix
-; learnset uses Gen 4+ moves); TACKLE/SCREECH already granted at level 1;
+; learnset uses Gen 4+ moves), BIND at 17 as Onix's; TACKLE/SCREECH already granted at level 1;
 ; SANDSTORM/CRUNCH do not exist in Gen 1, dropped.
 	db 12, ROCK_THROW
+	db 17, BIND
 	db 19, DIG
 	db 25, RAGE
 	db 29, HARDEN
 	db 31, SLAM
 	db 37, ROCK_SLIDE
 	db 43, EARTHQUAKE
-	db 48, BIND
 	db 0
 ; Tutoring Learnset
 	db 2, HEADBUTT ; inherited from Onix

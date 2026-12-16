@@ -882,8 +882,11 @@ def assemble(species_ids, rows, total, stats, learnable):
 
     # Character sets (party roster Phases 6-7): every "#### Sets: <tiers>" table in
     # data/trainers/PARTY_ROSTER.md, appended AFTER the corpus so every corpus
-    # origin_id keeps its index. The heading's tiers are written as-is; levels are
-    # 1-100, so the level window always passes. Each record is tagged
+    # origin_id keeps its index. The heading's tiers are written as-is. A set that
+    # other trainers share (a corpus grade in the heading) starts where a catalog set
+    # would: its learn floor and the TM gate. Its own character ignores that: the set
+    # picker skips the window for a TIER_GAMBLER match (.recordPasses). A set with no
+    # corpus grade is never shared, and keeps 1-100. Each record is tagged
     # `; roster <Prefix>` so gen_party_roster.py --check can compare it to the doc.
     import gen_party_roster
     for table in gen_party_roster.load_signature_sets():
@@ -898,7 +901,12 @@ def assemble(species_ids, rows, total, stats, learnable):
                 stats["roster_level_gated"] += 1
             if bad:
                 stats["roster_illegal_detail"].append(f"{table['prefix']} {species}: {', '.join(bad)}")
-            by_species[species].append((list(moves), tiers, origin, 1, 100, "roster " + table["prefix"]))
+            lo = 1
+            if SHARED_GRADES & set(table["tiers"]):
+                assert "TIER_GAMBLER" in table["tiers"], (
+                    f"{table['prefix']}: only a TIER_GAMBLER match skips the level window (.recordPasses)")
+                lo = max(need, tm_gate_level(moves, species), 1)
+            by_species[species].append((list(moves), tiers, origin, lo, 100, "roster " + table["prefix"]))
             stats["roster_sets"] += 1
 
     # Form rows go LAST so every origin_id assigned above keeps its index
@@ -917,6 +925,8 @@ def assemble(species_ids, rows, total, stats, learnable):
 
 
 CUP_LASS_TIER = "TIER_CUP_LASS"
+# The grades the shared mix rows ask for, as opposed to a character's own bit.
+SHARED_GRADES = {"TIER_BAD", "TIER_EASY", "TIER_NORMAL", "TIER_HARD", "TIER_ELITE"}
 
 
 def is_cup_set(row):
@@ -1064,8 +1074,8 @@ def catalog_header(rows, stats, kept):
         f";   {stats['tm_gate_slid']} closed sets of unedited sources slid up to the gate at their",
         f";   own width (TM_GATE_SLIDE_CREDITS); {stats['tm_gate_slide_evolved']} more would start where a",
         ";   trainer's copy has already evolved and are not emitted (TM_GATE_SLIDE_PAST_EVOLUTION).",
-        f"; Plus {stats['roster_sets']} character sets (levels 1-100, tagged `; roster <Prefix>`, not gated)",
-        ";   from the Sets tables in data/trainers/PARTY_ROSTER.md.",
+        f"; Plus {stats['roster_sets']} character sets (tagged `; roster <Prefix>`) from the Sets tables in",
+        ";   data/trainers/PARTY_ROSTER.md. lvl_min gates the Gambler's for OTHER trainers only.",
         f"; The Cup Lass: {stats['cup_lass_tagged']} records carry TIER_CUP_LASS too, and {stats['cup_lass_emitted']} are",
         ";   hers alone (`; cup lass`, lvl_max 0): Cup sets and sets no trainer reaches (tag_cup_lass).",
         f"; Plus {stats['form_kept']} regional/eeveelution FORM records in their own",

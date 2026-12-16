@@ -553,8 +553,11 @@ def level_candidates(mon: Mon, level: int) -> list[str]:
 
 
 def set_records(d: Data, key: tuple[str, int], level: int, mask: int, slack: int) -> list[SetRecord]:
-    """.recordPasses: tier & mask, lvl_min <= level <= lvl_max + slack."""
-    return [r for r in d.sets.get(key, ()) if r.tier & mask and r.lo <= level <= r.hi + slack]
+    """.recordPasses: tier & mask, lvl_min <= level <= lvl_max + slack. A
+    TIER_GAMBLER match skips the window."""
+    own = mask & d.consts["TIER_GAMBLER"]
+    return [r for r in d.sets.get(key, ())
+            if r.tier & own or (r.tier & mask and r.lo <= level <= r.hi + slack)]
 
 
 def cup_lass_station(d: Data, round_index: int) -> int:

@@ -520,7 +520,7 @@ Music_PokeCupBattle_Ch2::
 Music_PokeCupBattle_Ch3::
 	vibrato 0, 0, 0
 	note_type 1, 1, 3
-	octave 2
+	octave 3
 	note E_, 9
 	note F_, 6
 	note F#, 9
@@ -537,7 +537,7 @@ Music_PokeCupBattle_Ch3::
 	rest 1
 .mainloop:
 	note_type 3, 1, 3
-	octave 2
+	octave 3
 	note E_, 15
 	rest 1
 	sound_call Music_PokeCupBattle_Sub1
@@ -604,29 +604,19 @@ Music_PokeCupBattle_Ch3::
 	note F#, 6
 	rest 2
 	sound_call Music_PokeCupBattle_Sub4
-	note E_, 8
-	note E_, 8
-	rest 8
-	note E_, 8
-	rest 8
-	note E_, 8
-	note F#, 16
+	sound_call Music_PokeCupBattle_Sub19
 	note E_, 8
 	sound_call Music_PokeCupBattle_Sub9
-	note E_, 8
-	note E_, 8
-	rest 8
-	note E_, 8
-	rest 8
-	note E_, 8
-	note F#, 16
+	sound_call Music_PokeCupBattle_Sub19
 	rest 8
 	sound_call Music_PokeCupBattle_Sub9
 	note E_, 16
 	note D#, 16
 	note C_, 16
+	octave 2
 	note B_, 16
 	note_type 6, 1, 3
+	octave 3
 	sound_call Music_PokeCupBattle_Sub5
 	note E_, 3
 	rest 1
@@ -636,6 +626,7 @@ Music_PokeCupBattle_Ch3::
 	rest 1
 	note F#, 3
 	rest 1
+	octave 3
 	note D#, 3
 	rest 1
 	note D#, 3
@@ -826,6 +817,7 @@ Music_PokeCupBattle_Sub4:
 
 Music_PokeCupBattle_Sub5:
 	note E_, 12
+	octave 2
 	note B_, 4
 	note A#, 12
 	octave 3
@@ -906,6 +898,7 @@ Music_PokeCupBattle_Sub9:
 	rest 8
 	note E_, 8
 	note A_, 16
+	octave 3
 	note G_, 16
 	note F#, 16
 	note E_, 16
@@ -1010,4 +1003,15 @@ Music_PokeCupBattle_Sub18:
 	note E_, 4
 	note F_, 12
 	note F#, 4
+	sound_ret
+
+Music_PokeCupBattle_Sub19:
+	octave 2
+	note E_, 8
+	note E_, 8
+	rest 8
+	note E_, 8
+	rest 8
+	note E_, 8
+	note F#, 16
 	sound_ret

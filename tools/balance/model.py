@@ -774,7 +774,7 @@ def red_pool() -> list[tuple[int, str, str]]:
 
 def pick_miniboss(cfg: Config, defeated: set[str], dojo_seen: bool, rng: random.Random) -> str:
     """MiniBossPickTypeAndStage over the circuit's offers: weighted, never the
-    player's double, never one already beaten this circuit, the Dojo once a run."""
+    player's double, never one already beaten this circuit, the Dojo once a circuit."""
     eligible = [(who, w) for who, w in MINIBOSS_WEIGHTS.items()
                 if who not in defeated and who != cfg.appearance and not (who == "KARATE" and dojo_seen)]
     if not eligible:
@@ -1199,6 +1199,7 @@ class Run:
     checkpoints: list[Checkpoint] = field(default_factory=list)
     stages: list[str] = field(default_factory=list)
     wild_types: list[str] = field(default_factory=list)   # the type of each wild area entered
+    minibosses: list[tuple[int, str]] = field(default_factory=list)   # (circuit, who) per scheduled mini-boss fought
     offers: list[str] = field(default_factory=list)   # special kind offered per lobby visit
     bridges: list[tuple[int, str]] = field(default_factory=list)  # (badges, "mon"/"other") per gift visit
     total_money: int = 0      # every yen the run earns, the Champion's prize included
@@ -1501,7 +1502,7 @@ class Simulator:
         tag = f"E{self.depth} " if self.depth else ""
         mb_done = wa_done = since_special = 0   # completed encounters (the ROM counts completions)
         beaten: set[str] = set()          # wMiniBossCount bits: who is beaten this circuit
-        dojo_seen = False                 # EVENT_FIGHTING_DOJO_VISITED, once a run
+        dojo_seen = False                 # EVENT_FIGHTING_DOJO_VISITED, once a circuit
         for rnd in range(1, k["NUM_ROGUE_ROUNDS"] + 1):
             self.cur_round = rnd
             badges = rnd - 1
@@ -1559,6 +1560,7 @@ class Simulator:
                 who = pick_miniboss(cfg, beaten, dojo_seen, rng)
                 dojo_seen = dojo_seen or who == "KARATE"
                 beaten.add(who)
+                self.run.minibosses.append((self.depth, who))
                 self.route(who)
                 if mb_done < c["MINIBOSS_MIN_PER_RUN"]:  # RecordMiniBossVictory
                     mb_done += 1

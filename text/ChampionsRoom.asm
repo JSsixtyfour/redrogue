@@ -344,7 +344,20 @@ _RedChampionIntroText::
 	done
 
 _GreenChampionIntroText::
-	text "INSERT TEXT HERE"
+	text "So great to have"
+	line "one of my fans"
+	cont "here to"
+	cont "congratulate me."
+
+	para "Oh, you're here to"
+	line "challenge me?"
+	cont "Just when I was"
+	cont "about to get"
+	cont "comfortable..."
+
+	para "Alright then,"
+	line "prepare to face"
+	cont "the CHAMPION!"
 	done
 
 ; 2. Defeated, still in the battle. Prints after "RED: " / "GREEN: ", so the first
@@ -354,8 +367,11 @@ _RedChampionDefeatedText::
 	prompt
 
 _GreenChampionDefeatedText::
-	text ""
-	line "INSERT TEXT HERE"
+	text "I guess it's"
+	line "best I didn't"
+	cont "order any"
+	cont "furniture for"
+	cont "this room then."
 	prompt
 
 ; 3. The player lost. NEVER SHOWN TODAY, for any Champion: a loss goes straight to
@@ -375,5 +391,11 @@ _RedChampionAfterBattleText::
 	done
 
 _GreenChampionAfterBattleText::
-	text "INSERT TEXT HERE"
+	text "Well I cannot deny"
+	line "it, you beat me"
+	cont "at my best."
+
+	para "Don't get too cocky"
+	line "though, I'll be"
+	cont "back next week!"
 	done

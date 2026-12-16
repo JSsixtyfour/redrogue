@@ -235,7 +235,7 @@ Seel2Sprite:: ; standing poses only (overworld_sprite_stand_only)
 	ASSERT @ - Seel2Sprite == 12 tiles
 
 ; Bank $3E is full after the sheets above; the one-pose sheets follow in $37.
-SECTION "Yellow Legacy Pokemon Sprites 2", ROMX ; unpinned from $37 2026-11-03 (Player Back Pics needed the room); pinned to $21 in layout.link 2026-11-26
+SECTION "Yellow Legacy Pokemon Sprites 2", ROMX ; unpinned from $37 2026-11-03 (Player Back Pics needed the room); pinned to $42 in layout.link 2026-12-15
 PorygonSprite::
 	INCBIN "gfx/sprites/porygon.2bpp"
 	ASSERT @ - PorygonSprite == 24 tiles

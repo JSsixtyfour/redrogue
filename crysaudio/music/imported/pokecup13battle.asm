@@ -69,25 +69,24 @@ Music_PokeCup13Battle_Ch1::
 	sound_loop 3, .loop0
 	note C#, 2
 	rest 2
-	note C_, 2
+	note C#, 2
 	rest 2
 	sound_call Music_PokeCup13Battle_Sub2
 .loop1:
-	sound_call Music_PokeCup13Battle_Sub7
+	sound_call Music_PokeCup13Battle_Sub8
 	sound_loop 4, .loop1
 	note F_, 1
 	note D#, 1
 	note C#, 1
-	octave 1
-	note B_, 1
 	octave 2
+	note B_, 1
+	octave 3
 	note F_, 1
 	note D#, 1
 	note C#, 1
-	octave 1
+	octave 2
 	note B_, 1
 	volume_envelope 12, 0
-	octave 2
 	note F_, 2
 	note G_, 2
 	note G#, 2
@@ -282,7 +281,7 @@ Music_PokeCup13Battle_Ch2::
 .mainloop:
 	duty_cycle 2
 	note_type 12, 12, 0
-	octave 3
+	octave 4
 	note G_, 3
 	note F#, 3
 	note E_, 2
@@ -293,12 +292,12 @@ Music_PokeCup13Battle_Ch2::
 	note E_, 3
 	note D_, 2
 	note C_, 3
-	octave 2
+	octave 3
 	note B_, 3
 	note A_, 2
 	note G_, 8
 	note E_, 16
-	octave 3
+	octave 4
 	note E_, 2
 	rest 2
 	note D#, 2
@@ -316,34 +315,32 @@ Music_PokeCup13Battle_Ch2::
 	note F_, 1
 	rest 2
 	note C#, 4
-	note C_, 3
-	octave 2
-	note A#, 3
-	note G#, 2
-	sound_call Music_PokeCup13Battle_Sub10
-	octave 2
-	note A#, 2
-	octave 3
-	note C_, 2
-	note C#, 2
-	note F_, 2
+	sound_call Music_PokeCup13Battle_Sub6
 	duty_cycle 3
 	note A#, 3
 	note A_, 3
 	note G_, 2
 	note A#, 3
-	octave 4
+	octave 5
 	note C_, 3
-	octave 3
+	octave 4
 	note A#, 2
 	note A_, 6
 	note G#, 2
 	note A_, 1
 	note G_, 1
 	rest 2
-	octave 4
+	octave 5
 	note D_, 4
-	sound_call Music_PokeCup13Battle_Sub10
+	octave 4
+	note C#, 3
+	note C_, 3
+	octave 3
+	note A#, 2
+	octave 4
+	note F_, 3
+	note D#, 3
+	note C#, 2
 	note G#, 3
 	note G_, 3
 	note F_, 2
@@ -351,6 +348,7 @@ Music_PokeCup13Battle_Ch2::
 	note D#, 2
 	note F_, 2
 	note G#, 2
+	octave 3
 	note G_, 16
 	note G_, 16
 	duty_cycle 1
@@ -419,25 +417,7 @@ Music_PokeCup13Battle_Ch2::
 	note F#, 3
 	note G#, 3
 	note F#, 2
-	note C_, 3
-	octave 3
-	note A#, 3
-	note G#, 2
-	octave 4
-	note C#, 3
-	note C_, 3
-	octave 3
-	note A#, 2
-	octave 4
-	note F_, 3
-	note D#, 3
-	note C#, 2
-	octave 3
-	note A#, 2
-	octave 4
-	note C_, 2
-	note C#, 2
-	note F_, 2
+	sound_call Music_PokeCup13Battle_Sub6
 	note G_, 16
 	octave 5
 	note C_, 16
@@ -448,7 +428,7 @@ Music_PokeCup13Battle_Ch2::
 Music_PokeCup13Battle_Ch3::
 	vibrato 0, 0, 0
 	note_type 6, 2, 6
-	octave 2
+	octave 3
 	note B_, 2
 	note A#, 2
 	note A_, 2
@@ -505,35 +485,35 @@ Music_PokeCup13Battle_Ch3::
 	rest 16
 	sound_loop 2, .loop3
 .mainloop:
-	note_type 12, 2, 6
-	octave 2
+	note_type 12, 1, 6
+	octave 3
 	sound_call Music_PokeCup13Battle_Sub0
 	note C#, 2
 	rest 2
 	note C#, 2
 	rest 2
-	volume_envelope 2, 6
 .loop4:
 	sound_call Music_PokeCup13Battle_Sub0
 	rest 4
 	volume_envelope 2, 6
 	note C_, 2
 	rest 2
+	volume_envelope 1, 6
 	sound_loop 2, .loop4
 	note C_, 2
 	note C#, 2
 	note D_, 2
 	note G#, 2
 	rest 4
+	volume_envelope 2, 6
 	note C_, 2
 	rest 1
 	volume_envelope 1, 6
-	sound_call Music_PokeCup13Battle_Sub8
-	octave 3
 	sound_call Music_PokeCup13Battle_Sub9
-	sound_call Music_PokeCup13Battle_Sub9
-	sound_call Music_PokeCup13Battle_Sub6
-	sound_call Music_PokeCup13Battle_Sub6
+	sound_call Music_PokeCup13Battle_Sub10
+	sound_call Music_PokeCup13Battle_Sub10
+	sound_call Music_PokeCup13Battle_Sub7
+	sound_call Music_PokeCup13Battle_Sub7
 .loop5:
 	octave 2
 	note G_, 2
@@ -605,13 +585,12 @@ Music_PokeCup13Battle_Ch3::
 	note C_, 2
 	note C#, 16
 	note F#, 16
-	octave 2
 	note C_, 2
 	note C#, 2
 	note D_, 2
 	note G#, 2
 	rest 7
-	sound_call Music_PokeCup13Battle_Sub8
+	sound_call Music_PokeCup13Battle_Sub9
 	sound_loop 0, .mainloop
 
 Music_PokeCup13Battle_Sub0:
@@ -620,6 +599,7 @@ Music_PokeCup13Battle_Sub0:
 	note D_, 2
 	note G#, 2
 	rest 4
+	volume_envelope 2, 6
 	note C_, 2
 	rest 1
 	volume_envelope 1, 6
@@ -668,27 +648,27 @@ Music_PokeCup13Battle_Sub1:
 	sound_ret
 
 Music_PokeCup13Battle_Sub2:
-	octave 3
+	octave 4
 	note C_, 1
-	octave 2
+	octave 3
 	note B_, 1
 	note G#, 1
 	note G_, 1
-	octave 3
+	octave 4
 	note C_, 1
-	octave 2
+	octave 3
 	note B_, 1
 	note G#, 1
 	note G_, 1
-	octave 3
+	octave 4
 	note C_, 1
-	octave 2
+	octave 3
 	note B_, 1
 	note G#, 1
 	note G_, 1
-	octave 3
+	octave 4
 	note C_, 1
-	octave 2
+	octave 3
 	note B_, 1
 	note G#, 1
 	note F#, 1
@@ -765,19 +745,41 @@ Music_PokeCup13Battle_Sub4:
 Music_PokeCup13Battle_Sub5:
 	note C#, 1
 	note C_, 1
-	octave 1
+	octave 2
 	note B_, 1
 	note G#, 1
-	octave 2
+	octave 3
 	note C#, 1
 	note C_, 1
-	octave 1
+	octave 2
 	note B_, 1
 	note G#, 1
-	octave 2
+	octave 3
 	sound_ret
 
 Music_PokeCup13Battle_Sub6:
+	note C_, 3
+	octave 3
+	note A#, 3
+	note G#, 2
+	octave 4
+	note C#, 3
+	note C_, 3
+	octave 3
+	note A#, 2
+	octave 4
+	note F_, 3
+	note D#, 3
+	note C#, 2
+	octave 3
+	note A#, 2
+	octave 4
+	note C_, 2
+	note C#, 2
+	note F_, 2
+	sound_ret
+
+Music_PokeCup13Battle_Sub7:
 	note E_, 4
 	octave 2
 	note B_, 2
@@ -796,16 +798,16 @@ Music_PokeCup13Battle_Sub6:
 	note F_, 4
 	sound_ret
 
-Music_PokeCup13Battle_Sub7:
+Music_PokeCup13Battle_Sub8:
 	note E_, 1
 	note D_, 1
 	note C_, 1
-	octave 1
-	note A#, 1
 	octave 2
+	note A#, 1
+	octave 3
 	sound_ret
 
-Music_PokeCup13Battle_Sub8:
+Music_PokeCup13Battle_Sub9:
 	note C#, 1
 	note C_, 2
 	note C#, 2
@@ -818,7 +820,7 @@ Music_PokeCup13Battle_Sub8:
 	note D_, 2
 	sound_ret
 
-Music_PokeCup13Battle_Sub9:
+Music_PokeCup13Battle_Sub10:
 	note C_, 6
 	note C_, 2
 	note C#, 1
@@ -829,18 +831,6 @@ Music_PokeCup13Battle_Sub9:
 	note E_, 1
 	note D#, 3
 	note C#, 4
-	sound_ret
-
-Music_PokeCup13Battle_Sub10:
-	octave 3
-	note C#, 3
-	note C_, 3
-	octave 2
-	note A#, 2
-	octave 3
-	note F_, 3
-	note D#, 3
-	note C#, 2
 	sound_ret
 
 Music_PokeCup13Battle_Sub11:

@@ -85,7 +85,8 @@ def coverage(by_species, by_form):
         for name, recs in table.items():
             for expr, want in masks.items():
                 levels = [lvl for lvl in range(1, 101)
-                          if any(mask_value(r[1]) & want and r[3] <= lvl <= r[4] + sl for r in recs)]
+                          if any(mask_value(r[1]) & want & TIER_VALUES["TIER_GAMBLER"]  # skips the window
+                                 or (mask_value(r[1]) & want and r[3] <= lvl <= r[4] + sl) for r in recs)]
                 if levels:
                     out[f"{name}|{expr}"] = levels
     return out

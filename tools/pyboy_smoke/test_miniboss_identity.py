@@ -14,6 +14,8 @@ RAM = parse_rgbds_constants(REPO_ROOT / "constants/ram_constants.asm")
 EVENTS = parse_rgbds_constants(REPO_ROOT / "constants/event_constants.asm")
 MAPS = parse_map_constants(REPO_ROOT / "constants/map_constants.asm")
 CLASSES = parse_trainer_class_indexes(REPO_ROOT / "constants/trainer_constants.asm")
+ROUNDS = parse_rgbds_constants(REPO_ROOT / "constants/round_constants.asm")
+PAIRS = (ROUNDS["PAIR_BADGES_A"], ROUNDS["PAIR_BADGES_B"])  # no route before these gyms
 
 RIVAL, GIOVANNI, KARATE, RED, GREEN = range(1, 6)
 WEIGHTS = {RIVAL: 3, GIOVANNI: 3, KARATE: 1, RED: 2, GREEN: 2}
@@ -219,20 +221,149 @@ class MiniBossIdentityTest(HarnessTestCase):
             self.assertEqual(h.read8("wMiniBossCount"), history, label)
 
     def test_normal_route_never_shares_the_bosss_map(self):
-        """Two stages left, one of them the boss's: a single re-pick repeats it half the time."""
+        """The live doors are in test_miniboss_doors.py; this is the rule under random draws."""
         h = self.harness
         stages = self.rom_list("RogueStageMapTable", 0xFF)
-        left = (1 << stages.index(MAPS["ROUTE_1"])) | (1 << stages.index(MAPS["ROUTE_9"]))
-        for _ in range(24):
-            self.put(visited=((1 << NUM_STAGES) - 1) & ~left)
-            h.write8("wRogueMap", MAPS["ROUTE_9"])
-            self.call("MiniBossAssignDoors", A=RIVAL, B=MAPS["ROUTE_9"])
-            doors = {h.read8("wLobbyDoor1StageMap"), h.read8("wLobbyDoor2StageMap")}
-            self.assertEqual(doors, {MAPS["ROUTE_1"], MAPS["ROUTE_9"]})
-        # The boss's map is the only stage left: it must still come back.
-        self.put(visited=((1 << NUM_STAGES) - 1) & ~(1 << stages.index(MAPS["ROUTE_9"])))
-        h.write8("wRogueMap", MAPS["ROUTE_9"])
-        self.call("MiniBossAssignDoors", A=RIVAL, B=MAPS["ROUTE_9"])
+        boss_map = MAPS["ROUTE_9"]
+        everything = (1 << NUM_STAGES) - 1
+        for unvisited, possible in (((boss_map, MAPS["ROUTE_1"]), {MAPS["ROUTE_1"]}),
+                                    ((boss_map,), set(stages) - {boss_map}),
+                                    ((), set(stages) - {boss_map})):
+            left = sum(1 << stages.index(m) for m in unvisited)
+            for t in (RIVAL, RED, GREEN):
+                for _ in range(16):
+                    self.put(visited=everything & ~left)
+                    h.write8("wRogueMap", boss_map)
+                    kept = self.call("MiniBossSeparateRoute", A=t, B=boss_map)
+                    self.assertEqual(kept[:2], (t, boss_map))
+                    self.assertIn(h.read8("wRogueMap"), possible, unvisited)
+                    visited = int.from_bytes(bytes(h.read_bytes("wVisitedStagesBitfield", 4)), "little")
+                    self.assertEqual(visited, everything & ~left if len(unvisited) > 1 else 0, unvisited)
+                    self.call("MiniBossAssignDoors", A=t, B=boss_map)
+                    doors = {h.read8("wLobbyDoor1StageMap"), h.read8("wLobbyDoor2StageMap")}
+                    self.assertEqual(doors, {boss_map, h.read8("wRogueMap")})
+        # A route that already differs is kept, without a draw.
+        self.put(visited=everything)
+        h.write8("wRogueMap", MAPS["ROUTE_1"])
+        self.rolls, self.roll_args = [], []
+        self.call("MiniBossSeparateRoute", A=RED, B=boss_map)
+        self.rolls = None
+        self.assertEqual((h.read8("wRogueMap"), self.roll_args), (MAPS["ROUTE_1"], []))
+
+    # -- whole circuits -------------------------------------------------------
+
+    def _koichi_first(self, _):
+        """Give Koichi every draw he is eligible for, at his own place in the weights."""
+        if not self.koichi:
+            return
+        h = self.harness
+        r, memory = h.pyboy.register_file, h.pyboy.memory
+        address = memory[r.SP] | memory[r.SP + 1] << 8
+        caller = h.symbols.nearest(h.symbols.bank("MiniBossPickTypeAndStage"), address) or ""
+        if h.read8("hLoadedROMBank") != h.symbols.bank("MiniBossPickTypeAndStage") \
+                or not caller.startswith("MiniBossPickTypeAndStage"):
+            return
+        visited = int.from_bytes(bytes(h.read_bytes("wVisitedStagesBitfield", 4)), "little")
+        free = {m for i, m in enumerate(self.stages) if not visited >> i & 1}
+        if not self.event_set("EVENT_FIGHTING_DOJO_VISITED"):
+            free.add(MAPS["FIGHTING_DOJO"])
+        who = [t for t in allowed(h.read8("wPlayerAppearance"), self.beaten())
+               if free & set(self.maps[t]) or r.E and t != KARATE]
+        self.assertEqual(r.C, sum(WEIGHTS[t] for t in who))
+        r.A = sum(WEIGHTS[t] for t in who if t < KARATE) if KARATE in who else 0
+        r.SP += 2
+        r.PC = address
+
+    def beaten(self):
+        count = self.harness.read8("wMiniBossCount")
+        return [t for t in WEIGHTS if count >> (t + 1) & 1]
+
+    def event_set(self, name):
+        return self.harness.event_is_set(EVENTS[name])
+
+    def circuit(self, accept):
+        """Every route lobby of one circuit through the real scheduler: (offered, won)."""
+        h = self.harness
+        stages = self.rom_list("RogueStageMapTable", 0xFF)
+        wild = {MAPS[n] for n in ("PROCEDURAL_CAVE_1", "PROCEDURAL_FOREST",
+                                  "PROCEDURAL_CEMETERY_1", "PROCEDURAL_FACILITY")}
+        offered, won = [], []
+        for badges in (b for b in range(8) if b not in PAIRS):
+            h.write8("wObtainedBadges", (1 << badges) - 1)
+            h.write8("wBattleCount", badges * 8 + 1)
+            h.write8("wRogueFlagsBitfield", h.read8("wRogueFlagsBitfield") & ~1)
+            self.call("_PickNextStage")
+            for door in (1, 2):
+                h.write8(f"wLobbyDoor{door}StageMap", h.read8("wRogueMap"))
+            self.call("SpecialEncounterRollAndAssign")
+            doors = [h.read8(f"wLobbyDoor{door}StageMap") for door in (1, 2)]
+            t = self.call("MiniBossOfferedType")[0]
+            take = 0
+            if t:
+                self.assertNotIn(t, won, "a boss beaten this circuit was offered again")
+                self.assertNotEqual(t, DOUBLES.get(h.read8("wPlayerAppearance")))
+                offered.append(t)
+                boss_door = 1 if h.read8("wRogueFlagsBitfield") & DOOR2 else 0
+                single = doors[0] == doors[1]
+                take = boss_door if single or accept else 1 - boss_door
+                h.write8("hCurMap", doors[take])
+                active = self.call("MiniBossCheckActivate")[0]
+                self.assertEqual(active, t if take == boss_door else 0, (badges, doors))
+                if active:
+                    h.write8("wTrainerClass", CLASSES[BOSS_CLASS[t]])
+                    self.call("RecordMiniBossVictory")
+                    won.append(t)
+            if doors[take] in wild:
+                h.write8("wWildAreaState", h.read8("wWildAreaState") + 8)  # what leaving one records
+                h.write8("wRoutesSinceSpecial", 0)
+            elif doors[take] == MAPS["FIGHTING_DOJO"]:
+                h.set_event(EVENTS["EVENT_FIGHTING_DOJO_VISITED"])  # its script, on entry
+            else:
+                self.assertIn(doors[take], stages)
+                h.write8("hCurMap", doors[take])
+                self.call("MarkCurrentStageVisited")
+        self.assertEqual(h.read8("wMiniBossCount") & ~OFFER_EXT, defeated(*won) | 2)
+        return offered, won
+
+    def test_two_different_bosses_every_circuit_and_koichi_again_after_endless(self):
+        h = self.harness
+        self.koichi = False
+        self.stages = self.rom_list("RogueStageMapTable", 0xFF)
+        self.maps = {t: self.rom_list(label, 0xFF) for t, label in (
+            (RIVAL, "RivalMaps"), (GIOVANNI, "GiovanniMaps"), (KARATE, "KarateMaps"),
+            (RED, "ProtagonistMaps"), (GREEN, "ProtagonistMaps"))}
+        h.register_hook("Rangerandom", self._koichi_first)
+        recycled = []
+        h.register_hook("RecycleStagePool", lambda _: recycled.append(1))
+        for looks in (LOOKS_RED, LOOKS_GREEN, 1):
+            for accept in (True, False):
+                # Two stages left: the pool starts again inside the first circuit.
+                self.put(looks=looks, visited=(1 << NUM_STAGES) - 1 & ~0b101)
+                h.write8("wWildAreaState", 0)
+                h.write8("wRoutesSinceSpecial", 0)
+                h.write8("wEndlessDepth", 0)
+                h.pyboy.memory[h.address("wEventFlags") + EVENTS["EVENT_FIGHTING_DOJO_VISITED"] // 8] &= \
+                    ~(1 << EVENTS["EVENT_FIGHTING_DOJO_VISITED"] % 8) & 0xFF
+                recycled.clear()
+                for depth in range(3):
+                    self.koichi = depth < 2
+                    offered, won = self.circuit(accept)
+                    self.assertEqual(h.hook_errors, [])
+                    where = (looks, accept, depth, offered, won)
+                    self.assertEqual((len(won), len(set(won))), (2, 2), where)
+                    self.assertLessEqual(won.count(KARATE), 1, where)
+                    if self.koichi:
+                        # Declined, he keeps coming; beaten, he is gone for the circuit.
+                        self.assertEqual((offered[0], won[0]), (KARATE, KARATE), where)
+                        self.assertTrue(self.event_set("EVENT_FIGHTING_DOJO_VISITED"))
+                    if depth == 0:
+                        self.assertTrue(recycled, "the pool never started again")
+                    self.koichi = False
+                    self.call("EndlessContinue")
+                    self.assertEqual(h.read8("wEndlessDepth"), depth + 1)
+                    self.assertEqual(h.read8("wMiniBossCount"), 0, "who was beaten outlived the circuit")
+                    self.assertFalse(self.event_set("EVENT_FIGHTING_DOJO_VISITED"))
+                    self.assertEqual(self.call("MiniBossTypeWeight", C=KARATE, E=0)[0], WEIGHTS[KARATE])
 
     # -- wins ---------------------------------------------------------------
 

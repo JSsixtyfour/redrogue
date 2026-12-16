@@ -2416,6 +2416,9 @@ PartyGenApplySetMovesetMask:
 ; OUTPUT: carry SET if the record just loaded (wPartyGenCandidates+4..11)
 ;         passes this mix's set_tier_mask AND the current level window:
 ;         lvl_min <= level <= lvl_max + slack_below.
+;         A TIER_GAMBLER match (only MIX_GAMBLER asks for it) skips the window:
+;         his sets suit him at any level. Other trainers reach the same records
+;         through TIER_HARD, inside the window.
 ; The upper test is written as lvl_max + slack_below >= level so nothing
 ; underflows; the sum cannot pass 255 (see the ASSERT below).
 ; CLOBBERS af, hl, d; rental provenance query also clobbers bc/de.
@@ -2432,6 +2435,8 @@ PartyGenApplySetMovesetMask:
 	ld hl, wPartyGenTMUsed          ; set_tier_mask
 	and [hl]
 	jr z, .recordFail
+	and TIER_GAMBLER
+	jr nz, .recordOk
 	call .setLevel
 	ld hl, wPartyGenCandidates + 10 ; lvl_min
 	cp [hl]
@@ -2446,6 +2451,7 @@ PartyGenApplySetMovesetMask:
 	ld a, d
 	cp h
 	jr c, .recordFail                 ; lvl_max + slack_below < level
+.recordOk
 	scf
 	ret
 .recordFail:

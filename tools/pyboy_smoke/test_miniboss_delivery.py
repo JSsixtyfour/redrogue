@@ -27,6 +27,7 @@ OUTDOOR = ["ROUTE_1", "ROUTE_3", "ROUTE_5", "ROUTE_6", "ROUTE_9", "ROUTE_12", "R
 INDOOR = ["UNDERGROUND_PATH_WEST_EAST", "VIRIDIAN_FOREST", "DIGLETTS_CAVE", "MT_MOON_1F",
           "ROCK_TUNNEL_1F", "ROCKET_HIDEOUT_B1F", "POKEMON_TOWER_2F", "POKEMON_TOWER_7F",
           "POWER_PLANT", "POKEMON_MANSION_1F", "SEAFOAM_ISLANDS_1F"]
+CLASS_OF = {KARATE: "KARATE"}  # Koichi's class is not his name
 BOSS_SLOT = 5
 OPP_OFFSET = 160
 FOLLOWER_OFF = 1 << RAM["BIT_FOLLOWER_DISABLED"]
@@ -63,7 +64,7 @@ def rom_lines(h, label):
 def box_shows(h, lines, prefix=""):
     """The text box starts with these lines, the first one after prefix."""
     first, second = lines
-    rows = [h.read_bytes("wTileMap", 17, row * 20 + 1) for row in (14, 16)]
+    rows = [h.read_bytes("wTileMap", 18, row * 20 + 1) for row in (14, 16)]
     first = tiles(prefix) + first
     return rows[0][:len(first)] == first and rows[1][:len(second)] == second and any(first + second)
 
@@ -187,12 +188,12 @@ class MiniBossStageDeliveryTest(HarnessTestCase):
                 return
         self.fail((description, h.diagnostic_state()))
 
-    def stand_in_front(self):
+    def stand_in_front(self, slot=BOSS_SLOT):
         """Put the boss on the tile the player faces; his screen position is redone from it."""
         h = self.harness
         facing = h.read8("wSpritePlayerStateData1FacingDirection")
         dy, dx = {0: (1, 0), 4: (-1, 0), 8: (0, -1), 12: (0, 1)}[facing]
-        at = BOSS_SLOT * 16
+        at = slot * 16
         h.write8("wSpriteStateData2", h.read8("wYCoord") + 4 + dy, at + 4)
         h.write8("wSpriteStateData2", h.read8("wXCoord") + 4 + dx, at + 5)
         h.write8("wSpriteStateData1", 0, at + 1)
@@ -244,6 +245,45 @@ class MiniBossStageDeliveryTest(HarnessTestCase):
                 self.check_encounter(stage, RED)
             with self.subTest(stage=stage, boss="GREEN"):
                 self.check_encounter(stage, GREEN)
+
+    def test_all_five_put_the_same_money_in_the_wallet(self):
+        """Hard, round 8, the whole battle: 8,550 each, Red's level 61 Pikachu included."""
+        h = self.harness
+        slots = {KARATE: 1}
+        for boss, stage in ((RIVAL, "ROUTE_1"), (GIOVANNI, "MT_MOON_1F"), (KARATE, "FIGHTING_DOJO"),
+                            (RED, "ROUTE_1"), (GREEN, "ROUTE_1")):
+            with self.subTest(boss=NAMES[boss]):
+                self.lobby.seek(0)
+                h.load_state(self.lobby)
+                h.set_difficulty("HARD")
+                bits, count = offer(boss)
+                h.write8("wMiniBossCount", count)
+                for label in ("wWitchChallenge", "wWitchPrizesEarned", "wMoneyMatchState", "wRunChallenges",
+                              "wRunChallengesExt"):
+                    h.write8(label, 0)
+                for i in range(3):
+                    h.write8("wBridgeGlobalEffects", 0, i)
+                h.write_sram_bytes("sKeyItemsBitfield", [0] * 4)
+                h.enter_stage_door1(MAPS[stage], description=stage, miniboss_bits=bits)
+                if boss == KARATE:
+                    trainers = [EVENTS[f"EVENT_BEAT_FIGHTING_DOJO_TRAINER_{i}"] for i in range(3)]
+                else:
+                    contract = next(c for c in ROUTE_CONTRACTS if c.map_constant == stage)
+                    trainers = [EVENTS[event] for event in contract.trainer_events[:3]]
+                for event in trainers:
+                    h.set_event(event)
+                h.write8("wBattleCount", 7 * 8 + 4)
+                for i in range(3):
+                    h.write8("wPlayerMoney", 0, i)
+                self.stand_in_front(slots.get(boss, BOSS_SLOT))
+                self.advance("a", lambda: h.read8("hIsInBattle") == 2 and h.read8("wEnemyPartyCount"), "battle")
+                self.assertEqual(h.read8("wTrainerClass"), CLASSES[f"{CLASS_OF.get(boss, NAMES[boss])}_MINIBOSS"])
+                levels = [h.read8("wEnemyMons", i * 44 + 0x21) for i in range(h.read8("wEnemyPartyCount"))]
+                self.assertEqual(levels[-1], 61 if boss == RED else 51)
+                self.advance("a", lambda: h.read8("hIsInBattle") == 0 or h.read_bytes("wPlayerMoney", 3) != [0] * 3,
+                             "the prize", 6000, step=self.weaken)
+                wallet = h.read_bytes("wPlayerMoney", 3)
+                self.assertEqual(int("".join(f"{b:02x}" for b in wallet)), 8550)
 
     def test_old_bosses_still_draw(self):
         for stage, boss in (("ROUTE_1", RIVAL), ("ROUTE_9", RIVAL), ("MT_MOON_1F", GIOVANNI)):

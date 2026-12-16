@@ -237,11 +237,6 @@ ROMX $20
 ROMX $21
 	"Text 2"
 	"Form Dex Text A"
-	; Pinned here 2026-11-26 (was floating, last in $15 after "Song PetitCupBattle"):
-	; it was the only floater in $15, so pinning it elsewhere lets the pinned Petit Cup
-	; song grow in place (a replacement measured 2,085 B vs the 1,847 B original).
-	; Reached only through BANK()-carrying pointers (overworld_sprite rows), so any bank works.
-	"Yellow Legacy Pokemon Sprites 2"
 ROMX $22
 	"Text 3"
 	"Form Dex Text B"
@@ -651,6 +646,9 @@ ROMX $42
 	; Pinned 2026-12-15: four more names no longer fit where it floated ($0B, Debug
 	; $10). Read through BANK(TrainerNames).
 	"Trainer Names"
+	; Out of $21 2026-12-15: the Champion's room text in "Text 2" outgrew that bank.
+	; Reached only through BANK()-carrying pointers (overworld_sprite rows), so any bank works.
+	"Yellow Legacy Pokemon Sprites 2"
 WRAM0
 	"Audio RAM"
 	org $c100
