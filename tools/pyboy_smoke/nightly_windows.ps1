@@ -52,13 +52,19 @@ public static class NightlyPower {
 $attempt = "$(Get-Date -Format 'yyyy-MM-dd HH:mm zzz') $headline"
 Add-Content -LiteralPath $log -Value $attempt -Encoding utf8
 if (-not $Quick) { Set-Content -LiteralPath $latest -Value $attempt -Encoding utf8 }
-# Never let a notification problem change the run's own result.
+# Never let a notification or compression problem change the run's own result.
 if (-not $Quick) {
     try {
         & (Join-Path $PSScriptRoot 'nightly_notify.ps1') -Headline $headline -Reports $reports -SkipToast:$SkipToast |
             Add-Content -LiteralPath $log -Encoding utf8
     } catch {
         Add-Content -LiteralPath $log -Value "Notify error: $($_.Exception.Message)" -Encoding utf8
+    }
+    try {
+        & (Join-Path $PSScriptRoot 'nightly_compress.ps1') -Reports $reports |
+            Add-Content -LiteralPath $log -Encoding utf8
+    } catch {
+        Add-Content -LiteralPath $log -Value "Compression error: $($_.Exception.Message)" -Encoding utf8
     }
 }
 Write-Output $attempt

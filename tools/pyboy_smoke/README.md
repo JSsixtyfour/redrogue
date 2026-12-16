@@ -511,6 +511,9 @@ the documents drive (`-Documents`). The SessionStart hooks (`nightly_session_sta
 regression's findings at the start of every agent session until it is marked seen:
 `python tools/pyboy_smoke/nightly_session_status.py --seen`.
 
+After each full run, `nightly_compress.ps1` applies Windows file compression to report folders older
+than 14 days (`-Days`). Files stay in place and open as before, so old baselines and replays still work.
+
 The full set takes one to two hours (`DAILY_BUDGET`). Each night writes
 `../redrogue_nightly_reports/<date>_<sha>/`: logs, each suite's summary, copies
 of every failed seed's report, state and screenshot, and `report.md` with a
