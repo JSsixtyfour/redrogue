@@ -231,7 +231,8 @@ Pokémon Stadium rentals, Smogon guides, sets posted by named players, and Red R
 waits for a level that depends on how strong the move is: 15, 22, 30 or 36 for the four strongest groups (Body Slam,
 Earthquake, Thunderbolt and Psychic are in the strongest). Hand-picked sets get status moves at half that level. Rolled
 moves wait 3, 6 or 10 levels longer on Normal, Easy and Very Easy. A Stadium, Smogon or player set whose levels all sit
-below that point appears from that level instead, over the same spread of levels.
+below that point appears from that level instead, over the same spread of levels. A Pokémon due a hand-picked set
+rolls its moves if it has none for its level and that trainer's strength.
 
 Route trainers can roll Selfdestruct and Explosion as soon as their Pokémon learn them by level.
 Before the last trainer on a route, TM-only rolls start in round 5 on Hard and Very Hard.
@@ -519,7 +520,9 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-15 | - | **Red and Green can be the Champion** once the AI is beaten, with the same odds as every other Champion available. |
+| 2026-12-15 | - | **Trainers now use Pokémon Stadium's Prime Cup sets.** 84 of them started at level 75, which trainers only reached in Endless. They now start between levels 25 and 53, depending on the set's strength and moves: Magmar's Fire Punch, Mega Punch, Confuse Ray and Psychic from level 36, for example. In simulated Hard runs with Kanto Pokémon, trainers use about 2 of these sets per run. No moves changed. |
+| 2026-12-15 | - | **Trainers find a hand-picked set more often in rounds 3 to 6.** 16 sets now work at levels where their Pokémon often had nothing suitable and rolled its moves instead: 15 start earlier (Aerodactyl's Double-Edge, Fly, Bide and Reflect from level 25, not 40) and one of Rhyhorn's lasts to level 41, not 20. In simulated Hard runs with Kanto Pokémon, a Pokémon due a hand-picked set gets one about 61% of the time in rounds 3 and 4 (was 47%) and 94% in rounds 5 and 6 (was 86%). No moves changed. One Nidorina set is no longer the Cup Lass's, because other trainers can now use it. |
+| 2026-12-15 | [`95a7740c`](https://github.com/JSsixtyfour/redrogue/commit/95a7740c) | **Red and Green can be the Champion** once the AI is beaten, with the same odds as every other Champion available. |
 | 2026-12-15 | [`8fb0607e`](https://github.com/JSsixtyfour/redrogue/commit/8fb0607e) | **Red and Green can be mini-bosses**, on 20 routes, with their own teams. You never meet the one you play as. |
 | 2026-12-15 | [`8fb0607e`](https://github.com/JSsixtyfour/redrogue/commit/8fb0607e) | **The Cup Lass no longer uses any of her sets at any level.** Each of her Pokémon takes a set it is old enough for, of the grades that round's gym leader uses or lower (ordinary for the 3rd gym, ordinary and hard for the 5th and 6th), and a higher grade only if it has none. On the way to the 6th gym each also has a 1 in 5 chance to look for an elite set first. Only if every set is above its level does it take the closest one. Before, every set was equally likely at any level. Seven retired sets she could still use are gone (Ekans 3, Cubone 2, Growlithe 1, Shellder 1). |
 | 2026-12-15 | [`5fad3eda`](https://github.com/JSsixtyfour/redrogue/commit/5fad3eda) | **Every mini-boss pays the same prize.** The Rival, Giovanni and Koichi now all pay 150 times the level of their last Pokémon, plus the usual bonuses. The Rival paid 100, Giovanni 200 and Koichi 150. This includes the Rival on Victory Road |
