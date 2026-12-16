@@ -150,6 +150,9 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_GENERIC_SERPENT          ; $8C (2026-12-15) serpent category sheet
 	const SPRITE_GENERIC_MONGOOSE         ; $8D (2026-12-15) bipedal mammal category sheet
 	const SPRITE_MR_MIME_BROOM            ; $8E (2026-12-15) Red's House 1F NPC
+	const SPRITE_HYPNO                    ; $8F (2026-12-16) no-flip (PrepareOAMNoFlip)
+	const SPRITE_LICKITUNG                ; $90 (2026-12-16)
+	const SPRITE_GENERIC_GHOST            ; $91 (2026-12-16) no-flip; Ghost types without their own sheet
 DEF NUM_SPRITES EQU const_value - 1
 
 ; SpriteSheetPointerTable bank byte, bit 7: a 12-tile sheet with standing poses

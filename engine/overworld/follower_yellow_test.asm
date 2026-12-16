@@ -303,9 +303,13 @@ FollowerResolveLeadPicture:
 	jr nc, .reject
 	; Fusions and special forms retain the neutral category fallback, except for
 	; species in the lookup's .anyFormSprites. Regional forms pass their form
-	; index, which resolves for forms listed in .formSprites or .anyFormSprites. Ghost, type, and shiny instance flags do not change
-	; the species silhouette.
+	; index, which resolves for forms listed in .formSprites or .anyFormSprites. Type
+	; and shiny instance flags do not change the species silhouette. The ghost flag
+	; does (2026-12-16): a ghost variant from the Cemetery follows as the generic
+	; ghost, whatever its species, even one with its own sheet.
 	ld a, d
+	bit BIT_GHOST_VARIANT, a
+	jr nz, .ghostVariant
 	and FORM_MASK | %00001010 ; regional form bits, fusion bit, special-form bit
 	ld d, a
 	and %00001010             ; fusion bit, special-form bit
@@ -332,6 +336,10 @@ FollowerResolveLeadPicture:
 	inc h
 .noCarry
 	ld e, [hl]
+	scf
+	ret
+.ghostVariant
+	ld e, SPRITE_GENERIC_GHOST
 	scf
 	ret
 .reject

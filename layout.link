@@ -649,6 +649,10 @@ ROMX $42
 	; Out of $21 2026-12-15: the Champion's room text in "Text 2" outgrew that bank.
 	; Reached only through BANK()-carrying pointers (overworld_sprite rows), so any bank works.
 	"Yellow Legacy Pokemon Sprites 2"
+	; Pinned here 2026-12-16 to free $05 for the Hypno, Lickitung and ghost
+	; SpriteSheetPointerTable rows ($05 had 4 B; they need 12). Floating before;
+	; its one entry, DaycareRetrieveUpgrade, is reached only by farcall.
+	"Daycare Upgrade"
 WRAM0
 	"Audio RAM"
 	org $c100

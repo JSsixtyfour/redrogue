@@ -899,6 +899,9 @@ PCGetDedicatedPokemonSprite::
 	db EEVEE, SPRITE_EEVEE         ; 2026-12-14 Overworlds_Batch1
 	db SCYTHER, SPRITE_SCYTHER
 	db EXEGGUTOR, SPRITE_EXEGGUTOR ; base only: Alolan Exeggutor's long neck keeps its category
+	db HYPNO, SPRITE_HYPNO         ; 2026-12-16
+	db LICKITUNG, SPRITE_LICKITUNG ; 2026-12-16
+	db LICKILICKY, SPRITE_LICKITUNG ; family share
 	; Every form of these uses the base sheet (base lookups reach them too).
 .anyFormSprites
 	db RATTATA, SPRITE_RATTATA     ; 2026-11-30
@@ -911,6 +914,14 @@ PCGetDedicatedPokemonSprite::
 	db GRIMER, SPRITE_GRIMER       ; 2026-12-14, Alolan included
 	db MUK, SPRITE_MUK             ; 2026-12-14, Alolan included
 	db MEWTWO, SPRITE_MEWTWO       ; 2026-12-15 walking sheet, Armored included
+	; 2026-12-16: every native Ghost type without its own sheet (Gengar has one).
+	; Listed here because the category nybble is full, and fusions of them should
+	; keep the ghost like any other category sheet.
+	db GASTLY, SPRITE_GENERIC_GHOST
+	db HAUNTER, SPRITE_GENERIC_GHOST
+	db MISDREAVUS, SPRITE_GENERIC_GHOST
+	db MISMAGIUS, SPRITE_GENERIC_GHOST
+	db ANNIHILAPE, SPRITE_GENERIC_GHOST
 .speciesSpritesEnd
 
 ; Forms that share an overworld sheet: db species, form index, SPRITE_*.
@@ -926,6 +937,7 @@ PCGetDedicatedPokemonSprite::
 	db TENTACRUEL, 1, SPRITE_MONSTER ; Toedscruel (Tentacruel is Seel)
 	db PERSIAN, 2, SPRITE_GENERIC_MONGOOSE ; Perrserker stands upright (Persian is Quad2)
 	db URSARING, 1, SPRITE_GENERIC_QUAD ; Ursaluna walks on all fours (Ursaring is Mongoose)
+	db MAROWAK, 1, SPRITE_GENERIC_GHOST ; Alolan Marowak is Fire/Ghost (Marowak is Monster)
 .formSpritesEnd
 
 ; ============================================================

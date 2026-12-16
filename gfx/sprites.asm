@@ -374,3 +374,12 @@ GenericMongooseSprite:: ; bipedal mammals
 MrMimeBroomSprite:: ; the NPC in Red's House 1F
 	INCBIN "gfx/sprites/mr_mime_broom.2bpp"
 	ASSERT @ - MrMimeBroomSprite == 24 tiles
+HypnoSprite:: ; no-flip walking sheet (2026-12-16)
+	INCBIN "gfx/sprites/hypno.2bpp"
+	ASSERT @ - HypnoSprite == 24 tiles
+LickitungSprite:: ; full walking sheet (2026-12-16)
+	INCBIN "gfx/sprites/lickitung.2bpp"
+	ASSERT @ - LickitungSprite == 24 tiles
+GenericGhostSprite:: ; no-flip walking sheet (2026-12-16): Ghost types without their own sheet
+	INCBIN "gfx/sprites/generic_ghost.2bpp"
+	ASSERT @ - GenericGhostSprite == 24 tiles

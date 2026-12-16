@@ -95,6 +95,21 @@ class FormOverworldSpritesTest(unittest.TestCase):
                 else:
                     self.assertEqual(out['E'], SPRITES[sprite])
 
+    def test_ghost_variant_follows_as_the_generic_ghost(self):
+        # 2026-12-16: MON_CATCH_RATE bit 0 (a Cemetery ghost) wins over the
+        # species' own sheet, its form and its category, for the follower only.
+        # Type (bit 2) and shiny (bit 4) flags still change nothing.
+        for species, bits in [('CHARIZARD', 0), ('PIDGEY', 0), ('FARFETCHD', 0),
+                              ('MR_MIME', FORM_1), ('KABUTOPS', 0b01100000),
+                              ('RATTATA', 0b00000010), ('SNORLAX', 0b00010100)]:
+            with self.subTest(species=species, bits=bits):
+                plain = self.follower_picture(species, bits)
+                self.assertTrue(plain['carry'])
+                self.assertNotEqual(plain['E'], SPRITES['SPRITE_GENERIC_GHOST'])
+                ghost = self.follower_picture(species, bits | 1)
+                self.assertTrue(ghost['carry'])
+                self.assertEqual(ghost['E'], SPRITES['SPRITE_GENERIC_GHOST'])
+
     def test_lookup_takes_a_form_index(self):
         # The cave/boss encoding: D = wRoguePokemonForm1's plain form index.
         for species, form, sprite in [('MR_MIME', 1, 'SPRITE_MR_MIME'),
@@ -226,14 +241,21 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('SLUGMA', 0, 'SPRITE_GENERIC_SERPENT'),
             ('MANKEY', 0, 'SPRITE_GENERIC_MONGOOSE'),
             ('PRIMEAPE', 0, 'SPRITE_GENERIC_MONGOOSE'),
-            ('ANNIHILAPE', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('ANNIHILAPE', 0, 'SPRITE_GENERIC_GHOST'),       # 2026-12-16 (was MONGOOSE)
             ('MEOWTH', 0, 'SPRITE_GENERIC_MONGOOSE'),
             ('ELECTABUZZ', 0, 'SPRITE_GENERIC_MONGOOSE'),
             ('ELECTIVIRE', 0, 'SPRITE_GENERIC_MONGOOSE'),
             ('ABRA', 0, 'SPRITE_MONSTER'),
             ('KADABRA', 0, 'SPRITE_MONSTER'),
             ('ALAKAZAM', 0, 'SPRITE_MONSTER'),
-            ('HYPNO', 0, 'SPRITE_MONSTER'),
+            # 2026-12-16 own sheets, and the generic ghost for native Ghost types.
+            ('HYPNO', 0, 'SPRITE_HYPNO'),
+            ('LICKITUNG', 0, 'SPRITE_LICKITUNG'),
+            ('GASTLY', 0, 'SPRITE_GENERIC_GHOST'),
+            ('MISDREAVUS', 0, 'SPRITE_GENERIC_GHOST'),
+            ('MISMAGIUS', 0, 'SPRITE_GENERIC_GHOST'),
+            ('MAROWAK', 1, 'SPRITE_GENERIC_GHOST'),          # Alolan Marowak
+            ('GENGAR', 0, 'SPRITE_GENGAR'),                # its own sheet still wins
             ('CYNDAQUIL', 0, 'SPRITE_GENERIC_MONGOOSE'),
             ('QUILAVA', 0, 'SPRITE_GENERIC_MONGOOSE'),
             ('TYPHLOSION', 0, 'SPRITE_GENERIC_MONGOOSE'),
@@ -261,14 +283,14 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('DUGTRIO', 0, 'SPRITE_MONSTER'),
             ('HOOTHOOT', 0, 'SPRITE_BIRD'),
             ('PIDGEOTTO', 0, 'SPRITE_BIRD'),
-            ('HAUNTER', 0, 'SPRITE_MONSTER'),
+            ('HAUNTER', 0, 'SPRITE_GENERIC_GHOST'),
             ('MAROWAK', 0, 'SPRITE_MONSTER'),
             ('SUDOWOODO', 0, 'SPRITE_MONSTER'),
             ('MAMOSWINE', 0, 'SPRITE_GENERIC_QUAD'),
             ('HERACROSS', 0, 'SPRITE_GENERIC_BUG'),
             ('MAGCARGO', 0, 'SPRITE_MONSTER'),
             ('HITMONTOP', 0, 'SPRITE_MONSTER'),
-            ('LICKILICKY', 0, 'SPRITE_MONSTER'),
+            ('LICKILICKY', 0, 'SPRITE_LICKITUNG'),   # family share 2026-12-16
             ('MAGMORTAR', 0, 'SPRITE_MONSTER'),
             ('CHARMANDER', 0, 'SPRITE_MONSTER'),     # shares Skiploom's byte
             ('BUTTERFREE', 0, 'SPRITE_BUTTERFREE'),
