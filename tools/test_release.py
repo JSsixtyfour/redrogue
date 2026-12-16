@@ -134,12 +134,16 @@ class ReleaseFlow(Tree):
 
     def test_failed_check_prevents_send(self):
         def failing(log_dir, space_json):
+            (log_dir / "smoke.log").write_text("boom\n")
             release.fail("`make smoke` failed")
         with mock.patch.object(release, "checks", failing):
             with self.assertRaises(release.ReleaseError):
                 release.release(args())
         self.assertEqual(self.sent, [])
-        self.assertFalse(any((self.repo / "builds" / "releases").iterdir()))  # staging cleaned up
+        # Only the staging folder is left, kept because the failure message points at its log.
+        [staging] = (self.repo / "builds" / "releases").iterdir()
+        self.assertTrue(staging.name.startswith(".staging-"))
+        self.assertEqual((staging / "logs" / "smoke.log").read_text(), "boom\n")
 
     def test_missing_map_or_sym_fails_before_sending(self):
         for skip in (("pokered", ".map"), ("pokeblue_debug", ".sym")):
