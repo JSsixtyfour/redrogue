@@ -28,7 +28,7 @@ LEGENDARY = {SPECIES[n] for n in ("ARTICUNO", "ZAPDOS", "MOLTRES", "RAIKOU", "EN
 
 STRUCT, MON_TYPE1, MON_CATCH_RATE, MON_MOVES, MON_PP, MON_LEVEL = 0x2C, 0x05, 0x07, 0x08, 0x1D, 0x21
 # round -> (first level, size, Red's Pikachu)
-ROUNDS = {2: (13, 3, 18), 3: (20, 4, 28), 4: (24, 4, 32), 5: (28, 5, 38),
+ROUNDS = {2: (13, 3, 18), 3: (20, 4, 25), 4: (24, 4, 32), 5: (28, 5, 38),
           6: (34, 5, 46), 7: (38, 6, 52), 8: (46, 6, 61)}
 CHAMPION = (60, 6, 75)
 # Debug 2's round 1 and the round 9 clamp
@@ -168,7 +168,7 @@ class ProtagonistTeamTest(HarnessTestCase):
         for difficulty in ("EASY", "NORMAL", "HARD", "VERY_HARD"):
             h.set_difficulty(difficulty)
             for tier, count, _, role in self.fights():
-                want = set(TIERS[band(tier)].split())
+                want = {"NORMAL"} if tier == 3 else set(TIERS[band(tier)].split())
                 for _ in range(4):
                     m = self.build(f"RED_{role}", count)[-1]
                     sets = [r for r in records if r[0] == m[4] and r[1] & want]
@@ -180,9 +180,9 @@ class ProtagonistTeamTest(HarnessTestCase):
                         if move:
                             self.assertGreater(pp, 0)
                             self.assertEqual(pp_of.setdefault(move, pp), pp, "one move, one PP")
-        # On Hard every fight has one. Only lowered levels fall short: round 3 below 26, where Hard
-        # sets start, and Debug's round 1 below the level 10 set.
-        self.assertTrue(all((tier, level) < (1, 10) or tier == 3 and level < 26
+        # On Hard every fight has one. Only lowered levels fall short: round 3 below 22, where his
+        # set there starts, and Debug's round 1 below the level 10 set.
+        self.assertTrue(all((tier, level) < (1, 10) or tier == 3 and level < 22
                             for _, _, tier, level in missed), missed)
         self.assertNotIn("HARD", {d for d, *_ in missed})
         print(f"\nno set at this level: {sorted(missed)}")
@@ -215,7 +215,7 @@ class ProtagonistTeamTest(HarnessTestCase):
 
     def test_green_is_the_final_trainer_with_the_weakest_promoted(self):
         blocks = parse._blocks("trainer_difficulty_settings")
-        approved = {2: "GGG", 3: "GGGG", 4: "GGGG", 5: "GGUUU", 6: "GUUUU", 7: "GUUUUM", 8: "GUUUUM", 9: "UUUUMM"}
+        approved = {2: "PGU", 3: "PGGU", 4: "GGGG", 5: "GGUUU", 6: "GUUUU", 7: "GUUUUM", 8: "GUUUUM", 9: "UUUUMM"}
         letters = {4: "P", 3: "G", 2: "U", 1: "M"}
         for tier, count, (base, size, _), role in self.fights():
             team = self.build(f"GREEN_{role}", count)
@@ -223,10 +223,14 @@ class ProtagonistTeamTest(HarnessTestCase):
             for cls, slot in self.asked:
                 self.assertEqual(first.setdefault(slot, cls), cls, "a redraw keeps its slot's tier")
             row = [first[s] for s in range(size)]
-            self.assertEqual(row, self.promoted(blocks[tier - 1].final_counts), (role, tier))
+            if tier not in (2, 3):  # her own rows there, since the tuning of 2026-12-17
+                self.assertEqual(row, self.promoted(blocks[tier - 1].final_counts), (role, tier))
             if tier in approved:
                 self.assertEqual("".join(letters[c] for c in row), approved[tier])
-            self.assertEqual([m[2] for m in team], levels(tier, base, size), (role, tier))
+            want = levels(tier, base, size)
+            if tier in (2, 3):
+                want[0] -= 3
+            self.assertEqual([m[2] for m in team], want, (role, tier))
 
     def test_green_types_and_families(self):
         repeats = {}

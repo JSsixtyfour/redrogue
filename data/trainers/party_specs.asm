@@ -963,7 +963,7 @@ DEF RED_SET_TIER2 EQU TIER_HARD
 DEF RED_SET_TIER3 EQU TIER_HARD | TIER_ELITE
 DEF RED_SET_TIER4 EQU TIER_ELITE
 
-; \1 = label prefix, \2 = 1 for Red's pinned Pikachu
+; \1 = label prefix, \2 = 1 for Red's pinned Pikachu, 0 for Green's low opener
 MACRO protagonist_miniboss_records
 \1Specs::
 	db NUM_MINIBOSS_TIERS
@@ -981,8 +981,16 @@ MACRO protagonist_miniboss_records
 	DEF _last = MINIBOSS_R{d:t}_MONS - 1
 	slot_override _last, (1 << BIT_POVR_SPECIES) | (1 << BIT_POVR_LEVEL) | (1 << BIT_POVR_SETTIER)
 	db PIKACHU, POOL_FORM_BASE
+	IF t == 3
+	db RED_PIKACHU_R3_LEVEL
+	db TIER_NORMAL ; no HARD set is open at this level
+	ELSE
 	db ((MINIBOSS_R{d:t}_BASE + _last * MINIBOSS_R{d:t}_STEP) * RED_PIKACHU_LEVEL_PCT + 50) / 100
 	db RED_SET_TIER{d:_mbband}
+	ENDC
+	ELIF t == 2 || t == 3
+	slot_override 0, 1 << BIT_POVR_LEVEL
+	db MINIBOSS_R{d:t}_BASE - GREEN_OPENER_LEVEL_DROP
 	ENDC
 	db PARTY_SPEC_OVERRIDES_END
 	ENDR

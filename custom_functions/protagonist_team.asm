@@ -261,6 +261,7 @@ RedPool:
 ; ------------------------------------------------------------
 ; GetRandMon's inverted classes. Its own rules (Rarer Foes, the witch, the Endless
 ; floors) run on top, as for every trainer.
+DEF GREEN_P EQU 4
 DEF GREEN_G EQU 3
 DEF GREEN_U EQU 2
 DEF GREEN_M EQU 1
@@ -340,11 +341,14 @@ GreenSlotClass:
 ; Rounds 1-9, weakest first: the round's final route trainer (trainer_difficulty_
 ; settings bytes 7-10) with its weakest Pokemon one tier rarer. The Champion uses
 ; round 9's. test_protagonist_teams checks every row against that table.
+; Rounds 2 and 3 are her own (2026-12-17): all Great, they were the easiest of any
+; mini-boss. She builds up to an Ultra ace instead, from a Poke opener that is also
+; GREEN_OPENER_LEVEL_DROP levels low.
 GreenClasses:
 	table_width PARTY_LENGTH
 	db GREEN_G, GREEN_G, 0, 0, 0, 0
-	db GREEN_G, GREEN_G, GREEN_G, 0, 0, 0
-	db GREEN_G, GREEN_G, GREEN_G, GREEN_G, 0, 0
+	db GREEN_P, GREEN_G, GREEN_U, 0, 0, 0
+	db GREEN_P, GREEN_G, GREEN_G, GREEN_U, 0, 0
 	db GREEN_G, GREEN_G, GREEN_G, GREEN_G, 0, 0
 	db GREEN_G, GREEN_G, GREEN_U, GREEN_U, GREEN_U, 0
 	db GREEN_G, GREEN_U, GREEN_U, GREEN_U, GREEN_U, 0

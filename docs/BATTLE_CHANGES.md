@@ -353,9 +353,12 @@ and 6 for the 7th and 8th, at the levels of the other mini-bosses, and pay the s
 - **Red** draws from a list of his own that grows during the run: the starters and a few classics first,
   then Scyther and Aerodactyl, Snorlax, Lapras, Tauros and Gyarados, and near the end the legendary birds
   (and beasts with Johto). His last Pokémon is always a Pikachu, about 20% higher in level than another
-  boss's best: 18 on the way to the 2nd gym and 61 for the 8th, on Hard.
+  boss's best: 18 on the way to the 2nd gym and 61 for the 8th, on Hard. For the 3rd gym it is only 2 levels
+  higher, at 25.
 - **Green** has no list. The team follows the same rarity as the last trainer of the route, with one
-  Pokémon a step rarer.
+  Pokémon a step rarer. On the way to the 2nd and 3rd gyms it builds up instead: a common opener 3 levels
+  below the usual, then uncommon Pokémon, then a rare last one. On Hard that is levels 10, 14 and 15, then
+  17, 21, 22 and 23.
 - Both avoid repeating a Pokémon's first type. Legendaries are exempt.
 
 **Red and Green as Champion.** Once you have beaten the AI, both can also be the Champion, again never the
@@ -532,7 +535,8 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-17 | - | **Form Pokémon keep their own stats when fused or given a ray.** Fusing a Pokémon that is a form, such as Sylveon or Galarian Meowth, gave it the ordinary version's stats. A level 50 Sylveon fused with Magikarp had 190 HP and 115 Special instead of 125 and 135. Growth Ray, Shrink Ray and Body Armor could do the same. A Pokémon fused before this fix is corrected the next time its stats are worked out, such as at a level-up. |
+| 2026-12-17 | - | **Green and Red are closer to the other mini-bosses.** Before the 2nd and 3rd gyms, Green's team was all one rarity and the easiest of any mini-boss before the 2nd. It now runs from a common opener, 3 levels lower, to a rare last Pokémon. Red's Pikachu before the 3rd gym is level 25 on Hard, down from 28, with Thunder instead of Thunderbolt. In 200 Hard fights each with the same teams, a computer player lost 31% to Green before the 2nd gym (was 14%) and 50% before the 3rd (was 38%), and 50% to Red before the 3rd (was 80%). The Rival beat it 22% and 44% of the time, Giovanni 34% and 49%. These count fights KO Defiance saved. Prize money is unchanged. |
+| 2026-12-17 | [`0d12097a`](https://github.com/JSsixtyfour/redrogue/commit/0d12097a) | **Form Pokémon keep their own stats when fused or given a ray.** Fusing a Pokémon that is a form, such as Sylveon or Galarian Meowth, gave it the ordinary version's stats. A level 50 Sylveon fused with Magikarp had 190 HP and 115 Special instead of 125 and 135. Growth Ray, Shrink Ray and Body Armor could do the same. A Pokémon fused before this fix is corrected the next time its stats are worked out, such as at a level-up. |
 | 2026-12-17 | [`84c7b374`](https://github.com/JSsixtyfour/redrogue/commit/84c7b374) | **KO Defiance clears what hurts your Pokémon and keeps what helps it.** It used to cure the status but leave its effects: Toxic's damage kept growing on any later poison, burn or Leech Seed, a burned Pokémon kept half Attack and a paralyzed one a quarter of its Speed. These now end, along with Leech Seed, confusion, Disable and lowered stats. Raised stats, such as from Swords Dance, stay and now count in full. |
 | 2026-12-17 | [`d65e2d35`](https://github.com/JSsixtyfour/redrogue/commit/d65e2d35) | **The Champion fight no longer turns battle animations back on.** If you turned them off, or use the Sensitivity setting, they stay off. Vanilla switches them on for this fight and leaves them on. |
 | 2026-12-17 | [`d65e2d35`](https://github.com/JSsixtyfour/redrogue/commit/d65e2d35) | **Fusing two Pokémon no longer leaves a gap or repeats a move.** With short or overlapping move lists, a fused Pokémon could have an empty slot before its last move, or the same move twice. It now gets its own first two moves, then the other Pokémon's first two, then its own remaining moves in any slot left. Fusions that came out right before are unchanged. Its TM page also lists every TM that either Pokémon can learn; some were missing. |

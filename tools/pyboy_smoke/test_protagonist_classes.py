@@ -14,7 +14,7 @@ MINIBOSSES = ("RIVAL_MINIBOSS", "GIOVANNI_MINIBOSS", "KARATE_MINIBOSS", "RED_MIN
 CHAMPIONS = ("RED_CHAMPION", "GREEN_CHAMPION")
 # Last mini-boss slot per round on Hard, from the approved table (R1 Debug, R9 the clamp).
 ACE = {1: 9, 2: 15, 3: 23, 4: 27, 5: 32, 6: 38, 7: 43, 8: 51, 9: 58}
-PIKACHU = {2: 18, 3: 28, 4: 32, 5: 38, 6: 46, 7: 52, 8: 61}
+PIKACHU = {2: 18, 3: 25, 4: 32, 5: 38, 6: 46, 7: 52, 8: 61}
 # The LEVELS setting: enemy level percent, its cap in levels, prize percent.
 DIFFICULTY = {"VERY_EASY": (-30, 6, 77), "EASY": (-20, 4, 53), "NORMAL": (-10, 2, 31),
               "HARD": (0, 0, 13), "VERY_HARD": (10, 4, 4)}

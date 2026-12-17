@@ -750,9 +750,9 @@ def miniboss_battle(g: GameData, cfg: Config, who: str, count: int, rival_starte
 # --- Red and Green (custom_functions/protagonist_team.asm) -------------------
 MINIBOSS_WEIGHTS = {"RIVAL": 3, "GIOVANNI": 3, "KARATE": 1, "RED": 2, "GREEN": 2}   # miniboss.asm
 # GreenClasses: rounds 1-9, one row each, weakest first (the Champion uses round 9's).
-# 3 = Great ball class, 2 = Ultra, 1 = Master (GetRandMon's inverted classes).
+# 4 = Poke ball class, 3 = Great, 2 = Ultra, 1 = Master (GetRandMon's inverted classes).
 GREEN_CLASSES = (
-    (3, 3, 0, 0, 0, 0), (3, 3, 3, 0, 0, 0), (3, 3, 3, 3, 0, 0), (3, 3, 3, 3, 0, 0),
+    (3, 3, 0, 0, 0, 0), (4, 3, 2, 0, 0, 0), (4, 3, 3, 2, 0, 0), (3, 3, 3, 3, 0, 0),
     (3, 3, 2, 2, 2, 0), (3, 2, 2, 2, 2, 0), (3, 2, 2, 2, 2, 1), (3, 2, 2, 2, 2, 1),
     (2, 2, 2, 2, 1, 1),
 )
@@ -808,12 +808,15 @@ def protagonist_battle(g: GameData, cfg: Config, who: str, count: int, rng: rand
     prize = 0
     for slot in range(n):
         raw = max(1, min(base + slot * step, ENEMY_MAX_LEVEL))
+        if who == "GREEN" and slot == 0 and not champion and idx in (1, 2):
+            raw -= k["GREEN_OPENER_LEVEL_DROP"]
         lv = apply_difficulty(raw, cfg.difficulty, cfg.level_bonus)
         if who == "RED" and slot == n - 1:
             if champion:
                 pika = k["RED_PIKACHU_CHAMPION_LEVEL"]
             else:
-                pika = (raw * k["RED_PIKACHU_LEVEL_PCT"] + 50) // 100
+                pika = (k["RED_PIKACHU_R3_LEVEL"] if idx == 2
+                        else (raw * k["RED_PIKACHU_LEVEL_PCT"] + 50) // 100)
                 prize = lv
             mons.append(("PIKACHU", apply_difficulty(max(1, min(pika, ENEMY_MAX_LEVEL)), cfg.difficulty, cfg.level_bonus)))
             continue

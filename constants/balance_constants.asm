@@ -159,7 +159,14 @@ DEF MINIBOSS_R9_STEP EQU 1
 ; as a mini-boss, to the nearest level, and a fixed level as Champion. Both before
 ; the LEVELS setting. It is paid for as an ordinary last Pokemon (MONEY_BASE_MINIBOSS).
 DEF RED_PIKACHU_LEVEL_PCT EQU 120
+; Round 3 is lower than the percent gives (28): that one beat the test bot in 80% of
+; 200 Hard fights, against 38% to 49% for the other mini-bosses; 25 with a NORMAL set
+; did in 50%. His HARD sets all start at 26, so under that he would roll random moves.
+DEF RED_PIKACHU_R3_LEVEL EQU 25
 DEF RED_PIKACHU_CHAMPION_LEVEL EQU 75
+; Green's first Pokemon in rounds 2 and 3: this many levels under the curve, to pay for
+; the Ultra ace she leads up to (GreenClasses, custom_functions/protagonist_team.asm).
+DEF GREEN_OPENER_LEVEL_DROP EQU 3
 
 ; --- Wild-area stage-event trainers (optional battle) ------------------------
 ; Jessie & James, Psychic, Burglar, Joy, Jenny... One spec per round (1-9).
