@@ -6,6 +6,7 @@ and side-room tests' own; this only looks at the colors at every stop."""
 import unittest
 
 import map_mon_color_checks as colors
+import save_reload
 import test_cave_deep_floor as cave
 import test_cave_subroom as cave_room
 import test_facility_deep_floor as facility
@@ -76,9 +77,8 @@ class DeepFacility(facility.FacilityDeepFloorTest):
 
 
 class FacilityRoom(facility_room.FacilitySubroomTest):
-    def setUp(self):
-        super().setUp()
-        self.h.close()
+    def setUp(self):  # the borrowed one opens a DMG harness
+        self.maps = colors.MAPS
         self.h = harness()
 
     def trip_colors(self):
@@ -158,9 +158,23 @@ class MapMonFloorsTest(unittest.TestCase):
         case = DeepFacility("trip_colors")
         case.setUp()
         try:
-            case._test_save_and_continue_on_floor_2()
-            self.assertEqual(case.h.read8("hCurMap"), colors.MAPS["PROCEDURAL_FACILITY"])
-            colors.check_map(self, case.h)
+            h = case.h
+            case.deep_facility_with_encounter("PROCEDURAL_FACILITY_SUBROOM")
+            case.trip("down")
+            before = colors.check_map(self, h)
+            self.assertEqual(before, {13: "YELLOW"})
+            self.assertTrue(save_reload.settle(h))
+            h.park_before_hijack()
+            h.call_routine("SaveGameData")
+            reboot = save_reload.Reboot(save_reload.sram_image(h), cgb_mode=True)
+            try:
+                reboot.load()
+                self.assertTrue(reboot.overworld, "Continue did not reach the overworld")
+                reboot.h.tick(120)
+                self.assertEqual(reboot.h.read8("hCurMap"), colors.MAPS["PROCEDURAL_FACILITY"])
+                self.assertEqual(colors.check_map(self, reboot.h), before)
+            finally:
+                reboot.close()
         finally:
             case.tearDown()
 
