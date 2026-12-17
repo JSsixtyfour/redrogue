@@ -159,6 +159,8 @@ class HeatChecks:
 
 
 class GameChecks:
+    heat: "HeatChecks | None" = None  # for tests that build one with object.__new__
+
     def __init__(self, agent, root: Path):
         self.agent = agent
         self.root = root

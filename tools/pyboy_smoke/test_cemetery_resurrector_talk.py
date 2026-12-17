@@ -295,6 +295,7 @@ class IronmanTalkTest(TalkBase):
     def test_the_list_is_drawn_sorted_by_fee_for_the_screenshot(self) -> None:
         self.fill_log(self.three())
         self.set_money(99999)
+        ARTIFACTS.mkdir(parents=True, exist_ok=True)  # absent in a fresh checkout
         shot = ARTIFACTS / "cemetery_resurrector_list.png"
         state = self.talk([("b",)], shot=str(shot))
         self.assertTrue(shot.exists())

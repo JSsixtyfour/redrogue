@@ -127,6 +127,11 @@ PrepareFusionCalcStats::
 	                                     ; clobbers wMonHeader/de/bc/hl
 	pop af
 	ld [wCurSpecies], a
+	pop hl                           ; the caller's de (stats dest)
+	push hl
+	ld de, -MON_STATS
+	add hl, de                       ; hl = struct base
+	call PublishFormContext          ; or a fused Sylveon gets Vaporeon's stats
 	call GetMonHeader                ; reload wMonHeader with the PRIMARY's base stats
 	pop de                           ; restore caller's de (stats dest)
 	ret

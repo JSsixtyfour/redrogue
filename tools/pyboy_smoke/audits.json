@@ -23,6 +23,8 @@
      "guards": "pokeball placed on the procedural boss's own cell (forest/cave). CLAUDE.md: run first on any forest failure."},
     {"script": "audit_object_overlap.py", "args": ["--layouts", "60"], "kind": "guard",
      "guards": "two shown objects on one tile on any procedural floor 1 (cave/forest/Facility/cemetery): stage-event NPC on a ball, two balls stacked (fixed 2026-12-05, procedural_overlap_fallbacks.asm)"},
+    {"script": "audit_dorm_layouts.py", "args": [], "kind": "guard",
+     "guards": "a Dorm furniture layout (all 360, dolls out and away) that cuts off the PC, an exit or a doll, stacks two dolls, or shows a doll in a spot the furniture does not have"},
     {"script": "audit_cave_boss_distance.py", "args": [], "kind": "guard",
      "guards": "cave boss placed too close to the entrance"},
     {"script": "audit_cave_deep_floor.py", "args": [], "kind": "guard",

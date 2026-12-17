@@ -455,6 +455,7 @@ class AutoplayAgent:
         self.pending_loss = None
         self.loss_cause = None
         self.battle_losses = 0
+        self.lost_to: str | None = None
         self.last_opponent: str | None = None
         self.run_start = {"frame": 0, "stages": 0, "battles_won": 0}
         self.plan: dict[str, object] | None = None  # a menu errand in progress
@@ -915,6 +916,7 @@ class AutoplayAgent:
         # AI scoring needs this before the overworld warp. Oak's rival can
         # trigger this hook without ending a run.
         self.battle_losses += 1
+        self.lost_to = self.last_opponent  # the battle flag lingers and reads as a wild one after this
         if self.loss_cause != "forfeit":
             self.loss_cause = "battle"
 
@@ -1293,7 +1295,7 @@ class AutoplayAgent:
         self.specials = {"offered": [], "fought": [], "champion": None}
         if outcome == "blackout":
             record["loss_cause"] = self.pending_loss
-            record["lost_to"] = self.last_opponent if self.pending_loss == "battle" else self.pending_loss
+            record["lost_to"] = self.lost_to if self.pending_loss == "battle" else self.pending_loss
         self.report.runs.append(record)
         self.event("run_end", **record)
         # Reserve one natural active-run save in each of the first three runs.
@@ -2337,6 +2339,16 @@ def apply_options(harness: RedRogueHarness, difficulty: str | None, ironman: boo
         harness.write8("wPlayerCoins", int(str(profile.credits % 100), 16), 1)
 
 
+def choose_appearance(harness: RedRogueHarness, appearance: int) -> None:
+    """Play as another trainer (PLAYER_APPEARANCE_*), from the first overworld frame on:
+    a new game fills the choice with Red, whose double then never appears."""
+    def choose(_context) -> None:
+        harness.write8("wPlayerAppearance", appearance)
+        harness.unregister_hook("JoypadOverworld", choose)
+
+    harness.register_hook("JoypadOverworld", choose)
+
+
 def grant_kit(harness: RedRogueHarness, kit: list[list[object]]) -> None:
     """Own exactly these key items (and activate the marked ones, at most
     KEY_ITEM_MAX_ACTIVE) at these tiers: item N is bits 2N/2N+1 of
@@ -2457,6 +2469,7 @@ def play(
     errands: str | frozenset[str] | None = None,
     ai_greedy: bool = False,
     challenges: int = 0,
+    appearance: int = 0,
 ) -> dict[str, object]:
     """Boot (Debug 2 lobby, or a real new game), play and return the report.
     A failure (see FAILURES) also writes a screenshot and state dump under
@@ -2521,6 +2534,8 @@ def play(
             boot_new_game(harness, seed, difficulty, ironman, profile, challenges)
         else:
             boot(harness, seed, battle_count, difficulty, ironman, profile, challenges)
+        if appearance:
+            choose_appearance(harness, appearance)
         telemetry = None
         if ai_telemetry:
             import ai_telemetry as ai_telemetry_module
@@ -2591,6 +2606,7 @@ def play(
             data["difficulty"] = None
             data["challenges_at_end"] = None
         data["challenges"] = challenges
+        data["appearance"] = appearance
         if agent.checks.first_anomaly_state is not None:
             path = ARTIFACTS / f"{stem(seed)}_anomaly.state"
             path.write_bytes(agent.checks.first_anomaly_state)
@@ -2677,6 +2693,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--report", type=Path, default=None,
                         help="report path (default artifacts/autoplay_seed<N>[_cgb].json)")
     parser.add_argument("--quiet", action="store_true", help="do not print events as they happen")
+    parser.add_argument("--appearance", type=int, default=0,
+                        help="play as this PLAYER_APPEARANCE_* (0 Red, 25 Green); you never meet your own double")
     parser.add_argument("--errands", default=None,
                         help="directed errands to run once per run: comma list of "
                              f"{','.join(autoplay_errands.ERRAND_KINDS)} or all (autoplay_errands.py)")
@@ -2696,6 +2714,7 @@ def main(argv: list[str] | None = None) -> int:
         coverage=args.coverage, difficulty=args.difficulty, vary=args.vary, save_checks=args.save_checks,
         rom=args.rom, cgb_mode=args.cgb, player=args.player, ai_telemetry=args.ai_telemetry,
         errands=args.errands, log=None if args.quiet else print, challenges=args.challenges,
+        appearance=args.appearance,
     )
     path = args.report or ARTIFACTS / f"{stem(args.seed)}.json"
     path.parent.mkdir(parents=True, exist_ok=True)

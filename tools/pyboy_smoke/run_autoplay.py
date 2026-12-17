@@ -322,6 +322,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "items in battle, starter); see autoplay.Profile")
     parser.add_argument("--difficulty", choices=autoplay.DIFFICULTIES, default=None,
                         help="LEVELS setting (default HARD, the balance baseline; --vary mixes them)")
+    parser.add_argument("--appearance", type=int, default=0, help="see autoplay.py --appearance")
     parser.add_argument("--challenges", type=autoplay.challenges_arg, default=0,
                         help="run challenge mask, bit N = Dorm PC challenge N (0x prefix for hex)")
     parser.add_argument("--coverage", action="store_true",
@@ -377,6 +378,7 @@ def main(argv: list[str] | None = None) -> int:
         "coverage": args.coverage,
         "difficulty": args.difficulty,
         "challenges": args.challenges,
+        "appearance": args.appearance,
         "vary": args.vary,
         "save_checks": args.save_checks,
         "rom": args.rom,

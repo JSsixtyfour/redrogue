@@ -71,6 +71,76 @@ class FusionMovesTest(LobbyCase):
                 self.assertEqual(self.fuse(primary, secondary), (moves, pp))
 
 
+class FormStatsTest(LobbyCase):
+    """A form keeps its own base stats through fusion and the stat gifts."""
+    MAGIKARP = SPECIES["MAGIKARP"]
+    FORMS = (("VAPOREON", 1), ("MEOWTH", 1))
+
+    def mon(self, species, form=0, fused=0):
+        h = self.h
+        struct = [0] * 44
+        struct[0], struct[7], struct[0x21] = species, form << 5 | fused << 1, 50
+        struct[2] = 50  # current HP
+        for i, byte in enumerate(struct):
+            h.write8("wPartyMon1", byte, i)
+        for i in range(4):
+            h.write8("wBridgeSelectedEffects", 0, i)
+        h.write8("hWhichPokemon", 0)
+        # Another Pokemon's data is loaded when the stats are recalculated.
+        h.write8("wCurSpecies", SPECIES["BULBASAUR"])
+        h.write8("wFormContextSpecies", SPECIES["BULBASAUR"])
+        h.write8("wFormContextForm", 0)
+        self.run_routine("GetMonHeader")
+
+    def stats(self):
+        data = self.h.read_bytes("wPartyMon1Stats", 10)
+        return [data[i] << 8 | data[i + 1] for i in range(0, 10, 2)]
+
+    def recalculated(self, *mon):
+        self.mon(*mon)
+        at = self.h.address("wPartyMon1")
+        self.run_routine("BridgeRecalcStatsFar", D=at >> 8, E=at & 0xFF)
+        return self.stats()
+
+    def test_stat_gifts_keep_the_form(self):
+        for name, form in self.FORMS:
+            with self.subTest(name):
+                right = self.recalculated(SPECIES[name], form)
+                self.assertNotEqual(right, self.recalculated(SPECIES[name], 0), "the form has its own stats")
+                self.mon(SPECIES[name], form)
+                # No effect is on record, so this recalculation changes nothing of its own.
+                self.run_routine("BridgeRecalculateGrantedRayMon", A=2)
+                self.assertEqual(self.stats(), right)
+
+    def test_fusion_keeps_the_first_ones_form(self):
+        h = self.h
+        other = self.recalculated(self.MAGIKARP)
+        for name, form in self.FORMS:
+            for first_form in (form, 0):
+                with self.subTest(name=name, form=first_form):
+                    h.write8("wFusionSecondarySpecies", 0)
+                    want = [max(pair) for pair in zip(self.recalculated(SPECIES[name], first_form), other)]
+
+                    def setup(h):
+                        self.mon(SPECIES[name], first_form)
+                        for i in range(44):
+                            h.write8("wPartyMon2", {0: self.MAGIKARP, 0x21: 50}.get(i, 0), i)
+                        h.write8("wPartyCount", 2)
+                        h.write8("wRentalOwner", 0)
+                        h.write8("hSpriteDataOffset", 0)
+                        h.write8("hSpriteHeight", 1)
+
+                    fused = run_entry(
+                        h, "CreateFusion.checkRental", setup=setup,
+                        hooks={k: lambda _: return_from_call(h) for k in ("PrintText", "ReloadMapData")},
+                        capture=lambda h: {"stats": self.stats()})
+                    self.assertEqual(fused["stats"], want, "just fused")
+                    h.write8("wFusionSecondarySpecies", self.MAGIKARP)
+                    h.write8("wFusionSecondaryForm", 0)
+                    self.assertEqual(self.recalculated(SPECIES[name], first_form, 1), want, "recalculated later")
+        h.write8("wFusionSecondarySpecies", 0)
+
+
 class FusedTMListTest(LobbyCase):
     def learnset(self, species: int, form: int) -> list[bool]:
         h = self.h

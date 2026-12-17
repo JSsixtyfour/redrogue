@@ -314,6 +314,7 @@ class StageDoorHistoryTest(unittest.TestCase):
         agent.directed_kinds = set()
         agent.pending_loss = agent.loss_cause = None
         agent.battle_losses = 0
+        agent.last_opponent = agent.lost_to = None
         agent.silph_b1f = 8
         agent.arrival_map = None
         agent.event = lambda *a, **k: None
@@ -380,6 +381,15 @@ class StageDoorHistoryTest(unittest.TestCase):
         agent._on_blackout(None)
         self.assertEqual(agent.pending_loss, "forfeit")
         self.assertEqual(agent.report.blackouts, 1)
+
+    def test_the_killer_is_the_one_fought_not_the_battle_flags_echo(self):
+        # After a loss hIsInBattle lingers with the trainer flag cleared, which reads as a
+        # battle with the trainer's last Pokemon as a wild one (604 bulk games, 2026-12-17).
+        agent = self.agent
+        agent.last_opponent = "RED_MINIBOSS"
+        agent._on_battle_loss(None)
+        agent.last_opponent = "wild PIKACHU"
+        self.assertEqual(agent.lost_to, "RED_MINIBOSS")
 
 
 class RefusedMovesTest(unittest.TestCase):

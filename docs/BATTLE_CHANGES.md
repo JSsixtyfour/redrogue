@@ -450,7 +450,8 @@ Fixed-damage moves, one-hit KOs and Counter are not boosted.
 Doubled stats are capped at 1023.
 
 **Fused Pokémon** know the first Pokémon's first two moves and the other's first two, without repeats. Any
-slot left goes to the first Pokémon's other moves. They can learn every TM that either Pokémon can.
+slot left goes to the first Pokémon's other moves. They can learn every TM that either Pokémon can. Each
+stat uses the better of the two Pokémon's base stats, counting either one's form.
 
 ### Witch prizes (permanent for the run)
 
@@ -531,7 +532,8 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-17 | - | **KO Defiance clears what hurts your Pokémon and keeps what helps it.** It used to cure the status but leave its effects: Toxic's damage kept growing on any later poison, burn or Leech Seed, a burned Pokémon kept half Attack and a paralyzed one a quarter of its Speed. These now end, along with Leech Seed, confusion, Disable and lowered stats. Raised stats, such as from Swords Dance, stay and now count in full. |
+| 2026-12-17 | - | **Form Pokémon keep their own stats when fused or given a ray.** Fusing a Pokémon that is a form, such as Sylveon or Galarian Meowth, gave it the ordinary version's stats. A level 50 Sylveon fused with Magikarp had 190 HP and 115 Special instead of 125 and 135. Growth Ray, Shrink Ray and Body Armor could do the same. A Pokémon fused before this fix is corrected the next time its stats are worked out, such as at a level-up. |
+| 2026-12-17 | [`84c7b374`](https://github.com/JSsixtyfour/redrogue/commit/84c7b374) | **KO Defiance clears what hurts your Pokémon and keeps what helps it.** It used to cure the status but leave its effects: Toxic's damage kept growing on any later poison, burn or Leech Seed, a burned Pokémon kept half Attack and a paralyzed one a quarter of its Speed. These now end, along with Leech Seed, confusion, Disable and lowered stats. Raised stats, such as from Swords Dance, stay and now count in full. |
 | 2026-12-17 | [`d65e2d35`](https://github.com/JSsixtyfour/redrogue/commit/d65e2d35) | **The Champion fight no longer turns battle animations back on.** If you turned them off, or use the Sensitivity setting, they stay off. Vanilla switches them on for this fight and leaves them on. |
 | 2026-12-17 | [`d65e2d35`](https://github.com/JSsixtyfour/redrogue/commit/d65e2d35) | **Fusing two Pokémon no longer leaves a gap or repeats a move.** With short or overlapping move lists, a fused Pokémon could have an empty slot before its last move, or the same move twice. It now gets its own first two moves, then the other Pokémon's first two, then its own remaining moves in any slot left. Fusions that came out right before are unchanged. Its TM page also lists every TM that either Pokémon can learn; some were missing. |
 | 2026-12-17 | [`d65e2d35`](https://github.com/JSsixtyfour/redrogue/commit/d65e2d35) | **A wild Pokémon that transforms keeps its own DVs** in the game's records. This changes nothing in play: wild Pokémon cannot be caught, and a beaten wild-area boss that joins you is made fresh, so its transformation never carries over. |

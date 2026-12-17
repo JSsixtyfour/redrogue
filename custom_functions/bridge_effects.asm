@@ -401,11 +401,10 @@ BridgeRecalculateGrantedRayMon::
 .currentHPReady
 	ld a, [de]
 	ld [wCurSpecies], a
-	push de
-	call GetMonHeader
-	pop de
 	ld h, d
 	ld l, e
+	call PublishFormContext          ; this mon's own form, as in BridgeRecalcStatsFar
+	call GetMonHeader                ; keeps de and hl
 	ld bc, MON_LEVEL
 	add hl, bc
 	ld a, [hl]
