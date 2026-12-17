@@ -37,7 +37,7 @@ PlayerAppearanceTable::
 	player_appearance RedSprite,          RedPicFront,     RedPicBack,    .red
 	player_appearance HikerSprite,        BikerPic,        BikerPicBack,  .biker        ; BikerSprite is a rider on a motorcycle
 	player_appearance CooltrainerMSprite, BirdKeeperPic,   BirdKeeperPicBack, .birdKeeper
-	player_appearance HikerSprite,        BlackbeltPic,    BlackbeltPicBack, .blackbelt
+	player_appearance BlackBeltSprite,    BlackbeltPic,    BlackbeltPicBack, .blackbelt
 	player_appearance YoungsterSprite,    BugCatcherPic,   BugCatcherPicBack, .bugCatcher
 	player_appearance SuperNerdSprite,    BurglarPic,      BurglarPicBack, .burglar
 	player_appearance CooltrainerMSprite, CooltrainerMPic, CooltrainerMPicBack, .coolTrainerM

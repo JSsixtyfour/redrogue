@@ -28,9 +28,7 @@ FuchsiaGym_Object:
 	object_event  8,  6, SPRITE_ROCKER, STAY, DOWN, TEXT_FUCHSIAGYM_ROCKER4, OPP_TAMER, 1
 	object_event  7, 15, SPRITE_GYM_GUIDE, STAY, DOWN, TEXT_FUCHSIAGYM_GYM_GUIDE
 ; Janine stands on Koga's tile: exactly one of the two is ever visible, so they
-; cannot both occupy it. SPRITE_COOLTRAINER_F because no Johto leader overworld
-; art exists yet and this tree already reuses generic sprites for leaders
-; (Brock is SPRITE_SUPER_NERD). Swap this one constant if real art lands.
-	object_event  5,  2, SPRITE_COOLTRAINER_F, STAY, DOWN, TEXT_FUCHSIAGYM_JANINE, OPP_JANINE, 1
+; cannot both occupy it.
+	object_event  5,  2, SPRITE_JANINE, STAY, DOWN, TEXT_FUCHSIAGYM_JANINE, OPP_JANINE, 1
 
 	def_warps_to FUCHSIA_GYM

@@ -137,7 +137,7 @@ AILairMirrorSpriteIDs:
 	db SPRITE_RED             ; red
 	db SPRITE_HIKER           ; biker (BikerSprite is a rider; walk sheet borrows Hiker)
 	db SPRITE_COOLTRAINER_M   ; birdKeeper
-	db SPRITE_HIKER           ; blackbelt
+	db SPRITE_BLACK_BELT      ; blackbelt
 	db SPRITE_YOUNGSTER       ; bugCatcher
 	db SPRITE_SUPER_NERD      ; burglar
 	db SPRITE_COOLTRAINER_M   ; coolTrainerM

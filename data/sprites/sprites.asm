@@ -170,4 +170,23 @@ SpriteSheetPointerTable:
 	overworld_sprite LickitungSprite,            12 ; SPRITE_LICKITUNG
 	overworld_sprite GenericGhostSprite,         12 ; SPRITE_GENERIC_GHOST
 	overworld_sprite ShuckleSprite,              12 ; SPRITE_SHUCKLE
+	overworld_sprite BlackBeltSprite,            12 ; SPRITE_BLACK_BELT
+	overworld_sprite BrockSprite,                12 ; SPRITE_BROCK
+	overworld_sprite MistySprite,                12 ; SPRITE_MISTY
+	overworld_sprite LtSurgeSprite,              12 ; SPRITE_LT_SURGE
+	overworld_sprite ErikaSprite,                12 ; SPRITE_ERIKA
+	overworld_sprite JanineSprite,               12 ; SPRITE_JANINE
+	overworld_sprite SabrinaSprite,              12 ; SPRITE_SABRINA
+	overworld_sprite BlaineSprite,               12 ; SPRITE_BLAINE
+	overworld_sprite FalknerSprite,              12 ; SPRITE_FALKNER
+	overworld_sprite BugsySprite,                12 ; SPRITE_BUGSY
+	overworld_sprite WhitneySprite,              12 ; SPRITE_WHITNEY
+	overworld_sprite MortySprite,                12 ; SPRITE_MORTY
+	overworld_sprite ChuckSprite,                12 ; SPRITE_CHUCK
+	overworld_sprite JasmineSprite,              12 ; SPRITE_JASMINE
+	overworld_sprite PryceSprite,                12 ; SPRITE_PRYCE
+	overworld_sprite ClairSprite,                12 ; SPRITE_CLAIR
+	overworld_sprite_stand_only WillSprite,      12 ; SPRITE_WILL
+	overworld_sprite_stand_only KarenSprite,     12 ; SPRITE_KAREN
+	overworld_sprite BillSprite,                 12 ; SPRITE_BILL
 	assert_table_length NUM_SPRITES

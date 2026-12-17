@@ -122,7 +122,7 @@ class BridgeCompletionSourceContractTest(unittest.TestCase):
         nickname = (REPO_ROOT / "data/maps/objects/OldMansHouse.asm").read_text()
         sprites = (REPO_ROOT / "data/sprites/sprites.asm").read_text()
         self.assertIn("SPRITE_OFFICER_JENNY", trashed)
-        self.assertIn("SPRITE_KOGA", iga)
+        self.assertIn("SPRITE_BLACK_BELT", iga)
         self.assertIn("SPRITE_GAMBLER", nickname)
         self.assertIn("SPRITE_OFFICER_JENNY", sprites)
 

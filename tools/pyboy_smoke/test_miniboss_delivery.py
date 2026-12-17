@@ -266,6 +266,7 @@ class MiniBossStageDeliveryTest(HarnessTestCase):
                 h.write_sram_bytes("sKeyItemsBitfield", [0] * 4)
                 h.enter_stage_door1(MAPS[stage], description=stage, miniboss_bits=bits)
                 if boss == KARATE:
+                    self.assertEqual(h.read8("wSpriteStateData1", 16), SPRITES["SPRITE_BLACK_BELT"])
                     trainers = [EVENTS[f"EVENT_BEAT_FIGHTING_DOJO_TRAINER_{i}"] for i in range(3)]
                 else:
                     contract = next(c for c in ROUTE_CONTRACTS if c.map_constant == stage)

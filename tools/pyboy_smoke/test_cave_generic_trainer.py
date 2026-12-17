@@ -25,7 +25,7 @@ SCRIPT_END_BATTLE = 2          # ProceduralCave1_ScriptPointers: default, start 
 CELL_NONE = 0xFE
 # WGTCavePool, in order: (class, its sprite).
 POOL = [("HIKER", "SPRITE_HIKER"), ("SUPER_NERD", "SPRITE_SUPER_NERD"),
-        ("POKEMANIAC", "SPRITE_SUPER_NERD"), ("BLACKBELT", "SPRITE_HIKER"),
+        ("POKEMANIAC", "SPRITE_SUPER_NERD"), ("BLACKBELT", "SPRITE_BLACK_BELT"),
         ("JR_TRAINER_F", "SPRITE_COOLTRAINER_F"), ("COOLTRAINER_F", "SPRITE_COOLTRAINER_F")]
 STEMS = {"HIKER": "Hiker", "SUPER_NERD": "SuperNerd", "POKEMANIAC": "Pokemaniac",
          "BLACKBELT": "Blackbelt", "JR_TRAINER_F": "JrF", "COOLTRAINER_F": "CooltrainerF"}

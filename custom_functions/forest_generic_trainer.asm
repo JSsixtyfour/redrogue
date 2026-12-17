@@ -66,7 +66,7 @@ WGTClasses:
 	wgt_class OPP_JR_TRAINER_F,  SPRITE_COOLTRAINER_F, JrF
 	wgt_class OPP_SUPER_NERD,    SPRITE_SUPER_NERD,    SuperNerd
 	wgt_class OPP_POKEMANIAC,    SPRITE_SUPER_NERD,    Pokemaniac
-	wgt_class OPP_BLACKBELT,     SPRITE_HIKER,         Blackbelt
+	wgt_class OPP_BLACKBELT,     SPRITE_BLACK_BELT,    Blackbelt
 	wgt_class OPP_COOLTRAINER_F, SPRITE_COOLTRAINER_F, CooltrainerF
 	wgt_class OPP_CHANNELER,     SPRITE_CHANNELER,     Channeler
 	wgt_class OPP_GENTLEMAN,     SPRITE_GENTLEMAN,     Gentleman

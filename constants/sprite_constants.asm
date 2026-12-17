@@ -154,6 +154,25 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_LICKITUNG                ; $90 (2026-12-16)
 	const SPRITE_GENERIC_GHOST            ; $91 (2026-12-16) no-flip; Ghost types without their own sheet
 	const SPRITE_SHUCKLE                  ; $92 (2026-12-17) no-flip (PrepareOAMNoFlip)
+	const SPRITE_BLACK_BELT               ; $93 (2026-12-17) Black Belts, Iga, Koichi; was Koga's sheet
+	const SPRITE_BROCK                    ; $94 Crystal sheets (2026-12-17), through SPRITE_BILL
+	const SPRITE_MISTY                    ; $95
+	const SPRITE_LT_SURGE                 ; $96
+	const SPRITE_ERIKA                    ; $97
+	const SPRITE_JANINE                   ; $98
+	const SPRITE_SABRINA                  ; $99
+	const SPRITE_BLAINE                   ; $9A
+	const SPRITE_FALKNER                  ; $9B
+	const SPRITE_BUGSY                    ; $9C
+	const SPRITE_WHITNEY                  ; $9D
+	const SPRITE_MORTY                    ; $9E
+	const SPRITE_CHUCK                    ; $9F
+	const SPRITE_JASMINE                  ; $A0
+	const SPRITE_PRYCE                    ; $A1
+	const SPRITE_CLAIR                    ; $A2
+	const SPRITE_WILL                     ; $A3 standing poses only, never walks
+	const SPRITE_KAREN                    ; $A4 standing poses only, never walks
+	const SPRITE_BILL                     ; $A5
 DEF NUM_SPRITES EQU const_value - 1
 
 ; CGB OBJ palette of the follower's own battle color (custom_functions/

@@ -23,6 +23,6 @@ KarensRoom_Object:
 	def_bg_events
 
 	def_object_events
-	object_event  5,  2, SPRITE_BEAUTY, STAY, DOWN, TEXT_KARENSROOM_KAREN, OPP_KAREN, 1
+	object_event  5,  2, SPRITE_KAREN, STAY, DOWN, TEXT_KARENSROOM_KAREN, OPP_KAREN, 1
 
 	def_warps_to KARENS_ROOM

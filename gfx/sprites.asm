@@ -19,6 +19,7 @@ GreenRunSprite::         INCBIN "gfx/sprites/green_run.2bpp" ; ported from Pokem
 	ASSERT BANK(RedRunSprite) == BANK(RedSprite)
 	ASSERT BANK(GreenRunSprite) == BANK(RedSprite)
 BeautySprite::           INCBIN "gfx/sprites/beauty.2bpp"
+BlackBeltSprite::        INCBIN "gfx/sprites/black_belt.2bpp" ; Koga's sheet until 2026-12-17
 ChannelerSprite::        INCBIN "gfx/sprites/channeler.2bpp"
 CooltrainerFSprite::     INCBIN "gfx/sprites/cooltrainer_f.2bpp"
 CooltrainerMSprite::     INCBIN "gfx/sprites/cooltrainer_m.2bpp"
@@ -383,3 +384,61 @@ JigglypuffSprite:: ; full walking sheet (2026-12-17); every Jigglypuff form. Was
 ShuckleSprite:: ; no-flip walking sheet (2026-12-17)
 	INCBIN "gfx/sprites/shuckle.2bpp"
 	ASSERT @ - ShuckleSprite == 24 tiles
+
+; Character overworld sheets from Pokemon Crystal (2026-12-17). Pinned to $43 in
+; layout.link. Reached only through SpriteSheetPointerTable, which carries BANK().
+SECTION "Character Sprites", ROMX
+BrockSprite::
+	INCBIN "gfx/sprites/brock.2bpp"
+	ASSERT @ - BrockSprite == 24 tiles
+MistySprite::
+	INCBIN "gfx/sprites/misty.2bpp"
+	ASSERT @ - MistySprite == 24 tiles
+LtSurgeSprite::
+	INCBIN "gfx/sprites/lt_surge.2bpp"
+	ASSERT @ - LtSurgeSprite == 24 tiles
+ErikaSprite::
+	INCBIN "gfx/sprites/erika.2bpp"
+	ASSERT @ - ErikaSprite == 24 tiles
+JanineSprite::
+	INCBIN "gfx/sprites/janine.2bpp"
+	ASSERT @ - JanineSprite == 24 tiles
+SabrinaSprite::
+	INCBIN "gfx/sprites/sabrina.2bpp"
+	ASSERT @ - SabrinaSprite == 24 tiles
+BlaineSprite::
+	INCBIN "gfx/sprites/blaine.2bpp"
+	ASSERT @ - BlaineSprite == 24 tiles
+FalknerSprite::
+	INCBIN "gfx/sprites/falkner.2bpp"
+	ASSERT @ - FalknerSprite == 24 tiles
+BugsySprite::
+	INCBIN "gfx/sprites/bugsy.2bpp"
+	ASSERT @ - BugsySprite == 24 tiles
+WhitneySprite::
+	INCBIN "gfx/sprites/whitney.2bpp"
+	ASSERT @ - WhitneySprite == 24 tiles
+MortySprite::
+	INCBIN "gfx/sprites/morty.2bpp"
+	ASSERT @ - MortySprite == 24 tiles
+ChuckSprite::
+	INCBIN "gfx/sprites/chuck.2bpp"
+	ASSERT @ - ChuckSprite == 24 tiles
+JasmineSprite::
+	INCBIN "gfx/sprites/jasmine.2bpp"
+	ASSERT @ - JasmineSprite == 24 tiles
+PryceSprite::
+	INCBIN "gfx/sprites/pryce.2bpp"
+	ASSERT @ - PryceSprite == 24 tiles
+ClairSprite::
+	INCBIN "gfx/sprites/clair.2bpp"
+	ASSERT @ - ClairSprite == 24 tiles
+WillSprite:: ; standing poses only (overworld_sprite_stand_only)
+	INCBIN "gfx/sprites/will.2bpp"
+	ASSERT @ - WillSprite == 12 tiles
+KarenSprite:: ; standing poses only (overworld_sprite_stand_only)
+	INCBIN "gfx/sprites/karen.2bpp"
+	ASSERT @ - KarenSprite == 12 tiles
+BillSprite::
+	INCBIN "gfx/sprites/bill.2bpp"
+	ASSERT @ - BillSprite == 24 tiles

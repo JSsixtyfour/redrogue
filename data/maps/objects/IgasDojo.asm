@@ -18,7 +18,7 @@ IgasDojo_Object:
 
 	def_object_events
 	object_event  1,  4, SPRITE_BOULDER, STAY, NONE, TEXT_IGASDOJO_BOULDER
-	object_event  4,  3, SPRITE_KOGA, STAY, DOWN, TEXT_IGASDOJO_IGA
+	object_event  4,  3, SPRITE_BLACK_BELT, STAY, DOWN, TEXT_IGASDOJO_IGA
     object_event  6,  5, SPRITE_NIDORINO, WALK, ANY_DIR, TEXT_IGASDOJO_NIDORINO
 
 	def_warps_to IGAS_DOJO

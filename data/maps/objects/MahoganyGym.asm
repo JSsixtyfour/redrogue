@@ -17,9 +17,7 @@ MahoganyGym_Object:
 	def_bg_events
 
 	def_object_events
-; No Johto leader overworld art exists. SPRITE_GRAMPS fits Pryces elderly
-; Ice-type gym leader design.
-	object_event  5,  2, SPRITE_GRAMPS, STAY, DOWN, TEXT_MAHOGANYGYM_PRYCE, OPP_PRYCE, 1
+	object_event  5,  2, SPRITE_PRYCE, STAY, DOWN, TEXT_MAHOGANYGYM_PRYCE, OPP_PRYCE, 1
 	object_event  7,  4, SPRITE_COOLTRAINER_M, STAY, LEFT, TEXT_MAHOGANYGYM_COOLTRAINER_M, OPP_COOLTRAINER_M, 2
 	object_event  3,  6, SPRITE_COOLTRAINER_F, STAY, RIGHT, TEXT_MAHOGANYGYM_COOLTRAINER_F, OPP_COOLTRAINER_F, 3
 	object_event  5,  9, SPRITE_HIKER, STAY, LEFT, TEXT_MAHOGANYGYM_HIKER, OPP_HIKER, 4
