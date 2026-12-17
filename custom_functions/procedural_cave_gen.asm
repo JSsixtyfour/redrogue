@@ -878,7 +878,6 @@ PCGetDedicatedPokemonSprite::
 	db KANGASKHAN, SPRITE_KANGASKHAN
 	db LAPRAS, SPRITE_LAPRAS
 	db MACHOP, SPRITE_MACHOP
-	; Mew's sheet is a party pose; use its generic mongoose category.
 	db NIDORAN_M, SPRITE_NIDORINO ; family share, like DODRIO above
 	db NIDORAN_F, SPRITE_NIDORAN_F
 	db NIDORINA, SPRITE_NIDORAN_F
@@ -916,6 +915,10 @@ PCGetDedicatedPokemonSprite::
 	db GRIMER, SPRITE_GRIMER       ; 2026-12-14, Alolan included
 	db MUK, SPRITE_MUK             ; 2026-12-14, Alolan included
 	db MEWTWO, SPRITE_MEWTWO       ; 2026-12-15 walking sheet, Armored included
+	db MEW, SPRITE_MEW             ; 2026-12-17 (was a party pose, so the mongoose category)
+	db JIGGLYPUFF, SPRITE_JIGGLYPUFF ; 2026-12-17, Scream Tail included
+	db SHUCKLE, SPRITE_SHUCKLE     ; 2026-12-17
+	; Chansey and Blissey reach SPRITE_CHANSEY through their own category.
 	; 2026-12-16: every native Ghost type without its own sheet (Gengar has one).
 	; Listed here because the category nybble is full, and fusions of them should
 	; keep the ghost like any other category sheet.

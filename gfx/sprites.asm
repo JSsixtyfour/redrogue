@@ -128,17 +128,14 @@ SnorlaxDecoSprite::
 	INCBIN "gfx/sprites/snorlax.2bpp"
 	INCBIN "gfx/sprites/snorlax.2bpp"
 
-; Imported from pret/pokeyellow (gfx/sprites/pikachu.png, gfx/sprites/chansey.png),
+; Imported from pret/pokeyellow (gfx/sprites/pikachu.png),
 ; converted locally with this repo's rgbgfx pipeline (--colors dmg).
 PikachuSprite:: ; genuine 16x96px art, 384 bytes / 24 raw tiles — no padding needed
 	INCBIN "gfx/sprites/pikachu.2bpp"
 
-ChanseySprite:: ; pokeyellow's source art is only 16x48px (192 bytes / 12 raw
-                ; tiles): standing poses only. Its table row is
-                ; overworld_sprite_stand_only, so the loader reuses them as the
-                ; walk frames (it was INCBINed twice until 2026-11-26).
+ChanseySprite:: ; full walking sheet (2026-12-17); was pokeyellow's 16x48 standing poses
 	INCBIN "gfx/sprites/chansey.2bpp"
-	ASSERT @ - ChanseySprite == 12 tiles
+	ASSERT @ - ChanseySprite == 24 tiles
 
 ; Official pret/pokeyellow walking sheets. No map or player appearance uses them.
 ; NPC SpriteSheetPointerTable carries the source bank for each sheet.
@@ -187,7 +184,7 @@ LaprasSprite::
 MachopSprite::
 	INCBIN "gfx/sprites/machop.2bpp"
 	ASSERT @ - MachopSprite == 24 tiles
-MewSprite::
+MewSprite:: ; no-flip walking sheet (2026-12-17); every Mew form
 	INCBIN "gfx/sprites/mew.2bpp"
 	ASSERT @ - MewSprite == 24 tiles
 NidoranFSprite::
@@ -206,9 +203,6 @@ VaporeonSprite:: ; standing poses only (overworld_sprite_stand_only)
 BulbasaurSprite:: ; standing poses only (overworld_sprite_stand_only)
 	INCBIN "gfx/sprites/bulbasaur.2bpp"
 	ASSERT @ - BulbasaurSprite == 12 tiles
-JigglypuffSprite:: ; standing poses only (overworld_sprite_stand_only)
-	INCBIN "gfx/sprites/jigglypuff.2bpp"
-	ASSERT @ - JigglypuffSprite == 12 tiles
 MachokeSprite:: ; standing poses only (overworld_sprite_stand_only)
 	INCBIN "gfx/sprites/machoke.2bpp"
 	ASSERT @ - MachokeSprite == 12 tiles
@@ -383,3 +377,9 @@ LickitungSprite:: ; full walking sheet (2026-12-16)
 GenericGhostSprite:: ; no-flip walking sheet (2026-12-16): Ghost types without their own sheet
 	INCBIN "gfx/sprites/generic_ghost.2bpp"
 	ASSERT @ - GenericGhostSprite == 24 tiles
+JigglypuffSprite:: ; full walking sheet (2026-12-17); every Jigglypuff form. Was a 16x48 doll in "Yellow Legacy Pokemon Sprites"
+	INCBIN "gfx/sprites/jigglypuff.2bpp"
+	ASSERT @ - JigglypuffSprite == 24 tiles
+ShuckleSprite:: ; no-flip walking sheet (2026-12-17)
+	INCBIN "gfx/sprites/shuckle.2bpp"
+	ASSERT @ - ShuckleSprite == 24 tiles

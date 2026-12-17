@@ -153,6 +153,7 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_HYPNO                    ; $8F (2026-12-16) no-flip (PrepareOAMNoFlip)
 	const SPRITE_LICKITUNG                ; $90 (2026-12-16)
 	const SPRITE_GENERIC_GHOST            ; $91 (2026-12-16) no-flip; Ghost types without their own sheet
+	const SPRITE_SHUCKLE                  ; $92 (2026-12-17) no-flip (PrepareOAMNoFlip)
 DEF NUM_SPRITES EQU const_value - 1
 
 ; CGB OBJ palette of the follower's own battle color (custom_functions/

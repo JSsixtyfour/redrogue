@@ -150,7 +150,10 @@ class FormOverworldSpritesTest(unittest.TestCase):
                                 ('RAICHU', 'SPRITE_RAICHU'),  # 2026-12-13, Alolan included
                                 ('GRIMER', 'SPRITE_GRIMER'),  # 2026-12-14, Alolan included
                                 ('MUK', 'SPRITE_MUK'),
-                                ('MEWTWO', 'SPRITE_MEWTWO')]:  # 2026-12-15, Armored included
+                                ('MEWTWO', 'SPRITE_MEWTWO'),  # 2026-12-15, Armored included
+                                ('MEW', 'SPRITE_MEW'),  # 2026-12-17
+                                ('JIGGLYPUFF', 'SPRITE_JIGGLYPUFF'),  # Scream Tail included
+                                ('SHUCKLE', 'SPRITE_SHUCKLE')]:
             for bits in (0, FORM_1, FORM_1 | 0b00001000, 0b00000010, 0b00001000):
                 with self.subTest(species=species, follower_bits=bits):
                     out = self.follower_picture(species, bits)
@@ -290,7 +293,8 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('MEOWTH', 2, 'SPRITE_GENERIC_MONGOOSE'),
             ('PERSIAN', 2, 'SPRITE_GENERIC_MONGOOSE'),
             ('URSARING', 1, 'SPRITE_GENERIC_QUAD'),
-            ('MEW', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('MEW', 0, 'SPRITE_MEW'),                # own sheet 2026-12-17 (was MONGOOSE)
+            ('CHANSEY', 0, 'SPRITE_CHANSEY'),
             ('SEEL', 0, 'SPRITE_SEEL'),
             ('DUGTRIO', 0, 'SPRITE_MONSTER'),
             ('HOOTHOOT', 0, 'SPRITE_BIRD'),

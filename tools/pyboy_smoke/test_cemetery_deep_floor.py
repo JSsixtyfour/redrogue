@@ -25,6 +25,7 @@ MAPS = parse_map_constants(ROOT / "constants/map_constants.asm")
 CEM = {n: MAPS[f"PROCEDURAL_CEMETERY_{n}"] for n in (1, 2, 3, 4)}
 FLOOR = {v: k for k, v in CEM.items()}
 ROUND = parse_rgbds_constants(ROOT / "constants/round_constants.asm")
+BIT_CEM_LASS = parse_rgbds_constants(ROOT / "constants/cemetery_channeler_constants.asm")["BIT_CEM_LASS"]
 MAGIC, MAGIC_MASK, LIVE_2B, LIVE_3B = 0x80, 0xE0, 0x01, 0x02
 GOT_2B, GOT_3B = 0x04, 0x08            # CEM_DEEP_SHADOW_BITS: that b floor has no ball
 MAP_SIZE = 90
@@ -232,6 +233,10 @@ class CemeteryDeepFloorTest(unittest.TestCase):
         the projection keeps his floor index and his picture and flag in step."""
         h = self.h
         self.enter()
+        # This is battle 41 (round 6), where the Cup Lass may have rolled into his
+        # object with her own picture (test_cup_lass_hosts.py covers her): keep him.
+        ready = h.read_sram_bytes("sProcCemeteryReady", 1, bank=0)[0]
+        h.write_sram_bytes("sProcCemeteryReady", [ready & ~(1 << BIT_CEM_LASS)], bank=0)
         # (ordinal, direction): down passes end on 4, up passes on 1.
         passes = [(3, 1), (4, 0), (5, 1), (0, 0), (1, 1), (2, 0)]
         for chan, entry in passes:

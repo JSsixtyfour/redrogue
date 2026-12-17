@@ -53,7 +53,7 @@ SpriteSheetPointerTable:
 	overworld_sprite MiddleAgedWomanSprite, 12  ; SPRITE_MIDDLE_AGED_WOMAN
 	overworld_sprite BrunetteGirlSprite, 12     ; SPRITE_BRUNETTE_GIRL
 	overworld_sprite LanceSprite, 12            ; SPRITE_LANCE
-	overworld_sprite_stand_only ChanseySprite, 12          ; SPRITE_CHANSEY
+	overworld_sprite ChanseySprite, 12          ; SPRITE_CHANSEY
 	overworld_sprite ScientistSprite, 12        ; SPRITE_SCIENTIST
 	overworld_sprite RockerSprite, 12           ; SPRITE_ROCKER
 	overworld_sprite SwimmerSprite, 12          ; SPRITE_SWIMMER
@@ -123,7 +123,7 @@ SpriteSheetPointerTable:
 	overworld_sprite_stand_only VaporeonSprite, 12        ; SPRITE_VAPOREON
 	overworld_sprite_stand_only BulbasaurSprite, 12       ; SPRITE_BULBASAUR
 	overworld_sprite ClefairySprite, 12                   ; SPRITE_CLEFAIRY
-	overworld_sprite_stand_only JigglypuffSprite, 12      ; SPRITE_JIGGLYPUFF
+	overworld_sprite JigglypuffSprite, 12                 ; SPRITE_JIGGLYPUFF
 	overworld_sprite_stand_only MachokeSprite, 12         ; SPRITE_MACHOKE
 	overworld_sprite_stand_only MeowthSprite, 12          ; SPRITE_MEOWTH
 	overworld_sprite MrMimeSprite, 12          ; SPRITE_MR_MIME
@@ -169,4 +169,5 @@ SpriteSheetPointerTable:
 	overworld_sprite HypnoSprite,                12 ; SPRITE_HYPNO
 	overworld_sprite LickitungSprite,            12 ; SPRITE_LICKITUNG
 	overworld_sprite GenericGhostSprite,         12 ; SPRITE_GENERIC_GHOST
+	overworld_sprite ShuckleSprite,              12 ; SPRITE_SHUCKLE
 	assert_table_length NUM_SPRITES

@@ -43,6 +43,10 @@ PrepareOAMNoFlip::
 	cp SPRITE_HYPNO ; 2026-12-16
 	jr z, .noFlip
 	cp SPRITE_GENERIC_GHOST ; 2026-12-16
+	jr z, .noFlip
+	cp SPRITE_MEW ; 2026-12-17
+	jr z, .noFlip
+	cp SPRITE_SHUCKLE ; 2026-12-17
 	ret nz
 .noFlip
 	res B_OAM_XFLIP, c

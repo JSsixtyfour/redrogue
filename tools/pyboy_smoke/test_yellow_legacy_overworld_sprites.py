@@ -34,11 +34,6 @@ OBJECT_CONTRACTS = {
     "CeruleanCaveB1F.asm": "SPRITE_MEWTWO, STAY, DOWN, TEXT_CERULEANCAVEB1F_MEWTWO, MEWTWO, 70",
 }
 
-# 16x96 sheets whose six frames are one front-facing pose alternating with a
-# second front-facing pose (a party-menu bounce). They are the right size for
-# the walking-slot loader but cannot turn, so they are room dolls only.
-PARTY_POSE = ("MEW",)  # Mewtwo got a real walking sheet 2026-12-15
-
 # Sheet frame order: standing down, up, left, then walking down, up, left.
 FRAME_NAMES = ("stand down", "stand up", "stand left", "walk down", "walk up", "walk left")
 # Measured art gaps on sheets the follower/boss lookup still uses. Each entry
@@ -62,8 +57,7 @@ def lookup_sprites() -> set[str]:
     return set(re.findall(r"^\s*db [^;\n]*\bSPRITE_(\w+)", species + forms, re.M))
 
 
-def sheet_gaps(sprite: str) -> dict[str, list[str]]:
-    f = sheet_frames(sprite)
+def sheet_gaps(f: list[bytes]) -> dict[str, list[str]]:
     turns = [f"{FRAME_NAMES[a]} == {FRAME_NAMES[b]}"
              for a, b in ((0, 1), (0, 2), (1, 2)) if f[a] == f[b]]
     steps = [FRAME_NAMES[d + 3] for d in range(3) if f[d + 3] == f[d]]
@@ -111,10 +105,7 @@ class YellowLegacyOverworldSpriteContracts(unittest.TestCase):
             "; ============================================================", 1
         )[0]
         for sprite in SPRITES:
-            if sprite in PARTY_POSE:
-                self.assertNotIn(f"SPRITE_{sprite}", lookup)
-            else:
-                self.assertIn(f"db {sprite}, SPRITE_{sprite}", lookup)
+            self.assertIn(f"db {sprite}, SPRITE_{sprite}", lookup)
         dorm = (ROOT / "custom_functions/room_decor.asm").read_text()
         self.assertIn("db SPRITE_MEWTWO       ; 21 MEWTWO", dorm)
         self.assertIn("ld a, [wRoguePokemonForm1]", procedural)
@@ -145,7 +136,7 @@ class YellowLegacyOverworldSpriteContracts(unittest.TestCase):
         # A size check passes a padded one-pose image; this compares the frames.
         for sprite in sorted(lookup_sprites()):
             with self.subTest(sprite=sprite):
-                gaps = sheet_gaps(sprite)
+                gaps = sheet_gaps(sheet_frames(sprite))
                 self.assertEqual(gaps["turns"], [], "cannot face every direction")
                 if sprite in NO_STEP_FRAMES:
                     self.assertEqual(len(gaps["steps"]), 3, "art fixed: drop it from NO_STEP_FRAMES")
@@ -157,11 +148,12 @@ class YellowLegacyOverworldSpriteContracts(unittest.TestCase):
                     self.assertEqual(gaps["facing"], [], "a walk frame faces another direction")
 
     def test_party_pose_sheets_are_caught_by_the_frame_check(self):
-        # The check above must reject the sheets that motivated it.
-        for sprite in PARTY_POSE:
-            with self.subTest(sprite=sprite):
-                self.assertNotEqual(sheet_gaps(sprite)["turns"], [])
-                self.assertNotIn(sprite, lookup_sprites())
+        # The check above must reject the kind of sheet that motivated it: two
+        # front poses alternating (a party-menu bounce), right size but unable to
+        # turn. Mew (until 2026-12-17) and Mewtwo (until 2026-12-15) had one.
+        front, _, _, bounce, _, _ = sheet_frames("MEW")
+        self.assertNotEqual(front, bounce)
+        self.assertNotEqual(sheet_gaps([front, bounce] * 3)["turns"], [])
 
 
 if __name__ == "__main__":
