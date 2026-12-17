@@ -452,7 +452,9 @@ class AutoplayAgent:
         self.healed_this_visit = False
         self.shopped_this_visit = False
         self.in_battle = 0
-        self.pending_loss = False  # a blackout, until it sends the player to the dorm
+        self.pending_loss = None
+        self.loss_cause = None
+        self.battle_losses = 0
         self.last_opponent: str | None = None
         self.run_start = {"frame": 0, "stages": 0, "battles_won": 0}
         self.plan: dict[str, object] | None = None  # a menu errand in progress
@@ -491,7 +493,11 @@ class AutoplayAgent:
             h.register_hook(entry, lambda _c, kind=kind: self._on_choice_menu(kind))
             h.register_hook(f"{entry}.menuLoop", self._on_choice_menu_loop)
         h.register_hook("TrainerBattleVictory", self._on_victory)
-        h.register_hook("HandlePlayerBlackOut", self._on_blackout)
+        h.register_hook("HandlePlayerBlackOut", self._on_battle_loss)
+        h.register_hook("ApplyOutOfBattlePoisonDamage.blackOut", self._on_poison_loss)
+        h.register_hook("RogueStartMenuEndRun.requestBlackout", self._on_forfeit)
+        h.register_hook("RogueConfirmEndBattle.zeroLoop", self._on_forfeit)
+        h.register_hook("HandleBlackOut", self._on_blackout)
         h.register_hook("IsObjectHidden.hidden", self._on_hidden)
         h.register_hook("ExecuteCurMapScriptInTable", self._on_map_script)
         h.register_hook("DecodeArrowMovementRLE", self._on_arrow_table)
@@ -901,13 +907,24 @@ class AutoplayAgent:
         self.report.battles_won += 1
         self.event("battle_won", opponent=self.last_opponent)
 
+    def _on_battle_loss(self, _context) -> None:
+        # AI scoring needs this before the overworld warp. Oak's rival can
+        # trigger this hook without ending a run.
+        self.battle_losses += 1
+        if self.loss_cause != "forfeit":
+            self.loss_cause = "battle"
+
+    def _on_poison_loss(self, _context) -> None:
+        self.loss_cause = "overworld poison"
+
+    def _on_forfeit(self, _context) -> None:
+        self.loss_cause = "forfeit"
+
     def _on_blackout(self, _context) -> None:
-        # Not necessarily the end of the run: losing to the rival in Oak's Lab
-        # goes through here too and play goes on. The run is lost when the
-        # blackout sends the player to the dorm (on_map_change).
+        # Shared warp path. Only the subsequent dorm arrival closes the run.
         self.report.blackouts += 1
-        self.pending_loss = True
-        self.event("blackout", map=self.map_name(self.h.read8("hCurMap")))
+        self.pending_loss = self.loss_cause or "unknown"
+        self.event("blackout", map=self.map_name(self.h.read8("hCurMap")), cause=self.pending_loss)
 
     def _on_hidden(self, _context) -> None:
         # IsObjectHidden's own answer for the sprite it just checked: rogue
@@ -1271,7 +1288,8 @@ class AutoplayAgent:
         }
         self.specials = {"offered": [], "fought": [], "champion": None}
         if outcome == "blackout":
-            record["lost_to"] = self.last_opponent
+            record["loss_cause"] = self.pending_loss
+            record["lost_to"] = self.last_opponent if self.pending_loss == "battle" else self.pending_loss
         self.report.runs.append(record)
         self.event("run_end", **record)
         # Reserve one natural active-run save in each of the first three runs.
@@ -1406,7 +1424,7 @@ class AutoplayAgent:
             self.event("battle_start", opponent=self.last_opponent)
             if self.ai_telemetry is not None:
                 self.ai_telemetry.begin_battle(self.last_opponent)
-                self.ai_blackouts_at_start = self.report.blackouts
+                self.ai_blackouts_at_start = self.battle_losses
             self.snapshot_pending = "battle"
             self.enemy_seen = None
         elif self.in_battle and not in_battle:
@@ -1437,7 +1455,7 @@ class AutoplayAgent:
     def record_ai_battle(self, result: int) -> None:
         # wBattleResult stays 0 on a blackout (that path never writes it), so a
         # blackout during the battle is what marks the player's loss (1).
-        if self.report.blackouts > self.ai_blackouts_at_start:
+        if self.battle_losses > self.ai_blackouts_at_start:
             result = 1
         record = self.ai_telemetry.end_battle(result)
         if record is None:
@@ -1479,7 +1497,7 @@ class AutoplayAgent:
             self.exchange_trip_run = len(self.report.runs)
         elif current_map == self.dorm and previous == self.silph_b1f:
             self.decor_trip_run = len(self.report.runs)
-        if previous == self.lobby_map:
+        if previous == self.lobby_map and current_map != self.dorm:
             self.note_miniboss_offer()
         if current_map == self.champions_room:
             champion = self.h.read8("wRunChampion") + self.opp_id_offset
@@ -1495,8 +1513,18 @@ class AutoplayAgent:
             # again on the way to the Dorm.
             self.end_run("champion", "entered the Hall of Fame")
         elif self.pending_loss and current_map == self.dorm:
-            self.end_run("blackout", "the party fainted")
-        self.pending_loss = False
+            detail = {
+                "battle": "the party fainted",
+                "forfeit": "run forfeited",
+                "overworld poison": "party fainted from overworld poison",
+            }.get(self.pending_loss, "returned to dorm after blackout")
+            self.end_run("blackout", detail)
+        self.pending_loss = None
+        self.loss_cause = None
+        if current_map == self.dorm:
+            # A lobby blackout is not a door selection or a new stage.
+            self.stage_map = self.last_stage = None
+            return
         if current_map == self.lobby_map:
             if self.stage_map is not None:
                 self.report.stages_cleared += 1

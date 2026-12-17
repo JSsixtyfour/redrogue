@@ -1,0 +1,168 @@
+"""Regression tests for the 2026-12-17 release audit fixes.
+
+Each one failed on the ROM before the fix: fusion move slots, the fused TM/HM
+list, the AI's Leech Seed check, the Champion's animation setting and the DVs
+saved when an enemy transforms. The color fades are in test_cgb_fade_steps.py.
+"""
+from pathlib import Path
+import unittest
+
+import test_dex_forms
+from harness import RedRogueHarness
+from source_constants import parse_rgbds_constants
+from test_move_tutor_prices import return_from_call, run_entry
+
+ROOT = Path(__file__).resolve().parents[2]
+ARTIFACTS = Path(__file__).parent / "artifacts"
+SPECIES = parse_rgbds_constants(ROOT / "constants" / "pokemon_constants.asm")
+NUM_TM_HM = 55
+FLAG_Z, FLAG_C = 0x80, 0x10
+
+
+class LobbyCase(unittest.TestCase):
+    run_routine = test_dex_forms.DexFormsTest.run_routine
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.h = RedRogueHarness(ROOT, ARTIFACTS)
+        cls.h.boot_to_lobby()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.h.close()
+
+
+class FusionMovesTest(LobbyCase):
+    def fuse(self, primary, secondary):
+        """Moves and PP after fusing. PP is 10 + slot for the primary, 20 + slot for the other."""
+        h = self.h
+
+        def setup(h):
+            h.write8("wRentalOwner", 0)
+            h.write8("hSpriteDataOffset", 0)
+            h.write8("hSpriteHeight", 1)
+            for mon, moves in ((1, primary), (2, secondary)):
+                for i, move in enumerate(moves):
+                    h.write8(f"wPartyMon{mon}Moves", move, i)
+                    h.write8(f"wPartyMon{mon}PP", 10 * mon + i if move else 0, i)
+
+        result = run_entry(
+            h, "CreateFusion.checkRental", setup=setup,
+            hooks={k: lambda _: return_from_call(h) for k in ("PrintText", "ReloadMapData")},
+            capture=lambda h: {"moves": h.read_bytes("wPartyMon1Moves", 4),
+                               "pp": h.read_bytes("wPartyMon1PP", 4)})
+        return list(result["moves"]), list(result["pp"])
+
+    def test_moves_have_no_gap_and_no_repeat(self):
+        cases = [
+            # primary, secondary, moves, PP
+            ([33, 45, 52, 55], [10, 14, 0, 0], [33, 45, 10, 14], [10, 11, 20, 21]),  # plain
+            ([33, 45, 52, 55], [10, 0, 0, 0], [33, 45, 10, 55], [10, 11, 20, 13]),   # keeps its 4th
+            ([33, 45, 52, 55], [33, 10, 0, 0], [33, 45, 52, 10], [10, 11, 12, 21]),  # keeps its 3rd
+            ([33, 45, 0, 0], [33, 52, 0, 0], [33, 45, 52, 0], [10, 11, 21, 0]),      # had a gap
+            ([33, 45, 52, 55], [55, 45, 0, 0], [33, 45, 55, 52], [10, 11, 20, 12]),  # had 55 twice
+            ([33, 45, 52, 55], [10, 52, 0, 0], [33, 45, 10, 52], [10, 11, 20, 21]),
+            ([144, 0, 0, 0], [33, 45, 0, 0], [144, 33, 45, 0], [10, 20, 21, 0]),     # had a gap
+            ([33, 0, 0, 0], [33, 0, 0, 0], [33, 0, 0, 0], [10, 0, 0, 0]),
+        ]
+        for primary, secondary, moves, pp in cases:
+            with self.subTest(primary=primary, secondary=secondary):
+                self.assertEqual(self.fuse(primary, secondary), (moves, pp))
+
+
+class FusedTMListTest(LobbyCase):
+    def learnset(self, species: int, form: int) -> list[bool]:
+        h = self.h
+        h.write8("wCurSpecies", species)
+        h.write8("wFormContextSpecies", species)
+        h.write8("wFormContextForm", form)
+        self.run_routine("GetMonHeader")
+        bits = h.read_bytes("wMonHLearnset", 7)
+        return [bool(bits[i >> 3] >> (i & 7) & 1) for i in range(NUM_TM_HM)]
+
+    def test_fused_list_is_every_tm_either_pokemon_learns(self):
+        h = self.h
+        bulbasaur, charmander, vaporeon = (SPECIES[n] for n in ("BULBASAUR", "CHARMANDER", "VAPOREON"))
+        form = next(f for f in (1, 2, 3) if self.learnset(vaporeon, f) != self.learnset(vaporeon, 0))
+        for a, form_a, b, form_b in ((bulbasaur, 0, charmander, 0), (charmander, 0, bulbasaur, 0),
+                                     (bulbasaur, 0, vaporeon, form), (vaporeon, form, bulbasaur, 0)):
+            with self.subTest(primary=(a, form_a), secondary=(b, form_b)):
+                expected_b = self.learnset(b, form_b)
+                expected_a = self.learnset(a, form_a)  # last: leaves the primary's header loaded
+                self.assertNotEqual(expected_a, expected_b)
+                h.write8("wLoadedMon", a)
+                h.write8("wLoadedMonCatchRate", 2 | form_a << 5)
+                h.write8("wFusionSecondarySpecies", b)
+                h.write8("wFusionSecondaryForm", form_b)
+                listed = [not self.run_routine("LearndexTMHMBitSet", A=i)["F"] & FLAG_Z
+                          for i in range(NUM_TM_HM)]
+                self.assertEqual(listed, [x or y for x, y in zip(expected_a, expected_b)])
+                self.assertEqual(h.read8("wMonHIndex"), a, "the primary's header was not restored")
+
+
+class AILeechSeedTest(LobbyCase):
+    def test_chip_damage_sees_leech_seed(self):
+        h = self.h
+        for status, status1, status2, chip in ((0, 0, 0, False), (0, 0, 0x80, True), (0, 0x80, 0, False),
+                                               (8, 0, 0, True), (16, 0, 0, True)):
+            with self.subTest(status=status, status1=status1, status2=status2):
+                h.write8("wBattleMonStatus", status)
+                h.write8("wPlayerBattleStatus1", status1)
+                h.write8("wPlayerBattleStatus2", status2)
+                self.assertEqual(bool(self.run_routine("AIPlayerHasChipDamage")["F"] & FLAG_C), chip)
+
+
+class ChampionAnimationsTest(LobbyCase):
+    def test_champion_fight_keeps_the_animation_setting(self):
+        h = self.h
+        for options in (0x80, 0x00):
+            with self.subTest(options=options):
+                reached = []
+
+                def setup(h):
+                    h.write8("wOptions", options)
+                    h.write8("hSimulatedJoypadStatesIndex", 0)
+                    h.write8("wRunChampion", 0)  # none of the special cases: the rival's own path
+
+                def rival(_):
+                    reached.append(h.read8("wOptions"))
+                    return_from_call(h)
+
+                run_entry(h, "ChampionsRoomRivalReadyToBattleScript", setup=setup,
+                          hooks={"Delay3": lambda _: return_from_call(h),
+                                 "ChampionsRoomRivalReadyToBattleScript.rival3": rival})
+                self.assertEqual(reached, [options])
+
+
+class TransformDVsTest(LobbyCase):
+    def test_wild_transform_saves_the_enemys_own_dvs(self):
+        # LoadEnemyMonData reads them back when the transformed Pokemon is caught.
+        h = self.h
+        for entry in ('TransformEffect_', 'SuperTransformEffect_'):
+            with self.subTest(entry=entry):
+                saved = []
+
+                def setup(h):
+                    for label, value in dict(wEnemyMonSpecies=SPECIES["DITTO"], wEnemyMonSpecies2=SPECIES["DITTO"],
+                                             wBattleMonSpecies=SPECIES["BULBASAUR"], hWhoseTurn=1, hIsInBattle=1,
+                                             wPlayerBattleStatus1=0, wPlayerBattleStatus2=0, wPlayerBattleStatus3=0,
+                                             wEnemyBattleStatus2=0, wEnemyBattleStatus3=0).items():
+                        h.write8(label, value)
+                    for i in range(2):
+                        h.write8("wEnemyMonDVs", 0xAB + i, i)
+                        h.write8("wBattleMonDVs", 0xCD, i)
+                        h.write8("wTransformedEnemyMonOriginalDVs", 0, i)
+
+                def dvs_saved(_):
+                    saved.append(h.read_bytes("wTransformedEnemyMonOriginalDVs", 2))
+                    h.pyboy.register_file.SP += 2  # the target pointer pushed for the copies
+                    return_from_call(h)
+
+                run_entry(h, entry, setup=setup,
+                          hooks={"Bankswitch": lambda _: return_from_call(h),  # animations only, up to here
+                                 f"{entry}.next": dvs_saved})
+                self.assertEqual([list(dvs) for dvs in saved], [[0xAB, 0xAC]])
+
+
+if __name__ == "__main__":
+    unittest.main()

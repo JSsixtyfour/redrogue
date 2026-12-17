@@ -14,6 +14,7 @@ import test_facility_subroom as facility_room
 import test_forest_deep_floor as forest
 import test_optional_encounter as optional
 from harness import RedRogueHarness
+from test_move_tutor_prices import return_from_call
 
 
 def harness(enhanced=True):
@@ -109,8 +110,14 @@ class FacilityRoom(facility_room.FacilitySubroomTest):
 class CaveRoom(cave_room.CaveSubroomTest):
     def setUp(self):
         self.maps, self.sprites = colors.MAPS, colors.SPRITES
-        self.h = harness()
+        self.h = h = harness()
         self.seen = []
+
+        def plain_boss(_):  # species_color does not cover a regional one
+            h.pyboy.register_file.D, h.pyboy.register_file.E = colors.MONS["STANTLER"], 0
+            return_from_call(h)
+
+        h.register_hook("Random_Boss_Selection_Far", plain_boss)
 
     def press_until(self, button, done, description):
         super().press_until(button, done, description)

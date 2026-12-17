@@ -364,6 +364,9 @@ he is not in that run's Elite Four, Prof. Oak with Kanto Time Warp, and these tw
 owe Lance or Prof. Oak comes before the draw, and beating Red or Green as a mini-boss does not rule out the
 rematch. On Hard their teams are level 60 to 65 like the other Champions', except Red's Pikachu at 75.
 
+**Animations in the Champion fight.** Your animation setting is kept. Vanilla turns battle animations on for
+this fight and leaves them on.
+
 ## EXP and levelling
 
 | Change | Vanilla | Red Rogue | Tag |
@@ -446,6 +449,9 @@ Fixed-damage moves, one-hit KOs and Counter are not boosted.
 
 Doubled stats are capped at 1023.
 
+**Fused Pokémon** know the first Pokémon's first two moves and the other's first two, without repeats. Any
+slot left goes to the first Pokémon's other moves. They can learn every TM that either Pokémon can.
+
 ### Witch prizes (permanent for the run)
 
 +10% EXP · crit threshold x1.25 · +26/256 hit chance · x1.125 Special · super-effective damage you take
@@ -525,10 +531,14 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-16 | - | Voltorb and Electrode's battle sprites now use red shading. |
-| 2026-12-16 | - | Mareep's battle sprites now use yellow shading. |
-| 2026-12-15 | - | **The 2nd gym's leader has a third Pokémon:** levels 17, 19 and 21 on Hard, up from two at 19 and 21. The best one is still level 21. Since the AI tier fix on December 13, this leader had been easier than the 1st and 3rd gyms' leaders. In 300 simulated Hard fights against each team, the same computer player lost 64% to the new one and 53% to the old. Later gyms barely change: the extra EXP takes about 0.1 levels off the 3rd gym leader's lead, and no more than that later. Lower difficulties scale the levels down as usual |
-| 2026-12-15 | - | **25 new hand-picked trainer sets for levels 18 to 35.** The other sets of these 22 Pokémon mostly wait for moves trainers cannot use before level 36, so they often rolled their moves instead: Persian, Jynx, Scyther, Haunter, Starmie, Muk, Venomoth, Nidoking, Weezing, Magneton, Rapidash, Charizard, Heracross, Skarmory, Mantine, Stantler, Miltank, Gligar, Sudowoodo, Houndoom, Girafarig and Galarian Mr. Mime. Two to watch for: from level 30, Haunter and Sudowoodo can have Selfdestruct. In simulated Hard runs, where a trainer can use sets of middling strength, a Pokémon due a hand-picked set gets one about 91% of the time in rounds 3 and 4 with Kanto Pokémon (was 59%), and 62% with every group on (was 35%). |
+| 2026-12-17 | - | **The Champion fight no longer turns battle animations back on.** If you turned them off, or use the Sensitivity setting, they stay off. Vanilla switches them on for this fight and leaves them on. |
+| 2026-12-17 | - | **Fusing two Pokémon no longer leaves a gap or repeats a move.** With short or overlapping move lists, a fused Pokémon could have an empty slot before its last move, or the same move twice. It now gets its own first two moves, then the other Pokémon's first two, then its own remaining moves in any slot left. Fusions that came out right before are unchanged. Its TM page also lists every TM that either Pokémon can learn; some were missing. |
+| 2026-12-17 | - | **A wild Pokémon that transforms keeps its own DVs.** They were not saved, so if it could be caught it would have had leftover values. Wild Pokémon can only be caught in the Safari Zone, so this should rarely if ever have come up. |
+| 2026-12-17 | - | **Trainers now notice Leech Seed when they consider a trapping move.** They looked for confusion by mistake. |
+| 2026-12-16 | [`e9da6784`](https://github.com/JSsixtyfour/redrogue/commit/e9da6784) | Voltorb and Electrode's battle sprites now use red shading. |
+| 2026-12-16 | [`e9da6784`](https://github.com/JSsixtyfour/redrogue/commit/e9da6784) | Mareep's battle sprites now use yellow shading. |
+| 2026-12-15 | [`cd72927a`](https://github.com/JSsixtyfour/redrogue/commit/cd72927a) | **The 2nd gym's leader has a third Pokémon:** levels 17, 19 and 21 on Hard, up from two at 19 and 21. The best one is still level 21. Since the AI tier fix on December 13, this leader had been easier than the 1st and 3rd gyms' leaders. In 300 simulated Hard fights against each team, the same computer player lost 64% to the new one and 53% to the old. Later gyms barely change: the extra EXP takes about 0.1 levels off the 3rd gym leader's lead, and no more than that later. Lower difficulties scale the levels down as usual |
+| 2026-12-15 | [`cd72927a`](https://github.com/JSsixtyfour/redrogue/commit/cd72927a) | **25 new hand-picked trainer sets for levels 18 to 35.** The other sets of these 22 Pokémon mostly wait for moves trainers cannot use before level 36, so they often rolled their moves instead: Persian, Jynx, Scyther, Haunter, Starmie, Muk, Venomoth, Nidoking, Weezing, Magneton, Rapidash, Charizard, Heracross, Skarmory, Mantine, Stantler, Miltank, Gligar, Sudowoodo, Houndoom, Girafarig and Galarian Mr. Mime. Two to watch for: from level 30, Haunter and Sudowoodo can have Selfdestruct. In simulated Hard runs, where a trainer can use sets of middling strength, a Pokémon due a hand-picked set gets one about 91% of the time in rounds 3 and 4 with Kanto Pokémon (was 59%), and 62% with every group on (was 35%). |
 | 2026-12-15 | [`de67bd9a`](https://github.com/JSsixtyfour/redrogue/commit/de67bd9a) | **Other trainers no longer use the Gambler's sets too early.** A 5th-gym leader's Onix could have Fissure and Earthquake at level 31. Outside Gambler's Paradise these 25 sets now start between levels 25 and 50: Onix, Rhydon, Nidoking and 12 others at 36. The Gamblers themselves are unchanged. |
 | 2026-12-15 | [`de67bd9a`](https://github.com/JSsixtyfour/redrogue/commit/de67bd9a) | **Trapping moves are learned at new levels,** all after the 1st gym. Bind: Onix and Steelix at 17 (was 48), Pinsir at 21 (was 48). Wrap: Tentacool at 24 (was 47), Bellsprout and Victreebel at 24 (was 43). **Weepinbell no longer starts with Wrap:** it learns it at 24 too, not at level 1. Clamp: Shellder at 23 (was 43). Wild and trainer Pokémon use the same levels. |
 | 2026-12-15 | [`de67bd9a`](https://github.com/JSsixtyfour/redrogue/commit/de67bd9a) | **41 more Prime Cup sets can appear.** Trainers can use 8 more, from levels 25 to 39: Eevee, Vulpix, Charmeleon, Wartortle, Pidgeotto, Jigglypuff, Ponyta and Kabuto. The Cup Lass can use 33 that stay hers alone, from levels 25 to 40, such as Ekans and Meowth from 36. They all started at level 75 before, too high for her Pokémon. No moves changed. |

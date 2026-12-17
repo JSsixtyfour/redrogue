@@ -139,8 +139,8 @@ PrepareFusionCalcStats::
 ; ---------------------------------------------------------------------------
 ; CreateFusion
 ; Two-step party selection: pick primary then secondary.
-; Bakes secondary's type1 and move slots 0-1 (+ their PP) into
-; primary's move slots 2-3. Sets BIT_FUSION on primary's catch-rate
+; Bakes secondary's type1 into the primary and its move slots 0-1 (+ their PP)
+; after the primary's first two moves. Sets BIT_FUSION on primary's catch-rate
 ; byte. Saves secondary species to wFusionSecondarySpecies. Releases
 ; the secondary from the party.
 ; Call via farcall from any map script.
@@ -301,48 +301,39 @@ CreateFusion::
     ld d, h
     ld e, l                              ; de = primary base
 
-    ; Read the primary's kept moves (slots 0-1) into b, c for the dedup check.
+    ; Rebuild the move list with no gap and no repeat: the primary's first two
+    ; moves, then the secondary's two. Where a secondary move is empty or already
+    ; known, the primary keeps its own move for that slot, and any slot still
+    ; free takes a primary move left over. Writing the secondary's straight into
+    ; slots 2 and 3 left a hole after a short list and could repeat the
+    ; primary's 3rd or 4th move. wLoadedMon is free here: both menus are done.
+    push de
+    ld h, d
+    ld l, e
+    ld de, wLoadedMon
+    ld bc, PARTYMON_STRUCT_LENGTH
+    call CopyData
+    pop de
     ld hl, MON_MOVES
-    add hl, de
-    ld a, [hli]
-    ld b, a                              ; b = primary move0
-    ld c, [hl]                           ; c = primary move1
-
-    ; Bake secondary move0 -> primary slot 2, UNLESS it's empty or already one of
-    ; the primary's kept moves (option a: skip the dup, leave the primary's own
-    ; move in that slot). move1 -> slot 3 the same way; a 1-move secondary falls
-    ; out for free (move1 = 0 -> the empty check skips it).
-    ld a, [wFusionSecondaryBaseStats + 1]   ; secondary move0
-    and a
-    jr z, .skipMove0
-    cp b
-    jr z, .skipMove0
-    cp c
-    jr z, .skipMove0
-    ld hl, MON_MOVES + 2
-    add hl, de
-    ld [hl], a                           ; move0 -> primary slot 2
-    ld hl, MON_PP + 2
-    add hl, de
-    ld a, [wFusionSecondaryBaseStats + 3]
-    ld [hl], a                           ; pp0 -> primary slot 2
-.skipMove0
-
-    ld a, [wFusionSecondaryBaseStats + 2]   ; secondary move1
-    and a
-    jr z, .skipMove1
-    cp b
-    jr z, .skipMove1
-    cp c
-    jr z, .skipMove1
-    ld hl, MON_MOVES + 3
-    add hl, de
-    ld [hl], a                           ; move1 -> primary slot 3
-    ld hl, MON_PP + 3
-    add hl, de
-    ld a, [wFusionSecondaryBaseStats + 4]
-    ld [hl], a                           ; pp1 -> primary slot 3
-.skipMove1
+    call .clearFour
+    ld hl, MON_PP
+    call .clearFour
+    ld hl, wLoadedMonMoves + 0
+    call .addPrimaryMove
+    ld hl, wLoadedMonMoves + 1
+    call .addPrimaryMove
+    ld hl, wFusionSecondaryBaseStats + 1     ; secondary move0, pp0 at +2
+    call .addSecondaryMove
+    ld hl, wLoadedMonMoves + 2
+    call nc, .addPrimaryMove
+    ld hl, wFusionSecondaryBaseStats + 2     ; secondary move1, pp1 at +2
+    call .addSecondaryMove
+    ld hl, wLoadedMonMoves + 3
+    call nc, .addPrimaryMove
+    ld hl, wLoadedMonMoves + 2
+    call .addPrimaryMove
+    ld hl, wLoadedMonMoves + 3
+    call .addPrimaryMove
 
     ; type1 -> primary MON_TYPE2
     ld hl, MON_TYPE2
@@ -406,6 +397,61 @@ CreateFusion::
 
     ld hl, .fusionCompleteText
     call PrintText
+    ret
+
+; hl = offset of a 4-byte field in the primary (de = its base). Clobbers af, hl.
+.clearFour
+    add hl, de
+    xor a
+    ld [hli], a
+    ld [hli], a
+    ld [hli], a
+    ld [hl], a
+    ret
+
+; Give the primary (de = base) the move at hl, its PP lying a fixed distance on,
+; unless it is empty, already known, or the list is full.
+; OUTPUT: carry = added. PRESERVES de. CLOBBERS af, bc, hl.
+.addPrimaryMove
+    ld b, [hl]
+    push de
+    ld de, MON_PP - MON_MOVES
+    jr .addMove
+.addSecondaryMove
+    ld b, [hl]
+    push de
+    ld de, 2
+.addMove
+    add hl, de
+    ld c, [hl]                           ; b = move, c = its PP
+    pop de
+    ld a, b
+    and a
+    ret z
+    push de
+    ld hl, MON_MOVES
+    add hl, de
+    ld d, NUM_MOVES
+.addMoveSlot
+    ld a, [hl]
+    and a
+    jr z, .addMoveFree
+    cp b
+    jr z, .addMoveNo
+    inc hl
+    dec d
+    jr nz, .addMoveSlot
+.addMoveNo
+    pop de
+    and a
+    ret
+.addMoveFree
+    ld [hl], b
+    ld de, MON_PP - MON_MOVES
+    add hl, de
+    ld [hl], c
+    pop de
+    scf
     ret
 
 .cancelledPopPrimary

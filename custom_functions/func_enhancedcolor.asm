@@ -2192,20 +2192,35 @@ CopyGBCFullPalBuffer2to3:
 	push af
 	xor a
 	ldh [rIE], a
+	; Same address in both banks, so each 4 bytes are read forward and written
+	; back down. One bank switch per 4 bytes instead of per byte saves about 13
+	; scanlines, which a single-speed fade step needs to finish within its frame.
+	ASSERT w2GBCFullPalBuffer == w3GBCFullPalBuffer
+	ASSERT HIGH(w2GBCFullPalBuffer) == HIGH(w2GBCFullPalBuffer + 128)
 	ld hl, w2GBCFullPalBuffer
-	ld de, w3GBCFullPalBuffer
-	ld c, 128
 .loop
 	ld a, 2
 	ldh [rSVBK], a
 	ld a, [hli]
 	ld b, a
+	ld a, [hli]
+	ld c, a
+	ld a, [hli]
+	ld d, a
+	ld e, [hl]
 	ld a, 3
 	ldh [rSVBK], a
-	ld a, b
-	ld [de], a
-	inc de
-	dec c
+	ld a, e
+	ld [hld], a
+	ld a, d
+	ld [hld], a
+	ld a, c
+	ld [hld], a
+	ld [hl], b
+	ld a, l
+	add 4
+	ld l, a
+	cp LOW(w2GBCFullPalBuffer + 128)
 	jr nz, .loop
 	ld a, 1
 	ldh [rSVBK], a
@@ -2237,7 +2252,7 @@ DecrementAllColorsGBC_improved:
 	ld [rSVBK], a
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 	ld hl, w3GBCFullPalBuffer
-	ld b, 128
+	ld b, 64	;two bytes a color: 32 background, 32 object
 .mainLoop
 	push bc	;save the value in C, which is the amount to darken this function call
 
@@ -2356,24 +2371,8 @@ DecrementAllColorsGBC_improved:
 	pop af		
 	ld [rIE], a
 
-;If not in 2x CPU mode, everything updates in less than 144 scanlines
-;Therefore, normal mode needs an audio update but 60 fps mode does not
-	ld a, [rKEY1]
-	bit 7, a
-	push af
-	call nz, DelayFrame	;Delay a frame in 60 fps mode to get the timing down right for any fades
-	pop af
-	jr nz, .return
-	; A single-speed step spans two frames with rIE off, and their two VBlanks
-	; merge into the one pending interrupt that fires at the rIE restore above,
-	; so this supplies the second frame's audio tick. Keep it after the restore:
-	; that handler already ends its OAM DMA at LY 0, and anything placed ahead of
-	; it pushes its VRAM work into visible lines. Measured 2026-11-14: 2.0 frames
-	; and 2 ticks per step, this call done by LY 48, no VBlank nested inside it.
-	push de
-	call UpdateSound
-	pop de
-.return
+; One frame and one audio tick per step, at either CPU speed: the transfer above
+; waits for LY $90 and the pending VBlank runs at the rIE restore.
 	ld a, 1
 	and a
 	ret
@@ -2402,7 +2401,7 @@ IncrementAllColorsGBC_improved:
 	ld [rSVBK], a
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 	ld hl, w3GBCFullPalBuffer
-	ld b, 128
+	ld b, 64	;two bytes a color: 32 background, 32 object
 .mainLoop
 	push bc	;save the value in C, which is the amount to lighten this function call
 
@@ -2510,24 +2509,8 @@ IncrementAllColorsGBC_improved:
 	pop af		
 	ld [rIE], a
 
-;If not in 2x CPU mode, everything updates in less than 144 scanlines
-;Therefore, normal mode needs an audio update but 60 fps mode does not
-	ld a, [rKEY1]
-	bit 7, a
-	push af
-	call nz, DelayFrame	;Delay a frame in 60 fps mode to get the timing down right for any fades
-	pop af
-	jr nz, .return
-	; A single-speed step spans two frames with rIE off, and their two VBlanks
-	; merge into the one pending interrupt that fires at the rIE restore above,
-	; so this supplies the second frame's audio tick. Keep it after the restore:
-	; that handler already ends its OAM DMA at LY 0, and anything placed ahead of
-	; it pushes its VRAM work into visible lines. Measured 2026-11-14: 2.0 frames
-	; and 2 ticks per step, this call done by LY 48, no VBlank nested inside it.
-	push de
-	call UpdateSound
-	pop de
-.return
+; One frame and one audio tick per step, at either CPU speed: the transfer above
+; waits for LY $90 and the pending VBlank runs at the rIE restore.
 	ld a, 1
 	and a
 	ret

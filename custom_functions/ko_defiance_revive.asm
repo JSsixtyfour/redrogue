@@ -1,5 +1,5 @@
-; TryKODefiance (core.asm) revive the active mon: 60% of max HP (at
-; major status cleared, stat stages reset as LoadBattleMonFromParty does for
+; TryKODefiance (core.asm) revive the active mon: 60% of max HP
+; (at least 1), major status cleared, stat stages reset as LoadBattleMonFromParty does for
 ; a fresh send-out. Out of Battle Core because that bank is full; farcall only, uses HOME Divide and
 ; standard arithmetic scratch, so any bank with room would do. Clobbers af, bc, hl.
 KODefianceRevive::

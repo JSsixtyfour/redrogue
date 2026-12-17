@@ -2629,39 +2629,16 @@ PFinalizeForest::
     dec b
     jr nz, .pfbBallSave
 
-    ; Roll 4 items into sProcForestBallItems
-    ; (mirrors PCPlaceWildAreaItems' temp-buffer approach: roll 4, write after)
-    ld hl, wBuffer + wPFBraidCol ; reuse wBuffer temp space [19..22]
-    ld b, 4
-.pfbItemRoll
-    ld c, 4
-    push hl
-    push bc
-    call Rangerandom
-    ld [wRogueDoorSelection], a
-    farcall Random_Item_Selection
-    pop bc
-    pop hl
-    ld a, [wRogueItem]
-    ld [hli], a                 ; wBuffer[19], [20], [21], [22]
-    dec b
-    jr nz, .pfbItemRoll
-    ; RARE LENS (GetKeyItemPower, reached via the farcall above) disables SRAM
-    ; and leaves bank 1 selected without restoring bank 0 - same exposure as
-    ; PFScanForBall's item rolls. Re-assert before the sProcForestBallItems
-    ; write below and the wOverworldMap->sProcForestStagingBuffer bake that
-    ; immediately follows it.
-    ld a, RAMG_SRAM_ENABLE
-    ld [rRAMG], a
-    ASSERT BANK("Sprite Buffers") == 0
-    xor a
-    ld [rRAMB], a
-    ; Copy from wBuffer[19..22] to sProcForestBallItems
+    ; Save the 4 items PFScanForBall rolled (wRogueItem..+6, low byte = ID; SRAM
+    ; is still open on bank 0). It already rerolled repeats. Until 2026-12-17 this
+    ; rolled four fresh items unchecked, so about half of all forests held two of
+    ; the same item.
+    ld hl, wRogueItem
     ld de, sProcForestBallItems
-    ld hl, wBuffer + wPFBraidCol
     ld b, 4
 .pfbItemCopy
     ld a, [hli]
+    inc hl
     ld [de], a
     inc de
     dec b

@@ -130,7 +130,7 @@ AIPlayerHasChipDamage::
 	ld a, [wBattleMonStatus]
 	and (1 << PSN) | (1 << BRN)
 	jr nz, .yes
-	ld a, [wPlayerBattleStatus1]
+	ld a, [wPlayerBattleStatus2]
 	bit SEEDED, a
 	jr z, .no
 .yes

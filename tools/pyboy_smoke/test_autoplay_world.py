@@ -304,7 +304,7 @@ if __name__ == "__main__":
 
 
 class StageDoorHistoryTest(unittest.TestCase):
-    def test_new_stage_forgets_doors_but_room_transitions_keep_them(self):
+    def setUp(self):
         import autoplay
         agent = object.__new__(autoplay.AutoplayAgent)
         agent.lobby_map, agent.reward_room = 1, 2
@@ -312,7 +312,9 @@ class StageDoorHistoryTest(unittest.TestCase):
         agent.hall_of_fame, agent.champions_room, agent.dorm = 5, 6, 7
         agent.plan = agent.errand = agent.directed = agent.profile = None
         agent.directed_kinds = set()
-        agent.pending_loss = False
+        agent.pending_loss = agent.loss_cause = None
+        agent.battle_losses = 0
+        agent.silph_b1f = 8
         agent.arrival_map = None
         agent.event = lambda *a, **k: None
         agent.map_name = str
@@ -320,7 +322,11 @@ class StageDoorHistoryTest(unittest.TestCase):
         for name in ('blocked_steps', 'script_steps', 'hidden', 'choice_showings', 'ball_tries'):
             setattr(agent, name, {})
         agent.talked = set()
-        agent.report = SimpleNamespace(stages_cleared=0)
+        agent.report = SimpleNamespace(stages_cleared=0, blackouts=0, battles_won=0, runs=[])
+        self.agent = agent
+
+    def test_new_stage_forgets_doors_but_room_transitions_keep_them(self):
+        agent = self.agent
         # The same ship appears in successive runs, both bypassing the lobby.
         for _ in range(3):
             agent.current_map = agent.reward_room
@@ -331,3 +337,46 @@ class StageDoorHistoryTest(unittest.TestCase):
             agent.on_map_change(104)
             agent.on_map_change(98)
             self.assertEqual(agent.warps_taken, {(98, 19, 3)})
+
+    def test_seed_713849_poison_after_sabrina(self):
+        # Reproduce the hook order without spending 629k frames in every smoke run.
+        agent = self.agent
+        agent.current_map = agent.lobby_map
+        agent.h = SimpleNamespace(read8=lambda label: 0, read_bytes=lambda label, n: bytes(n),
+                                  pyboy=SimpleNamespace(frame_count=629285))
+        agent.run_start = dict(frame=394742, stages=14, battles_won=45)
+        agent.report.stages_cleared, agent.report.battles_won = 24, 80
+        agent.specials = {}
+        agent.last_stage = None
+        agent.last_opponent = "SABRINA"
+        agent.capture_active_save = False
+        agent.warps_taken = set()
+        agent._on_poison_loss(None)
+        agent._on_blackout(None)
+        self.assertFalse(agent.report.runs)
+        agent.on_map_change(agent.dorm)
+        self.assertEqual(agent.report.blackouts, 1)
+        run, = agent.report.runs
+        self.assertEqual(run["lost_to"], "overworld poison")
+        self.assertEqual((run["frames"], run["stages_cleared"], run["battles_won"]), (234543, 10, 35))
+        self.assertIsNone(agent.pending_loss)
+
+    def test_lab_loss_and_hub_visit_do_not_end_run(self):
+        agent = self.agent
+        agent.current_map = agent.oaks_lab
+        agent._on_battle_loss(None)
+        agent.on_map_change(agent.silph_b1f)
+        agent.on_map_change(agent.dorm)
+        self.assertEqual(agent.battle_losses, 1)
+        self.assertEqual(agent.report.blackouts, 0)
+        self.assertIsNone(agent.loss_cause)
+        self.assertFalse(agent.report.runs)
+
+    def test_forfeit_survives_battle_loss_hook(self):
+        agent = self.agent
+        agent.h = SimpleNamespace(read8=lambda label: 0)
+        agent._on_forfeit(None)
+        agent._on_battle_loss(None)
+        agent._on_blackout(None)
+        self.assertEqual(agent.pending_loss, "forfeit")
+        self.assertEqual(agent.report.blackouts, 1)

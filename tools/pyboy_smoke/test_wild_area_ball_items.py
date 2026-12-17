@@ -90,6 +90,29 @@ class WildAreaBallItemsTest(unittest.TestCase):
             layouts.append(saved)
         self.check(layouts, "cave")
 
+    def test_forest_balls_do_not_repeat(self) -> None:
+        # PFScanForBall rerolls repeats, but until 2026-12-17 PFinalizeForest then
+        # saved four fresh unchecked rolls: 28 of 50 forests had a repeat. The
+        # reroll budget allows a rare one, so this bounds the count.
+        h = self.h
+        forest = parse_map_constants(ROOT / "constants/map_constants.asm")["PROCEDURAL_FOREST"]
+        h.boot_to_lobby()
+        h.write8("wStageEvent", 0)
+        lobby = io.BytesIO()
+        h.save_state(lobby)
+        layouts = []
+        for n in range(LAYOUTS):
+            h.load_state(lobby)
+            h.tick(n * 7)
+            h.preload_and_enter_wild_area(forest, "forest")
+            saved = h.read_sram_bytes("sProcForestBallItems", 4, bank=0)
+            self.assertEqual([h.read8("wRogueItem", offset=2 * k) for k in range(4)], saved,
+                             "the pickup slots differ from the saved items")
+            layouts.append(saved)
+        self.check(layouts, "forest")
+        repeats = [items for items in layouts if len(set(items)) < 4]
+        self.assertLessEqual(len(repeats), 1, f"forests with a repeated item: {repeats}")
+
 
 if __name__ == "__main__":
     unittest.main()

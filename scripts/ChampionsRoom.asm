@@ -171,9 +171,6 @@ ChampionsRoomRivalReadyToBattleScript:
 	call Delay3
 	xor a
 	ldh [hJoyIgnore], a
-	ld hl, wOptions
-	res BIT_BATTLE_ANIMATION, [hl]
-
 	ld a, [wRunChampion]
 	cp LANCE
 	jp z, .lance

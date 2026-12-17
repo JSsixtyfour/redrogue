@@ -1242,6 +1242,11 @@ LearndexTMHMBitSet:
 	pop de
 	jr z, .cannotLearn ; not a fusion - primary's failed test stands
 
+	; Keep the primary's id: the secondary's load overwrites wMonHIndex, and
+	; restoring from it left every later TM testing the secondary alone.
+	ld a, [wMonHIndex]
+	push af
+	farcall PublishFusionSecondaryFormContext ; preserves de
 	ld a, [wFusionSecondarySpecies]
 	ld [wCurSpecies], a
 	call GetMonHeader
@@ -1251,11 +1256,14 @@ LearndexTMHMBitSet:
 	add hl, bc
 	ld a, [hl]
 	and e
-	push af ; preserve the secondary's test result across the header restore
-	ld a, [wMonHIndex]
-	ld [wCurSpecies], a
-	call GetMonHeader
+	ld e, a ; the secondary's test result, kept across the header restore
 	pop af
+	ld [wCurSpecies], a
+	ld hl, wLoadedMon
+	call PublishFormContext ; the primary's own form row
+	call GetMonHeader
+	ld a, e
+	and a
 	jr z, .cannotLearn
 .canLearn
 	pop de

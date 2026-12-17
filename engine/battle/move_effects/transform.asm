@@ -101,12 +101,8 @@ TransformEffect_:
 	and a
 	jr z, .next
 ; save enemy mon DVs at wTransformedEnemyMonOriginalDVs
-; Shin Red import Phase 4 (4.18-T3): skip the save if the enemy is already
-; Transformed, so re-transforming can't overwrite the true original DVs with
-; already-borrowed ones
-	ld a, [wEnemyBattleStatus3]
-	bit TRANSFORMED, a
-	jr nz, .next
+; Always the true ones: a user that is already transformed failed above. No
+; TRANSFORMED test here: the bit was set a few lines up, so it skipped every save.
 	ld a, [de]
 	ld [wTransformedEnemyMonOriginalDVs], a
 	inc de
@@ -333,12 +329,8 @@ SuperTransformEffect_:
 	and a
 	jr z, .next
 ; save enemy mon DVs at wTransformedEnemyMonOriginalDVs
-; Shin Red import Phase 4 (4.18-T3): skip the save if the enemy is already
-; Transformed, so re-transforming can't overwrite the true original DVs with
-; already-borrowed ones
-	ld a, [wEnemyBattleStatus3]
-	bit TRANSFORMED, a
-	jr nz, .next
+; Always the true ones: a user that is already transformed failed above. No
+; TRANSFORMED test here: the bit was set a few lines up, so it skipped every save.
 	ld a, [de]
 	ld [wTransformedEnemyMonOriginalDVs], a
 	inc de
