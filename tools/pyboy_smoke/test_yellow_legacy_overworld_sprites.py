@@ -132,7 +132,7 @@ class YellowLegacyOverworldSpriteContracts(unittest.TestCase):
             r"farcall PCGetSpeciesOWSprite",
         )
         self.assertIn("farcall PCGetDedicatedPokemonSprite", follower)
-        self.assertIn("and FORM_MASK | %00001010", follower)
+        self.assertIn("and FORM_MASK | (1 << BIT_FUSION)", follower)
         self.assertRegex(
             follower,
             # The scan stops on the low HP byte; step back to the struct from there.

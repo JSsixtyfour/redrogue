@@ -17,7 +17,7 @@
 SECTION "Follower Color Lookup", ROMX
 
 ; DE = resolved party struct or zero for no lead. Update wFollowerColor
-; and wFollowerPalRow together whenever the palette id changes.
+; and the sprite slot's palette.
 ; Clobbers af, bc, de, hl.
 SetFollowerColor::
 	ldh a, [hGBC]
@@ -33,9 +33,11 @@ SetFollowerColor::
 .resolve
 	ld a, [wPokedexNum]
 	push af
-	farcall GetFollowerPalette ; DE = source row in CGBPalettes
+	farcall GetMonColor ; e = its PAL_*MON id
 	pop af
 	ld [wPokedexNum], a
+	ld a, e
+	ld [wFollowerColor], a
 .resolved
 	ld a, [wFollowerColor]
 	and a
@@ -47,15 +49,6 @@ SetFollowerColor::
 	ld a, [wFollowerColor]
 	cp b
 	ret z
-	and a
-	jr z, .refresh
-	ld h, d
-	ld l, e
-	ld de, wFollowerPalRow
-	ld bc, PAL_SIZE
-	ld a, BANK(CGBPalettes)
-	call FarCopyData2
-.refresh
 ; A new color: palette RAM still has the old one. Make the OBP caches stale, so
 ; the next palette update rebuilds it (every overworld frame and every text
 ; close runs LoadGBPal). Some callers run no palette command at all: healing,

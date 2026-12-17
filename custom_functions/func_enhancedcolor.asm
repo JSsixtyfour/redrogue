@@ -1651,24 +1651,36 @@ BufferAllEnhancedColorsGBC:
 	add a
 	ld e, a
 
-	; OBJ palette 4 (colour indices 48-51) is the follower's battle color, read
-	; through rOBP0 like the player's (custom_functions/follower_color.asm). A
-	; darkened cave keeps its own dark row, so the follower does not glow there.
+	; OBJ palettes 4-6 (colour indices 48-59) can hold a Pokemon's battle color (the
+	; follower, a stage's wild Pokemon), read through rOBP0 like the player's. A
+	; darkened cave keeps its own dark rows, so nothing glows there.
 	ld a, c
 	sub 32 + FOLLOWER_OBJ_PAL * 4
-	cp 4
+	cp NUM_OWN_OBJ_PALS * 4
 	jr nc, .notFollower
-	ld a, [wFollowerColor]
-	and a
-	jr z, .notFollower
 	ld a, [wEnhBasePalSet]
 	cp ENH_BASE_DARK
 	jr z, .notFollower
+	ld a, c
+	rrca
+	rrca
+	and %11 ; OBJ 4-6 -> 0-2
+	ld hl, wOwnObjPals
+	add l
+	ld l, a
+	ld a, [hl]
+	and a
+	jr z, .notFollower
+	sub PAL_MEWMON
+	add a
+	add a
+	add a
 	pop de
 	dec de ; from the rOBP1 pattern to the rOBP0 one
 	push de
-	ld de, 0
-	ld hl, wFollowerPalRow
+	ld d, 0
+	ld e, a
+	ld hl, EnhMonPalettes
 	jr .gotSet
 .notFollower
 
@@ -1773,6 +1785,20 @@ BufferAllEnhancedColorsGBC:
 
 	
 
+; NZ = some OBJ palette 4-6 holds a Pokemon's own color. Clobbers af, hl.
+EnhAnyOwnObjPal:
+	ld hl, wOwnObjPals
+	ld a, [hli]
+	or [hl]
+	inc hl
+	or [hl]
+	ret
+
+	ASSERT HIGH(wOwnObjPals) == HIGH(wOwnObjPals + NUM_OWN_OBJ_PALS)
+EnhMonPalettes:
+INCLUDE "data/gfx/cgb_mon_palettes.asm"
+	ASSERT @ - EnhMonPalettes == (PAL_GRAYMON - PAL_MEWMON + 1) * PAL_SIZE
+
 UpdateEnhancedGBCPal_BGP:
 	ld a, [rBGP]
 	ld [w2LastBGP], a
@@ -1817,9 +1843,8 @@ UpdateEnhancedGBCPal_BGP:
 	ld de, rOBP0 - 1 ; the loop increments de once before reading
 	call BufferAllEnhancedColorsGBC.OBP0to3Loop
 	set 0, b
-	; OBJ 4 lives in the second half but uses OBP0's shade pattern.
-	ld a, [wFollowerColor]
-	and a
+	; OBJ 4-6 live in the second half but can use OBP0's shade pattern.
+	call EnhAnyOwnObjPal
 	jr nz, .stageOBP1
 .obp0Current
 	ld a, [rOBP1]
@@ -1897,10 +1922,9 @@ UpdateEnhancedGBCPal_OBP:
 	ld a, [rOBP0]
 	ld [w2LastOBP0], a
 	call .skipHardwareUpdate
-	; A standalone OBP0 change also refreshes OBJ 4. Full transfers
+	; A standalone OBP0 change also refreshes OBJ 4-6. Full transfers
 	; enter .skipHardwareUpdate directly and already handle both halves.
-	ld a, [wFollowerColor]
-	and a
+	call EnhAnyOwnObjPal
 	ret z
 	ld d, CONVERT_OBP1
 .OBP1_hardwareUpdate

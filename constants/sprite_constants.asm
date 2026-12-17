@@ -158,6 +158,12 @@ DEF NUM_SPRITES EQU const_value - 1
 ; CGB OBJ palette of the follower's own battle color (custom_functions/
 ; follower_color.asm). 1-3 and 7 are the Poke Balls', 5 and 7 the healing machine's.
 DEF FOLLOWER_OBJ_PAL EQU 4
+; Pokemon standing on a map (custom_functions/map_mon_color.asm).
+; The healing machine also uses 5, in Pokemon Centers only.
+DEF MAP_MON_OBJ_PAL  EQU 5 ; and 6
+DEF NUM_MAP_MON_OBJ_PALS EQU 2
+DEF NUM_OWN_OBJ_PALS EQU 3 ; 4-6: OBJ palettes a Pokemon's own color can fill
+DEF wOwnObjPals EQUS "wFollowerColor" ; their ids as one array (ram/wram.asm)
 
 ; SpriteSheetPointerTable bank byte, bit 7: a 12-tile sheet with standing poses
 ; only; its walk frames are loaded from the sheet's start (overworld_sprite_stand_only).

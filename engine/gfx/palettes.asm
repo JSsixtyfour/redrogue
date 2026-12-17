@@ -259,38 +259,58 @@ ApplyFormPaletteToSlot:
 	ld [hl], a
 	ret
 
-; de = mon. Returns de = its battle palette in CGBPalettes, and leaves the PAL_*
-; id in wFollowerColor. Clobbers wPokedexNum.
-GetFollowerPalette::
+; de = mon (species at +0, MON_CATCH_RATE's form and flag bits). Returns e = the
+; PAL_*MON id battle gives it. Clobbers wPokedexNum.
+GetMonColor::
 	ld a, [de]
 	push de
 	call DeterminePaletteIDOutOfBattle
 	pop de
-	ld hl, wFollowerColor
+	ld hl, wMonColorScratch
 	ld [hl], a
 	xor a ; not in battle: no Transform
 	call ApplyBattleMonPalette
-	ld a, [wFollowerColor]
-	jp GetGBCBasePalAddress
+	ld a, [wMonColorScratch]
+	ld e, a
+	ret
 
-; Z = OBJ palette 4 is an ordinary palette. Only af changes. Safe with WRAM bank 2.
-FollowerPalActive:
+; de = 0-3 for OBJ palettes 4-7. Z = an ordinary palette, else de = the battle
+; palette it holds. Safe with WRAM bank 2. Clobbers af, hl.
+OwnObjPalette:
 	ld a, [wFollowerColorLive]
 	and a
 	ret z
-	ld a, [wFollowerColor]
+	ld hl, wOwnObjPals
+	add hl, de
+	ld a, [hl]
 	and a
+	ret z
+	call GetGBCBasePalAddress ; returns Z
+	or 1
 	ret
 
-; Writes OBJ palette 4 through rOBP0. Call with WRAM bank 2 selected.
-WriteFollowerPal:
-	call FollowerPalActive
-	ret z
-	ld de, wFollowerPalRow
+; Writes OBJ palettes 4-6 through rOBP0 where a Pokemon owns them. Call with WRAM
+; bank 2 selected.
+WriteOwnObjPals:
+	ld de, 0
+.loop
+	push de
+	call OwnObjPalette
+	jr z, .next
 	ld a, CONVERT_OBP0
 	call DMGPalToGBCPal
-	ld a, FOLLOWER_OBJ_PAL
-	jp TransferCurOBPData
+	pop de
+	push de
+	ld a, e
+	add 4
+	call TransferCurOBPData
+.next
+	pop de
+	inc e
+	ld a, e
+	cp NUM_OWN_OBJ_PALS
+	jr c, .loop
+	ret
 
 SetPal_Slots:
 	ld hl, PalPacket_Slots
@@ -1027,7 +1047,7 @@ InitCGBPalettes:
 	ld a, c
 	cp 4
 	jr c, .palLoop
-	call WriteFollowerPal
+	call WriteOwnObjPals
 
 	ld a, 1
 	ldh [rSVBK], a
@@ -1480,13 +1500,15 @@ _UpdateGBCPal_BGP::
 	ldh [rSVBK], a
 
 	ld de, $0000	;DE is going to track the index
+.loop
 	ld a, c
 	cp CONVERT_OBP1
-	jr nz, .loop
-	call FollowerPalActive
-	jr z, .loop
-	inc e ; OBJ palette 4 is the follower's: the OBP0 pass writes it
-.loop
+	jr nz, .ordinary
+	push de
+	call OwnObjPalette
+	pop de
+	jr nz, .nextPal ; a Pokemon's own color: the OBP0 pass writes it
+.ordinary
 	ld hl, wGBCBasePalPointers
 	push de
 	rlc e
@@ -1509,12 +1531,13 @@ _UpdateGBCPal_BGP::
 	;OBP1: a = 4, 5, 6, or 7
 	call TransferCurOBPData	;this preserves DE
 
+.nextPal
 	inc e
 	ld a, e
 	cp NUM_ACTIVE_PALS
 	jr c, .loop
 	dec c
-	call z, WriteFollowerPal ; the OBP0 pass
+	call z, WriteOwnObjPals ; the OBP0 pass
 	ld a, 1
 	ldh [rSVBK], a
 	pop af
@@ -1787,11 +1810,16 @@ BufferAllPokeyellowColorsGBC:
 
 	ld a, c
 	sub 32 + FOLLOWER_OBJ_PAL * 4
-	cp 4
-	jr nc, .notFollower
-	call FollowerPalActive
+	jr c, .notFollower
+	rrca
+	rrca
+	and %11
+	ld e, a
+	ld d, 0
+	call OwnObjPalette
 	jr z, .notFollower
-	ld hl, wFollowerPalRow
+	ld h, d
+	ld l, e
 	pop de
 	dec de ; from the rOBP1 pattern to the rOBP0 one
 	jr .gotRow

@@ -253,9 +253,8 @@ class BattleKeepsItsPalettesTest(unittest.TestCase):
             h = RedRogueHarness(ROOT, ARTIFACTS, cgb_mode=True)
             try:
                 def fixture(_):
-                    h.write8("wFollowerColor", color)
-                    for i in range(8):
-                        h.write8("wFollowerPalRow", 0x55, i)
+                    for i in range(3):
+                        h.write8("wFollowerColor", color, i)  # and wMapMonColors
                 h.register_hook("_RunPaletteCommand", fixture)
                 h.boot_fight2(seed=7)
                 h.tick(240)

@@ -85,6 +85,9 @@ RefreshBallRarityCache::
 	ld a, FOLLOWER_OBJ_PAL
 	ld [wBallRarityPal + NUM_SPRITESTATEDATA_STRUCTS - 1], a
 .noFollowerColor
+	push de
+	farcall SetMapMonColors ; Pokemon standing on this map
+	pop de
 	; Every ball sprite on every map starts as a standard (red) ball; the tiers
 	; below only override. Done first so each early return still leaves them red.
 	ld c, 0

@@ -3636,12 +3636,19 @@ wEnemyMoveOrigins:: ds PARTY_LENGTH
 
 SECTION "Follower Color", WRAM0
 
-; The follower's own CGB color (custom_functions/follower_color.asm). Unsaved:
-; every map load with a follower resolves it again. The palette builders read all
-; three with WRAM bank 2 selected, where $d000-$dfff is a different bank.
-wFollowerColor:: db       ; PAL_* id of the lead's battle palette, 0 = no own color
+; Overworld Pokemon that wear their own CGB battle color. Unsaved: every map load
+; sets them again. Each is a PAL_*MON id, 0 = that OBJ palette is an ordinary one.
+; The palette builders read these with WRAM bank 2 selected, where $d000-$dfff is a
+; different bank.
+; wOwnObjPals (constants/sprite_constants.asm) names the first three as one array.
+wFollowerColor:: db       ; OBJ 4 (custom_functions/follower_color.asm)
+wMapMonColors:: ds NUM_MAP_MON_OBJ_PALS      ; OBJ 5-6 (custom_functions/map_mon_color.asm)
+	ASSERT @ - wFollowerColor == NUM_OWN_OBJ_PALS
+	ds 1                  ; always 0: OBJ 7 has no own color (OwnObjPalette reads it)
 wFollowerColorLive:: db   ; nonzero while the plain (not Enhanced) overworld palette command is in force
-wFollowerPalRow:: ds 8    ; that palette's four colors
+wMonColorScratch:: db     ; GetMonColor's working byte
+	ds 4                  ; spare. Kept so nothing after this moves: 4 B shorter, wBattleItemList
+	                      ; slides up to end at $c100, where the saved sprite data starts
 wFollowerColorEnd::
 ASSERT wFollowerColorEnd <= $d000, "the CGB palette builders read this with WRAM bank 2 selected"
 
