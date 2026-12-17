@@ -9,6 +9,7 @@ import map_mon_color_checks as colors
 import test_cave_deep_floor as cave
 import test_cave_subroom as cave_room
 import test_facility_deep_floor as facility
+import test_facility_subroom as facility_room
 import test_forest_deep_floor as forest
 import test_optional_encounter as optional
 from harness import RedRogueHarness
@@ -74,6 +75,37 @@ class DeepFacility(facility.FacilityDeepFloorTest):
         self.assertEqual(colors.check_map(self, h), one)
 
 
+class FacilityRoom(facility_room.FacilitySubroomTest):
+    def setUp(self):
+        super().setUp()
+        self.h.close()
+        self.h = harness()
+
+    def trip_colors(self):
+        h = self.h
+
+        def force(_):  # a Psyduck rolled for the side room
+            for i, value in enumerate((colors.MONS["PSYDUCK"], facility.PSYCHIC_PACKAGE, 20, 0, 0, 0, 0)):
+                h.write8("wOptionalEncounterSpecies", value, offset=i)
+            h.write8("wOptionalEncounterMap", colors.MAPS["PROCEDURAL_FACILITY_SUBROOM"])
+
+        h.register_hook("FacilityDeepLobbyDecide", force)
+        site = self.enter_with_subroom_pad()
+        h.write8("wProcFacilityWildBudget", 0)
+        main = colors.check_map(self, h)
+        self.assertEqual(list(main), [1], "the side room's Psyduck is in the Facility")
+        px, py = self.facility_pad_tile(site)
+        h.wait_until(lambda: h.read8("wYCoord") == 39, "on the entrance", 600)
+        h.write8("wWarpEntries", 39, offset=0)
+        h.write8("wWarpEntries", facility_room.FIRST_PAD_WARP + site, offset=2)
+        h.write8("wWarpEntries", colors.MAPS["PROCEDURAL_FACILITY"], offset=3)
+        self.press_until("down", lambda: (h.read8("wXCoord"), h.read8("wYCoord")) == (px, py), "onto the pad")
+        self.press_until("left", lambda: h.read8("wXCoord") == px - 1, "off the pad")
+        self.press_until("right", lambda: h.read8("hCurMap") == colors.MAPS["PROCEDURAL_FACILITY_SUBROOM"],
+                         "into the side room")
+        self.assertEqual(colors.check_map(self, h), {3: "YELLOW"})
+
+
 class CaveRoom(cave_room.CaveSubroomTest):
     def setUp(self):
         self.maps, self.sprites = colors.MAPS, colors.SPRITES
@@ -95,7 +127,7 @@ class Grotto(optional.OptionalEncounterTest):
                              lambda _: setattr(self.h.pyboy.register_file, "A", 0))
 
 
-for _cls in (DeepCave, DeepForest, DeepFacility, CaveRoom, Grotto):
+for _cls in (DeepCave, DeepForest, DeepFacility, FacilityRoom, CaveRoom, Grotto):
     for _name in [n for n in dir(_cls) if n.startswith("test_")]:
         setattr(_cls, "_" + _name, getattr(_cls, _name))
         setattr(_cls, _name, None)
@@ -118,6 +150,19 @@ class MapMonFloorsTest(unittest.TestCase):
 
     def test_deep_facility(self):
         self.flow(DeepFacility)
+
+    def test_facility_side_room(self):
+        self.flow(FacilityRoom)
+
+    def test_save_and_continue_on_the_deep_facility_floor(self):
+        case = DeepFacility("trip_colors")
+        case.setUp()
+        try:
+            case._test_save_and_continue_on_floor_2()
+            self.assertEqual(case.h.read8("hCurMap"), colors.MAPS["PROCEDURAL_FACILITY"])
+            colors.check_map(self, case.h)
+        finally:
+            case.tearDown()
 
     def test_deep_cave(self):
         self.flow(DeepCave)

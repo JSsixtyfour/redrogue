@@ -275,14 +275,13 @@ Music_PrimeCupBattle_Ch1::
 	note F#, 2
 	note G#, 2
 	note A#, 2
+	note B_, 2
 	octave 4
 	note C#, 2
 	note D#, 2
 	note F#, 2
 	note G#, 2
-	note A#, 10
-	note F#, 4
-	note G#, 4
+	note A#, 16
 	octave 2
 	note A#, 2
 	note B_, 2

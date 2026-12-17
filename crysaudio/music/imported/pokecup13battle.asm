@@ -348,9 +348,12 @@ Music_PokeCup13Battle_Ch2::
 	note D#, 2
 	note F_, 2
 	note G#, 2
+	note G_, 12
+	note F_, 4
+	note E_, 8
+	note C_, 4
 	octave 3
-	note G_, 16
-	note G_, 16
+	note G_, 4
 	duty_cycle 1
 	sound_call Music_PokeCup13Battle_Sub4
 	sound_call Music_PokeCup13Battle_Sub4
