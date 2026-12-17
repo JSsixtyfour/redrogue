@@ -56,7 +56,7 @@ class CaveGenericTrainerTest(unittest.TestCase):
             # A few frames' delay does not move the cave preload's RNG (measured:
             # offsets 0-3 gave one cave), so seed it per layout.
             seed = offset * 37 + 11
-            h.seed_rng((seed & 0xFF, (seed ^ 0xA5) & 0xFF, 0, 1))
+            h.seed_rng((seed & 0xFF, (seed ^ 0xA5) & 0xFF, offset >> 8, 1))  # the audits pass 256 and up
         h.write8("wStageEvent", event)
 
         def force_row(_context) -> None:
