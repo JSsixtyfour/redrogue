@@ -385,7 +385,7 @@ this fight and leaves them on.
 
 - **Limited bag in battle.** The ITEM list shows your active key items and the POKé FLUTE. Some key items can
   be used in battle, as can the rare POKé FLUTE. (RULE)
-- **Wild Pokémon cannot be caught,** except in the Safari Zone. (RULE)
+- **Wild Pokémon cannot be caught.** The Safari Zone cannot be reached. (RULE)
 - **END replaces RUN** and gives up the run, after a confirmation. (RULE)
 - **No running** from trainers or wild-area battles. (RULE)
 - **Ironman (optional):** a Pokémon that faints is released after the battle. REVIVE and MAX REVIVE are
@@ -397,7 +397,7 @@ this fight and leaves them on.
 
 | Item | Effect |
 |---|---|
-| KO Defiance | When your **last** Pokémon faints, it returns at 60% of max HP (rounded down, minimum 1 HP) with status and stat stages cleared. Limited charges. Not in the first rival fight. Revived from sleep, it does not act that turn |
+| KO Defiance | When your **last** Pokémon faints, it returns at 60% of max HP (rounded down, minimum 1 HP). Anything hurting it ends: status, Toxic's growing damage, Leech Seed, confusion, Disable and lowered stats. Raised stats and other helpful effects stay. Limited charges. Not in the first rival fight. Revived from sleep, it does not act that turn |
 | Turn Rewind | Restores only *your* active Pokémon's HP, PP, status and stages from the start of last turn. The enemy keeps its state. A rewind across a switch or transformation is refused without spending a charge |
 | Element Boy | +10 / 15 / 20% damage for one chosen type |
 | Stat Booster | 2x to 4x stat experience by tier |
@@ -531,10 +531,11 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-17 | - | **The Champion fight no longer turns battle animations back on.** If you turned them off, or use the Sensitivity setting, they stay off. Vanilla switches them on for this fight and leaves them on. |
-| 2026-12-17 | - | **Fusing two Pokémon no longer leaves a gap or repeats a move.** With short or overlapping move lists, a fused Pokémon could have an empty slot before its last move, or the same move twice. It now gets its own first two moves, then the other Pokémon's first two, then its own remaining moves in any slot left. Fusions that came out right before are unchanged. Its TM page also lists every TM that either Pokémon can learn; some were missing. |
-| 2026-12-17 | - | **A wild Pokémon that transforms keeps its own DVs.** They were not saved, so if it could be caught it would have had leftover values. Wild Pokémon can only be caught in the Safari Zone, so this should rarely if ever have come up. |
-| 2026-12-17 | - | **Trainers now notice Leech Seed when they consider a trapping move.** They looked for confusion by mistake. |
+| 2026-12-17 | - | **KO Defiance clears what hurts your Pokémon and keeps what helps it.** It used to cure the status but leave its effects: Toxic's damage kept growing on any later poison, burn or Leech Seed, a burned Pokémon kept half Attack and a paralyzed one a quarter of its Speed. These now end, along with Leech Seed, confusion, Disable and lowered stats. Raised stats, such as from Swords Dance, stay and now count in full. |
+| 2026-12-17 | [`d65e2d35`](https://github.com/JSsixtyfour/redrogue/commit/d65e2d35) | **The Champion fight no longer turns battle animations back on.** If you turned them off, or use the Sensitivity setting, they stay off. Vanilla switches them on for this fight and leaves them on. |
+| 2026-12-17 | [`d65e2d35`](https://github.com/JSsixtyfour/redrogue/commit/d65e2d35) | **Fusing two Pokémon no longer leaves a gap or repeats a move.** With short or overlapping move lists, a fused Pokémon could have an empty slot before its last move, or the same move twice. It now gets its own first two moves, then the other Pokémon's first two, then its own remaining moves in any slot left. Fusions that came out right before are unchanged. Its TM page also lists every TM that either Pokémon can learn; some were missing. |
+| 2026-12-17 | [`d65e2d35`](https://github.com/JSsixtyfour/redrogue/commit/d65e2d35) | **A wild Pokémon that transforms keeps its own DVs** in the game's records. This changes nothing in play: wild Pokémon cannot be caught, and a beaten wild-area boss that joins you is made fresh, so its transformation never carries over. |
+| 2026-12-17 | [`d65e2d35`](https://github.com/JSsixtyfour/redrogue/commit/d65e2d35) | **Trainers now notice Leech Seed when they consider a trapping move.** They looked for confusion by mistake. |
 | 2026-12-16 | [`e9da6784`](https://github.com/JSsixtyfour/redrogue/commit/e9da6784) | Voltorb and Electrode's battle sprites now use red shading. |
 | 2026-12-16 | [`e9da6784`](https://github.com/JSsixtyfour/redrogue/commit/e9da6784) | Mareep's battle sprites now use yellow shading. |
 | 2026-12-15 | [`cd72927a`](https://github.com/JSsixtyfour/redrogue/commit/cd72927a) | **The 2nd gym's leader has a third Pokémon:** levels 17, 19 and 21 on Hard, up from two at 19 and 21. The best one is still level 21. Since the AI tier fix on December 13, this leader had been easier than the 1st and 3rd gyms' leaders. In 300 simulated Hard fights against each team, the same computer player lost 64% to the new one and 53% to the old. Later gyms barely change: the extra EXP takes about 0.1 levels off the 3rd gym leader's lead, and no more than that later. Lower difficulties scale the levels down as usual |

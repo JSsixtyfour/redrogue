@@ -339,7 +339,7 @@ RoomFurnitureMenu:
 .open
 	cp ROOM_FURN_TOP
 	jr nz, .notTop
-	lb bc, 10, 16                     ; wide enough for "DINOSAUR POSTER" (15 chars from col 2)
+	lb bc, 10, 16                     ; wide enough for "MONSTER POSTER" (14 chars from col 2)
 	call RoomOpenBox
 	ld hl, RoomTopDescTable
 	ld a, 1                      ; 10 entries: row 2 would run into the box's bottom border
@@ -464,7 +464,7 @@ RoomTopNameTable:
 .TvGame:      db "TV/GAME@"
 .Map:         db "MAP@"
 .Couch:       db "COUCH@"
-.DinoPoster:  db "DINOSAUR POSTER@"
+.DinoPoster:  db "MONSTER POSTER@"
 
 RoomMiddleNameTable:
 	dw .Nothing, .NoteTable, .FlowerTable, .PlainTable, .TvGame, .Spaceship
@@ -1000,6 +1000,7 @@ RoomDecorationNameTable:
 ;            0 = no filter
 ; ============================================================
 DEF ROOM_PICK_LAST_ROW EQU 12
+DEF ROOM_LIST_PRICES   EQU 2 ; wBuffer + 29: the vendor's list, which has no descriptions
 
 RoomDrawPickList:
 	ld a, l
@@ -1141,7 +1142,11 @@ RoomDrawVisibleEntries:
 .draw
 	ld a, [wBuffer + 18]
 	ld b, a
-	jp RoomDrawEntries
+	call RoomDrawEntries
+	ld a, [wBuffer + 29]
+	cp ROOM_LIST_PRICES
+	ret nz
+	jp RoomVendorDrawPrices      ; custom_functions/room_vendor.asm, same bank
 
 ; ============================================================
 ; RoomSetPickListOpts — per-list options for the next RoomDrawPickList call.

@@ -2,7 +2,8 @@
 
 Each one failed on the ROM before the fix: fusion move slots, the fused TM/HM
 list, the AI's Leech Seed check, the Champion's animation setting and the DVs
-saved when an enemy transforms. The color fades are in test_cgb_fade_steps.py.
+saved when an enemy transforms, and what KO Defiance and Full Restore clear. The
+color fades are in test_cgb_fade_steps.py.
 """
 from pathlib import Path
 import unittest
@@ -162,6 +163,136 @@ class TransformDVsTest(LobbyCase):
                           hooks={"Bankswitch": lambda _: return_from_call(h),  # animations only, up to here
                                  f"{entry}.next": dvs_saved})
                 self.assertEqual([list(dvs) for dvs in saved], [[0xAB, 0xAC]])
+
+
+class BossGiftTest(LobbyCase):
+    def test_gift_takes_nothing_from_a_transformed_enemy(self):
+        # A beaten wild-area boss joins through GivePokemon: a fresh mon, to the party or the box.
+        h = self.h
+        for count in (1, 6):
+            with self.subTest(party=count):
+                def setup(h):
+                    for label, value in dict(wPartyCount=count, wBoxCount=0, hIsInBattle=0, wSpawnDVSlot=0,
+                                             wSpawnForm=0, wSpawnShiny=0, wEnemyBattleStatus3=8, wCurEnemyLevel=20,
+                                             wMonDataLocation=0, wEnemyMonSpecies=SPECIES["BULBASAUR"],
+                                             wCurPartySpecies=SPECIES["KANGASKHAN"]).items():
+                        h.write8(label, value)
+                    for i in range(2):
+                        h.write8("wEnemyMonDVs", 0x11, i)
+                        h.write8("wTransformedEnemyMonOriginalDVs", 0x11, i)
+                    for i in range(4):
+                        h.write8("wEnemyMonMoves", 1, i)
+
+                mon = "wPartyMon2" if count == 1 else "wBoxMon1"
+                result = run_entry(
+                    h, "_GivePokemon", setup=setup,
+                    hooks={k: lambda _: return_from_call(h) for k in ("PrintText", "AskName")},
+                    capture=lambda h: dict(species=h.read8(mon), dvs=h.read_bytes(mon + "DVs", 2),
+                                           moves=h.read_bytes(mon + "Moves", 4)))
+                self.assertEqual(result["species"], SPECIES["KANGASKHAN"])
+                self.assertNotEqual(list(result["dvs"]), [0x11, 0x11])
+                self.assertNotEqual(list(result["moves"]), [1, 1, 1, 1])
+
+
+class CureTest(LobbyCase):
+    STATS = ("Attack", "Defense", "Speed", "Special")
+
+    def write16(self, label, value):
+        self.h.write8(label, value >> 8)
+        self.h.write8(label, value & 0xFF, 1)
+
+    def read16(self, label):
+        return self.h.read8(label) << 8 | self.h.read8(label, 1)
+
+    def prepare(self, **bytes_in):
+        """A mon with 100 in every stat and 160 max HP, before any penalty or stage."""
+        h = self.h
+        state = dict(wPlayerMonNumber=0, hWhoseTurn=0, wPlayerBattleStatus1=0, wPlayerBattleStatus2=0,
+                     wPlayerBattleStatus3=0, wPlayerToxicCounter=0, wPlayerDisabledMove=0,
+                     wPlayerDisabledMoveNumber=0, wBattleMonStatus=0, wPartyMon1Status=0, wLinkState=0,
+                     wEarnedStatBoosts=0)
+        for label, value in (state | bytes_in).items():
+            h.write8(label, value)
+        for i in range(6):
+            h.write8("wPlayerMonStatMods", 7, i)
+        for label in ("wBattleMonMaxHP", "wPartyMon1MaxHP", "wPartyMon1HP"):
+            self.write16(label, 160)
+        self.write16("wBattleMonHP", 0)
+        for stat in self.STATS:
+            self.write16("wBattleMon" + stat, 100)
+            self.write16("wPlayerMonUnmodified" + stat, 100)
+
+    def test_ko_defiance_drops_what_hurts_and_keeps_what_helps(self):
+        h = self.h
+        burn, paralysis = 1 << 4, 1 << 6
+        # status, {stat: (battle value, stage)} going in, {stat: (battle value, stage)} coming out
+        cases = [
+            ("burned", burn, {"Attack": (50, 7)}, {}),
+            ("paralyzed", paralysis, {"Speed": (25, 7)}, {}),
+            ("Swords Dance", 0, {"Attack": (200, 9)}, {"Attack": (200, 9)}),
+            ("Swords Dance, burned", burn, {"Attack": (100, 9)}, {"Attack": (200, 9)}),
+            ("Agility, paralyzed", paralysis, {"Speed": (50, 9)}, {"Speed": (200, 9)}),
+            ("Screech", 0, {"Defense": (50, 5)}, {}),
+            ("mixed", 0, {"Special": (200, 9), "Speed": (66, 6)}, {"Special": (200, 9)}),
+        ]
+        for name, status, before, after in cases:
+            with self.subTest(name):
+                self.prepare(wBattleMonStatus=status)
+                for stat, (value, stage) in before.items():
+                    self.write16("wBattleMon" + stat, value)
+                    h.write8("wPlayerMonStatMods", stage, self.STATS.index(stat))
+                self.run_routine("KODefianceRevive")
+                self.assertEqual(h.read8("wBattleMonStatus"), 0)
+                self.assertEqual(self.read16("wBattleMonHP"), 96)
+                self.assertEqual({s: (self.read16("wBattleMon" + s), h.read8("wPlayerMonStatMods", i))
+                                  for i, s in enumerate(self.STATS)},
+                                 {s: after.get(s, (100, 7)) for s in self.STATS})
+
+    def test_ko_defiance_ends_toxic_seed_confusion_and_disable_only(self):
+        h = self.h
+        # Everything in bytes 2 and 3 that helps: X Accuracy, Mist, Focus Energy, Substitute, screens, Transform.
+        good2, good3 = 0b00010111, 0b00001110
+        self.prepare(wBattleMonStatus=8, wPlayerBattleStatus1=0x80, wPlayerBattleStatus2=0x80 | good2,
+                     wPlayerBattleStatus3=1 | good3, wPlayerToxicCounter=5, wPlayerDisabledMove=0x23,
+                     wPlayerDisabledMoveNumber=33)
+        h.write8("wPlayerMonStatMods", 5, 4)  # accuracy lowered
+        h.write8("wPlayerMonStatMods", 9, 5)  # evasion raised
+        self.run_routine("KODefianceRevive")
+        self.assertEqual([h.read8(label) for label in (
+            "wPlayerBattleStatus1", "wPlayerBattleStatus2", "wPlayerBattleStatus3", "wPlayerToxicCounter",
+            "wPlayerDisabledMove", "wPlayerDisabledMoveNumber")], [0, good2, good3, 0, 0, 0])
+        self.assertEqual([h.read8("wPlayerMonStatMods", i) for i in (4, 5)], [7, 9])
+
+    def test_medicine_on_the_active_mon_ends_toxic_and_the_burn_penalty(self):
+        h = self.h
+        full_restore, full_heal, burn, slot = 0x10, 0x34, 1 << 4, 0
+        cases = [(item, status, flag) for item in (full_restore, full_heal) for status, flag in ((8, 1), (burn, 0))]
+        for item, status, flag in cases:
+            with self.subTest(item=item, status=status):
+                def setup(h):
+                    self.prepare(wBattleMonStatus=status, wPartyMon1Status=status, wCurItem=item,
+                                 wPlayerBattleStatus3=flag | 4)
+                    if status == burn:
+                        self.write16("wBattleMonAttack", 50)
+                    cpu = h.pyboy.register_file
+                    if item == full_restore:  # its tail pops the party slot into d
+                        cpu.SP -= 2
+                        h.pyboy.memory[cpu.SP:cpu.SP + 2] = [0x99, slot]
+                        cpu.HL = h.address("wPartyMon1MaxHP") + 1
+                        cpu.D, cpu.E = divmod(h.address("wPartyMon1HP"), 256)
+                    else:
+                        cpu.HL, cpu.B, cpu.C, cpu.D = h.address("wPartyMon1Status"), 0, 0xFF, slot
+
+                entry, stop = (("doneHealingPartyHP", "calculateHPBarCoords") if item == full_restore
+                               else ("checkMonStatus", "doneHealing"))
+                result = run_entry(
+                    h, "ItemUseMedicine." + entry, setup=setup,
+                    hooks={"ItemUseMedicine." + stop: lambda _: return_from_call(h)},
+                    capture=lambda h: dict(status=h.read8("wBattleMonStatus"), party=h.read8("wPartyMon1Status"),
+                                           status3=h.read8("wPlayerBattleStatus3"), attack=self.read16("wBattleMonAttack"),
+                                           slot=h.pyboy.register_file.D))
+                self.assertEqual({k: result[k] for k in ("status", "party", "status3", "attack", "slot")},
+                                 dict(status=0, party=0, status3=4, attack=100, slot=slot))
 
 
 if __name__ == "__main__":

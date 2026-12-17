@@ -12,7 +12,7 @@
 ;
 ; Piece ids (0-61) match the owned bit layout exactly: 0-7 = TOP options
 ; 1-8, 8 = LONG DESK, 9-12 = MIDDLE options 1-4, 13 = POTTED PLANT,
-; 14-24 = decorations 1-11, 25 = TOP 9 (DINOSAUR POSTER), 26 = MIDDLE 5
+; 14-24 = decorations 1-11, 25 = TOP 9 (MONSTER POSTER), 26 = MIDDLE 5
 ; (SPACESHIP), 27-60 = decorations 12-45 (32+ live in sRoomOwnedExt).
 ; 61 = STATUE (BOTTOM 2).
 ; Later pieces take the next free bit rather than renumbering, so owned
@@ -39,8 +39,9 @@ RoomVendorMenu::
 	xor a
 .menu
 	push af                      ; the cursor's row
-	lb bc, 10, 14
+	lb bc, 10, 18
 	call RoomOpenMenuBox
+	call RoomVendorBalanceBox
 	hlcoord 2, 2
 	ld de, .TopString
 	call PlaceString
@@ -133,11 +134,14 @@ RoomVendorCategory:
 	ld b, a                      ; b = piece count
 	push hl
 	push bc
-	lb bc, 12, 16                ; wide enough for "DINOSAUR POSTER" (15 chars from col 2)
+	lb bc, 12, 18                ; "MONSTER POSTER" (14 chars from col 2), then a 2-digit price
 	call RoomOpenBox             ; the last purchase's message goes with it
+	call RoomVendorBalanceBox
 	ld hl, 0                     ; no description box
-	ld a, 2
+	ld a, 3                      ; below the balance
 	call RoomSetPickListOpts
+	ld a, ROOM_LIST_PRICES
+	ld [wBuffer + 29], a         ; RoomDrawVisibleEntries adds RoomVendorDrawPrices
 	pop bc
 	pop hl
 	call RoomDrawPickList
@@ -221,6 +225,57 @@ RoomVendorCategory:
 	text_far _RoomVendorNotEnoughText
 	text_waitbutton
 	text_end
+
+; The balance in the top right corner, as at the other two vendors
+; (PrintCreditBalanceBox, engine/events/credit_mart.asm). Clobbers af, bc, de, hl.
+RoomVendorBalanceBox:
+	hlcoord 11, 0
+	lb bc, 1, 7
+	call TextBoxBorder
+	hlcoord 12, 0
+	ld de, .CreditString
+	call PlaceString
+	hlcoord 13, 1
+	ld de, wPlayerCoins
+	ld c, 2 | LEADING_ZEROES
+	jp PrintBCDNumber
+.CreditString: db "CREDIT@"
+
+; The price of every entry on screen, in columns 17-18. Runs with each drawing of the
+; list, so prices follow a scroll. A vendor list has no ownership filter, so a visible
+; index is its table index. Clobbers af, bc, de, hl.
+RoomVendorDrawPrices:
+	ld a, [wBuffer + 10]
+	ld e, a
+	ld a, [wBuffer + 11]
+	ld d, a                      ; de = price table
+	ld a, [wBuffer + 14]         ; scroll offset
+	ld l, a
+	ld h, 0
+	add hl, hl
+	add hl, de
+	inc hl                       ; every price is under 100: its low byte alone
+	ld d, h
+	ld e, l
+	ld a, [wBuffer + 6]          ; first entry's row
+	hlcoord 17, 0
+	ld bc, SCREEN_WIDTH
+	call AddNTimes
+	ld a, [wBuffer + 18]         ; rows on screen
+	ld b, a
+.row
+	push bc
+	push hl
+	ld c, 1 | LEADING_ZEROES
+	call PrintBCDNumber          ; de moves on to the next price's high byte
+	inc de
+	pop hl
+	ld bc, SCREEN_WIDTH
+	add hl, bc
+	pop bc
+	dec b
+	jr nz, .row
+	ret
 
 ; ============================================================
 ; RoomIsPieceOwned — INPUT: c = piece id (0-61). OUTPUT: carry set if owned.
@@ -332,7 +387,7 @@ RoomVendorTopNames:
 .TvGame:     db "TV/GAME@"
 .Map:        db "MAP@"
 .Couch:      db "COUCH@"
-.DinoPoster: db "DINOSAUR POSTER@"
+.DinoPoster: db "MONSTER POSTER@"
 RoomVendorTopPrices:
 	bcd2 10
 	bcd2 15

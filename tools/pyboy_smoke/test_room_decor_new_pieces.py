@@ -1,4 +1,4 @@
-"""Room decor pieces added on the Dorm's extended tiles, DINOSAUR POSTER (TOP 9)
+"""Room decor pieces added on the Dorm's extended tiles, MONSTER POSTER (TOP 9)
 and SPACESHIP (MIDDLE 5), plus the decoration dolls 12-45 (Kanto pals 12-21,
 then the Yellow Legacy batch 2 sprites 22-45) and the scrolling pick list
 they need.
@@ -121,6 +121,11 @@ class RoomDecorSourceTest(unittest.TestCase):
                 self.assertEqual(len(tiles), 16, "block is past the end of dorm.bst")
                 self.assertFalse([t for t in tiles if t >= FIRST_BORDER], "tile $79+ is never loaded")
                 self.assertFalse(RESERVED_GLYPHS & set(tiles), "block draws a live text glyph slot")
+
+
+def prices(label: str) -> list[int]:
+    body = asm("room_vendor.asm").split(f"\n{label}:", 1)[1]
+    return [int(v) for v in re.findall(r"bcd2 (\d+)", re.match(r"(\s*bcd2 \d+[^\n]*)+", body).group(0))]
 
 
 class RoomDecorRuntimeTest(unittest.TestCase):
@@ -263,6 +268,68 @@ class RoomDecorRuntimeTest(unittest.TestCase):
         self.press("a", 30)
         self.assertEqual(h.read_sram_bytes("sRoomDecorSlots", 1), [NUM_DECORATIONS], "WIGGLYTUFF was not stored")
         self.assertEqual(h.read8("wMenuWatchMovingOutOfBounds"), 0, "left the out-of-bounds watch on")
+
+    def test_vendor_shows_the_balance_and_every_price(self) -> None:
+        """Real presses: the Dorm's exit led to the Credit Exchange, then vendor 3."""
+        h = self.harness
+        exchange = self.maps["CREDIT_EXCHANGE"]
+        h.boot_debug1(self.maps["SILPH_CO_DORM"])
+        warps = h.warp_entries()
+        for i in range(len(warps)):
+            h.write8("wWarpEntries", 0, offset=4 * i + 2)
+            h.write8("wWarpEntries", exchange, offset=4 * i + 3)
+
+        def step(direction: str) -> None:
+            h.pyboy.button_press(direction)
+            h.tick(3)
+            h.pyboy.button_release(direction)
+            h.tick(30)
+
+        def walk(column: int, row: int, done) -> None:
+            for _ in range(40):
+                x, y = h.read8("wXCoord"), h.read8("wYCoord")
+                if done():
+                    return
+                step("up" if y > row else "down" if y < row else "right" if x < column else "left")
+            self.fail(f"did not reach {(column, row)}")
+
+        x = warps[0][1]
+        while h.read8("wXCoord") != x:
+            step("right" if h.read8("wXCoord") < x else "left")
+        walk(x, warps[0][0] + 1, lambda: h.read8("hCurMap") == exchange)
+        h.tick(200)
+        walk(6, 3, lambda: (h.read8("wXCoord"), h.read8("wYCoord")) == (6, 3))
+        step("up")  # face the vendor
+        for i, byte in enumerate((0x12, 0x34)):
+            h.write8("wPlayerCoins", byte, offset=i)
+        opened = h.hook_flag("RoomVendorMenu")
+        for _ in range(12):
+            self.press("a", 40)
+            if opened["count"] and h.read8("wMaxMenuItem") == 4:
+                break
+        self.assertTrue(opened["count"], "the room vendor did not open")
+
+        def number(column: int, row: int, width: int) -> int:
+            tiles = h.read_bytes("wTileMap", width, offset=row * 20 + column)
+            digits = "".join(str(t - 0xF6) if t >= 0xF6 else " " for t in tiles).strip()
+            return int(digits) if digits else -1
+
+        self.assertEqual(number(13, 1, 4), 1234, "no balance on the category menu")
+        for row, name in enumerate(("Top", "Middle", "Desk", "Plant", "Pals")):
+            table = prices(f"RoomVendor{name}Prices")
+            with self.subTest(category=name):
+                self.assertLess(max(table), 100, "the price column holds two digits")
+                self.press("a", 30)
+                self.assertEqual(number(13, 1, 4), 1234, "no balance on the list")
+                shown = h.read8("wBuffer", 18)
+                for _ in range(len(table)):
+                    offset = h.read8("wBuffer", 14)
+                    self.assertEqual([number(17, 3 + i, 2) for i in range(shown)],
+                                     table[offset:offset + shown])
+                    self.press("down")
+                self.assertEqual(h.read8("wBuffer", 14), len(table) - shown, "did not reach the last entry")
+                self.press("b", 30)
+            self.press("down")
 
 
 if __name__ == "__main__":

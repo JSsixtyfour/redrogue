@@ -913,18 +913,9 @@ ItemUseMedicine:
 	; BEFORE wBattleMonStatus is cleared below, since UndoBurnParStats reads
 	; it to decide what to undo. Replaces the old CopyData +
 	; DoubleOrHalveSelectedStats stat rebuild, which wiped every stat-stage
-	; modifier, not just the burn/paralysis penalty. bc and de are dead here
-	; (nothing before .doneHealing reads them again); only hl survives, since
-	; RemoveUsedItem's caller further down expects it intact.
-	push hl
-	farcall UndoBurnParStatsForPlayer
-	pop hl
-	xor a
-	ld [wBattleMonStatus], a ; remove the status ailment in the in-battle pokemon data
-	push hl
-	ld hl, wPlayerBattleStatus3
-	res BADLY_POISONED, [hl] ; heal Toxic status
-	pop hl
+	; modifier, not just the burn/paralysis penalty. bc is dead here; hl must
+	; survive, since RemoveUsedItem's caller further down expects it intact.
+	call .cureActiveMon
 	jp .doneHealing
 .healHP
 	inc hl ; hl = address of current HP
@@ -1191,15 +1182,9 @@ ItemUseMedicine:
 	cp FULL_RESTORE
 	jr nz, .calculateHPBarCoords
 	; Shin Red import Phase 5: same undo as the .cureStatusAilment site above,
-	; run before the status clear below removes the evidence it needs to read.
-	; d is live across this call (.calculateHPBarCoords uses it as a loop
-	; counter right after); hl is dead - hlcoord overwrites it unconditionally
-	; the instant we fall into .calculateHPBarCoords - and bc is dead too.
-	push de
-	farcall UndoBurnParStatsForPlayer
-	pop de
-	xor a
-	ld [wBattleMonStatus], a ; remove the status ailment in the in-battle pokemon data
+	; run before the status clear removes the evidence it needs to read. d is
+	; live across this call: .calculateHPBarCoords counts it down right after.
+	call .cureActiveMon
 .calculateHPBarCoords
 	hlcoord 4, -1
 	ld bc, 2 * SCREEN_WIDTH
@@ -1209,6 +1194,21 @@ ItemUseMedicine:
 	dec d
 	jr nz, .calculateHPBarCoordsLoop
 	jr .doneHealing
+
+; The active mon's battle copy: undo the burn or paralysis stat penalty, then clear
+; the status and the Toxic flag. Preserves de, hl. Clobbers af, bc.
+.cureActiveMon
+	push hl
+	push de
+	farcall UndoBurnParStatsForPlayer
+	pop de
+	xor a
+	ld [wBattleMonStatus], a
+	ld hl, wPlayerBattleStatus3
+	res BADLY_POISONED, [hl]
+	pop hl
+	ret
+
 .healingItemNoEffect
 	call ItemUseNoEffect
 	jp .done

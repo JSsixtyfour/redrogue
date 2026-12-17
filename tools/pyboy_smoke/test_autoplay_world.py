@@ -380,3 +380,36 @@ class StageDoorHistoryTest(unittest.TestCase):
         agent._on_blackout(None)
         self.assertEqual(agent.pending_loss, "forfeit")
         self.assertEqual(agent.report.blackouts, 1)
+
+
+class RefusedMovesTest(unittest.TestCase):
+    """The move menu's pick when the game would refuse some of the moves."""
+
+    def pick(self, pp, disabled_slot, armored):
+        import autoplay
+        import benchmark_policies
+        from unittest import mock
+        moves = (127, 55, 108, 43)  # Waterfall, Water Gun, Smokescreen, Leer
+        agent = object.__new__(autoplay.AutoplayAgent)
+        agent.h = SimpleNamespace(read8=lambda label: (disabled_slot + 1) << 4 | 5
+                                  if label == "wPlayerDisabledMove" else 0)
+        agent.has_body_armor = lambda: armored
+        agent.body_armor_allowed = set()
+        agent.rules = SimpleNamespace(moves={m: SimpleNamespace(power=80 if m in (127, 55) else 0, effect=0)
+                                             for m in moves})
+        agent.battle_policy, agent.menu_input = "first_slot", "real"
+        picked = []
+        agent.set_menu_goal = lambda kind, callers, target, *a, **k: picked.append(target)
+        mon = benchmark_policies.Mon(**{name: (moves if name == "moves" else pp if name == "pp" else 1)
+                                        for name in benchmark_policies.Mon.__dataclass_fields__})
+        with mock.patch.object(benchmark_policies, "read_state", lambda _h: SimpleNamespace(player=mon)):
+            agent._on_move_menu(None)
+        return picked
+
+    def test_disabled_move_is_never_the_pick(self):
+        # Seed 825028 CGB (2026-12-17): Body Armor refused the two status moves, and the
+        # bot then chose the Disabled Water Gun forever. A refused status move Struggles.
+        self.assertEqual(self.pick((0, 25, 20, 30), 1, True), [2])
+        self.assertEqual(self.pick((0, 25, 20, 30), 1, False), [2])
+        self.assertEqual(self.pick((5, 25, 20, 30), 1, True), [0])
+        self.assertEqual(self.pick((0, 25, 20, 30), 0, True), [1])

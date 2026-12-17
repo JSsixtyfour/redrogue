@@ -1,7 +1,9 @@
-; TryKODefiance (core.asm) revive the active mon: 60% of max HP
-; (at least 1), major status cleared, stat stages reset as LoadBattleMonFromParty does for
-; a fresh send-out. Out of Battle Core because that bank is full; farcall only, uses HOME Divide and
-; standard arithmetic scratch, so any bank with room would do. Clobbers af, bc, hl.
+; KO Defiance's revival, called by TryKODefiance (core.asm): the active mon returns at
+; 60% of max HP (at least 1). Whatever hurts it goes: major status, Toxic, Leech Seed,
+; confusion, Disable and lowered stat stages. Whatever helps it stays: raised stages,
+; Focus Energy, Mist, screens, Substitute. Out of Battle Core because that bank is full;
+; farcall only, uses HOME Divide and standard arithmetic scratch, so any bank with
+; room would do. Clobbers af, bc, de, hl.
 KODefianceRevive::
 	ld hl, wBattleMonMaxHP
 	ld a, [hli]
@@ -54,12 +56,31 @@ KODefianceRevive::
 .moveSettled
 	xor a
 	ld [wBattleMonStatus], a
-	ld a, $7 ; default stat modifier
+	ld [wPlayerToxicCounter], a
+	ld [wPlayerDisabledMove], a
+	ld [wPlayerDisabledMoveNumber], a
+	ld hl, wPlayerBattleStatus1
+	res CONFUSED, [hl]
+	inc hl ; wPlayerBattleStatus2
+	res SEEDED, [hl]
+	inc hl ; wPlayerBattleStatus3
+	res BADLY_POISONED, [hl] ; left set, it multiplied every later poison, burn and seed hit
 	ld b, NUM_STAT_MODS
 	ld hl, wPlayerMonStatMods
-.statModResetLoop
-	ld [hli], a
+.statModLoop
+	ld a, [hl]
+	cp 7 ; neutral
+	jr nc, .keepMod
+	ld [hl], 7
+.keepMod
+	inc hl
 	dec b
-	jr nz, .statModResetLoop
+	jr nz, .statModLoop
+; Rebuild the stats themselves from the true ones, as a level-up in battle does. This
+; drops the burn and paralysis penalties, which live only in wBattleMon's stats.
+	xor a ; battle mon
+	ld [wCalculateWhoseStats], a
+	callfar CalculateModifiedStats
+	callfar ApplyEarnedStatBoosts
 .revived
 	ret

@@ -124,7 +124,7 @@ RoomTopBlockTable: ; 10 options x 3 bytes: (2,0) (3,0) (2,1)
 	db  9,  3,  6 ; 6 TV + GAME
 	db 25,  3, 15 ; 7 MAP
 	db 19, 20, 15 ; 8 COUCH
-	db 32,  3, 15 ; 9 DINOSAUR POSTER (block $20: same shape as MAP's $19)
+	db 32,  3, 15 ; 9 MONSTER POSTER (block $20: same shape as MAP's $19)
 
 RoomMiddleBlockTable: ; 6 options x 4 bytes: (1,2) (2,2) (3,2) (1,3)
 	db 15, 15, 15, 15 ; 0 NOTHING (default)

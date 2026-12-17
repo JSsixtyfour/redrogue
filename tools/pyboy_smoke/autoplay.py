@@ -654,16 +654,20 @@ class AutoplayAgent:
         disabled = (self.h.read8("wPlayerDisabledMove") >> 4) - 1  # high nibble: slot + 1
         if 0 <= disabled < 4:
             pp[disabled] = 0
+        not_disabled = tuple(pp)
         if self.has_body_armor():
             for slot, move in enumerate(state.player.moves):
                 rule = self.rules.moves.get(move)
                 if rule and not rule.power and rule.effect not in self.body_armor_allowed:
                     pp[slot] = 0
-        # When every move with PP is refused, choosing one is still right: the game
-        # then Struggles (BridgeBodyArmorRefusesEveryMove). A move with no PP is
-        # refused forever, so that is what must not be left as the only choice.
-        if pp != list(state.player.pp) and any(p & 0x3F for p in pp):
-            state.player = replace(state.player, pp=tuple(pp))
+        # When Body Armor refuses everything left, choosing one of those moves is
+        # right: the game then Struggles (BridgeBodyArmorRefusesEveryMove). The
+        # Disabled move and one with no PP are refused forever, so neither may be
+        # the choice (seed 825028 CGB: Disabled Water Gun beside Smokescreen, Leer).
+        for allowed in (tuple(pp), not_disabled):
+            if any(p & 0x3F for p in allowed):
+                state.player = replace(state.player, pp=allowed)
+                break
         if self.battle_policy == "first_slot":
             legal = benchmark_policies.legal_slots(state.player)
             slot = legal[0] if legal else 0

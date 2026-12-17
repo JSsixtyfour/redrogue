@@ -63,6 +63,101 @@ PARTYMON_STRUCT_LENGTH = 0x2C
 MOVE_LENGTH, MOVE_PP = 6, 5  # data/moves/moves.asm, constants/battle_constants.asm
 
 
+class HeatChecks:
+    """The run challenge heat and badges, worked out from what was played.
+
+    Keeps its own record of the options seen at the game's two reading points (the starter,
+    and every close of the options menu), so it does not trust wRunChallengeBroken. At a
+    Champion clear it compares wBestHeat and the badges with that, and in between it holds
+    them still. A run that did not begin with a starter (a Debug 2 boot) has no record and
+    its clear is only counted."""
+
+    EXTRAS = ("IRONMAN", "SET_STYLE", "JOEY", "BLIND", "THREE", "SIX", "ALL")
+
+    def __init__(self, checks: "GameChecks", root: Path):
+        self.checks, self.h = checks, checks.h
+        ram = parse_rgbds_constants(root / "constants/ram_constants.asm")
+        self.ram = ram
+        self.number = ram["RUN_CH_BLIND"] + 1
+        bank, address = self.h.symbols.get("RunChallengeWeights")
+        self.weights = [self.h.pyboy.memory[bank, address + i] for i in range(self.number)]
+        self.difficulty_heat = {ram["DIFFICULTY_HARD"]: 1, ram["DIFFICULTY_VERY_HARD"]: 2}
+        self.got_starter = parse_rgbds_constants(root / "constants/event_constants.asm")["EVENT_GOT_STARTER"]
+        self.run: dict[str, object] | None = None
+        self.record: list[int] | None = None
+        self.pending: tuple[int, list[int] | None] | None = None
+        self.commits: list[dict[str, object]] = []
+        self.h.register_hook("RunChallengesNewGame", self._on_new_game)
+        self.h.register_hook("RunChallengesStartRun", self._on_start)
+        self.h.register_hook("RunChallengesNoteOptions", self._on_options)
+        self.h.register_hook("RunChallengesCommitClear", self._on_commit)
+
+    def reset(self) -> None:
+        self.run = self.record = self.pending = None
+
+    def mask(self) -> int:
+        low, high = self.h.read_bytes("wRunChallenges", 2)
+        return low | high << 8 | self.h.read8("wRunChallengesExt") << 16
+
+    def read_record(self) -> list[int]:
+        return [self.h.read8(label) for label in
+                ("wBestHeat", "wChallengeBadges", "wChallengeBadgesHi", "wChallengeBadges2")]
+
+    def note_options(self) -> None:
+        self.run["heat"] = min(self.run["heat"],
+                               self.difficulty_heat.get(self.h.read8("wOptions2") & self.ram["DIFFICULTY_MASK"], 0))
+        self.run["ironman"] &= bool(self.h.read8("wOptions3") >> self.ram["BIT_IRONMAN"] & 1)
+        # The bit is set for SET style, despite its name.
+        self.run["set_style"] &= bool(self.h.read8("wOptions") >> self.ram["BIT_BATTLE_SHIFT"] & 1)
+
+    def _on_new_game(self, _context) -> None:
+        self.reset()
+
+    def _on_start(self, _context) -> None:
+        self.run = {"mask": self.mask(), "heat": 2, "ironman": True, "set_style": True}
+        self.note_options()
+
+    def _on_options(self, _context) -> None:
+        if self.run is not None and self.h.event_is_set(self.got_starter):
+            self.note_options()
+
+    def expected(self, before: list[int]) -> list[int]:
+        run, ram = self.run, self.ram
+        on = [i for i in range(self.number) if run["mask"] >> i & 1]
+        heat = sum(self.weights[i] for i in on) + (3 if run["ironman"] else 0) + run["heat"]
+        earned = {"IRONMAN": run["ironman"], "SET_STYLE": run["set_style"], "JOEY": ram["RUN_CH_JOEY"] in on,
+                  "BLIND": ram["RUN_CH_BLIND"] in on, "THREE": len(on) >= 3, "SIX": len(on) >= 6,
+                  "ALL": len(on) == self.number}
+        extras = sum(1 << ram["BIT_CHBADGE_" + name] for name in self.EXTRAS if earned[name])
+        return [max(before[0], heat), before[1] | run["mask"] & 0xFF, before[2] | run["mask"] >> 8 & 0xFF,
+                before[3] | extras]
+
+    def _on_commit(self, _context) -> None:
+        if self.run is not None and self.mask() != self.run["mask"]:
+            self.checks.anomaly("heat", f"challenges changed mid-run: {self.run['mask']:#x} -> {self.mask():#x}")
+        before = self.read_record()
+        self.pending = (self.h.pyboy.frame_count, self.expected(before) if self.run is not None else None)
+
+    def after_step(self) -> None:
+        """The commit is over within a frame or two."""
+        if self.pending is None or self.h.pyboy.frame_count - self.pending[0] < 4:
+            return
+        (_, want), self.pending = self.pending, None
+        self.record = self.read_record()
+        self.commits.append({"record": self.record, "checked": want is not None})
+        if want is not None and self.record != want:
+            self.checks.anomaly("heat", f"cleared with best heat and badges {self.record}, expected {want}",
+                                run=dict(self.run))
+
+    def check_world(self) -> None:
+        if self.pending is not None:
+            return
+        now = self.read_record()
+        if self.record is not None and now != self.record:
+            self.checks.anomaly("heat", f"best heat and badges went {self.record} -> {now} without a clear")
+        self.record = now
+
+
 class GameChecks:
     def __init__(self, agent, root: Path):
         self.agent = agent
@@ -127,6 +222,7 @@ class GameChecks:
         self.h.register_hook("DisplayBattleMenu", self._on_battle_menu)
         self.screen = autoplay_screen.ScreenChecks(self)  # garbled text and graphics
         self.battle = autoplay_battle_checks.BattleChecks(self)  # table lookups and menu round trips
+        self.heat = HeatChecks(self, root) if "RunChallengesCommitClear" in self.h.symbols._symbols else None
 
     def reset(self) -> None:
         """Forget findings, for a new branch from a loaded state
@@ -139,6 +235,8 @@ class GameChecks:
         self.first_anomaly_state = None
         self.crash = None
         self.world_pending = True
+        if self.heat is not None:
+            self.heat.reset()
         self.battle_party_checked = False
         self.battle.reset()
 
@@ -238,6 +336,8 @@ class GameChecks:
             self.crash = {"kind": "stack_out_of_range", "detail": f"SP ${sp:04X} outside the stack",
                           "pc": self._where(pc)}
             return
+        if self.heat is not None:
+            self.heat.after_step()
         # 0 is a real value: CopyVideoData selects bank 0 for ROM0 sources.
         bank = self.h.read8("hLoadedROMBank")
         if self.stack_armed and bank >= self.rom_banks:
@@ -264,6 +364,8 @@ class GameChecks:
         if self.world_pending:
             self.world_pending = False
             self.check_world()
+            if self.heat is not None:
+                self.heat.check_world()
 
     # ------------------------------------------------------------- data checks
 

@@ -90,6 +90,47 @@ class RunChallengeTest(unittest.TestCase):
         self.assertEqual(self.call("RunChallengeHeat")["A"], 6 + 1)
         self.assertTrue(self.h.read8("wRunChallengeBroken") & (1 << IRONMAN))
 
+    def heat_at_start(self, **options):
+        self.options(**options)
+        self.call("RunChallengesStartRun")
+        return self.call("RunChallengeHeat")["A"]
+
+    def test_every_challenge_and_difficulty_adds_its_own_heat(self):
+        for i in range(NUM):
+            self.choose(i)
+            self.assertEqual(self.heat_at_start(ironman=False), WEIGHTS[i], f"id {i}")
+        self.choose()
+        for name, heat in (("VERY_EASY", 0), ("EASY", 0), ("NORMAL", 0), ("HARD", 1), ("VERY_HARD", 2)):
+            difficulty = RAM["DIFFICULTY_" + name]
+            self.assertEqual(self.heat_at_start(ironman=False, difficulty=difficulty), heat, name)
+            self.assertEqual(self.heat_at_start(ironman=True, difficulty=difficulty), heat + 3, name)
+            self.assertEqual(self.heat_at_start(ironman=False, shift=True, difficulty=difficulty), heat,
+                             "battle style has no heat")
+        self.choose(*range(NUM))
+        self.assertEqual(self.heat_at_start(ironman=True, difficulty=RAM["DIFFICULTY_VERY_HARD"]), sum(WEIGHTS) + 5)
+
+    def test_raising_the_difficulty_or_ironman_mid_run_adds_nothing(self):
+        self.choose(0)
+        self.assertEqual(self.heat_at_start(ironman=False, difficulty=RAM["DIFFICULTY_NORMAL"]), 1)
+        self.h.set_event(EVENTS["EVENT_GOT_STARTER"])
+        self.options(ironman=True, difficulty=RAM["DIFFICULTY_VERY_HARD"])
+        self.call("RunChallengesNoteOptions")
+        self.assertEqual(self.call("RunChallengeHeat")["A"], 1)
+        # The next run starts clean.
+        self.assertEqual(self.heat_at_start(ironman=True, difficulty=RAM["DIFFICULTY_VERY_HARD"]), 1 + 3 + 2)
+
+    def test_best_heat_only_rises_and_new_game_clears_it(self):
+        best = []
+        for ids in ((0,), (1, 2), (0,), (1, 2, 13)):
+            self.choose(*ids)
+            self.heat_at_start(ironman=False)
+            self.assertEqual(self.h.read8("wBestHeat"), best[-1] if best else 0, "changed before the clear")
+            self.call("RunChallengesCommitClear")
+            best.append(self.h.read8("wBestHeat"))
+        self.assertEqual(best, [1, 4, 4, 6])
+        self.call("RunChallengesNewGame")
+        self.assertEqual(self.h.read8("wBestHeat"), 0)
+
     def test_options_ignored_between_runs(self):
         self.call("RunChallengesStartRun")
         before = self.h.read8("wRunChallengeBroken")
