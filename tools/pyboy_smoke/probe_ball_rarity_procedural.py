@@ -68,6 +68,13 @@ def item_tier(item_id):
     return 0
 
 
+def ball_slots(cache, pics):
+    """The cache with Pokemon's own colors removed: the follower's 4 and a map
+    Pokemon's 5-6 (custom_functions/map_mon_color.asm). On a ball they stay, and fail."""
+    ball = SPRITES["SPRITE_POKE_BALL"]
+    return [0 if value in (4, 5, 6) and pic != ball else value for value, pic in zip(cache, pics)]
+
+
 CASES = [
     ("cave", "PROCEDURAL_CAVE_1", "wild"),
     ("forest", "PROCEDURAL_FOREST", "wild"),
@@ -88,8 +95,8 @@ def run(label, map_name, kind):
         else:
             h.preload_and_enter_wild_area(MAPS[map_name], label)
         items = h.read_bytes("wRogueItem", 8)[::2]
-        cache = h.read_bytes("wBallRarityPal", 16)
         pics = h.read_bytes("wSpriteStateData1", 256)[::16]
+        cache = ball_slots(h.read_bytes("wBallRarityPal", 16), pics)
         want = [STD if p == SPRITES["SPRITE_POKE_BALL"] else 0 for p in pics]
 
         def slot(n, tier):  # untiered ball slots keep the standard red
@@ -114,7 +121,7 @@ def run(label, map_name, kind):
         for i in range(16):
             h.write8("wBallRarityPal", 0, offset=i)
         h.call_routine("ProcStageLoadDispatch", limit=400000)
-        again = h.read_bytes("wBallRarityPal", 16)
+        again = ball_slots(h.read_bytes("wBallRarityPal", 16), h.read_bytes("wSpriteStateData1", 256)[::16])
         print(f"[{label}] after reload cache={again}")
         if again != want:
             failures.append(f"{label}: reload cache {again} != {want}")
