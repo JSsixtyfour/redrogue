@@ -19,14 +19,14 @@ class BattleVariantMarkerContractTest(unittest.TestCase):
         self.assertLess(shiny.index("bit BIT_GHOST_VARIANT, a"), shiny.index("bit BIT_SHINY, a"))
         self.assertIn("hlcoord 9, 1", shiny)
         self.assertIn("hlcoord 13, 8", shiny)
-        for marker in ("GHOST", "WATER", "ROCK", "DRAGON", "SHINY", "VARIANT"):
+        for marker in ("GHOST", "WATER", "ROCK", "DRAGON", "SHINY", "VARIANT", "LIGHT_BALL"):
             self.assertIn(f"<HUD_{marker}>", shiny)
 
     def test_marker_font_tiles_are_distinct_and_populated(self) -> None:
         font = (REPO_ROOT / "gfx" / "font" / "font.1bpp").read_bytes()
-        tiles = [font[index * 8:(index + 1) * 8] for index in range(0x50, 0x56)]
+        tiles = [font[index * 8:(index + 1) * 8] for index in range(0x50, 0x59)]
 
-        self.assertEqual(len(set(tiles)), 6)
+        self.assertEqual(len(set(tiles)), 9)
         self.assertTrue(all(any(tile) for tile in tiles))
 
     def test_evolution_type_preservation_is_owned_by_type_consumer(self) -> None:
@@ -89,6 +89,24 @@ class BattleVariantMarkerRuntimeTest(unittest.TestCase):
         tiles = self.capture_tiles("DrawEnemyHUDAndHPBar", "CenterMonName", 0, 1)
         self.assertEqual(tiles[1 * 20 + 9], 0xD0)  # <HUD_GHOST>
         self.assertEqual(tiles[8 * 20 + 13], 0x7F)
+
+    def test_light_ball_pikachu_mark(self) -> None:
+        special, shiny = 1 << 3, 1 << 4
+        for species, flags, mark in (
+            (0x54, special, 0xD8),          # Light Ball Pikachu
+            (0x54, special | shiny, 0xD8),  # outranks shiny
+            (0x54, 0, 0x7F),                # ordinary Pikachu
+            (0x54, shiny, 0xD4),
+            (0x11, special, 0x7F),          # Thick Club Cubone has no mark
+            (0x11, special | shiny, 0xD4),
+        ):
+            with self.subTest(species=species, flags=flags):
+                self.h.write8("wBattleMonSpecies", species)
+                self.h.write8("wEnemyMonSpecies", species)
+                tiles = self.capture_tiles("DrawPlayerHUDAndHPBar", "CenterMonName", flags, 0)
+                self.assertEqual(tiles[8 * 20 + 13], mark)
+                tiles = self.capture_tiles("DrawEnemyHUDAndHPBar", "CenterMonName", 0, flags)
+                self.assertEqual(tiles[1 * 20 + 9], mark)
 
 
 if __name__ == "__main__":

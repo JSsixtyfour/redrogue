@@ -597,7 +597,7 @@ IsPoisonStrippedMon:
 	ret
 
 ; Draw the single per-instance marker cell on the battle HUD. Type variants
-; have priority over Ghost, and Ghost has priority over shiny. This matches
+; have priority over Ghost, Ghost over Light Ball Pikachu, and that over shiny. This matches
 ; the project's one-visible-variant rule while retaining a generic fallback
 ; for future type variants.
 ; INPUT: e = 1 for enemy HUD, -1 for player HUD (from PlaceHUDTiles)
@@ -621,6 +621,14 @@ DrawBattleVariantMarker::
 	jr nz, .typeVariant
 	bit BIT_GHOST_VARIANT, a
 	jr nz, .ghost
+	bit BIT_SPECIAL_FORM, a
+	jr z, .notLightBall
+	ld a, [de]                    ; species
+	cp PIKACHU
+	ld c, '<HUD_LIGHT_BALL>'
+	jr z, .draw
+	ld a, [hl]                    ; the flags again
+.notLightBall
 	bit BIT_SHINY, a
 	jr nz, .shiny
 	pop hl

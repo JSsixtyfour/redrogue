@@ -173,6 +173,7 @@
 	charmap "<HUD_VARIANT>", $d5
 	charmap "<HUD_ICE>",     $d6
 	charmap "<HUD_PSYCHIC>", $d7
+	charmap "<HUD_LIGHT_BALL>", $d8
 
 	charmap "'",         $e0
 	charmap "<PK>",      $e1

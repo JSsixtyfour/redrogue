@@ -32,6 +32,7 @@ DEF PC_BASE    EQU 81  ; MAP_BORDER + MAP_BORDER*PC_STRIDE
 
 DEF PC_BLOCK_FLOOR    EQU 1
 DEF PC_BLOCK_ENTRANCE EQU 36  ; distinct floor variant used for the entrance cell only
+DEF PC_BLOCK_SIGN     EQU 42  ; the entrance sign, always at block (9,17)
 DEF PC_COLD_CAVE_PERCENT EQU 33 ; exact percent, not rounded one-third
 ASSERT PC_COLD_CAVE_PERCENT >= 0 && PC_COLD_CAVE_PERCENT <= 100
 DEF PC_BLOCK_WATER    EQU 118 ; river obstacle (PCCarveRiver) - confirmed impassable
@@ -2258,12 +2259,18 @@ PCNearFloorDecor:
 	ret
 
 ; INPUT: a = a cell's current block ID. OUTPUT: carry SET if it's in
-; the floor-decor ID range (12-19 inclusive).
+; the floor-decor ID range (12-19 inclusive), or is the entrance sign. The sign
+; blocks its block's bottom-right quadrant, so a decal directly below it that
+; blocks the top-left closes a one-block corridor just like two decals do, and
+; that corridor is the only way out of the entrance (1 cave in 10,000).
 PCIsFloorDecorCarry:
+	cp PC_BLOCK_SIGN
+	jr z, .yes
 	cp 12
 	jr c, .no
 	cp 20
 	jr nc, .no
+.yes
 	scf
 	ret
 .no
@@ -4495,7 +4502,7 @@ PCDecorateLast:
 	ld [wBuffer + wProcCaveCurX], a
 	ld a, 17
 	ld [wBuffer + wProcCaveCurY], a
-	ld a, 42
+	ld a, PC_BLOCK_SIGN
 	call PCWriteCell
 
 	; Both passes walk the interior (1-18, 1-18) in reading order by pointer,

@@ -115,7 +115,9 @@ try:
             edge = h.read_sram_bytes("sProcFacilityExitEdge", 1, bank=1)[0]
             ring, doorway = t.exit_site(case.live(), edge, h.read_sram_bytes("sProcFacilityExitI", 1, bank=1)[0])
             exit_edges[edge] = exit_edges.get(edge, 0) + 1
-            if ring != [t.WALL] * 3 or doorway == t.FLOOR:
+            # Only the exit's own ring block: its two neighbours can be the corner
+            # of another room or corridor that reaches the top row (6 of 3,542).
+            if ring[1] != t.WALL or doorway == t.FLOOR:
                 problems.append((n, f"floor 2 exit remains, edge {edge}: ring {ring}, doorway {doorway:02x}"))
             layout = h.read_bytes("wOverworldMap", 601)
             if (x % 2, y % 2) != (1, 1) or layout[81 + (y - 5) // 2 * 26 + (x - 5) // 2] != 0x0E:
