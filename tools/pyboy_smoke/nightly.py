@@ -158,7 +158,10 @@ QUICK = {"lobby": {"--seeds": "1-2"}, "newgame": {"--seeds": "1-2", "--runs": "1
          "builds": {"--seeds": "1-2"}, "sram": {"--seeds": "1"}, "battle_fuzz": {"--seeds": "1-12"},
          "menu_fuzz": {"--seeds": "1-4"}}
 AUTOPLAY_SUITES = {"lobby", "newgame", "cgb", "cgb_full", "menus", "room_menu", "discovery"}
-MENU_MILESTONES = {"pc": "pc_main_menu", "rental": "offer", "roompc": "top_menu"}
+# roompc: a choice the errand verified, not "top_menu": until 2026-12-16 it reached the menu
+# every night without making one.
+MENU_MILESTONES = {"pc": "pc_main_menu", "rental": "offer", "roompc": "picked:f_pc",
+                   "roomshop": "vendor_menu", "roomdecor": "top_menu"}
 
 
 def nightly_seeds(name: str, day: dt.date) -> str:

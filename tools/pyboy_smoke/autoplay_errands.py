@@ -1,9 +1,10 @@
 """Directed autoplay errands (FOLLOWUPS #87).
 
-`--errands pc,rental,lobby,roompc` (or `all`) sends the agent to features a
-natural run never operates: the bridge-room PC, the rental official, the
-lobby's rolled NPCs and the Dorm's Room PC. Each enabled errand fires once per
-run, at its first eligible visit, and drives its menus with real presses only.
+`--errands pc,rental,lobby,roompc,roomshop,roomdecor` (or `all`) sends the
+agent to features a natural run never operates: the bridge-room PC, the rental
+official, the lobby's rolled NPCs, the Dorm's Room PC, the Credit Exchange's
+room vendor and the Dorm's furniture. Each enabled errand fires once per run,
+at its first eligible visit, and drives its menus with real presses only.
 Without the flag nothing here runs and no random stream is drawn, so default
 runs stay frame-identical.
 
@@ -15,11 +16,12 @@ errand ends the errand, not the run.
 """
 from __future__ import annotations
 
+import random
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-ERRAND_KINDS = ("pc", "rental", "lobby", "roompc")
+ERRAND_KINDS = ("pc", "rental", "lobby", "roompc", "roomshop", "roomdecor")
 BOXMON_STRUCT_LENGTH = 0x21
 PARTYMON_STRUCT_LENGTH = 0x2C
 NAME_LENGTH = 11
@@ -441,29 +443,18 @@ class LobbyNPCErrand(DirectedErrand):
 
 
 # Room PC (custom_functions/room_pc.asm). Top rows: KEY ITEMS 0, FURNITURE 1,
-# DECORATIONS 2, RECORDS 3, TOGGLES 4 when Johto or the Time Warp is active,
-# then LOG OFF at wMaxMenuItem. FURNITURE and DECORATIONS each handle one
-# row and return to the top menu, so each pick is its own visit.
-ROOM_TOGGLES_ROW, ROOM_LOG_OFF = 4, "log_off"
-ROOM_VISITS = (  # (name, top row, submenu row, pick key)
-    ("key_items", 0, None, None),
-    ("furniture_pc", 1, 0, "f_pc"),
-    ("furniture_top", 1, 1, "f_top"),
-    ("furniture_middle", 1, 2, "f_mid"),
-    ("furniture_bottom", 1, 3, "f_bot"),
-    ("decor_bedside", 2, 4, "d0"),
-    ("decor_bottom", 2, 3, "d1"),
-    ("decor_top", 2, 1, "d2"),
-    ("decor_middle", 2, 2, "d3"),  # spot 1 of the spot picker, if the table has one
-    ("decor_pc", 2, 0, "d6"),  # likewise for a LONG DESK
-    ("records", 3, None, None),
-    ("toggles", ROOM_TOGGLES_ROW, None, None),
-    (ROOM_LOG_OFF, None, None, None),
-)
+# DECORATIONS 2, RECORDS 3, CHALLENGES 4, TOGGLES 5 when Johto or the Time Warp
+# is active, then LOG OFF at wMaxMenuItem.
+ROOM_TOP_ROWS = {"key_items": 0, "furniture": 1, "decorations": 2, "records": 3, "challenges": 4, "toggles": 5}
+ROOM_VISIT_ROUTINES = {"key_items": "PlayerPCMenu", "records": "RoomRecordsMenu",
+                       "challenges": "RunChallengesMenu", "toggles": "RogueGroupToggleMenu"}
+ROOM_FURNITURE_ROWS = {"f_pc": 0, "f_top": 1, "f_mid": 2, "f_bot": 3}
+# Decoration slot -> (area row, the area's first slot). An area with one live
+# slot opens the doll list; more open a SPOT picker first.
+ROOM_DECOR_AREAS = {0: (4, 0), 1: (3, 1), 2: (1, 2), 3: (2, 3), 4: (2, 3), 5: (2, 3), 6: (0, 6), 7: (0, 6)}
 ROOM_PICK_VENDOR = {"f_top": "RoomVendorTopIds", "f_mid": "RoomVendorMiddleIds", "f_pc": "RoomVendorDeskIds",
                     "f_bot": "RoomVendorPlantIds"}  # d* keys: RoomVendorPalsIds
 ROOM_RECORDS_ROWS = (0, 1)  # RUN TIMES, FURTHEST RUNS (the HoF viewer and SPECIAL FORMS are left alone)
-ROOM_VISIT_PRESS_LIMIT = 120
 
 
 def room_vendor_ids(root: Path) -> dict[str, list[int]]:
@@ -510,6 +501,15 @@ def room_state(h) -> list[int]:
     return read_save_sram(h, "sRoomFurniture", 2) + read_save_sram(h, "sRoomDecorSlots", 8)
 
 
+def room_owned(h) -> list[int]:
+    """The 8 owned-bit bytes: sRoomOwned (pieces 0-31), sRoomOwnedExt (32-63)."""
+    return read_save_sram(h, "sRoomOwned", 4) + read_save_sram(h, "sRoomOwnedExt", 4)
+
+
+def is_owned(owned: list[int], piece: int) -> bool:
+    return bool(owned[piece >> 3] >> (piece & 7) & 1)
+
+
 def room_current_choice(state: list[int], key: str) -> int:
     """The table index the room currently holds for a pick key (sram.asm)."""
     b0, b1 = state[0], state[1]
@@ -524,41 +524,141 @@ def room_current_choice(state: list[int], key: str) -> int:
     return state[2 + int(key[1:])]  # dN: decoration slot N
 
 
+def room_with_choice(state: list[int], key: str, choice: int) -> list[int]:
+    """`state` after picking table index `choice`: room_current_choice's inverse.
+    Every other field keeps its value, which is the point of the comparison."""
+    state = list(state)
+    if key == "f_top":
+        state[0] = state[0] & 0xF0 | choice
+    elif key == "f_mid":
+        state[0] = state[0] & 0x8F | choice << 4
+    elif key == "f_pc":
+        state[1] = state[1] & 0xFE | choice
+    elif key == "f_bot":
+        state[0] = state[0] & 0x7F | (0x80 if choice else 0)
+        state[1] = state[1] & 0xFD | (0x02 if choice == 2 else 0)
+    else:
+        state[2 + int(key[1:])] = choice
+    return state
+
+
+def live_decor_slots(state: list[int]) -> list[int]:
+    """The decoration slots this furniture leaves usable (RoomDecorMiddleSpotPicker,
+    RoomDecorPcSpotPicker): a table holds three dolls, the spaceship two, a long desk two."""
+    middle = {2: [3, 4, 5], 3: [3, 4, 5], 5: [3, 4]}.get(room_current_choice(state, "f_mid"), [3])
+    return [0, 1, 2, *middle, 6, *([7] if room_current_choice(state, "f_pc") else [])]
+
+
 def room_pick_row(choice: int, ids: list[int], owned: list[int]) -> int | None:
     """The visible row of table index `choice` in a filtered pick list
     (RoomPickRealIndex inverted): entry 0 always shows, entry k>0 shows when
     its piece id is owned. None when the choice is not shown."""
-    def is_owned(piece: int) -> bool:
-        return bool(owned[piece >> 3] >> (piece & 7) & 1)
     if choice == 0:
         return 0
-    if choice > len(ids) or not is_owned(ids[choice - 1]):
+    if choice > len(ids) or not is_owned(owned, ids[choice - 1]):
         return None
-    return 1 + sum(is_owned(piece) for piece in ids[:choice - 1])
+    return 1 + sum(is_owned(owned, piece) for piece in ids[:choice - 1])
 
 
-class RoomPCErrand(DirectedErrand):
-    """The Dorm's Room PC: each ROOM_VISITS row once, then LOG OFF.
+# What the Dorm should look like for a room state (custom_functions/room_decor.asm):
+# the wOverworldMap cells each furniture table fills, and the decoration spots.
+ROOM_TOP_CELLS, ROOM_MIDDLE_CELLS = (35, 36, 45), (54, 55, 56, 64)
+ROOM_BOTTOM_CELL, ROOM_PC_CELLS = 66, (33, 34)
 
-    Every FURNITURE/DECORATIONS pick list opens on row 0, not on the current
-    choice, so a blind A would refurnish the room. The errand reads the room
-    bytes at its start and moves the cursor to the row that shows the current
-    choice (the filter's owned bits are the game's own snapshot in wBuffer +
-    19..26), so each pick rewrites the value it found. The contract checks the
-    room bytes are unchanged at the end. TOGGLES is opened and left with B
-    (changing pools would change the run); KEY ITEMS likewise."""
 
-    BUDGET = 1000
+def decor_spots(state: list[int]) -> dict[int, tuple[int, int]]:
+    """Live decoration slot -> its (x, y) step, per RoomPatchSprites."""
+    top, middle = room_current_choice(state, "f_top"), room_current_choice(state, "f_mid")
+    desk = room_current_choice(state, "f_pc")
+    table = middle in (2, 3)
+    spots = {0: (1, 6), 1: (6, 7), 2: (5 if top == 8 else 6, 1),
+             3: (2 if table else 3 if middle == 5 else 4, 4),
+             4: (5, 4) if table else (3, 5), 5: (5, 5), 6: (1, 0) if desk else (1, 1), 7: (2, 0)}
+    return {slot: spots[slot] for slot in live_decor_slots(state)}
+
+
+def room_view_problems(agent, state: list[int]) -> list[str]:
+    """Compare the loaded Dorm with `state`: block cells, decoration sprites and
+    the background map the player sees. A choice that saved but did not redraw
+    (RoomStampBlocks, RoomPatchSprites or RedrawMapView skipped) fails here."""
+    h, memory = agent.h, agent.h.pyboy.memory
+
+    def table(label: str, start: int, length: int) -> list[int]:
+        bank, address = h.symbols.get(label)
+        return list(memory[bank, address + start:address + start + length])
+
+    middle, bottom = room_current_choice(state, "f_mid"), room_current_choice(state, "f_bot")
+    cells = dict(zip(ROOM_TOP_CELLS, table("RoomTopBlockTable", 3 * room_current_choice(state, "f_top"), 3)))
+    cells.update(zip(ROOM_MIDDLE_CELLS, table("RoomMiddleBlockTable", 4 * middle, 4)))
+    cells.update(zip(ROOM_PC_CELLS, table("RoomPCBlockTable", 2 * room_current_choice(state, "f_pc"), 2)))
+    cells[ROOM_BOTTOM_CELL] = table("RoomBottomBlockTable", bottom, 1)[0]
+    problems = [f"map cell {cell} holds block {h.read8('wOverworldMap', cell)}, expected {block}"
+                for cell, block in sorted(cells.items()) if h.read8("wOverworldMap", cell) != block]
+    spots = decor_spots(state)
+    for slot in range(8):
+        base = (slot + 1) * 16
+        picture = h.read8("wSpriteStateData1", base)
+        doll = state[2 + slot] if slot in spots else 0
+        expected = table("DecorationSpriteTable", doll - 1, 1)[0] if doll else 0
+        if picture != expected:
+            problems.append(f"decoration slot {slot} shows picture {picture}, expected {expected}")
+        elif expected:
+            at = (h.read8("wSpriteStateData2", base + 5) - 4, h.read8("wSpriteStateData2", base + 4) - 4)
+            if at != spots[slot]:
+                problems.append(f"decoration slot {slot} stands at {at}, expected {spots[slot]}")
+    view = h.read8("wMapViewVRAMPointer") | h.read8("wMapViewVRAMPointer", 1) << 8
+    tiles = h.read_bytes("wTileMap", 20 * 18)
+    row0, column0 = divmod(view - 0x9800, 32)
+    stale = sum(memory[0, 0x9800 + (row0 + y) % 32 * 32 + (column0 + x) % 32] != tiles[y * 20 + x]
+                for y in range(18) for x in range(20))
+    if stale:
+        problems.append(f"{stale} visible background tiles were not redrawn")
+    return problems
+
+
+@dataclass
+class RoomTask:
+    """One thing to do at the Room PC: open a top-level row and leave it
+    (`key` None), or pick table index `choice` for a pick key (f_* or dN)."""
+
+    name: str
+    menu: str  # a ROOM_TOP_ROWS key
+    key: str | None = None
+    choice: int = 0
+
+
+class RoomMenuErrand(DirectedErrand):
+    """Works through a list of RoomTasks at the Dorm's Room PC, then LOGS OFF.
+
+    A submenu stays open after a choice, so the driver navigates from whichever
+    menu is on screen toward the current task, and backs out with B when the
+    task is elsewhere. A pick counts only once the next menu shows that
+    sRoomFurniture/sRoomDecorSlots hold exactly the expected bytes, and a visit
+    only once its own menu was seen. (Until 2026-12-16 a visit counted when the
+    top menu came back: the submenus had moved behind RoomRunMenu, the errand
+    no longer recognized them, and it reported every visit without one choice.)"""
+
+    BUDGET = 1500
+    PRESS_LIMIT = 150  # per task
 
     def __post_init__(self):
-        self.visit = 0
-        self.entered = False
-        self.visit_presses = 0
+        self.tasks: list[RoomTask] = []
+        self.index = 0
+        self.task_presses = 0
+        self.opened = False  # the current visit task's row was chosen
+        self.picked = False  # the current pick task's row was chosen
+        self.area = -1  # the DECORATIONS row last opened
         self.records_row = 0
-        self.room_before: list[int] | None = None
+        self.expected: list[int] = []
+        self.owned: list[int] = []
+        self.problems: list[str] = []
+
+    def plan(self, agent) -> list[RoomTask]:
+        raise NotImplementedError
 
     def begin(self, agent) -> None:
-        self.room_before = room_state(agent.h)
+        self.expected, self.owned = room_state(agent.h), room_owned(agent.h)
+        self.tasks = self.plan(agent)
 
     def contract_violations(self, after: dict[str, object]) -> list[str]:
         # The Dorm between runs follows the rogue reset, which empties the
@@ -568,24 +668,47 @@ class RoomPCErrand(DirectedErrand):
         return []
 
     def extra_violations(self, agent) -> list[str]:
-        if self.room_before is None:
-            return []
-        after = room_state(agent.h)
-        if after != self.room_before:
-            return [f"room bytes changed {self.room_before} -> {after}"]
-        return []
+        problems = list(self.problems)
+        if self.index < len(self.tasks):
+            problems.append("unfinished: " + ", ".join(task.name for task in self.tasks[self.index:]))
+        after, owned = room_state(agent.h), room_owned(agent.h)
+        if after != self.expected:
+            problems.append(f"room bytes {after}, expected {self.expected}")
+        if owned != self.owned:
+            problems.append(f"owned bits changed {self.owned} -> {owned}")
+        if agent.h.read8("hCurMap") == agent.dorm:
+            problems += room_view_problems(agent, after)
+        return problems
 
     def context(self, agent) -> str:
         if not agent.last_wait_caller.startswith("HandleMenuInput"):
             return "text"
         return {"RoomPC": "top", "RoomFurnitureMenu": "furniture", "RoomDecorationsMenu": "decorations",
-                "RoomDrawPickList": "pick", "RoomRecordsMenu": "records"}.get(
-                    routine_of(agent.last_menu_caller), "other")
+                "RoomDrawPickList": "pick"}.get(routine_of(agent.last_menu_caller), "other")
 
-    def skip(self, why: str) -> str:
-        self.notes.append(f"{ROOM_VISITS[self.visit][0]}: {why}")
-        self.visit_presses = -10_000  # counted as done, not reached, when the top menu returns
-        return "b"
+    def advance(self) -> None:
+        self.index += 1
+        self.task_presses = 0
+        self.opened = self.picked = False
+        self.records_row = 0
+
+    def settle_pick(self, agent) -> None:
+        """A menu is back after a choice: the room must hold it, and only it."""
+        task = self.tasks[self.index]
+        self.expected = room_with_choice(self.expected, task.key, task.choice)
+        actual = room_state(agent.h)
+        if actual == self.expected:
+            self.reached.add(task.name)
+            self.reached.add(f"picked:{task.key}")
+        else:
+            self.problems.append(f"{task.name}: room bytes {actual}, expected {self.expected}")
+            self.expected = actual  # report each wrong pick once
+        self.advance()
+
+    def toward(self, agent, cursor: int, row: int) -> str:
+        if cursor != row:
+            return "down" if cursor < row else "up"
+        return choose(agent)
 
     def button(self, agent) -> str:
         where = self.context(agent)
@@ -593,69 +716,317 @@ class RoomPCErrand(DirectedErrand):
             return "a"
         h = agent.h
         cursor = h.read8("hCurrentMenuItem")
+        if self.picked:
+            self.settle_pick(agent)
+        self.task_presses += 1
+        if self.index < len(self.tasks) and self.task_presses > self.PRESS_LIMIT:
+            self.problems.append(f"{self.tasks[self.index].name}: press limit")
+            self.advance()
         if where == "top":
-            self.reached.add("top_menu")
-            if self.entered:  # back from the visit just made
-                if self.visit_presses >= 0:
-                    self.reached.add(ROOM_VISITS[self.visit][0])
-                self.visit += 1
-                self.entered = False
-                self.visit_presses = 0
-                self.records_row = 0
-            log_off = h.read8("wMaxMenuItem")
-            while (self.visit < len(ROOM_VISITS) - 1 and ROOM_VISITS[self.visit][1] == ROOM_TOGGLES_ROW
-                   and log_off <= ROOM_TOGGLES_ROW):
-                self.visit += 1  # no TOGGLES row before Johto or the Time Warp
-            name, row = ROOM_VISITS[min(self.visit, len(ROOM_VISITS) - 1)][:2]
-            if name == ROOM_LOG_OFF:
-                row = log_off
-            if cursor != row:
-                return "down" if cursor < row else "up"
-            if name == ROOM_LOG_OFF:
-                self.reached.add(ROOM_LOG_OFF)
-            self.entered = True
-            return choose(agent)
-        self.visit_presses += 1
-        if self.visit_presses > ROOM_VISIT_PRESS_LIMIT:
-            return self.skip("press limit")
-        name, _, sub_row, key = ROOM_VISITS[min(self.visit, len(ROOM_VISITS) - 1)]
-        if where in ("furniture", "decorations"):
-            if sub_row is None or (where == "furniture") != key.startswith("f"):
-                return self.skip(f"unexpected {where} menu")
-            if cursor != sub_row:
-                return "down" if cursor < sub_row else "up"
-            return choose(agent)
-        if where == "pick":
-            filtered = h.read8("wBuffer", 27) | h.read8("wBuffer", 28)
-            if not filtered:  # a spot picker: SPOT 1
-                self.reached.add("spot_picker")
-                return choose(agent) if cursor == 0 else "up"
-            if key is None or self.room_before is None:
-                return self.skip("unexpected pick list")
-            ids = agent.room_vendor_ids[ROOM_PICK_VENDOR.get(key, "RoomVendorPalsIds")]
-            target = room_pick_row(room_current_choice(self.room_before, key), ids,
-                                   h.read_bytes("wBuffer", 8, offset=19))
-            if target is None:
-                return self.skip("current choice not in the list")
-            row = h.read8("wBuffer", 14) + cursor  # scroll offset + window row
-            if row != target:
-                return "down" if row < target else "up"
-            self.reached.add(f"picked:{key}")
-            return choose(agent)
-        if where == "records":
-            if self.records_row >= len(ROOM_RECORDS_ROWS):
+            return self.top_button(agent, cursor)
+        task = self.tasks[self.index] if self.index < len(self.tasks) else None
+        if where == "other":
+            return self.visit_button(agent, task, cursor)
+        if task is None or task.key is None or where not in (task.menu, "pick"):
+            return "b"
+        if where == "furniture":
+            return self.toward(agent, cursor, ROOM_FURNITURE_ROWS[task.key])
+        area, first = ROOM_DECOR_AREAS[int(task.key[1:])] if task.menu == "decorations" else (-1, 0)
+        if where == "decorations":
+            self.area = cursor
+            return self.toward(agent, cursor, area)
+        if not h.read8("wBuffer", 27) | h.read8("wBuffer", 28):  # unfiltered: a SPOT picker
+            if area < 0 or self.area != area:
                 return "b"
+            self.reached.add("spot_picker")
+            return self.toward(agent, cursor, int(task.key[1:]) - first)
+        ids = agent.room_vendor_ids[ROOM_PICK_VENDOR.get(task.key, "RoomVendorPalsIds")]
+        target = room_pick_row(task.choice, ids, h.read_bytes("wBuffer", 8, offset=19))
+        if target is None:
+            self.problems.append(f"{task.name}: choice {task.choice} is not in the list")
+            self.advance()
+            return "b"
+        row = h.read8("wBuffer", 14) + cursor  # scroll offset + window row
+        self.picked = row == target
+        return self.toward(agent, row, target)
+
+    def top_button(self, agent, cursor: int) -> str:
+        self.reached.add("top_menu")
+        log_off = agent.h.read8("wMaxMenuItem")
+        if self.index < len(self.tasks) and self.opened and self.tasks[self.index].key is None:
+            self.problems.append(f"{self.tasks[self.index].name}: its menu never appeared")
+            self.advance()
+        if (self.index < len(self.tasks) and self.tasks[self.index].menu == "toggles"
+                and log_off <= ROOM_TOP_ROWS["toggles"]):
+            self.advance()  # no TOGGLES row before Johto or the Time Warp
+        if self.index >= len(self.tasks):
+            if cursor == log_off:
+                self.reached.add("log_off")
+            return self.toward(agent, cursor, log_off)
+        row = ROOM_TOP_ROWS[self.tasks[self.index].menu]
+        self.opened = cursor == row
+        return self.toward(agent, cursor, row)
+
+    def visit_button(self, agent, task: RoomTask | None, cursor: int) -> str:
+        """KEY ITEMS, RECORDS, CHALLENGES and TOGGLES: look, change nothing, leave."""
+        if (task is None or task.key is not None
+                or routine_of(agent.last_menu_caller) != ROOM_VISIT_ROUTINES[task.menu]):
+            return "b"
+        if task.menu == "records" and self.records_row < len(ROOM_RECORDS_ROWS):
             want = ROOM_RECORDS_ROWS[self.records_row]
-            if cursor != want:
-                return "down" if cursor < want else "up"
-            self.records_row += 1
-            self.reached.add(f"records:{want}")
+            if cursor == want:
+                self.records_row += 1
+                self.reached.add(f"records:{want}")
+            return self.toward(agent, cursor, want)
+        self.reached.add(task.name)
+        self.advance()
+        return "b"
+
+
+class RoomPCErrand(RoomMenuErrand):
+    """Opens every Room PC row and re-picks what the room already holds, so the
+    room must be unchanged at the end. CHALLENGES and TOGGLES are only opened
+    (changing them would change the run); KEY ITEMS likewise."""
+
+    def plan(self, agent) -> list[RoomTask]:
+        tasks = [RoomTask("key_items", "key_items")]
+        picks = [("furniture", key) for key in ROOM_FURNITURE_ROWS]
+        picks += [("decorations", f"d{slot}") for slot in live_decor_slots(self.expected)]
+        for menu, key in picks:
+            choice = room_current_choice(self.expected, key)
+            ids = agent.room_vendor_ids[ROOM_PICK_VENDOR.get(key, "RoomVendorPalsIds")]
+            if room_pick_row(choice, ids, self.owned) is None:
+                self.problems.append(f"{key}: the room shows choice {choice}, which is not owned")
+                continue
+            tasks.append(RoomTask(f"keep_{key}", menu, key, choice))
+        return tasks + [RoomTask(menu, menu) for menu in ("records", "challenges", "toggles")]
+
+
+class RoomDecorErrand(RoomMenuErrand):
+    """Redecorates with owned pieces: each furniture category that has another
+    owned choice changes, then every spot that furniture leaves gets a
+    different doll. The first doll is also removed and put back."""
+
+    def plan(self, agent) -> list[RoomTask]:
+        rng = random.Random(f"roomdecor/{agent.report.seed}/{self.run_index}")
+        tasks = room_decor_plan(self.expected, self.owned, agent.room_vendor_ids, rng)
+        if not tasks:
+            self.notes.append("nothing owned to place")
+        return tasks
+
+
+def room_decor_plan(state: list[int], owned: list[int], ids: dict[str, list[int]], rng) -> list[RoomTask]:
+    """Furniture first (it decides the live spots), then dolls."""
+    def choices(key: str) -> list[int]:
+        pieces = ids[ROOM_PICK_VENDOR.get(key, "RoomVendorPalsIds")]
+        now = room_current_choice(state, key)
+        return [index for index, piece in enumerate(pieces, 1) if is_owned(owned, piece) and index != now]
+    tasks = []
+    for key in ROOM_FURNITURE_ROWS:
+        options = choices(key)
+        if options:
+            choice = rng.choice(options)
+            tasks.append(RoomTask(f"furnish_{key}", "furniture", key, choice))
+            state = room_with_choice(state, key, choice)
+    removed = False
+    for slot in live_decor_slots(state):
+        key = f"d{slot}"
+        options = choices(key)
+        if not options:
+            continue
+        choice = rng.choice(options)
+        tasks.append(RoomTask(f"place_{key}", "decorations", key, choice))
+        if not removed:
+            removed = True
+            tasks += [RoomTask("remove_doll", "decorations", key, 0),
+                      RoomTask("replace_doll", "decorations", key, choice)]
+        state = room_with_choice(state, key, choice)
+    return tasks
+
+
+# The Credit Exchange's room vendor (custom_functions/room_vendor.asm).
+ROOM_SHOP_CATEGORIES = ("Top", "Middle", "Desk", "Plant", "Pals")  # its menu rows
+ROOM_SHOP_PALS = ROOM_SHOP_CATEGORIES.index("Pals")
+ROOM_SHOP_PURCHASES = 3  # per errand
+
+
+@dataclass(frozen=True)
+class RoomPiece:
+    category: int  # menu row
+    row: int  # list row
+    piece: int  # owned bit
+    price: int  # credits
+
+
+def room_catalog(root: Path) -> list[RoomPiece]:
+    """Every piece on sale, from the vendor's *Ids and *Prices tables."""
+    ids = room_vendor_ids(root)
+    prices: dict[str, list[int]] = {}
+    current = None
+    for line in (root / "custom_functions/room_vendor.asm").read_text(encoding="utf-8").splitlines():
+        line = line.split(";", 1)[0].strip()
+        label = re.match(r"^RoomVendor(\w+)Prices:", line)
+        price = re.match(r"^bcd2\s+(\d+)$", line)
+        if label:
+            current = label.group(1)
+            prices[current] = []
+        elif price and current:
+            prices[current].append(int(price.group(1)))
+        elif line:
+            current = None
+    catalog = []
+    for category, name in enumerate(ROOM_SHOP_CATEGORIES):
+        pieces = ids[f"RoomVendor{name}Ids"]
+        if len(pieces) != len(prices[name]):
+            raise ValueError(f"{name}: {len(pieces)} pieces but {len(prices[name])} prices")
+        catalog += [RoomPiece(category, row, piece, price)
+                    for row, (piece, price) in enumerate(zip(pieces, prices[name]))]
+    return catalog
+
+
+def room_shop_plan(catalog: list[RoomPiece], credits: int, owned: list[int], rng) -> list[tuple[str, RoomPiece]]:
+    """The counter's work in order: the refusals this balance allows (already
+    owned, too dear), a NO and a B at the confirmation, purchases, then the
+    first purchase again, which must now be refused."""
+    tries = []
+    unowned = [piece for piece in catalog if not is_owned(owned, piece.piece)]
+    held = [piece for piece in catalog if is_owned(owned, piece.piece)]
+    if held:
+        tries.append(("owned", rng.choice(held)))
+    dear = [piece for piece in unowned if piece.price > credits]
+    if dear:
+        tries.append(("too_dear", rng.choice(dear)))
+    affordable = [piece for piece in unowned if piece.price <= credits]
+    if affordable:
+        tries += [("decline", rng.choice(affordable)), ("cancel", rng.choice(affordable))]
+    bought: list[RoomPiece] = []
+    while affordable and len(bought) < ROOM_SHOP_PURCHASES:
+        # Furniture, then a doll, then either: both kinds reach the Dorm.
+        wanted = [piece for piece in affordable if (piece.category == ROOM_SHOP_PALS) == (len(bought) == 1)]
+        piece = rng.choice(affordable if len(bought) > 1 else wanted or affordable)
+        bought.append(piece)
+        tries.append(("buy", piece))
+        credits -= piece.price
+        affordable = [other for other in affordable if other.price <= credits and other not in bought]
+    if bought:
+        tries.append(("owned", bought[0]))
+        left = [piece for piece in unowned if piece not in bought and piece.price > credits]
+        if left and not dear:
+            tries.append(("too_dear", rng.choice(left)))
+    return tries
+
+
+def read_credits(h) -> int:
+    """wPlayerCoins, two BCD bytes."""
+    high, low = h.read_bytes("wPlayerCoins", 2)
+    return int(f"{high:02x}{low:02x}")
+
+
+class RoomShopErrand(DirectedErrand):
+    """The Credit Exchange's room vendor: room_shop_plan's tries, then out.
+
+    After each try the list is back on screen, and the balance and all 64
+    owned bits must be exactly what that try allows: a purchase takes the price
+    and sets one bit; a refusal, a NO or a B changes nothing. A refusal must
+    also never reach the confirmation box, and a purchase must."""
+
+    BUDGET = 1500
+    OFFERED = ("decline", "cancel", "buy")  # tries that reach the YES/NO box
+
+    def __post_init__(self):
+        self.tries: list[tuple[str, RoomPiece]] = []
+        self.index = 0
+        self.category = -1  # the category row last opened
+        self.picked = self.prompted = False
+        self.credits = 0
+        self.owned: list[int] = []
+        self.problems: list[str] = []
+
+    def begin(self, agent) -> None:
+        self.credits, self.owned = read_credits(agent.h), room_owned(agent.h)
+        rng = random.Random(f"roomshop/{agent.report.seed}/{self.run_index}")
+        self.tries = room_shop_plan(agent.room_catalog, self.credits, self.owned, rng)
+        self.notes.append(f"{self.credits} credits")
+
+    def contract_violations(self, after: dict[str, object]) -> list[str]:
+        if combined_mons(after) != combined_mons(self.before):  # an empty party is normal here
+            return ["party+box mon records changed"]
+        return []
+
+    def check_state(self, agent, what: str) -> bool:
+        credits, owned = read_credits(agent.h), room_owned(agent.h)
+        good = True
+        if credits != self.credits:
+            self.problems.append(f"{what}: {credits} credits, expected {self.credits}")
+            good = False
+        if owned != self.owned:
+            changed = [piece for piece in range(64) if is_owned(owned, piece) != is_owned(self.owned, piece)]
+            self.problems.append(f"{what}: owned bits {changed} are not as expected")
+            good = False
+        self.credits, self.owned = credits, owned  # report each fault once
+        return good
+
+    def settle(self, agent) -> None:
+        act, piece = self.tries[self.index]
+        what = f"{act} piece {piece.piece} at {piece.price}"
+        if act == "buy":
+            self.credits -= piece.price
+            self.owned = list(self.owned)
+            self.owned[piece.piece >> 3] |= 1 << (piece.piece & 7)
+        good = self.check_state(agent, what)
+        if self.prompted != (act in self.OFFERED):
+            self.problems.append(f"{what}: the confirmation box was {'shown' if self.prompted else 'not shown'}")
+            good = False
+        if good:
+            self.reached.add(act)
+            if act == "buy":
+                self.notes.append(f"bought piece {piece.piece} for {piece.price}")
+        self.index += 1
+        self.picked = self.prompted = False
+
+    def extra_violations(self, agent) -> list[str]:
+        if self.index < len(self.tries):
+            self.problems.append("unfinished: " + ", ".join(act for act, _ in self.tries[self.index:]))
+        self.check_state(agent, "on leaving")
+        return self.problems
+
+    def button(self, agent) -> str:
+        if not agent.last_wait_caller.startswith("HandleMenuInput"):
+            return "a"
+        cursor = agent.h.read8("hCurrentMenuItem")
+        routine = routine_of(agent.last_menu_caller)
+        if routine == "DisplayTwoOptionMenu":
+            act = self.tries[self.index][0] if self.picked and self.index < len(self.tries) else ""
+            self.prompted = True
+            if act == "cancel":
+                return "b"
+            want = YES if act == "buy" else NO
+            return choose(agent) if cursor == want else ("down" if cursor < want else "up")
+        if routine not in ("RoomVendorMenu", "RoomDrawPickList"):
+            return "b"
+        if self.picked:
+            self.settle(agent)
+        target = self.tries[self.index][1] if self.index < len(self.tries) else None
+        if routine == "RoomVendorMenu":
+            self.reached.add("vendor_menu")
+            if target is None:
+                return "b"
+            self.category = cursor
+            if cursor == target.category:
+                return choose(agent)
+            return "down" if cursor < target.category else "up"
+        if target is None or target.category != self.category:
+            return "b"
+        row = agent.h.read8("wBuffer", 14) + cursor  # scroll offset + window row
+        if row == target.row:
+            self.picked = True
             return choose(agent)
-        return "b"  # PlayerPC (KEY ITEMS), TOGGLES, anything else: leave it unchanged
+        return "down" if row < target.row else "up"
 
 
 ERRAND_CLASSES = {"pc": BridgePCErrand, "rental": RentalErrand, "rental_forest": ForestRentalErrand,
-                  "lobby": LobbyNPCErrand, "roompc": RoomPCErrand}
+                  "lobby": LobbyNPCErrand, "roompc": RoomPCErrand, "roomshop": RoomShopErrand,
+                  "roomdecor": RoomDecorErrand}
 # Flag kinds that also enable internal kinds.
 IMPLIED_KINDS = {"rental": ("rental_forest",)}
 

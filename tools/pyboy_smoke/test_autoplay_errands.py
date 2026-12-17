@@ -1,5 +1,6 @@
 """Directed errands (FOLLOWUPS #87): flag, source tables, roster contract."""
 from pathlib import Path
+import random
 from types import SimpleNamespace
 import unittest
 
@@ -237,58 +238,262 @@ class RoomTablesTest(unittest.TestCase):
         self.assertIsNone(errands.room_pick_row(2, ids, owned))  # piece 1 not owned
 
 
-class RoomPCErrandTest(unittest.TestCase):
-    TOP = ("HandleMenuInput_+$12", "RoomPC.descTableSet+$8")
-    FURNITURE = ("HandleMenuInput_+$12", "RoomFurnitureMenu+$40")
-    PICK = ("HandleMenuInput_+$12", "RoomDrawPickList.noDescriptions+$3")
-    OTHER = ("HandleMenuInput_+$12", "PlayerPC.loop+$10")
+class FakeRoom:
+    """The Room PC's menus and the vendor's, as the errands see them: a routine
+    name per screen, the cursor, and the saved bytes a choice writes. `fault`
+    breaks one rule, to prove the errand's own checks notice."""
 
-    def setUp(self):
-        self.agent = fake_agent(hCurrentMenuItem=0, wMaxMenuItem=4, wBuffer=bytearray(32))
-        self.agent.room_vendor_ids = errands.room_vendor_ids(ROOT)
-        self.errand = errands.RoomPCErrand(kind="roompc", run_index=1, start_frame=0, before={})
-        self.errand.room_before = [0, 0x01] + [0] * 8  # LONG DESK at the PC, the rest default
+    def __init__(self, state, owned, credits=0, toggles=False, fault=""):
+        self.state, self.owned, self.credits, self.fault = list(state), list(owned), credits, fault
+        self.ids = errands.room_vendor_ids(ROOT)
+        self.catalog = errands.room_catalog(ROOT)
+        self.log_off = 6 if toggles else 5
+        self.stack, self.cursor, self.closed = [("RoomPC", None)], 0, False
 
-    def press(self, screen, cursor=0):
-        self.agent.last_wait_caller, self.agent.last_menu_caller = screen
-        self.agent.h.set("hCurrentMenuItem", cursor)
-        return self.errand.next_button(self.agent)
+    def rows(self):
+        kind, data = self.stack[-1]
+        if kind == "RoomPC":
+            return self.log_off + 1
+        if kind == "pick":
+            return len(self.visible(data))
+        return {"RoomFurnitureMenu": 4, "RoomDecorationsMenu": 5, "spots": 3, "RoomRecordsMenu": 5,
+                "RoomVendorMenu": 5, "DisplayTwoOptionMenu": 2}.get(kind) or (
+                    len([p for p in self.catalog if p.category == data]) if kind == "shelf" else 3)
 
-    def test_key_items_then_the_desk_is_re_picked_where_it_is(self):
-        self.assertEqual(self.press(self.TOP, 0), "a")  # KEY ITEMS
-        self.assertEqual(self.press(self.OTHER), "b")  # PlayerPC: leave it
-        self.assertEqual(self.press(self.TOP, 0), "down")  # back: KEY ITEMS done, on to FURNITURE
-        self.assertIn("key_items", self.errand.reached)
-        self.assertEqual(self.press(self.TOP, 1), "a")
-        self.assertEqual(self.press(self.FURNITURE, 0), "a")  # PC is the furniture menu's row 0
-        memory = self.agent.h
-        memory.set("wBuffer", 1, offset=27)  # a filtered list
-        memory.set("wBuffer", 0x01, offset=19 + 1)  # owns piece 8, the LONG DESK
-        self.assertEqual(self.press(self.PICK, 0), "down")  # row 0 is DESK: not the current choice
-        self.assertEqual(self.press(self.PICK, 1), "a")
-        self.assertIn("picked:f_pc", self.errand.reached)
+    def visible(self, key):
+        ids = self.ids[errands.ROOM_PICK_VENDOR.get(key, "RoomVendorPalsIds")]
+        return [0] + [i for i, piece in enumerate(ids, 1) if errands.is_owned(self.owned, piece)]
 
-    def test_spot_picker_takes_spot_one(self):
-        self.errand.visit = 9  # decor_pc
-        self.errand.entered = True
-        self.errand.visit_presses = 0
-        self.assertEqual(self.press(self.PICK, 0), "a")  # unfiltered: wBuffer + 27/28 are 0
-        self.assertIn("spot_picker", self.errand.reached)
+    def open(self, kind, data=None):
+        self.stack.append((kind, data))
+        self.cursor = 0
 
-    def test_toggles_row_is_skipped_when_absent_and_log_off_is_last(self):
-        self.errand.visit = 11  # toggles
-        self.assertEqual(self.press(self.TOP, 0), "down")  # wMaxMenuItem 4: LOG OFF is row 4
-        self.assertEqual(self.press(self.TOP, 4), "a")
-        self.assertIn("log_off", self.errand.reached)
+    def press(self, button):
+        kind, data = self.stack[-1]
+        if button in ("up", "down"):
+            self.cursor = max(0, min(self.rows() - 1, self.cursor + (1 if button == "down" else -1)))
+        elif button == "b" or (kind == "RoomPC" and self.cursor == self.log_off):
+            self.stack.pop()
+            self.cursor = 0
+            self.closed = not self.stack
+        elif kind == "RoomPC":
+            self.open(("PlayerPCMenu", "RoomFurnitureMenu", "RoomDecorationsMenu", "RoomRecordsMenu",
+                       "RunChallengesMenu", "RogueGroupToggleMenu")[self.cursor])
+        elif kind == "RoomFurnitureMenu":
+            self.open("pick", ("f_pc", "f_top", "f_mid", "f_bot")[self.cursor])
+        elif kind == "RoomDecorationsMenu":
+            live = errands.live_decor_slots(self.state)
+            slots = [slot for slot in live if errands.ROOM_DECOR_AREAS[slot][0] == self.cursor]
+            self.open("spots", slots) if len(slots) > 1 else self.open("pick", f"d{slots[0]}")
+        elif kind == "spots":
+            self.open("pick", f"d{data[self.cursor]}")
+        elif kind == "pick":
+            choice = self.visible(data)[self.cursor]
+            if self.fault != "lost write":
+                self.state = errands.room_with_choice(self.state, data, choice)
+            if self.fault == "neighbour":
+                self.state[9] ^= 1
+            self.stack.pop()
+            self.cursor = 0
+        elif kind == "RoomVendorMenu":
+            self.open("shelf", self.cursor)
+        elif kind == "shelf":
+            piece = next(p for p in self.catalog if p.category == data and p.row == self.cursor)
+            held = errands.is_owned(self.owned, piece.piece) and self.fault != "resells"
+            if not held and piece.price <= self.credits:
+                self.open("DisplayTwoOptionMenu", piece)
+        elif kind == "DisplayTwoOptionMenu":
+            bought = self.cursor == 0 or self.fault == "charges on NO"
+            self.stack.pop()
+            self.cursor = 0
+            if bought:
+                self.credits -= data.price + (self.fault == "wrong price")
+                bit = data.piece ^ (self.fault == "wrong bit")
+                self.owned[bit >> 3] |= 1 << (bit & 7)
 
-    def test_an_unknown_choice_backs_out_instead_of_picking(self):
-        self.errand.visit, self.errand.entered = 1, True  # furniture_pc, in progress
-        self.errand.room_before = [0, 0x01] + [0] * 8
-        self.agent.h.set("wBuffer", 1, offset=27)  # filtered, but nothing owned
-        self.assertEqual(self.press(self.PICK, 0), "b")
-        self.assertEqual(self.press(self.TOP, 0), "down")
-        self.assertNotIn("furniture_pc", self.errand.reached)
-        self.assertTrue(self.errand.notes)
+    def read8(self, label, offset=0):
+        kind = self.stack[-1][0] if self.stack else None
+        if label == "hCurrentMenuItem":
+            return self.cursor
+        if label == "wMaxMenuItem":
+            return self.rows() - 1
+        if label == "wBuffer" and offset in (27, 28):
+            return int(kind == "pick")
+        if label == "wBuffer" and offset == 14:
+            return 0
+        if label == "hCurMap":
+            return 1  # not the Dorm: the view is checked against the ROM, not here
+        raise AssertionError((label, offset))
+
+    def read_bytes(self, label, length, offset=0):
+        if label == "wPlayerCoins":
+            text = f"{self.credits:04d}"
+            return [int(text[:2], 16), int(text[2:], 16)]
+        return self.owned[:length]  # wBuffer + 19: the list's owned snapshot
+
+
+class RoomErrandCase(unittest.TestCase):
+    EMPTY = [0] * 10
+    NOTHING, EVERYTHING = [0] * 8, [0xFF] * 7 + [0x3F]
+
+    def drive(self, kind, room, screen):
+        """Play the errand against the fake menus; returns (errand, violations)."""
+        room.stack = [(screen, None)]
+        agent = SimpleNamespace(h=room, last_wait_caller="", last_menu_caller="", dorm=0,
+                                room_vendor_ids=room.ids, room_catalog=room.catalog,
+                                report=SimpleNamespace(seed=1))
+        saved = errands.room_state, errands.room_owned
+        errands.room_state, errands.room_owned = (lambda h: list(h.state)), (lambda h: list(h.owned))
+        try:
+            errand = errands.ERRAND_CLASSES[kind](kind=kind, run_index=2, start_frame=0, before={})
+            errand.begin(agent)
+            while not room.closed:
+                name = {"pick": "RoomDrawPickList", "spots": "RoomDrawPickList",
+                        "shelf": "RoomDrawPickList"}.get(room.stack[-1][0], room.stack[-1][0])
+                agent.last_wait_caller, agent.last_menu_caller = "HandleMenuInput_+$12", name + ".input+$3"
+                room.press(errand.next_button(agent))
+                self.assertLess(errand.presses, errand.BUDGET)
+            return errand, errand.extra_violations(agent)
+        finally:
+            errands.room_state, errands.room_owned = saved
+
+
+class RoomPCErrandTest(RoomErrandCase):
+    def test_every_row_is_visited_and_the_room_is_unchanged(self):
+        state = [0x05 | 0x20 | 0x80, 0x03, 4, 0, 7, 1, 2, 3, 9, 10]  # tables and a long desk: every spot live
+        room = FakeRoom(state, self.EVERYTHING, toggles=True)
+        errand, violations = self.drive("roompc", room, "RoomPC")
+        self.assertEqual(violations, [])
+        self.assertEqual(room.state, state)
+        picked = {step for step in errand.reached if step.startswith("picked:")}
+        self.assertEqual(picked, {f"picked:{key}" for key in
+                                  ("f_pc", "f_top", "f_mid", "f_bot", *(f"d{n}" for n in range(8)))})
+        self.assertLessEqual({"key_items", "records:0", "records:1", "challenges", "toggles",
+                              "spot_picker", "log_off"}, errand.reached)
+
+    def test_toggles_is_skipped_when_absent(self):
+        errand, violations = self.drive("roompc", FakeRoom(self.EMPTY, self.NOTHING), "RoomPC")
+        self.assertEqual(violations, [])
+        self.assertNotIn("toggles", errand.reached)
+        self.assertIn("challenges", errand.reached)
+
+    def test_a_menu_it_does_not_know_is_not_counted(self):
+        # The fault this errand had until 2026-12-16: an unrecognized submenu
+        # got B, and the visit was still reported as reached.
+        saved = dict(errands.ROOM_VISIT_ROUTINES)
+        errands.ROOM_VISIT_ROUTINES["challenges"] = "Renamed"
+        try:
+            errand, violations = self.drive("roompc", FakeRoom(self.EMPTY, self.NOTHING), "RoomPC")
+        finally:
+            errands.ROOM_VISIT_ROUTINES.update(saved)
+        self.assertNotIn("challenges", errand.reached)
+        self.assertTrue(any("challenges" in problem for problem in violations), violations)
+
+    def test_a_piece_on_show_that_is_not_owned_is_reported(self):
+        room = FakeRoom([0x05, 0] + [0] * 8, self.NOTHING)
+        _, violations = self.drive("roompc", room, "RoomPC")
+        self.assertIn("f_top: the room shows choice 5, which is not owned", violations)
+
+
+class RoomDecorErrandTest(RoomErrandCase):
+    def test_changes_everything_owned(self):
+        room = FakeRoom(self.EMPTY, self.EVERYTHING)
+        errand, violations = self.drive("roomdecor", room, "RoomPC")
+        self.assertEqual(violations, [])
+        self.assertLessEqual({"furnish_f_pc", "furnish_f_top", "furnish_f_mid", "furnish_f_bot",
+                              "remove_doll", "replace_doll", "log_off"}, errand.reached)
+        for slot in errands.live_decor_slots(room.state):
+            self.assertTrue(room.state[2 + slot], f"slot {slot} is empty")
+
+    def test_nothing_owned_just_logs_off(self):
+        errand, violations = self.drive("roomdecor", FakeRoom(self.EMPTY, self.NOTHING), "RoomPC")
+        self.assertEqual(violations, [])
+        self.assertEqual(errand.notes, ["nothing owned to place"])
+
+    def test_a_lost_or_misplaced_write_is_reported(self):
+        for fault in ("lost write", "neighbour"):
+            with self.subTest(fault):
+                _, violations = self.drive("roomdecor", FakeRoom(self.EMPTY, self.EVERYTHING, fault=fault), "RoomPC")
+                self.assertTrue(violations)
+
+    def test_choice_codec_round_trips_and_touches_one_field(self):
+        base = [0xB5, 0x03, *range(1, 9)]
+        for key, count in (("f_top", 10), ("f_mid", 6), ("f_pc", 2), ("f_bot", 3), ("d0", 46), ("d7", 46)):
+            for choice in range(count):
+                after = errands.room_with_choice(base, key, choice)
+                self.assertEqual(errands.room_current_choice(after, key), choice)
+                for other in ("f_top", "f_mid", "f_pc", "f_bot", *(f"d{n}" for n in range(8))):
+                    if other != key:
+                        self.assertEqual(errands.room_current_choice(after, other),
+                                         errands.room_current_choice(base, other), (key, choice, other))
+
+
+class RoomShopErrandTest(RoomErrandCase):
+    def shop(self, credits=60, owned=None, fault=""):
+        return self.drive("roomshop", FakeRoom(self.EMPTY, owned or self.NOTHING, credits, fault=fault),
+                          "RoomVendorMenu")
+
+    def test_buys_and_is_refused(self):
+        errand, violations = self.shop()
+        self.assertEqual(violations, [])
+        self.assertLessEqual({"decline", "cancel", "buy", "owned"}, errand.reached)
+
+    def test_no_credits_means_only_a_refusal(self):
+        errand, violations = self.shop(credits=2)
+        self.assertEqual(violations, [])
+        self.assertEqual(errand.reached, {"vendor_menu", "too_dear"})
+
+    def test_everything_owned_means_only_a_refusal(self):
+        errand, violations = self.shop(owned=self.EVERYTHING)
+        self.assertEqual(violations, [])
+        self.assertEqual(errand.reached, {"vendor_menu", "owned"})
+
+    def test_each_fault_is_reported(self):
+        for fault in ("wrong price", "wrong bit", "charges on NO", "resells"):
+            with self.subTest(fault):
+                self.assertTrue(self.shop(fault=fault)[1])
+
+    def test_catalog_matches_the_source(self):
+        catalog = errands.room_catalog(ROOT)
+        self.assertEqual(len(catalog), 62)
+        self.assertEqual(sorted(piece.piece for piece in catalog), list(range(62)))
+        self.assertTrue(all(5 <= piece.price <= 50 for piece in catalog))
+
+    def test_plan_never_overspends(self):
+        catalog = errands.room_catalog(ROOT)
+        for seed in range(200):
+            credits = seed % 70
+            plan = errands.room_shop_plan(catalog, credits, self.NOTHING, random.Random(seed))
+            bought = [piece for act, piece in plan if act == "buy"]
+            self.assertLessEqual(sum(piece.price for piece in bought), credits)
+            self.assertEqual(len(set(bought)), len(bought))
+
+
+class SpecialTrainersTest(unittest.TestCase):
+    def agent(self, **labels):
+        agent = AutoplayAgent.__new__(AutoplayAgent)
+        agent.h = FakeMemory(**labels)
+        agent.miniboss_offer = (0x30, 4, 7, 3)
+        agent.miniboss_names = {1: "RIVAL", 2: "GIOVANNI", 3: "KARATE", 4: "RED", 5: "GREEN"}
+        agent.money_match_active = 0x80
+        agent.specials = {"offered": [], "fought": [], "champion": None}
+        return agent
+
+    def test_offer_decoding(self):
+        for flags, count, expected in ((0x00, 0x80, []), (0x10, 0, ["RIVAL"]), (0x30, 0, ["KARATE"]),
+                                       (0x10, 0x80, ["RED"]), (0x20, 0x83, ["GREEN"])):
+            agent = self.agent(wRogueFlagsBitfield=flags, wMiniBossCount=count)
+            agent.note_miniboss_offer()
+            self.assertEqual(agent.specials["offered"], expected)
+
+    def test_only_a_resident_lass_is_the_cup_lass(self):
+        for state, name, expected in ((0xC0, "LASS", ["CUP_LASS"]), (0, "LASS", []),
+                                      (0, "RED_MINIBOSS", ["RED_MINIBOSS"]), (0, "BROCK", []),
+                                      (0, "GREEN_CHAMPION", ["GREEN_CHAMPION"])):
+            agent = self.agent(wMoneyMatchState=state)
+            agent.last_opponent = name
+            agent.note_special_battle()
+            self.assertEqual(agent.specials["fought"], expected)
 
 
 if __name__ == "__main__":

@@ -3,7 +3,6 @@ import json
 from pathlib import Path
 import unittest
 
-import autoplay
 from audio_trace import PyBoyAudioTrace
 from harness import RedRogueHarness
 import integration_endless_journey as endless
@@ -40,7 +39,7 @@ class LaterCircuitAudioIntegrationTest(unittest.TestCase):
     def play_on_harness(self,seed):
         h=self.h
         self.seed=seed  # journey() reads self.seed for its agent, as the endless test's prepare() sets it
-        autoplay.boot(h,seed,battle_count=73,difficulty='VERY_EASY')
+        self.fixture_levels=endless.boot_champion_party(h,seed)  # likewise read by journey()
         h.set_event(endless.EVENTS['EVENT_AI_DEFEATED'])
         h.write8('wWarpEntries',0,2)
         h.write8('wWarpEntries',endless.MAPS['HALL_OF_FAME'],3)
@@ -57,8 +56,7 @@ class LaterCircuitAudioIntegrationTest(unittest.TestCase):
             trace.attach(label,event(kind))
         try:  # close() is idempotent; the finally only matters when this block raises
             agent=endless.EndlessJourneyIntegrationTest.journey(self,True,target_continuations=2)
-            if (agent.report.outcome=='incomplete' and agent.report.runs
-                    and agent.report.runs[-1]['outcome']=='blackout' and not agent.checks.crash
+            if (agent.report.outcome=='blackout' and not agent.checks.crash
                     and not h.hook_errors and not agent.checks.anomalies):
                 return False
             self.assertEqual(agent.report.outcome,'completed',agent.report.detail)

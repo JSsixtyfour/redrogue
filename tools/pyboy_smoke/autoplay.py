@@ -339,6 +339,7 @@ class AutoplayAgent:
         self.directed: autoplay_errands.DirectedErrand | None = None
         self.directed_attempts: dict[tuple[str, int], int] = {}  # (kind, run) -> attempts started
         self.rest_house_entered_run = -1  # the run whose forest rest house the rental errand entered
+        self.exchange_trip_run = self.decor_trip_run = -1  # likewise: roomshop's and roomdecor's detours
         self.directed_log: list[dict[str, object]] = []
 
         self.rules = benchmark_policies.load_rules(ROOT)
@@ -391,9 +392,21 @@ class AutoplayAgent:
         if "lobby" in errands:
             self.lobby_target_text = {target: lobby_text_id(name)
                                       for target, name in autoplay_errands.LOBBY_TARGETS.items()}
-        if "roompc" in errands:
+        if errands & {"roompc", "roomdecor"}:
             self.room_vendor_ids = autoplay_errands.room_vendor_ids(ROOT)
             self.dorm_pc_text = autoplay_errands.map_text_id(ROOT, "scripts/SilphCoDorm.asm", "TEXT_SILPHCODORM_PC")
+        if "roomshop" in errands:
+            self.room_catalog = autoplay_errands.room_catalog(ROOT)
+            self.room_vendor_text = autoplay_errands.map_text_id(
+                ROOT, "scripts/CreditExchange.asm", "TEXT_CREDITEXCHANGE_VENDOR_3")
+        # Who was met this run, for the report: mini-bosses offered at a lobby
+        # door, special trainers fought, the Champion in the last room.
+        self.miniboss_names = {ram[f"MINIBOSS_{name}"]: name
+                               for name in ("RIVAL", "GIOVANNI", "KARATE", "RED", "GREEN")}
+        self.miniboss_offer = (ram["MINIBOSS_TYPE_MASK"], ram["MINIBOSS_TYPE_SHIFT"],
+                               ram["BIT_MINIBOSS_OFFER_EXT"], ram["MINIBOSS_EXT_TYPE_BASE"])
+        self.money_match_active = 1 << ram["BIT_MONEY_MATCH_ACTIVE"]
+        self.specials: dict[str, object] = {"offered": [], "fought": [], "champion": None}
         self.directed_targets: dict[tuple[str, int], set[str]] = {}  # (kind, run) -> targets attempted
 
         # Written by hooks.
@@ -510,8 +523,9 @@ class AutoplayAgent:
         if self.directed is not None:  # who polls: a directed errand's screen context
             self.last_wait_caller = self.caller_label()
 
-    def caller_label(self) -> str:
-        sp = self.h.pyboy.register_file.SP
+    def caller_label(self, offset: int = 0) -> str:
+        """The label of the return address `offset` bytes down the stack."""
+        sp = self.h.pyboy.register_file.SP + offset
         ret = self.mem[sp] | self.mem[sp + 1] << 8
         bank = 0 if ret < 0x4000 else self.h.read8("hLoadedROMBank")
         return self.h.symbols.nearest(bank, ret) or f"{bank:02x}:{ret:04x}"
@@ -521,7 +535,7 @@ class AutoplayAgent:
 
     def _on_menu(self, _context) -> None:
         self.last_ui_frame = self.menu_frame = self.h.pyboy.frame_count
-        sp = self.h.pyboy.register_file.SP
+        sp = self.h.pyboy.register_file.SP + self.room_menu_offset()
         ret = self.mem[sp] | self.mem[sp + 1] << 8
         bank = 0 if ret < 0x4000 else self.h.read8("hLoadedROMBank")
         self.last_menu_caller = self.h.symbols.nearest(bank, ret) or f"{bank:02x}:{ret:04x}"
@@ -1253,7 +1267,9 @@ class AutoplayAgent:
             # The selection is locked for the whole run, so its value here is
             # the one the run played with; a lost --challenges write shows as 0.
             "challenges": challenge_mask(self.h),
+            "specials": self.specials,
         }
+        self.specials = {"offered": [], "fought": [], "champion": None}
         if outcome == "blackout":
             record["lost_to"] = self.last_opponent
         self.report.runs.append(record)
@@ -1383,6 +1399,7 @@ class AutoplayAgent:
             if self.h.read8("wIsTrainerBattle"):
                 opponent = self.h.read8("wCurOpponent")
                 self.last_opponent = self.trainer_names.get(opponent, str(opponent))
+                self.note_special_battle()
             else:
                 species = self.h.read8("wEnemyMonSpecies2")
                 self.last_opponent = "wild " + self.species_names.get(species, str(species))
@@ -1400,6 +1417,22 @@ class AutoplayAgent:
             if self.errand is not None and self.errand["kind"] == "battle":
                 self.end_errand("battle over")
         self.in_battle = in_battle
+
+    def note_special_battle(self) -> None:
+        """Mini-bosses, Champions and the Cup Lass (a LASS on the Money Match path)."""
+        name = self.last_opponent
+        if name == "LASS" and self.h.read8("wMoneyMatchState") & self.money_match_active:
+            name = "CUP_LASS"
+        if name == "CUP_LASS" or name.endswith(("_MINIBOSS", "_CHAMPION")):
+            self.specials["fought"].append(name)
+
+    def note_miniboss_offer(self) -> None:
+        """On leaving the lobby: the mini-boss its doors offered (MiniBossGetOffer's packing)."""
+        mask, shift, ext_bit, ext_base = self.miniboss_offer
+        kind = (self.h.read8("wRogueFlagsBitfield") & mask) >> shift
+        if kind:  # 0 = nothing offered
+            kind += ext_base * (self.h.read8("wMiniBossCount") >> ext_bit & 1)
+            self.specials["offered"].append(self.miniboss_names.get(kind, str(kind)))
 
     def record_ai_battle(self, result: int) -> None:
         # wBattleResult stays 0 on a blackout (that path never writes it), so a
@@ -1442,6 +1475,15 @@ class AutoplayAgent:
         self.checks.on_map_change()
         if self.directed_kinds and current_map == getattr(self, "rest_house", None):
             self.rest_house_entered_run = len(self.report.runs)
+        if current_map == self.credit_exchange:
+            self.exchange_trip_run = len(self.report.runs)
+        elif current_map == self.dorm and previous == self.silph_b1f:
+            self.decor_trip_run = len(self.report.runs)
+        if previous == self.lobby_map:
+            self.note_miniboss_offer()
+        if current_map == self.champions_room:
+            champion = self.h.read8("wRunChampion") + self.opp_id_offset
+            self.specials["champion"] = self.trainer_names.get(champion, str(champion))
         if current_map == self.credit_exchange:
             self.exchange_visited = True
             self.errand_target = False
@@ -1836,9 +1878,17 @@ class AutoplayAgent:
             # clerk the default A answers forever, a gambler's money match)
             # are not this errand's, so leave once it is done.
             return directed + self.exit_goals()
+        if "roomshop" in self.directed_kinds and not self.profile and self.h.read8("hCurMap") == self.credit_exchange:
+            return directed + self.exit_goals()  # entered only to shop
         return directed + self.room_goal_groups(grid)
 
     # ------------------------------------------------------- directed errands
+
+    def room_menu_offset(self) -> int:
+        """Stack bytes to skip to name a menu's caller. RoomRunMenu runs the
+        Dorm's and the room vendor's menus and pushes nothing before its call,
+        so the next word is the menu itself. 0 outside a directed errand."""
+        return 2 if self.directed is not None and self.caller_label().startswith("RoomRunMenu") else 0
 
     def directed_due(self, kind: str) -> bool:
         return (kind in self.directed_kinds and self.directed is None
@@ -1894,10 +1944,30 @@ class AutoplayAgent:
                             if slot is not None else None)
                 if goal is not None and goal.spots:
                     goals.append(goal)
-        if current == self.dorm and self.directed_due("roompc"):
-            goal = self.directed_sign_goal(grid, self.dorm_pc_text, "roompc")
+        runs = len(self.report.runs)
+        # Shopping, then decorating with what was bought, between runs: the
+        # Dorm's own visit comes before the shop, so it takes a walk back.
+        shopped = "roomshop" not in self.directed_kinds or self.exchange_trip_run == runs
+        if current == self.dorm:
+            for kind in ("roompc", "roomdecor"):
+                if self.directed_due(kind) and (kind == "roompc" or shopped):
+                    goal = self.directed_sign_goal(grid, self.dorm_pc_text, kind)
+                    if goal is not None and goal.spots:
+                        goals.append(goal)
+                    break
+        elif current == self.credit_exchange and self.directed_due("roomshop"):
+            goal = self.directed_sign_goal(grid, self.room_vendor_text, "roomshop")
             if goal is not None and goal.spots:
                 goals.append(goal)
+        elif current == self.silph_b1f and runs:  # before the first run the intro tour owns this map
+            destination = None
+            if self.directed_due("roomshop") and self.exchange_trip_run != runs:
+                destination = self.credit_exchange
+            elif self.directed_due("roomdecor") and shopped and self.decor_trip_run != runs:
+                destination = self.dorm
+            doors = [(x, y) for y, x, _, dest in self.h.warp_entries() if dest == destination]
+            if doors:
+                goals.append(self.warp_goal(doors, "warp_errand"))
         return goals
 
     def directed_sign_goal(self, grid: world.WalkGrid, text_id: int, label: str) -> Goal | None:

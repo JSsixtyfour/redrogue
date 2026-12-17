@@ -216,7 +216,8 @@ class ExpandedNightlyTest(unittest.TestCase):
         nightly.count_menu_exposure(
             {"menus": {"battle_menu": {"choices": 8}},
              "directed_errands": [{"errand": "pc", "reached": ["budget_exhausted"]},
-                                  {"errand": "roompc", "reached": ["top_menu"]}]},
+                                  {"errand": "roompc", "reached": ["top_menu"]},  # opened, nothing picked
+                                  {"errand": "roompc", "reached": ["top_menu", "picked:f_pc"]}]},
             [{"kind": "heal"}, {"kind": "buy"},
              {"kind": "errand", "phase": "start", "errand": "battle"},
              {"kind": "errand", "phase": "end", "errand": "battle"}], items, errands, menus)

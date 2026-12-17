@@ -103,6 +103,22 @@ class JourneyAgent(autoplay.AutoplayAgent):
         self.report.inputs.clear()
 
 
+def boot_champion_party(h, seed):
+    """Debug 2 at battle count 73 with its party at level 100; returns the levels.
+
+    The generic debug party includes level-5 members. This is a lifecycle
+    fixture, not a benchmark of that party's ability to win a circuit.
+    Let AddPartyMon generate coherent stats, experience, moves and PP."""
+    def champion_level(_context):
+        h.write8('wCurEnemyLevel', 100)
+    h.register_hook('_AddPartyMon', champion_level)
+    try:
+        autoplay.boot(h, seed, battle_count=73, difficulty='VERY_EASY')
+    finally:
+        h.unregister_hook('_AddPartyMon', champion_level)
+    return [h.read8(f'wPartyMon{i}Level') for i in range(1, 7)]
+
+
 class EndlessJourneyIntegrationTest(unittest.TestCase):
     def setUp(self):
         self.prepare(31)
@@ -115,18 +131,8 @@ class EndlessJourneyIntegrationTest(unittest.TestCase):
         self.output.mkdir(parents=True, exist_ok=True)
         self.h = RedRogueHarness(ROOT, self.output)
         self.addCleanup(self.h.close)
-        # The generic debug party includes level-5 members. This is a lifecycle
-        # fixture, not a benchmark of that party's ability to win a circuit.
-        # Let AddPartyMon generate coherent stats, experience, moves and PP.
-        def champion_level(_context):
-            self.h.write8('wCurEnemyLevel', 100)
-        self.h.register_hook('_AddPartyMon', champion_level)
-        try:
-            autoplay.boot(self.h, seed, battle_count=73, difficulty='VERY_EASY')
-        finally:
-            self.h.unregister_hook('_AddPartyMon', champion_level)
+        self.fixture_levels = boot_champion_party(self.h, seed)
         self.assertEqual(self.h.read8('wPartyCount'), 6)
-        self.fixture_levels = [self.h.read8(f'wPartyMon{i}Level') for i in range(1, 7)]
         self.assertEqual(self.fixture_levels, [100] * 6)
         self.h.set_event(EVENTS['EVENT_AI_DEFEATED'])
         # The only navigation fixture: re-point the current arrival warp to
