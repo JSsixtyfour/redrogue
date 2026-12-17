@@ -1001,6 +1001,10 @@ RoomDecorationNameTable:
 ; ============================================================
 DEF ROOM_PICK_LAST_ROW EQU 12
 DEF ROOM_LIST_PRICES   EQU 2 ; wBuffer + 29: the vendor's list, which has no descriptions
+; wBuffer offsets: where the vendor's list opens. It has no ownership filter, so the
+; filter's snapshot bytes are free.
+DEF ROOM_LIST_START_SCROLL EQU 19
+DEF ROOM_LIST_START_ROW    EQU 20
 
 RoomDrawPickList:
 	ld a, l
@@ -1013,6 +1017,14 @@ RoomDrawPickList:
 	xor a
 	ld [wBuffer + 14], a
 	ldh [hCurrentMenuItem], a
+	ld a, [wBuffer + 29]
+	cp ROOM_LIST_PRICES
+	jr nz, .fromTop
+	ld a, [wBuffer + ROOM_LIST_START_SCROLL]
+	ld [wBuffer + 14], a
+	ld a, [wBuffer + ROOM_LIST_START_ROW]
+	ldh [hCurrentMenuItem], a
+.fromTop
 	ld a, [wBuffer + 6]
 	ld c, a
 	ld a, ROOM_PICK_LAST_ROW + 1

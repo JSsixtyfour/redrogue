@@ -62,6 +62,9 @@ RoomVendorMenu::
 	call RoomRunMenu             ; custom_functions/room_pc.asm, same bank
 	jr nz, .exit
 	push af
+	xor a                        ; a category opens at its first piece
+	ld [wBuffer + ROOM_LIST_START_SCROLL], a
+	ld [wBuffer + ROOM_LIST_START_ROW], a
 .category
 	pop af
 	push af
@@ -146,6 +149,26 @@ RoomVendorCategory:
 	pop hl
 	call RoomDrawPickList
 	ret c                        ; cancelled
+	ld d, a
+	; The list comes back where it was left. On the stack: the prompts, the save and
+	; YES/NO all use wBuffer or the cursor.
+	ld a, [wBuffer + 14]
+	ld b, a
+	ldh a, [hCurrentMenuItem]
+	ld c, a
+	ld a, d
+	push bc
+	call .chosen
+	pop bc
+	ld a, b
+	ld [wBuffer + ROOM_LIST_START_SCROLL], a
+	ld a, c
+	ld [wBuffer + ROOM_LIST_START_ROW], a
+	and a                        ; carry clear: stay in this list
+	ret
+
+; a = the chosen entry. Sells it, or says why not.
+.chosen
 	ld [wBuffer + 8], a          ; category-relative index
 	ld a, [wBuffer + 12]
 	ld l, a
@@ -206,9 +229,7 @@ RoomVendorCategory:
 .notEnough
 	ld hl, .NotEnoughText
 .print
-	call PrintText
-	and a                        ; carry clear: stay in this list
-	ret
+	jp PrintText
 
 .AlreadyOwnedText:
 	text_far _RoomVendorAlreadyOwnedText

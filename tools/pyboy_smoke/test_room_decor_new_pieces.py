@@ -269,7 +269,7 @@ class RoomDecorRuntimeTest(unittest.TestCase):
         self.assertEqual(h.read_sram_bytes("sRoomDecorSlots", 1), [NUM_DECORATIONS], "WIGGLYTUFF was not stored")
         self.assertEqual(h.read8("wMenuWatchMovingOutOfBounds"), 0, "left the out-of-bounds watch on")
 
-    def test_vendor_shows_the_balance_and_every_price(self) -> None:
+    def open_vendor(self) -> None:
         """Real presses: the Dorm's exit led to the Credit Exchange, then vendor 3."""
         h = self.harness
         exchange = self.maps["CREDIT_EXCHANGE"]
@@ -308,6 +308,66 @@ class RoomDecorRuntimeTest(unittest.TestCase):
             if opened["count"] and h.read8("wMaxMenuItem") == 4:
                 break
         self.assertTrue(opened["count"], "the room vendor did not open")
+
+    def test_vendor_keeps_your_place(self) -> None:
+        h = self.harness
+        self.open_vendor()
+        for label in ("sRoomOwned", "sRoomOwnedExt"):
+            h.write_sram_bytes(label, [0] * 4)
+
+        def credit(tens: int) -> None:
+            h.write8("wPlayerCoins", 0)
+            h.write8("wPlayerCoins", tens << 4, offset=1)
+
+        def place() -> tuple[int, int, int]:
+            """Scroll, cursor row, and the row the arrow is drawn on."""
+            column = h.read_bytes("wTileMap", 360)[1::20]
+            arrows = [row for row, tile in enumerate(column) if tile == 0xED]
+            self.assertEqual(len(arrows), 1, "one arrow on the list")
+            return h.read8("wBuffer", 14), h.read8("hCurrentMenuItem"), arrows[0] - 3
+
+        def back_to_list() -> None:
+            for _ in range(20):
+                h.tick(20)
+                if h.read8("wMaxMenuItem") == 9 and h.read8("wTopMenuItemY") == 3:
+                    return
+                self.press("a", 10)
+            self.fail("the list did not come back")
+
+        for _ in range(4):
+            self.press("down")
+        self.press("a", 30)          # PALS
+        for _ in range(23):
+            self.press("down")
+        self.press("up")
+        here = place()
+        self.assertEqual(here, (14, 8, 8))
+        credit(0)
+        self.press("a", 60)          # refused: too dear
+        self.press("a", 40)
+        back_to_list()
+        self.assertEqual(place(), here, "after a refusal")
+        credit(9)
+        self.press("a", 60)
+        self.press("b", 40)          # NO
+        back_to_list()
+        self.assertEqual(place(), here, "after NO")
+        self.press("a", 60)
+        self.press("a", 240)         # YES
+        for _ in range(6):
+            if h.read8("wPlayerCoins", 1) != 0x90 and h.read8("wTopMenuItemY") == 3:
+                break
+            self.press("a", 40)
+        back_to_list()
+        self.assertNotEqual(h.read8("wPlayerCoins", 1), 0x90, "nothing was bought")
+        self.assertEqual(place(), here, "after a purchase")
+        self.press("b", 30)
+        self.press("a", 30)          # the category again, from its first piece
+        self.assertEqual(place(), (0, 0, 0))
+
+    def test_vendor_shows_the_balance_and_every_price(self) -> None:
+        h = self.harness
+        self.open_vendor()
 
         def number(column: int, row: int, width: int) -> int:
             tiles = h.read_bytes("wTileMap", width, offset=row * 20 + column)
