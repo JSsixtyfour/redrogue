@@ -135,8 +135,9 @@ class YellowLegacyOverworldSpriteContracts(unittest.TestCase):
         self.assertIn("and FORM_MASK | %00001010", follower)
         self.assertRegex(
             follower,
-            r"(?s)FollowerResolveActiveSpecies:.*?ld hl, wPartyMons\s+"
-            r"ld bc, PARTYMON_STRUCT_LENGTH\s+call AddNTimes.*?"
+            # The scan stops on the low HP byte; step back to the struct from there.
+            r"(?s)FollowerResolveActiveSpecies:.*?ld hl, wPartyMon1HP\s.*?\.found\s.*?"
+            r"ld bc, -\(MON_HP \+ 1\)[^\n]*\s+add hl, bc\s+push hl\s+"
             r"ld bc, MON_CATCH_RATE\s+add hl, bc\s+ld d, \[hl\]",
         )
 

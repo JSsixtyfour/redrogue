@@ -4,6 +4,8 @@ _RunPaletteCommand:
 	; command so menus and other non-overworld screens use their normal path.
 	ld hl, wRogueFlagsBitfield2
 	res 3, [hl]
+	xor a
+	ld [wFollowerColorLive], a ; same rule: SetPal_Overworld sets it again
 
 	call GetPredefRegisters
 	ld a, b
@@ -257,6 +259,39 @@ ApplyFormPaletteToSlot:
 	ld [hl], a
 	ret
 
+; de = mon. Returns de = its battle palette in CGBPalettes, and leaves the PAL_*
+; id in wFollowerColor. Clobbers wPokedexNum.
+GetFollowerPalette::
+	ld a, [de]
+	push de
+	call DeterminePaletteIDOutOfBattle
+	pop de
+	ld hl, wFollowerColor
+	ld [hl], a
+	xor a ; not in battle: no Transform
+	call ApplyBattleMonPalette
+	ld a, [wFollowerColor]
+	jp GetGBCBasePalAddress
+
+; Z = OBJ palette 4 is an ordinary palette. Only af changes. Safe with WRAM bank 2.
+FollowerPalActive:
+	ld a, [wFollowerColorLive]
+	and a
+	ret z
+	ld a, [wFollowerColor]
+	and a
+	ret
+
+; Writes OBJ palette 4 through rOBP0. Call with WRAM bank 2 selected.
+WriteFollowerPal:
+	call FollowerPalActive
+	ret z
+	ld de, wFollowerPalRow
+	ld a, CONVERT_OBP0
+	call DMGPalToGBCPal
+	ld a, FOLLOWER_OBJ_PAL
+	jp TransferCurOBPData
+
 SetPal_Slots:
 	ld hl, PalPacket_Slots
 	ld de, BlkPacket_Slots
@@ -301,6 +336,8 @@ SetPal_Overworld:
 	pop de ; discard the SendSGBPackets return address pushed by _RunPaletteCommand
 	ret
 .normalColors
+	ld a, 1
+	ld [wFollowerColorLive], a
 	ld hl, PalPacket_Empty
 	ld de, wPalPacket
 	ld bc, $10
@@ -990,6 +1027,7 @@ InitCGBPalettes:
 	ld a, c
 	cp 4
 	jr c, .palLoop
+	call WriteFollowerPal
 
 	ld a, 1
 	ldh [rSVBK], a
@@ -1442,6 +1480,12 @@ _UpdateGBCPal_BGP::
 	ldh [rSVBK], a
 
 	ld de, $0000	;DE is going to track the index
+	ld a, c
+	cp CONVERT_OBP1
+	jr nz, .loop
+	call FollowerPalActive
+	jr z, .loop
+	inc e ; OBJ palette 4 is the follower's: the OBP0 pass writes it
 .loop
 	ld hl, wGBCBasePalPointers
 	push de
@@ -1469,6 +1513,8 @@ _UpdateGBCPal_BGP::
 	ld a, e
 	cp NUM_ACTIVE_PALS
 	jr c, .loop
+	dec c
+	call z, WriteFollowerPal ; the OBP0 pass
 	ld a, 1
 	ldh [rSVBK], a
 	pop af
@@ -1739,6 +1785,18 @@ BufferAllPokeyellowColorsGBC:
 ;      palette index was always 0 and all four BG palettes came out identical.
 	push de ;need the value in DE for later because it holds the pal pattern like FadePal4 or something
 
+	ld a, c
+	sub 32 + FOLLOWER_OBJ_PAL * 4
+	cp 4
+	jr nc, .notFollower
+	call FollowerPalActive
+	jr z, .notFollower
+	ld hl, wFollowerPalRow
+	pop de
+	dec de ; from the rOBP1 pattern to the rOBP0 one
+	jr .gotRow
+.notFollower
+	ld a, c
 	and %00001100
 	rrca
 	rrca
@@ -1759,6 +1817,7 @@ BufferAllPokeyellowColorsGBC:
 	ld l, e
 
 	pop de ;get the pal pattern back
+.gotRow
 	ld a, [de]
 	;now put the pattern in E and make D zero
 	ld d, 0

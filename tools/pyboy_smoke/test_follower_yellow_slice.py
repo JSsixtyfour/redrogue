@@ -232,7 +232,7 @@ class YellowFollowerSliceTests(unittest.TestCase):
         self.assertRegex(
             prepare,
             r"(?s)call FollowerIsTestMap\s+jr c, \.enabledMap\s+"
-            r".*?xor a\s+ld \[wFollowerSpawnState\], a\s+ret",
+            r".*?xor a\s+ld \[wFollowerSpawnState\], a\s+ld \[wFollowerColor\], a[^\n]*\s+ret",
         )
         self.assertRegex(
             prepare,

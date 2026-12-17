@@ -898,6 +898,8 @@ PCGetDedicatedPokemonSprite::
 	db MAGIKARP, SPRITE_MAGIKARP
 	db EEVEE, SPRITE_EEVEE         ; 2026-12-14 Overworlds_Batch1
 	db SCYTHER, SPRITE_SCYTHER
+	db SCIZOR, SPRITE_SCYTHER      ; family share
+	db KLEAVOR, SPRITE_SCYTHER     ; family share
 	db EXEGGUTOR, SPRITE_EXEGGUTOR ; base only: Alolan Exeggutor's long neck keeps its category
 	db HYPNO, SPRITE_HYPNO         ; 2026-12-16
 	db LICKITUNG, SPRITE_LICKITUNG ; 2026-12-16

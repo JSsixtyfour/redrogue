@@ -155,6 +155,10 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_GENERIC_GHOST            ; $91 (2026-12-16) no-flip; Ghost types without their own sheet
 DEF NUM_SPRITES EQU const_value - 1
 
+; CGB OBJ palette of the follower's own battle color (custom_functions/
+; follower_color.asm). 1-3 and 7 are the Poke Balls', 5 and 7 the healing machine's.
+DEF FOLLOWER_OBJ_PAL EQU 4
+
 ; SpriteSheetPointerTable bank byte, bit 7: a 12-tile sheet with standing poses
 ; only; its walk frames are loaded from the sheet's start (overworld_sprite_stand_only).
 ; ROM banks stay below $80 even at 2 MiB, so the bit is free.

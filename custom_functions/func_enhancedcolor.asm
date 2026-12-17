@@ -1651,6 +1651,27 @@ BufferAllEnhancedColorsGBC:
 	add a
 	ld e, a
 
+	; OBJ palette 4 (colour indices 48-51) is the follower's battle color, read
+	; through rOBP0 like the player's (custom_functions/follower_color.asm). A
+	; darkened cave keeps its own dark row, so the follower does not glow there.
+	ld a, c
+	sub 32 + FOLLOWER_OBJ_PAL * 4
+	cp 4
+	jr nc, .notFollower
+	ld a, [wFollowerColor]
+	and a
+	jr z, .notFollower
+	ld a, [wEnhBasePalSet]
+	cp ENH_BASE_DARK
+	jr z, .notFollower
+	pop de
+	dec de ; from the rOBP1 pattern to the rOBP0 one
+	push de
+	ld de, 0
+	ld hl, wFollowerPalRow
+	jr .gotSet
+.notFollower
+
 	; OBJ palettes 1-3 (colour indices 36-47) are the rarity Poke Ball rows,
 	; in every base set (custom_functions/ball_rarity.asm). e is already
 	; palette * 8 = 8, 16 or 24 here, so the table is biased back by one row.
@@ -1796,12 +1817,18 @@ UpdateEnhancedGBCPal_BGP:
 	ld de, rOBP0 - 1 ; the loop increments de once before reading
 	call BufferAllEnhancedColorsGBC.OBP0to3Loop
 	set 0, b
+	; OBJ 4 lives in the second half but uses OBP0's shade pattern.
+	ld a, [wFollowerColor]
+	and a
+	jr nz, .stageOBP1
 .obp0Current
 	ld a, [rOBP1]
 	ld hl, w2LastOBP1
 	cp [hl]
 	jr z, .spritesStaged
-	ld [hl], a
+.stageOBP1
+	ldh a, [rOBP1]
+	ld [w2LastOBP1], a
 	ld de, rOBP1 - 1 ; ditto
 	call BufferAllEnhancedColorsGBC.OBP4to7Loop
 	set 1, b
@@ -1869,7 +1896,13 @@ UpdateEnhancedGBCPal_OBP:
 .OBP0_hardwareUpdate
 	ld a, [rOBP0]
 	ld [w2LastOBP0], a
-	jr .skipHardwareUpdate
+	call .skipHardwareUpdate
+	; A standalone OBP0 change also refreshes OBJ 4. Full transfers
+	; enter .skipHardwareUpdate directly and already handle both halves.
+	ld a, [wFollowerColor]
+	and a
+	ret z
+	ld d, CONVERT_OBP1
 .OBP1_hardwareUpdate
 	ld a, [rOBP1]
 	ld [w2LastOBP1], a

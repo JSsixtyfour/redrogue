@@ -244,8 +244,8 @@ FollowerMapInArray:
 
 ; Resolve the first conscious party member, matching the Pokemon battle would
 ; select when earlier party slots have fainted.
-; OUTPUT: E = species, D = this mon's instance flags, and carry set;
-;         or DE = 0 and carry clear.
+; OUTPUT: HL = party struct, E = species, D = instance flags, carry set;
+;         or HL = DE = 0 and carry clear.
 FollowerResolveActiveSpecies:
 	ld a, [wPartyCount]
 	and a
@@ -265,14 +265,12 @@ FollowerResolveActiveSpecies:
 	jr .reject
 .found
 	ld a, c
-	push af
-	ld hl, wPartyMons
-	ld bc, PARTYMON_STRUCT_LENGTH
-	call AddNTimes
+	ld bc, -(MON_HP + 1) ; HL points at the low HP byte
+	add hl, bc
+	push hl
 	ld bc, MON_CATCH_RATE
 	add hl, bc
 	ld d, [hl]
-	pop af
 	ld hl, wPartySpecies
 	add l
 	ld l, a
@@ -280,6 +278,7 @@ FollowerResolveActiveSpecies:
 	inc h
 .noCarry
 	ld a, [hl]
+	pop hl
 	and a
 	jr z, .reject
 	cp NUM_POKEMON_INDEXES + 1
@@ -291,6 +290,7 @@ FollowerResolveActiveSpecies:
 	xor a
 	ld d, a
 	ld e, a
+	ld hl, 0
 	ret
 
 ; Resolve the active follower once at an LCD-safe sprite preparation seam.
@@ -300,19 +300,24 @@ FollowerResolveActiveSpecies:
 ; OUTPUT: E = SPRITE_* picture ID and carry set, or E = 0 and carry clear.
 FollowerResolveLeadPicture:
 	call FollowerResolveActiveSpecies
-	jr nc, .reject
-	; Fusions and special forms retain the neutral category fallback, except for
-	; species in the lookup's .anyFormSprites. Regional forms pass their form
-	; index, which resolves for forms listed in .formSprites or .anyFormSprites. Type
-	; and shiny instance flags do not change the species silhouette. The ghost flag
-	; does (2026-12-16): a ghost variant from the Cemetery follows as the generic
-	; ghost, whatever its species, even one with its own sheet.
-	ld a, d
-	bit BIT_GHOST_VARIANT, a
+	push de
+	ld d, h
+	ld e, l
+	farcall SetFollowerColor
+	pop de
+	ld a, e
+	and a
+	ret z ; no lead, carry clear
+	; A Cemetery ghost always follows as the generic ghost.
+	bit BIT_GHOST_VARIANT, d
 	jr nz, .ghostVariant
-	and FORM_MASK | %00001010 ; regional form bits, fusion bit, special-form bit
+	; The special-form flag changes color or battle traits. The species and
+	; regional form still choose the walking sheet. Fusions use the category
+	; fallback unless the species has an any-form sheet.
+	ld a, d
+	and FORM_MASK | (1 << BIT_FUSION)
 	ld d, a
-	and %00001010             ; fusion bit, special-form bit
+	and 1 << BIT_FUSION
 	jr z, .formIndex
 	ld d, $ff                 ; never a form index: always falls back
 	jr .lookup
@@ -468,6 +473,7 @@ FollowerPrepareMap::
 	; dormant edge transition cannot leak into a later unrelated map load.
 	xor a
 	ld [wFollowerSpawnState], a
+	ld [wFollowerColor], a ; slot 15 may be an ordinary NPC here
 	ret
 .enabledMap
 	ld a, [wOptions2]
@@ -476,6 +482,7 @@ FollowerPrepareMap::
 	call FollowerClearState
 	xor a
 	ld [wFollowerSpawnState], a
+	ld [wFollowerColor], a
 	ld [wSpriteSetID], a ; restore an unmodified outside set while disabled
 	ret
 .enabledOption

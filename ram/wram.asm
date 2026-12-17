@@ -3634,6 +3634,18 @@ SECTION "Enemy Move Origins", WRAM0
 wEnemyMoveOrigins:: ds PARTY_LENGTH
 
 
+SECTION "Follower Color", WRAM0
+
+; The follower's own CGB color (custom_functions/follower_color.asm). Unsaved:
+; every map load with a follower resolves it again. The palette builders read all
+; three with WRAM bank 2 selected, where $d000-$dfff is a different bank.
+wFollowerColor:: db       ; PAL_* id of the lead's battle palette, 0 = no own color
+wFollowerColorLive:: db   ; nonzero while the plain (not Enhanced) overworld palette command is in force
+wFollowerPalRow:: ds 8    ; that palette's four colors
+wFollowerColorEnd::
+ASSERT wFollowerColorEnd <= $d000, "the CGB palette builders read this with WRAM bank 2 selected"
+
+
 SECTION "Ball Rarity Cache", WRAM0, ALIGN[4] ; 16 B, must not cross a page
 
 ; Per sprite slot (0-15): the CGB OBJ palette (0 = standard, 1 Great, 2 Ultra,

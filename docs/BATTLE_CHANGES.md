@@ -37,6 +37,9 @@ Pokémon Red, check [what Red Rogue did not take from it](#not-taken-from-shin-p
 All 151 original Pokémon keep their vanilla base stats, types and EXP growth rates, but many learnsets
 and starting moves are different. You can see them on a Pokémon's status screen or Pokédex entry.
 
+**Mareep** uses yellow shading on its front and back battle sprites.
+**Voltorb and Electrode** use red shading on their front and back battle sprites.
+
 ---
 
 ## Damage and type chart
@@ -522,6 +525,8 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-16 | - | Voltorb and Electrode's battle sprites now use red shading. |
+| 2026-12-16 | - | Mareep's battle sprites now use yellow shading. |
 | 2026-12-15 | - | **The 2nd gym's leader has a third Pokémon:** levels 17, 19 and 21 on Hard, up from two at 19 and 21. The best one is still level 21. Since the AI tier fix on December 13, this leader had been easier than the 1st and 3rd gyms' leaders. In 300 simulated Hard fights against each team, the same computer player lost 64% to the new one and 53% to the old. Later gyms barely change: the extra EXP takes about 0.1 levels off the 3rd gym leader's lead, and no more than that later. Lower difficulties scale the levels down as usual |
 | 2026-12-15 | - | **25 new hand-picked trainer sets for levels 18 to 35.** The other sets of these 22 Pokémon mostly wait for moves trainers cannot use before level 36, so they often rolled their moves instead: Persian, Jynx, Scyther, Haunter, Starmie, Muk, Venomoth, Nidoking, Weezing, Magneton, Rapidash, Charizard, Heracross, Skarmory, Mantine, Stantler, Miltank, Gligar, Sudowoodo, Houndoom, Girafarig and Galarian Mr. Mime. Two to watch for: from level 30, Haunter and Sudowoodo can have Selfdestruct. In simulated Hard runs, where a trainer can use sets of middling strength, a Pokémon due a hand-picked set gets one about 91% of the time in rounds 3 and 4 with Kanto Pokémon (was 59%), and 62% with every group on (was 35%). |
 | 2026-12-15 | [`de67bd9a`](https://github.com/JSsixtyfour/redrogue/commit/de67bd9a) | **Other trainers no longer use the Gambler's sets too early.** A 5th-gym leader's Onix could have Fissure and Earthquake at level 31. Outside Gambler's Paradise these 25 sets now start between levels 25 and 50: Onix, Rhydon, Nidoking and 12 others at 36. The Gamblers themselves are unchanged. |

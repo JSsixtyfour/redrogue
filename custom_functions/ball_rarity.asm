@@ -7,7 +7,9 @@
 ; 7 standard (the red Poke Ball). EVERY SPRITE_POKE_BALL sprite on every map is
 ; at least 7: a ball with no tier is simply "not set", so it is red everywhere,
 ; including Facility's fake balls and maps this file never mentions.
-; This file is the only writer. It classifies a ball's REAL contents (the
+; Slot 15 can also hold 4, the follower's own color, which SetFollowerColor
+; (custom_functions/follower_color.asm) writes too. Otherwise this file is the
+; only writer. It classifies a ball's REAL contents (the
 ; species or item its pickup script will hand over), never a roll threshold, and
 ; consumes no RNG, so colouring cannot change an offer.
 ;
@@ -76,6 +78,13 @@ RefreshBallRarityCache::
 	ldh a, [hGBC]
 	and a
 	ret z
+	; The follower's own color. First, so a ball in slot 15 still wins.
+	ld a, [wFollowerColor]
+	and a
+	jr z, .noFollowerColor
+	ld a, FOLLOWER_OBJ_PAL
+	ld [wBallRarityPal + NUM_SPRITESTATEDATA_STRUCTS - 1], a
+.noFollowerColor
 	; Every ball sprite on every map starts as a standard (red) ball; the tiers
 	; below only override. Done first so each early return still leaves them red.
 	ld c, 0

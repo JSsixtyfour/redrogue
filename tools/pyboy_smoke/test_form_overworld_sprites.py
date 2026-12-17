@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SPECIES = parse_rgbds_constants(ROOT / 'constants/pokemon_constants.asm')
 SPRITES = parse_rgbds_constants(ROOT / 'constants/sprite_constants.asm')
 FORM_1 = 0b00100000      # MON_CATCH_RATE bits 5-6 = form 1
-FUSION_BITS = 0b00001010  # fusion bit, special-form bit
+FUSION = 1 << 1
+SPECIAL_FORM = 1 << 3
 
 
 class FormOverworldSpritesTest(unittest.TestCase):
@@ -76,10 +77,20 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('MR_RIME', 0, 'SPRITE_MR_MIME'),
             ('MEWTWO', 0, 'SPRITE_MEWTWO'),
             ('MEWTWO', FORM_1, 'SPRITE_MEWTWO'),
-            ('MR_MIME', FORM_1 | 0b00001000, None),      # special form: fallback
-            ('MR_MIME', 0b00000010, None),               # fusion: fallback
+            ('MR_MIME', FORM_1 | SPECIAL_FORM, 'SPRITE_MR_MIME'),  # keeps the regional sheet
+            ('MR_MIME', FUSION, None),                   # fusion: fallback
             ('DROWZEE', 0, 'SPRITE_DROWZEE'),            # own sheet
-            ('DROWZEE', 0b00000010, 'SPRITE_GENERIC_MONGOOSE'),  # fusion: category
+            ('DROWZEE', FUSION, 'SPRITE_GENERIC_MONGOOSE'),  # fusion: category
+            ('BUTTERFREE', 0, 'SPRITE_BUTTERFREE'),
+            ('BUTTERFREE', SPECIAL_FORM, 'SPRITE_BUTTERFREE'),  # Pink Butterfree
+            ('BUTTERFREE', FUSION | SPECIAL_FORM, 'SPRITE_MONSTER'),  # fusion still takes precedence
+            ('CUBONE', SPECIAL_FORM, 'SPRITE_CUBONE'),
+            ('MACHOP', SPECIAL_FORM, 'SPRITE_MACHOP'),
+            ('HITMONLEE', SPECIAL_FORM, 'SPRITE_HITMONLEE'),
+            ('HITMONCHAN', SPECIAL_FORM, 'SPRITE_HITMONCHAN'),
+            ('NIDORAN_F', SPECIAL_FORM, 'SPRITE_NIDORAN_F'),
+            ('NIDORINA', SPECIAL_FORM, 'SPRITE_NIDORAN_F'),
+            ('PSYDUCK', SPECIAL_FORM | (1 << 2), 'SPRITE_PSYDUCK'),  # Psychic type variant
             ('FARFETCHD', 0, None),                      # no sheet at all
             ('EXEGGUTOR', FORM_1, None),                 # unlisted form (Alolan): fallback
             ('EXEGGUTOR', 0, 'SPRITE_EXEGGUTOR'),        # 2026-12-14 base-only sheets
@@ -202,8 +213,9 @@ class FormOverworldSpritesTest(unittest.TestCase):
             # 2026-12-09 generic sheets; dedicated sheets still win over them.
             ('BULBASAUR', 0, 'SPRITE_GENERIC_PLANT'),
             ('CATERPIE', 0, 'SPRITE_GENERIC_BUG'),
-            ('SCIZOR', 0, 'SPRITE_GENERIC_BUG'),
             ('ARCANINE', 0, 'SPRITE_GENERIC_QUAD2'),
+            ('SCIZOR', 0, 'SPRITE_SCYTHER'),
+            ('KLEAVOR', 0, 'SPRITE_SCYTHER'),
             # 2026-12-14 canid/feline sheet, and the byte partners of its rows.
             ('NINETALES', 0, 'SPRITE_GENERIC_QUAD2'),
             ('GROWLITHE', 0, 'SPRITE_GENERIC_QUAD2'),

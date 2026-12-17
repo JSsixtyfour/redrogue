@@ -636,6 +636,8 @@ ROMX $42
 	"Mini-boss Stage"
 	; InitOutsideMapSprites's follower and boss sheets, out of $05; farcall-only.
 	"Outside Sprite Set"
+	; The follower's battle color lookup (2026-12-16). Farcall-only; $1C has no room.
+	"Follower Color Lookup"
 	; ReadTrainer's prize money, out of "Trainer Parties" ($39); farcall-only.
 	"Trainer Prize"
 	; Red and Green's species draw, and the AI Champion's party load (out of $39 to
@@ -655,6 +657,10 @@ ROMX $42
 	"Daycare Upgrade"
 WRAM0
 	"Audio RAM"
+	; Read by the CGB palette builders while WRAM bank 2 is selected, so it must
+	; stay below $d000. Took the Ball Rarity Cache's spot, which floats (2026-12-16).
+	org $c0f0
+	"Follower Color"
 	org $c100
 	"Sprite State Data"
 	"OAM Buffer"
