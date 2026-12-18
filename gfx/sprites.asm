@@ -58,7 +58,7 @@ BoulderSprite::          INCBIN "gfx/sprites/boulder.2bpp"
 PaperSprite::            INCBIN "gfx/sprites/paper.2bpp"
 PokedexSprite::          INCBIN "gfx/sprites/pokedex.2bpp"
 ClipboardSprite::        INCBIN "gfx/sprites/clipboard.2bpp"
-SnorlaxSprite::          INCBIN "gfx/sprites/snorlax.2bpp"
+SnorlaxSprite::          INCBIN "gfx/sprites/snorlax.2bpp", 0, 4 tiles ; standing-down frame of the walking sheet (2026-12-17)
 OldAmberSprite::         INCBIN "gfx/sprites/old_amber.2bpp"
 GamblerAsleepSprite::    INCBIN "gfx/sprites/gambler_asleep.2bpp"
 
@@ -121,12 +121,7 @@ OmanyteDecoSprite::
 	INCBIN "gfx/sprites/fossil.2bpp"
 	INCBIN "gfx/sprites/fossil.2bpp"
 
-SnorlaxDecoSprite::
-	INCBIN "gfx/sprites/snorlax.2bpp"
-	INCBIN "gfx/sprites/snorlax.2bpp"
-	INCBIN "gfx/sprites/snorlax.2bpp"
-	INCBIN "gfx/sprites/snorlax.2bpp"
-	INCBIN "gfx/sprites/snorlax.2bpp"
+SnorlaxDecoSprite:: ; no-flip 16x96 walking sheet since 2026-12-17 (was the 16x16 prop six times)
 	INCBIN "gfx/sprites/snorlax.2bpp"
 
 ; Imported from pret/pokeyellow (gfx/sprites/pikachu.png),

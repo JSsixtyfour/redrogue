@@ -935,7 +935,7 @@ PCGetDedicatedPokemonSprite::
 ; Only SPRITE_MONSTER, SPRITE_BIRD, SPRITE_SEEL, SPRITE_FAIRY and the
 ; SPRITE_GENERIC_* sheets may be used
 ; that way: they are the same sheet for followers and bosses, while the
-; Poke Ball, Snorlax and Fossil categories map to different sheets per consumer.
+; Poke Ball and Fossil categories map to different sheets per consumer.
 .formSprites
 	db MR_MIME, 1, SPRITE_MR_MIME  ; Galarian Mr. Mime
 	db SLOWPOKE, 1, SPRITE_SLOWPOKE ; Galarian Slowpoke
@@ -1008,7 +1008,7 @@ PCBossSpriteCategoryTable:
 	db SPRITE_SEEL      ; MON_SPRITE_CATEGORY_SEEL
 	db SPRITE_FAIRY     ; MON_SPRITE_CATEGORY_FAIRY
 	db SPRITE_POKE_BALL ; MON_SPRITE_CATEGORY_POKE_BALL
-	db SPRITE_SNORLAX   ; MON_SPRITE_CATEGORY_SNORLAX
+	db SPRITE_SNORLAX_DECO ; MON_SPRITE_CATEGORY_SNORLAX: the walking sheet (2026-12-17)
 	db SPRITE_FOSSIL    ; MON_SPRITE_CATEGORY_FOSSIL
 	db SPRITE_PIKACHU   ; MON_SPRITE_CATEGORY_PIKACHU
 	db SPRITE_CHANSEY   ; MON_SPRITE_CATEGORY_CHANSEY
