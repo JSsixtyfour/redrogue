@@ -148,7 +148,7 @@ CemChannelerPatchSprite::
 	call CemChanIsLass
 	ld a, SPRITE_CHANNELER
 	jr z, .write
-	ld a, SPRITE_COOLTRAINER_F      ; a Lass's own sheet (WGTClasses' Lass)
+	ld a, SPRITE_LASS              ; a Lass's own sheet (WGTClasses' Lass)
 .write
 	ld [wSprite{02d:CEMETERY_1_CHANNELER}StateData1 + SPRITESTATEDATA1_PICTUREID], a
 	ret

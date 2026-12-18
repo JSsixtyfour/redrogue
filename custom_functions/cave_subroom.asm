@@ -397,7 +397,7 @@ CaveFallbackPatchSprites::
 	ld c, SPRITE_SUPER_NERD
 	bit BIT_CAVESUB_LASS, a         ; a = CAVESUB_STATE still
 	jr z, .write
-	ld c, SPRITE_COOLTRAINER_F      ; the Cup Lass in his object
+	ld c, SPRITE_LASS              ; the Cup Lass in his object
 .write
 	call CaveSubCloseSRAM
 	ld a, b

@@ -61,7 +61,7 @@ CaveDeepPatchSprites::
 	ld d, SPRITE_SUPER_NERD             ; the Super Nerd or the PokeManiac
 	bit BIT_CAVE_DEEP_LASS, e           ; e = CAVE_DEEP_FLAGS (CaveDeepPostCtrl)
 	jr z, .resident
-	ld d, SPRITE_COOLTRAINER_F          ; or the Cup Lass in his object
+	ld d, SPRITE_LASS                   ; or the Cup Lass in his object
 .resident
 	ld a, b
 	ld [wSprite{02d:CAVE_GAMBLER}StateData1 + SPRITESTATEDATA1_PICTUREID], a

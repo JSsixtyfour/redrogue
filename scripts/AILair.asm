@@ -165,7 +165,7 @@ AILairMirrorSpriteIDs:
 	db SPRITE_CHANNELER       ; channeler
 	db SPRITE_COOLTRAINER_F   ; jrTrainerF
 	db SPRITE_COOLTRAINER_F   ; coolTrainerF
-	db SPRITE_COOLTRAINER_F   ; lass
+	db SPRITE_LASS           ; lass
 	; Appended entries start here.
 	db SPRITE_GAMBLER         ; oldMan
 	assert_table_length NUM_PLAYER_APPEARANCES

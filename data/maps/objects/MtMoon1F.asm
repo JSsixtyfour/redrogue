@@ -32,8 +32,8 @@ MtMoon1F_Object:
 	; three trainers and the boss sit in slots 2-5 so the boss stays in slot 5
 	; (MiniBossStageSlots) and slots 6-10 keep the reward cluster. It stands
 	; below the map, so CheckSpriteAvailability never draws it.
-	object_event  0, 63, SPRITE_COOLTRAINER_F, STAY, DOWN, TEXT_MTMOON1F_PADDING
-	object_event 12, 29, SPRITE_COOLTRAINER_F, STAY, RIGHT, TEXT_MTMOON1F_LASS, OPP_LASS, 1
+	object_event  0, 63, SPRITE_LASS, STAY, DOWN, TEXT_MTMOON1F_PADDING
+	object_event 12, 29, SPRITE_LASS, STAY, RIGHT, TEXT_MTMOON1F_LASS, OPP_LASS, 1
 	object_event 19, 25, SPRITE_SUPER_NERD, STAY, UP, TEXT_MTMOON1F_SUPER_NERD, OPP_SUPER_NERD, 1
 	object_event 20, 19, SPRITE_YOUNGSTER, STAY, RIGHT, TEXT_MTMOON1F_YOUNGSTER, OPP_YOUNGSTER, 1
 	object_event 23, 15, SPRITE_HIKER, STAY, LEFT, TEXT_MTMOON1F_HIKER, OPP_HIKER, 1

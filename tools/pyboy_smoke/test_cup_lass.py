@@ -433,7 +433,7 @@ class CupLassFacilityResidentTest(tfs.FacilitySuperNerdTest):
         piece = self.enter_subroom()
         flags = h.read_sram_bytes("sProcFacilityItemGot", 1)[0]
         self.assertTrue(flags & LASS_BIT, "the forced roll did not stick")
-        self.assertEqual(h.read8("wSprite01StateData1"), SPRITES["SPRITE_COOLTRAINER_F"],
+        self.assertEqual(h.read8("wSprite01StateData1"), SPRITES["SPRITE_LASS"],
                          "first entry: the Super Nerd's object does not wear her picture")
         nx, ny = piece["nerd"]
         self.walk_to(piece, (nx, ny + 1))
@@ -516,7 +516,7 @@ class CupLassCaveSubroomTest(tcs.CaveSubroomResidentTest):
         seen = []                        # after the boot, whose new game gives items too
         h.register_hook("GiveItem", lambda _c: seen.append(h.pyboy.register_file.B))
         # CAVESUB_SLOT_SUPER_NERD (constants/cave_ladder_site_constants.asm) is 2.
-        self.assertEqual(h.read8("wSprite02StateData1"), SPRITES["SPRITE_COOLTRAINER_F"],
+        self.assertEqual(h.read8("wSprite02StateData1"), SPRITES["SPRITE_LASS"],
                          "first entry: the Super Nerd's object does not wear her picture")
         self.fight_and_win("lass")
         self.assertEqual(len(seen), 1, f"items given: {seen}")
@@ -527,7 +527,7 @@ class CupLassCaveFallbackTest(tcs.CaveResidentFallbackTest):
     """Cave 1's own fallback spot (CaveFallbackPatchSprites): her picture."""
 
     RESIDENT = tcs.NERD | tcs.LASS
-    PICTURE = "SPRITE_COOLTRAINER_F"
+    PICTURE = "SPRITE_LASS"
 
 
 class CupLassCaveFloor2Test(tcd.CaveDeepFloorTest):
@@ -552,7 +552,7 @@ class CupLassCaveFloor2Test(tcd.CaveDeepFloorTest):
         h.tick(60)
         self.assertTrue(self.h.read_sram_bytes("sProcFacilityGenScratch", tcd.FLAGS_OFFSET + 1,
                                                bank=1)[tcd.FLAGS_OFFSET] & 2, "the forced roll did not stick")
-        self.assertEqual(h.read8("wSprite09StateData1"), SPRITES["SPRITE_COOLTRAINER_F"],
+        self.assertEqual(h.read8("wSprite09StateData1"), SPRITES["SPRITE_LASS"],
                          "floor 2's first load: the resident does not wear her picture")
         state = h.read_sram_bytes("sProcCaveStagingBuffer", tcd.TAIL + 3, bank=0)[tcd.TAIL + 2]
         self.assertEqual(state & (tcs.NERD | tcs.MANIAC | tcs.LASS), tcs.NERD | tcs.LASS,

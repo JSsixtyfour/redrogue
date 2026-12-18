@@ -919,6 +919,7 @@ PCGetDedicatedPokemonSprite::
 	db MEW, SPRITE_MEW             ; 2026-12-17 (was a party pose, so the mongoose category)
 	db JIGGLYPUFF, SPRITE_JIGGLYPUFF ; 2026-12-17, Scream Tail included
 	db SHUCKLE, SPRITE_SHUCKLE     ; 2026-12-17
+	db KABUTOPS, SPRITE_KABUTOPS   ; 2026-12-18 (a ghost-variant follower uses SPRITE_FOSSIL_KABUTOPS)
 	; Chansey and Blissey reach SPRITE_CHANSEY through their own category.
 	; 2026-12-16: every native Ghost type without its own sheet (Gengar has one).
 	; Listed here because the category nybble is full, and fusions of them should

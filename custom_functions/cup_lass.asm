@@ -454,7 +454,7 @@ CupLassPatchSprites::
 	pop hl
 	bit BIT_PFAC_LASS, a
 	ret z
-	ld [hl], SPRITE_COOLTRAINER_F   ; a Lass's own sheet (WGTClasses' Lass)
+	ld [hl], SPRITE_LASS           ; a Lass's own sheet (WGTClasses' Lass)
 	ret
 .restHouse
 	ld hl, wSprite{02d:PF_HOUSE_GAMBLER_SLOT}StateData1 + SPRITESTATEDATA1_PICTUREID

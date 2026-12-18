@@ -173,6 +173,9 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_WILL                     ; $A3 standing poses only, never walks
 	const SPRITE_KAREN                    ; $A4 standing poses only, never walks
 	const SPRITE_BILL                     ; $A5
+	const SPRITE_LASS                     ; $A6 (2026-12-18) every Lass: map trainers, the Cup Lass, the player
+	const SPRITE_KABUTOPS                 ; $A7 (2026-12-18)
+	const SPRITE_FOSSIL_KABUTOPS          ; $A8 (2026-12-18) ghost-variant Kabutops only
 DEF NUM_SPRITES EQU const_value - 1
 
 ; CGB OBJ palette of the follower's own battle color (custom_functions/

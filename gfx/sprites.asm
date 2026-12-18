@@ -33,6 +33,7 @@ SailorSprite::           INCBIN "gfx/sprites/sailor.2bpp"
 ScientistSprite::        INCBIN "gfx/sprites/scientist.2bpp"
 SuperNerdSprite::        INCBIN "gfx/sprites/super_nerd.2bpp"
 YoungsterSprite::        INCBIN "gfx/sprites/youngster.2bpp"
+LassSprite::             INCBIN "gfx/sprites/lass.2bpp" ; 2026-12-18, was Cooltrainer F's sheet
 
 
 SECTION "NPC Sprites 1", ROMX
@@ -121,7 +122,7 @@ OmanyteDecoSprite::
 	INCBIN "gfx/sprites/fossil.2bpp"
 	INCBIN "gfx/sprites/fossil.2bpp"
 
-SnorlaxDecoSprite:: ; no-flip 16x96 walking sheet since 2026-12-17 (was the 16x16 prop six times)
+SnorlaxDecoSprite:: ; 16x96 walking sheet since 2026-12-17 (was the 16x16 prop six times); mirrored walk since 2026-12-18
 	INCBIN "gfx/sprites/snorlax.2bpp"
 
 ; Imported from pret/pokeyellow (gfx/sprites/pikachu.png),
@@ -379,6 +380,12 @@ JigglypuffSprite:: ; full walking sheet (2026-12-17); every Jigglypuff form. Was
 ShuckleSprite:: ; no-flip walking sheet (2026-12-17)
 	INCBIN "gfx/sprites/shuckle.2bpp"
 	ASSERT @ - ShuckleSprite == 24 tiles
+KabutopsSprite:: ; full walking sheet (2026-12-18), every form
+	INCBIN "gfx/sprites/kabutops.2bpp"
+	ASSERT @ - KabutopsSprite == 24 tiles
+FossilKabutopsSprite:: ; ghost-variant Kabutops as a follower (2026-12-18)
+	INCBIN "gfx/sprites/fossilkabutops.2bpp"
+	ASSERT @ - FossilKabutopsSprite == 24 tiles
 
 ; Character overworld sheets from Pokemon Crystal (2026-12-17). Pinned to $43 in
 ; layout.link. Reached only through SpriteSheetPointerTable, which carries BANK().

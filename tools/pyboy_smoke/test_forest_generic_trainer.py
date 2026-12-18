@@ -27,7 +27,7 @@ BEATEN_BIT = SLOT % 8          # his flag: wWildGenericBeaten bit (slot mod 8), 
 EVENT_BEAT_BOSS = _EVENTS["EVENT_BEAT_PC_BOSS"]
 SCRIPT_END_BATTLE = 2          # ProceduralForest_ScriptPointers: default, start battle, end battle
 FACING = {0: (0, 1), 4: (0, -1), 8: (-1, 0), 12: (1, 0)}  # SPRITE_FACING_* -> step
-TABLE_SPRITE = ["SPRITE_YOUNGSTER", "SPRITE_YOUNGSTER", "SPRITE_COOLTRAINER_F",
+TABLE_SPRITE = ["SPRITE_YOUNGSTER", "SPRITE_YOUNGSTER", "SPRITE_LASS",
                 "SPRITE_HIKER", "SPRITE_COOLTRAINER_M", "SPRITE_COOLTRAINER_F"]
 TABLE_CLASS = ["YOUNGSTER", "BUG_CATCHER", "LASS", "HIKER", "JR_TRAINER_M", "JR_TRAINER_F"]
 

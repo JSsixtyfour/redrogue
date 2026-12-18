@@ -60,7 +60,7 @@ DEF WGT_CLASS_SIZE EQU 8
 WGTClasses:
 	wgt_class OPP_YOUNGSTER,     SPRITE_YOUNGSTER,     Youngster
 	wgt_class OPP_BUG_CATCHER,   SPRITE_YOUNGSTER,     BugCatcher
-	wgt_class OPP_LASS,          SPRITE_COOLTRAINER_F, Lass
+	wgt_class OPP_LASS,          SPRITE_LASS,          Lass
 	wgt_class OPP_HIKER,         SPRITE_HIKER,         Hiker
 	wgt_class OPP_JR_TRAINER_M,  SPRITE_COOLTRAINER_M, JrM
 	wgt_class OPP_JR_TRAINER_F,  SPRITE_COOLTRAINER_F, JrF

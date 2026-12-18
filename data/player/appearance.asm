@@ -65,7 +65,7 @@ PlayerAppearanceTable::
 	player_appearance ChannelerSprite,    ChannelerPic,    ChannelerPicBack, .channeler
 	player_appearance CooltrainerFSprite, JrTrainerFPic,   JrTrainerFPicBack, .jrTrainerF
 	player_appearance CooltrainerFSprite, CooltrainerFPic, CooltrainerFPicBack, .coolTrainerF
-	player_appearance CooltrainerFSprite, LassPic,         LassPicBack,   .lass
+	player_appearance LassSprite,         LassPic,         LassPicBack,   .lass
 	; Appended entries (any gender) start here; see PlayerAppearanceSelectOrder.
 	player_appearance GamblerSprite,      OldManPic,       OldManPicBack, .oldMan       ; Viridian's old man walks with the Gambler sheet
 	assert_table_length NUM_PLAYER_APPEARANCES

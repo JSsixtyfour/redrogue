@@ -189,4 +189,7 @@ SpriteSheetPointerTable:
 	overworld_sprite_stand_only WillSprite,      12 ; SPRITE_WILL
 	overworld_sprite_stand_only KarenSprite,     12 ; SPRITE_KAREN
 	overworld_sprite BillSprite,                 12 ; SPRITE_BILL
+	overworld_sprite LassSprite,                 12 ; SPRITE_LASS
+	overworld_sprite KabutopsSprite,             12 ; SPRITE_KABUTOPS
+	overworld_sprite FossilKabutopsSprite,       12 ; SPRITE_FOSSIL_KABUTOPS
 	assert_table_length NUM_SPRITES

@@ -173,7 +173,7 @@ class CupLassForestHouseTest(Exchange, tfr.ForestWalk, unittest.TestCase):
     def test_she_has_the_gamblers_place(self) -> None:
         self.enter_house(FIRST)
         self.assertTrue(self.state() & 1 << HOUSE["BIT_PF_CUP_LASS"], "her roll did not stick")
-        self.assertEqual(self.h.read8("wSprite07StateData1"), SPRITES["SPRITE_COOLTRAINER_F"],
+        self.assertEqual(self.h.read8("wSprite07StateData1"), SPRITES["SPRITE_LASS"],
                          "first entry: the gambler's object does not wear her picture")
         for move in ("up", "up", "up", "up", "right", "right", "right"):   # (2,7) -> (5,3)
             self.step(move)
@@ -223,7 +223,7 @@ class CupLassCemeteryTest(Exchange, tcc.CemeteryChannelerTest):
         self.enter_on_the_residents_floor(FIRST)
         self.assertTrue(self.ready() & 1 << CEM["BIT_CEM_LASS"], "her roll did not survive the preload")
         self.assertTrue(self.ready() & 1, "floor 1 is not recorded as generated")
-        self.assertEqual(h.read8("wSprite04StateData1"), SPRITES["SPRITE_COOLTRAINER_F"],
+        self.assertEqual(h.read8("wSprite04StateData1"), SPRITES["SPRITE_LASS"],
                          "first entry: the Channeler's object does not wear her picture")
         h.write8("wProcCemWildBudget", 0)
         cy, cx = h.sprite_positions(4)[3]
