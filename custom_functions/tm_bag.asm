@@ -398,29 +398,7 @@ PrintBagInfoText::
 .notBattleList
 	bit BIT_PRINT_INFO_BOX, [hl]
 	jp z, .notBag ; jp, not jr: the key-item tier block below pushed .notBag out of range
-	ld a, [wBagPocketsFlags]
-	and POCKET_INDEX_MASK      ; a = pocket index 0-4
-	; Pick the label string for this pocket
-	ld de, BagRecoveryText
-	and a
-	jr z, .mainPocket          ; POCKET_RECOVERY (0)
-	cp POCKET_KEY_ITEMS
-	jr nz, .notKey
-	ld de, BagKeyItemsText
-	jr .mainPocket
-.notKey
-	cp POCKET_TM_PACK
-	jr nz, .notTM2
-	ld de, BagTMPackText
-	jr .mainPocket
-.notTM2
-	cp POCKET_STAT
-	jr nz, .notStat2
-	ld de, BagStatText
-	jr .mainPocket
-.notStat2
-	ld de, BagValuableText
-.mainPocket
+	call BagPocketLabel        ; de = this pocket's label
 	; Row 14: the pocket label, or for a key item its upgrade tier. Rows 15-16:
 	; the highlighted item's description (PrintItemDescription). de = label.
 	push de
@@ -483,6 +461,19 @@ PrintBagInfoText::
 	cp PRICEDITEMLISTMENU
 	ret nz
 .continue
+	; The sell list switches pockets with LEFT/RIGHT like the bag: name the
+	; pocket on its box's top border (row 2, columns 5-18). The Player's PC
+	; lists share ITEMLISTMENU and keep a plain border (BIT_NO_MENU_BUTTON_SOUND
+	; is set for the whole PC session). Buying uses PRICEDITEMLISTMENU.
+	cp ITEMLISTMENU
+	jr nz, .described
+	ld hl, wMiscFlags
+	bit BIT_NO_MENU_BUTTON_SOUND, [hl]
+	jr nz, .described
+	call BagPocketLabel
+	hlcoord 5, 2
+	call PlaceString
+.described
 	; The mart's buy and sell lists: describe the highlighted item in the
 	; clerk's text box.
 	call GetCurrentMenuItem
@@ -527,6 +518,25 @@ PrintBagInfoText::
 	ld [hli], a
 	dec b
 	jr nz, .placeTiles2
+	ret
+
+; Out: de = the label of the open pocket (wBagPocketsFlags), 14 characters.
+BagPocketLabel:
+	ld a, [wBagPocketsFlags]
+	and POCKET_INDEX_MASK
+	ld de, BagRecoveryText
+	and a
+	ret z                      ; POCKET_RECOVERY (0)
+	ld de, BagKeyItemsText
+	cp POCKET_KEY_ITEMS
+	ret z
+	ld de, BagTMPackText
+	cp POCKET_TM_PACK
+	ret z
+	ld de, BagStatText
+	cp POCKET_STAT
+	ret z
+	ld de, BagValuableText
 	ret
 
 GetCurrentMenuItem::

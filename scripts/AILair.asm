@@ -135,7 +135,7 @@ AILairHandleMapEntry:
 AILairMirrorSpriteIDs:
 	table_width 1
 	db SPRITE_RED             ; red
-	db SPRITE_HIKER           ; biker (BikerSprite is a rider; walk sheet borrows Hiker)
+	db SPRITE_ROCKER          ; biker
 	db SPRITE_COOLTRAINER_M   ; birdKeeper
 	db SPRITE_BLACK_BELT      ; blackbelt
 	db SPRITE_YOUNGSTER       ; bugCatcher

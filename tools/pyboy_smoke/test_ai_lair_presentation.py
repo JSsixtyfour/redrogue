@@ -11,7 +11,7 @@ SPRITE_TABLE_STRIDE = 4  # graphics ptr (2), tile count, bank
 # AILairPatchMirrorSprite's output; these are not address symbols so they are
 # not resolvable from the .sym file.
 SPRITE_RED = 1
-SPRITE_HIKER = 0x0E
+SPRITE_ROCKER = 0x21
 SPRITE_GREEN = 0x4E
 SPRITE_BLACK_BELT = 0x93
 
@@ -84,9 +84,8 @@ class AILairPatchRoutineTest(HarnessTestCase):
     def test_red_appearance_mirrors_red_sprite(self) -> None:
         self.assertEqual(self._patch_for(0), SPRITE_RED)
 
-    def test_biker_appearance_mirrors_hiker_sprite(self) -> None:
-        # Index 1 = biker, whose walk sheet borrows HikerSprite.
-        self.assertEqual(self._patch_for(1), SPRITE_HIKER)
+    def test_biker_appearance_mirrors_rocker_sprite(self) -> None:
+        self.assertEqual(self._patch_for(1), SPRITE_ROCKER)
 
     def test_blackbelt_appearance_mirrors_black_belt_sprite(self) -> None:
         # Index 3 = blackbelt.

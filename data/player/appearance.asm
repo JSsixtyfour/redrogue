@@ -35,7 +35,7 @@ PlayerAppearanceTable::
 	table_width PLAYER_APPEARANCE_ENTRY_SIZE, PlayerAppearanceTable
 	;                  overworld sprite,    front pic,       back pic,      name
 	player_appearance RedSprite,          RedPicFront,     RedPicBack,    .red
-	player_appearance HikerSprite,        BikerPic,        BikerPicBack,  .biker        ; BikerSprite is a rider on a motorcycle
+	player_appearance RockerSprite,       BikerPic,        BikerPicBack,  .biker        ; BikerSprite is a rider on a motorcycle
 	player_appearance CooltrainerMSprite, BirdKeeperPic,   BirdKeeperPicBack, .birdKeeper
 	player_appearance BlackBeltSprite,    BlackbeltPic,    BlackbeltPicBack, .blackbelt
 	player_appearance YoungsterSprite,    BugCatcherPic,   BugCatcherPicBack, .bugCatcher

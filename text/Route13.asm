@@ -130,8 +130,9 @@ _Route13BikerAfterBattleText::
 	done
 
 _Route13CooltrainerM3BattleText::
-	text "I always go with"
-	line "bird #MON!"
+	text "I love all #MON"
+	line "but birds are my"
+	cont "favorite!"
 	done
 
 _Route13CooltrainerM3EndBattleText::
