@@ -111,7 +111,7 @@ class FormOverworldSpritesTest(unittest.TestCase):
         # species' own sheet, its form and its category, for the follower only.
         # Type (bit 2) and shiny (bit 4) flags still change nothing.
         for species, bits in [('CHARIZARD', 0), ('PIDGEY', 0), ('FARFETCHD', 0),
-                              ('MR_MIME', FORM_1), ('KABUTOPS', 0b01100000), ('KABUTOPS', 0), ('HAUNTER', 0),
+                              ('MR_MIME', FORM_1), ('KABUTOPS', 0b01100000), ('KABUTOPS', 0),
                               ('RATTATA', 0b00000010), ('SNORLAX', 0b00010100)]:
             with self.subTest(species=species, bits=bits):
                 plain = self.follower_picture(species, bits)
@@ -119,10 +119,9 @@ class FormOverworldSpritesTest(unittest.TestCase):
                 self.assertNotEqual(plain['E'], SPRITES['SPRITE_GENERIC_GHOST'])
                 ghost = self.follower_picture(species, bits | 1)
                 self.assertTrue(ghost['carry'])
-                # 2026-12-18: a ghost Kabutops has its own sheet, every form included,
-                # and a ghost Haunter keeps its own.
-                expected = {'KABUTOPS': 'SPRITE_FOSSIL_KABUTOPS',
-                            'HAUNTER': 'SPRITE_HAUNTER'}.get(species, 'SPRITE_GENERIC_GHOST')
+                # 2026-12-18: a ghost Kabutops has its own sheet, every form included.
+                # Native Ghost types are never flagged (the Cemetery rerolls them).
+                expected = 'SPRITE_FOSSIL_KABUTOPS' if species == 'KABUTOPS' else 'SPRITE_GENERIC_GHOST'
                 self.assertEqual(ghost['E'], SPRITES[expected])
 
     def test_lookup_takes_a_form_index(self):

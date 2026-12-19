@@ -159,13 +159,14 @@ LoadSaveData:
 	call CopyCurrentBoxLoadData
 	jp CopyPartyAndDexLoadData
 
-; unreferenced since LoadSaveData took over the Continue load; commented out to reclaim ROM
-;LoadMainData:
-;	call LoadMainDataOpen
-;	ret c
-;	call CopyCurrentBoxLoadData
-;	and a
-;	jp GoodCheckSum
+; No ROM caller since LoadSaveData took over Continue, but the PyBoy save tests
+; call it (and LoadCurrentBoxData) by symbol, so both stay.
+LoadMainData:
+	call LoadMainDataOpen
+	ret c
+	call CopyCurrentBoxLoadData
+	and a
+	jp GoodCheckSum
 
 ; On success, leaves the validated SRAM bank open for the remaining copies.
 LoadMainDataOpen:
@@ -232,13 +233,12 @@ LoadMainDataOpen:
 	and a
 	ret
 
-; unreferenced since LoadSaveData took over the Continue load; commented out to reclaim ROM
-;LoadCurrentBoxData:
-;	call OpenSaveDataAndCheckSum
-;	jr nz, CheckSumFailed
-;	call CopyCurrentBoxLoadData
-;	and a
-;	jp GoodCheckSum
+LoadCurrentBoxData:
+	call OpenSaveDataAndCheckSum
+	jr nz, CheckSumFailed
+	call CopyCurrentBoxLoadData
+	and a
+	jp GoodCheckSum
 
 CopyCurrentBoxLoadData:
 	ld hl, sCurBoxData
