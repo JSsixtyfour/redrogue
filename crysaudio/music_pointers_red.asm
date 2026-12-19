@@ -53,7 +53,7 @@ Music:
 	dba Music_JohtoGameCorner
 	dba Music_JohtoGymBattle
 	dba Music_DuelTheme2
-	dba Music_GRDuelTheme2
+	dba Music_CynthiaBattle
 	dba Music_JohtoTrainerBattle
 	dba Music_ChampionBattle
 	dba Music_RocketBattle

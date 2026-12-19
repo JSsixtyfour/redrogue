@@ -349,6 +349,8 @@ class AutoplayAgent:
         maps = parse_map_constants(ROOT / "constants/map_constants.asm")
         self.map_names = names_by_value(maps)
         self.lobby_map = maps["INDIGO_PLATEAU_LOBBY"]
+        self.cave_map = maps["PROCEDURAL_CAVE_1"]
+        self.deep_floor_mask = 1 << ram["BIT_ROGUE_DEEP_FLOOR"]
         self.oaks_lab = maps["OAKS_LAB"]
         self.credit_exchange = maps["CREDIT_EXCHANGE"]
         self.key_swap_text = lobby_text_id("TEXT_PC_KEY_SWAP_ATTENDANT")
@@ -403,8 +405,6 @@ class AutoplayAgent:
         # door, special trainers fought, the Champion in the last room.
         self.miniboss_names = {ram[f"MINIBOSS_{name}"]: name
                                for name in ("RIVAL", "GIOVANNI", "KARATE", "RED", "GREEN")}
-        self.miniboss_offer = (ram["MINIBOSS_TYPE_MASK"], ram["MINIBOSS_TYPE_SHIFT"],
-                               ram["BIT_MINIBOSS_OFFER_EXT"], ram["MINIBOSS_EXT_TYPE_BASE"])
         self.money_match_active = 1 << ram["BIT_MONEY_MATCH_ACTIVE"]
         self.specials: dict[str, object] = {"offered": [], "fought": [], "champion": None}
         self.directed_targets: dict[tuple[str, int], set[str]] = {}  # (kind, run) -> targets attempted
@@ -471,6 +471,7 @@ class AutoplayAgent:
     def _install_hooks(self) -> None:
         h = self.h
         h.register_hook("JoypadOverworld", self._on_overworld)
+        h.register_hook("MiniBossAssignDoors.setType", self.note_miniboss_offer)
         h.register_hook("JoypadLowSensitivity", self._on_wait)
         h.register_hook("TextCommandProcessor", self._on_text)
         h.register_hook("HandleMenuInput", self._on_menu)
@@ -1450,13 +1451,10 @@ class AutoplayAgent:
         if name == "CUP_LASS" or name.endswith(("_MINIBOSS", "_CHAMPION")):
             self.specials["fought"].append(name)
 
-    def note_miniboss_offer(self) -> None:
-        """On leaving the lobby: the mini-boss its doors offered (MiniBossGetOffer's packing)."""
-        mask, shift, ext_bit, ext_base = self.miniboss_offer
-        kind = (self.h.read8("wRogueFlagsBitfield") & mask) >> shift
-        if kind:  # 0 = nothing offered
-            kind += ext_base * (self.h.read8("wMiniBossCount") >> ext_bit & 1)
-            self.specials["offered"].append(self.miniboss_names.get(kind, str(kind)))
+    def note_miniboss_offer(self, _context) -> None:
+        """Count assignments once. Packed offer bits can survive unrelated departures."""
+        kind = self.h.pyboy.register_file.D  # before .setType packs the extension bit
+        self.specials["offered"].append(self.miniboss_names.get(kind, str(kind)))
 
     def record_ai_battle(self, result: int) -> None:
         # wBattleResult stays 0 on a blackout (that path never writes it), so a
@@ -1503,8 +1501,6 @@ class AutoplayAgent:
             self.exchange_trip_run = len(self.report.runs)
         elif current_map == self.dorm and previous == self.silph_b1f:
             self.decor_trip_run = len(self.report.runs)
-        if previous == self.lobby_map and current_map != self.dorm:
-            self.note_miniboss_offer()
         if current_map == self.champions_room:
             champion = self.h.read8("wRunChampion") + self.opp_id_offset
             self.specials["champion"] = self.trainer_names.get(champion, str(champion))
@@ -2236,8 +2232,13 @@ class AutoplayAgent:
         by, or one already taken. WARP_NO_RETURN is never an exit."""
         current = self.h.read8("hCurMap")
         width, height = self.map_size()
+        # The cave's lower floor returns upstairs via same-map ladders.
+        # Keep ignoring the descent on the main floor to avoid cycling.
+        upstairs = (current == self.cave_map
+                    and self.h.read8("wRogueFlagsBitfield2") & self.deep_floor_mask)
         warps = [((x, y), dest) for y, x, _, dest in self.h.warp_entries()
-                 if x < width and y < height and dest not in (WARP_NO_RETURN, current)]
+                 if x < width and y < height and dest != WARP_NO_RETURN
+                 and (dest != current or upstairs)]
         forward = [(step, dest) for step, dest in warps if not self.near_arrival(step)]
         groups = []
         for wanted in (self.lobby_map, LAST_MAP, ROGUE_MAP):

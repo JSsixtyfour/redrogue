@@ -25,9 +25,7 @@ PickUpItem:
 	ld e, a
 	add hl, de
 	ld a, [hl]
-	ld b, a ; item
-	ld c, 1 ; quantity
-	call GiveItem
+	call TryPickUpItem
 	jr nc, .BagFull
 
 	ldh a, [hToggleableObjectIndex]
@@ -53,6 +51,19 @@ NoMoreRoomForItemText:
 	text_far _NoMoreRoomForItemText
 	text_end
 
+; A = item. Leave the object available if the stack cannot grow.
+; GiveItem itself saturates counts for gifts that cannot be retried.
+TryPickUpItem:
+	ld [wCurItem], a
+	farcall GetPocketItemCountInE
+	ld a, e
+	cp 99
+	ret nc
+	ld a, [wCurItem]
+	ld b, a
+	ld c, 1
+	jp GiveItem
+
 RandomPickUpItem:
 	call EnableAutoTextBoxDrawing
 
@@ -66,9 +77,7 @@ RandomPickUpItem:
 	cp 1
 	jr nz, .notCemetery
 	ld a, [wRogueItem]
-	ld b, a
-	ld c, 1
-	call GiveItem
+	call TryPickUpItem
 	jp nc, .BagFull
 	; Inline toggle lookup - can't use farcall here since it clobbers 'a'
 	ldh a, [hCurMap]
@@ -141,9 +150,7 @@ RandomPickUpItem:
 	ld b, 0
 	add hl, bc
 	ld a, [hl]
-	ld b, a
-	ld c, 1
-	call GiveItem
+	call TryPickUpItem
 	jr nc, .BagFull
 	ldh a, [hSpriteIndex]
 	sub 2
@@ -174,9 +181,7 @@ RandomPickUpItem:
 	;ret nz
 
 	ld a, [wRogueItem]
-	ld b, a
-	ld c, 1
-	call GiveItem
+	call TryPickUpItem
 	jr nc, .BagFull
 	ld a, TOGGLE_STAGE_RANDOM_ITEM
 	ld [wToggleableObjectIndex], a
@@ -203,9 +208,7 @@ RandomPickUpItem:
 	ld a, [hl]
 	ldh [hToggleableObjectIndex], a
 	ld a, [wRogueItem]
-	ld b, a
-	ld c, 1
-	call GiveItem
+	call TryPickUpItem
 	jr nc, .BagFull
 
 	ldh a, [hToggleableObjectIndex]

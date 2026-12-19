@@ -142,12 +142,27 @@ class RevisitedExitTest(unittest.TestCase):
             warp_entries=lambda: [(9, 18, 1, 105), (9, 3, 0, 107)])
         agent.map_size = lambda: (22, 18)
         agent.lobby_map = 174
+        agent.cave_map = 241
         agent.arrival = (18, 9)
         agent.warps_taken = {(106, 18, 9), (106, 3, 9)}
         groups = agent.exit_goals()
         self.assertEqual([set(g.spots) for g in groups], [{(3, 9)}, {(18, 9)}])
         agent.h.warp_entries = lambda: [(9, 18, 1, 105)]
         self.assertEqual([set(g.spots) for g in agent.exit_goals()], [{(18, 9)}])
+
+    def test_cave_ladders_only_route_up_from_deep_floor(self):
+        import autoplay
+        agent = object.__new__(autoplay.AutoplayAgent)
+        agent.cave_map, agent.lobby_map, agent.deep_floor_mask = 241, 174, 128
+        agent.map_size = lambda: (40, 40)
+        agent.arrival = (1, 7)
+        agent.warps_taken = set()
+        agent.h = SimpleNamespace(read8=lambda key: 241 if key == "hCurMap" else flags,
+            warp_entries=lambda: [(255, 18, 0, 255), (7, 1, 3, 241), (39, 19, 2, 241)])
+        flags = 0
+        self.assertEqual(agent.exit_goals(), [])
+        flags = 128
+        self.assertEqual([set(g.spots) for g in agent.exit_goals()], [{(19, 39)}, {(1, 7)}])
 
     def test_busy_map_patch_cannot_refresh_progress_watchdog(self):
         import autoplay

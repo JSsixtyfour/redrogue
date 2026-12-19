@@ -21,7 +21,8 @@ import unittest
 from pathlib import Path
 
 from harness import RedRogueHarness
-from source_constants import parse_map_constants
+from source_constants import parse_map_constants, parse_rgbds_constants
+from routine_session import isolated_routine_calls
 
 ROOT = Path(__file__).resolve().parents[2]
 ARTIFACTS = ROOT / "tools/pyboy_smoke/artifacts"
@@ -46,6 +47,24 @@ class WildAreaBallItemsTest(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.h.close()
+
+    def test_capped_pickup_refuses_then_succeeds_with_room(self) -> None:
+        h = self.h
+        items = parse_rgbds_constants(ROOT / "constants/item_constants.asm")
+        h.tick(240)
+        # The bank trampoline overwrites A. Supply the object item at entry.
+        h.register_hook("TryPickUpItem", lambda _: setattr(h.pyboy.register_file, "A", item))
+        with isolated_routine_calls(h):
+            for name, counts, index in (("POTION", "wRecoveryItemCounts", 0),
+                                        ("RARE_CANDY", "wStatItemCounts", 14),
+                                        ("NUGGET", "wValuableItemCounts", 2)):
+                item = items[name]
+                for count in (99, 98, 99):
+                    with self.subTest(item=name, count=count):
+                        h.write8(counts, count, index)
+                        h.call_routine("TryPickUpItem")
+                        self.assertEqual(bool(h.last_call_registers["F"] & 0x10), count < 99)
+                        self.assertEqual(h.read8(counts, index), 99)
 
     def check(self, layouts: list[list[int]], stage: str) -> None:
         for items in layouts:

@@ -67,7 +67,7 @@ DEF NUM_RED_TIMING_SONGS EQU const_value
 	const MUSIC_JOHTO_GAME_CORNER ; Crystal: Game Corner (Reward Room)
 	const MUSIC_JOHTO_GYM_BATTLE    ; Crystal: Johto Gym Leader battle
 	const MUSIC_TCG_CLUB_MASTER_DUEL ; TCG: Club Master (club leader) duel
-	const MUSIC_TCG2_GR_LEADER_DUEL ; TCG2: Duel! GR Fortress Leader
+	const MUSIC_CYNTHIA_BATTLE ; imported: cynthia.mid, 2026-12-19 (FINAL_AI battle); took the TCG2 GR Leader duel's slot
 	const MUSIC_JOHTO_TRAINER_BATTLE ; imported: johtotrainerbattle.asm
 	const MUSIC_CHAMPION_BATTLE ; imported: championbattle.asm
 	const MUSIC_ROCKET_BATTLE ; imported: rocketbattle.asm

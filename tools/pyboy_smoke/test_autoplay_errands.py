@@ -473,18 +473,19 @@ class SpecialTrainersTest(unittest.TestCase):
     def agent(self, **labels):
         agent = AutoplayAgent.__new__(AutoplayAgent)
         agent.h = FakeMemory(**labels)
-        agent.miniboss_offer = (0x30, 4, 7, 3)
         agent.miniboss_names = {1: "RIVAL", 2: "GIOVANNI", 3: "KARATE", 4: "RED", 5: "GREEN"}
         agent.money_match_active = 0x80
         agent.specials = {"offered": [], "fought": [], "champion": None}
         return agent
 
-    def test_offer_decoding(self):
-        for flags, count, expected in ((0x00, 0x80, []), (0x10, 0, ["RIVAL"]), (0x30, 0, ["KARATE"]),
-                                       (0x10, 0x80, ["RED"]), (0x20, 0x83, ["GREEN"])):
-            agent = self.agent(wRogueFlagsBitfield=flags, wMiniBossCount=count)
-            agent.note_miniboss_offer()
-            self.assertEqual(agent.specials["offered"], expected)
+    def test_offer_assignment_ignores_previous_packed_type(self):
+        agent = self.agent(wRogueFlagsBitfield=0x20, wMiniBossCount=0)
+        agent.h.pyboy = SimpleNamespace(register_file=SimpleNamespace(D=0))
+        for kind in (1, 2, 3, 4, 5, 5):
+            agent.h.pyboy.register_file.D = kind
+            agent.note_miniboss_offer(None)
+        self.assertEqual(agent.specials["offered"],
+                         ["RIVAL", "GIOVANNI", "KARATE", "RED", "GREEN", "GREEN"])
 
     def test_only_a_resident_lass_is_the_cup_lass(self):
         for state, name, expected in ((0xC0, "LASS", ["CUP_LASS"]), (0, "LASS", []),

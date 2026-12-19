@@ -69,6 +69,31 @@ class MartSellPocketLabelTest(unittest.TestCase):
         row = self.border()
         self.assertFalse(any(label in row for label in LABELS), row)
 
+    def test_sale_requires_room_for_the_entire_quote(self) -> None:
+        h = self.h
+        h.write8("wRecoveryItemCounts", 3)  # POTION sells for 100
+        h.write8("wBagPocketsFlags", 0)
+
+        def press(key):
+            h.tap(key)
+            h.tick(110)
+
+        press("down")
+        press("a")
+        for funds in (999998, 999999, 999899):
+            with self.subTest(funds=funds):
+                for offset, byte in enumerate(bytes.fromhex(str(funds))):
+                    h.write8("wPlayerMoney", byte, offset)
+                press("a")  # select Potion
+                press("a")  # one
+                text = tile_text(h.read_bytes("wTileMap", 100, 260))
+                fits = funds + 100 <= 999999
+                self.assertIn("100 for that" if fits else "that much money", text)
+                press("a")
+                self.assertEqual(h.read8("wRecoveryItemCounts"), 3 - int(fits))
+                self.assertEqual(bytes(h.read_bytes("wPlayerMoney", 3)).hex(),
+                                 str(funds + 100 * int(fits)))
+
 
 if __name__ == "__main__":
     unittest.main()

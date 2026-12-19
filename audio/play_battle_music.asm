@@ -22,6 +22,7 @@
 	const BMUSIC_FINAL_ROUTE    ; a round's last route trainer (FINAL_ROUTE_STEP)
 	const BMUSIC_FINAL_GYM      ; the last gym trainer before the leader (FINAL_GYM_TRAINER_STEP)
 	const BMUSIC_MONEY_MATCH    ; the forest rest house Gambler's bet (not the no-bet fights)
+	const BMUSIC_FINAL_AI       ; FINAL_AI, the player's own archived Champion team
 DEF NUM_BMUSIC_CATEGORIES EQU const_value
 
 PlayBattleMusic::
@@ -113,7 +114,7 @@ GetBattleMusicSong::
 
 ; Out: a = BMUSIC_*
 ; Mewtwo or Ho-Oh on the other side overrides every category except the run's
-; finale (BMUSIC_FINAL and the alternate Champion); Mewtwo wins if a party has
+; finale (BMUSIC_FINAL, the alternate Champion and FINAL_AI); Mewtwo wins if a party has
 ; both. For a trainer this reads the
 ; built party, so trainer battles pick their song after ReadTrainer (see
 ; ReadTrainerFast); InitBattleVariables picks it for wild battles.
@@ -122,6 +123,8 @@ GetBattleMusicCategory:
 	cp BMUSIC_FINAL
 	ret z
 	cp BMUSIC_JOHTO_CHAMPION
+	ret z
+	cp BMUSIC_FINAL_AI
 	ret z
 	ld c, a
 	ld d, MEWTWO
@@ -211,7 +214,7 @@ GetBaseBattleMusicCategory:
 	cp OPP_RIVAL3
 	jr z, .finalBattle
 	cp OPP_FINAL_AI
-	jr z, .finalBattle
+	jr z, .finalAI
 	cp OPP_RED_CHAMPION           ; the last two classes: Red and Green as Champion
 	jr nc, .finalBattle
 	cp OPP_LANCE
@@ -301,6 +304,9 @@ GetBaseBattleMusicCategory:
 .finalBattle
 	ld a, BMUSIC_FINAL
 	ret
+.finalAI
+	ld a, BMUSIC_FINAL_AI
+	ret
 .wildBattle
 	call IsStageBossBattle
 	ld a, BMUSIC_WILD
@@ -385,6 +391,7 @@ BattleMusicRamps:
 	dw BattleMusicRampFinalRoute
 	dw BattleMusicRampFinalGym
 	dw BattleMusicRampMoneyMatch
+	dw BattleMusicRampFinalAI
 	assert_table_length NUM_BMUSIC_CATEGORIES
 
 ; Each ramp: `db first round, song` rows in ascending round order, then -1.
@@ -445,9 +452,12 @@ BattleMusicRampKantoRocket:
 BattleMusicRampFinalRoute:
 	db 0, MUSIC_TCG_CLUB_MASTER_DUEL
 	db -1
-BattleMusicRampFinalGym:
-	db 0, MUSIC_TCG2_GR_LEADER_DUEL
+BattleMusicRampFinalGym: ; disabled (see .finalTrainer); its TCG2 song gave its slot to Cynthia
+	db 0, MUSIC_TCG_CLUB_MASTER_DUEL
 	db -1
 BattleMusicRampMoneyMatch:
 	db 0, MUSIC_MAGIKARP
+	db -1
+BattleMusicRampFinalAI:
+	db 0, MUSIC_CYNTHIA_BATTLE
 	db -1

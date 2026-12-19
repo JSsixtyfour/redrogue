@@ -542,9 +542,9 @@ DEF SALESMAN_PRICE_ULTRABALL_WORD EQU ((SALESMAN_PRICE_ULTRABALL_BCD >> 4) << 8)
 ; Pickup fee uses the full level gain, with room for five displayed digits.
 DEF DAYCARE_PRICE_PER_LEVEL EQU 150
 	ASSERT MAX_LEVEL * DAYCARE_PRICE_PER_LEVEL <= 99999
-; Hold the elapsed battle count across Endless circuits so it cannot wrap
-; back to zero and suppress earned growth.
-DEF DAYCARE_ELAPSED_CARRY_MAX EQU 256 - CHAMPION_BATTLECOUNT
+; A circuit starts at 1 and ends at CHAMPION_BATTLECOUNT + 1 after the win.
+; Leave room for every increment before EndlessContinue rebases both slots.
+DEF DAYCARE_ELAPSED_CARRY_MAX EQU $ff - CHAMPION_BATTLECOUNT
 ; The Psychic's price is computed (Y1000 x (badges + 1)), not a literal here.
 
 ; --- Lobby NPC appearance odds ----------------------------------------------

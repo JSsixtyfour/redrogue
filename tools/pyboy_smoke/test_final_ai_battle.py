@@ -427,6 +427,9 @@ class FinalAITest(HarnessTestCase):
         lines = [line.strip() for line in text.splitlines()]
         for index, line in enumerate(lines):
             if line.startswith("cp OPP_FINAL_AI"):
-                self.assertEqual(lines[index + 1], "jr z, .finalBattle")
+                # FINAL_AI has its own theme (Cynthia, 2026-12-19)
+                self.assertEqual(lines[index + 1], "jr z, .finalAI")
+                at = lines.index(".finalAI")
+                self.assertEqual(lines[at + 1], "ld a, BMUSIC_FINAL_AI")
                 return
         self.fail("cp OPP_FINAL_AI not found in audio/play_battle_music.asm")

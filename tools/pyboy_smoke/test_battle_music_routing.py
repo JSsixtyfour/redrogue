@@ -97,7 +97,7 @@ class BattleMusicRoutingTest(HarnessTestCase):
         self.assertEqual(self.song(opponent=OPP["BROCK"], gym_leader=1, map_name="PEWTER_GYM"),
                          MUSIC["MUSIC_GYM_LEADER_BATTLE"])
         self.assertEqual(self.song(opponent=OPP["RIVAL3"]), MUSIC["MUSIC_FINAL_BATTLE"])
-        self.assertEqual(self.song(opponent=OPP["FINAL_AI"]), MUSIC["MUSIC_FINAL_BATTLE"])
+        self.assertEqual(self.song(opponent=OPP["FINAL_AI"]), MUSIC["MUSIC_CYNTHIA_BATTLE"])
         self.assertEqual(self.song(opponent=OPP["PROF_OAK"], map_name="CHAMPIONS_ROOM"),
                          MUSIC["MUSIC_FINAL_BATTLE"])
         for e4 in ("LORELEI", "BRUNO", "AGATHA", "KOGA_E4"):
@@ -178,6 +178,11 @@ class BattleMusicRoutingTest(HarnessTestCase):
                                    party=[MEWTWO]), MUSIC["MUSIC_FINAL_BATTLE"])
         self.assertEqual(self.song(opponent=OPP["LANCE"], map_name="CHAMPIONS_ROOM",
                                    party=[MEWTWO]), MUSIC["MUSIC_CHAMPION_BATTLE"])
+        # FINAL_AI fields the player's own team, which may well hold Mewtwo or Ho-Oh
+        for legend in (MEWTWO, SPECIES["HO_OH"]):
+            with self.subTest(final_ai=legend):
+                self.assertEqual(self.song(opponent=OPP["FINAL_AI"], party=[legend]),
+                                 MUSIC["MUSIC_CYNTHIA_BATTLE"])
         # a stale Mewtwo past wEnemyPartyCount is not in the party
         self.assertEqual(self.song(opponent=OPP["YOUNGSTER"], party=[PIDGEY, MEWTWO],
                                    party_count=1), MUSIC["MUSIC_TRAINER_BATTLE"])
@@ -284,7 +289,7 @@ class BattleMusicRoutingTest(HarnessTestCase):
         trainer are disabled (2026-12-03): BIT_ROGUE_FINAL_TRAINER no longer
         changes the song, so those trainers play what any trainer at that step
         would, and neither TCG song is ever picked."""
-        tcg = {MUSIC["MUSIC_TCG_CLUB_MASTER_DUEL"], MUSIC["MUSIC_TCG2_GR_LEADER_DUEL"]}
+        tcg = {MUSIC["MUSIC_TCG_CLUB_MASTER_DUEL"]}  # the TCG2 song gave its slot to Cynthia
         cases = []
         for rnd in (0, 2, 4, 7):
             cases.append(dict(opponent=OPP["YOUNGSTER"],

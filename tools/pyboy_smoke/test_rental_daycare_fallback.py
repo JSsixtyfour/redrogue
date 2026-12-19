@@ -66,6 +66,7 @@ class RentalDaycareFallbackTest(boxed.RentalSettlementTest):
         self.assertEqual(h.read8("wPartySpecies"), species["DITTO"])
 
     def test_retained_deposit_after_three_continuations_bills_for_levels_gained(self):
+        champion = parse_rgbds_constants(REPO_ROOT / "constants/round_constants.asm")["CHAMPION_BATTLECOUNT"]
         species = parse_rgbds_constants(REPO_ROOT / "constants/pokemon_constants.asm")
         max_level = parse_rgbds_constants(REPO_ROOT / "constants/battle_constants.asm")["MAX_LEVEL"]
         h = self.h
@@ -77,11 +78,11 @@ class RentalDaycareFallbackTest(boxed.RentalSettlementTest):
         h.write8("wDayCareDepositBattleCount", 1)
         with isolated_routine_calls(h):
             for _ in range(3):
-                h.write8("wBattleCount", 73)
+                h.write8("wBattleCount", champion + 1)
                 h.call_routine("EndlessContinue")
             carried = h.read8("wDayCareDepositBattleCount")
             self.assertEqual(h.read8("wEndlessDepth"), 3)
-            self.assertEqual((1 - carried) & 0xFF, 183)
+            self.assertEqual(((1 - carried) & 0xFF) + champion, 0xFF)
         self.seed(h, 5, {}, 0)
         h.write8("wDayCareInUse2", 0)
         self.daycare(h, 0, 30, deposit=carried)

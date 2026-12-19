@@ -90,17 +90,18 @@ class EndlessSaveReloadTest(EndlessFixture):
 
     def test_retained_daycare_deposit_survives_save_reload(self) -> None:
         h = self.harness
+        champion = parse_rgbds_constants(REPO_ROOT / "constants/round_constants.asm")["CHAMPION_BATTLECOUNT"]
         with isolated_routine_calls(h):
             self.set_groups(johto=False)
             h.write8("wEndlessDepth", 0)
             h.write8("wDayCareInUse", 1)
             h.write8("wDayCareDepositBattleCount", 1)
             for _ in range(3):
-                h.write8("wBattleCount", 73)
+                h.write8("wBattleCount", champion + 1)
                 h.call_routine("EndlessContinue")
             snapshot = h.read8("wDayCareDepositBattleCount")
             elapsed = (h.read8("wBattleCount") - snapshot) & 0xFF
-            self.assertEqual(elapsed, 183)
+            self.assertEqual(elapsed + champion, 0xFF)
             saved = save_reload.save_now(h)
             sram = save_reload.sram_image(h)
         boot = save_reload.Reboot(sram)

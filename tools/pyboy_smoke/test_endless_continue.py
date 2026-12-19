@@ -283,27 +283,28 @@ class EndlessContinueTest(HarnessTestCase):
         still fits, so it never wraps and never shrinks below the fee cap."""
         h = self.harness
         rounds = parse_rgbds_constants(REPO_ROOT / "constants" / "round_constants.asm")
-        champion = rounds["CHAMPION_BATTLECOUNT"]
-        hold = 256 - champion
+        # The Champion victory increments wBattleCount before EndlessContinue.
+        final_count = rounds["CHAMPION_BATTLECOUNT"] + 1
+        circuit_length = final_count - 1  # the next circuit starts at count 1
+        hold = 0xFF - circuit_length
         self.set_groups(johto=False)
         h.write8("wEndlessDepth", 0)
         h.write8("wDayCareInUse", 1)
         h.write8("wDayCareInUse2", 1)
         h.write8("wDayCareDepositBattleCount", 1)       # deposited at the start
         h.write8("wDayCareDepositBattleCount2", 40)     # deposited mid-circuit
-        true = [champion - 1, champion - 40]
+        true = [final_count - 1, final_count - 40]
         for circuit in range(6):
-            h.write8("wBattleCount", champion)
+            h.write8("wBattleCount", final_count)
             h.call_routine("EndlessContinue")
             for slot, label in enumerate(("wDayCareDepositBattleCount", "wDayCareDepositBattleCount2")):
                 carried = (1 - h.read8(label)) & 0xFF
                 self.assertEqual(carried, min(true[slot], hold), (circuit, slot))
-                # The whole next circuit, every count up to the Champion's.
-                for count in range(1, champion + 1):
+                for count in range(1, final_count + 1):
                     elapsed = (count - h.read8(label)) & 0xFF
                     self.assertEqual(elapsed, carried + count - 1, (circuit, slot, count))
                     self.assertNotEqual(elapsed, 0, (circuit, slot, count))
-            true = [t + champion - 1 for t in true]
+            true = [t + circuit_length for t in true]
 
     def test_health_is_restored(self) -> None:
         h = self.harness

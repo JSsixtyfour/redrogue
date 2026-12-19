@@ -136,6 +136,8 @@ DisplayPokemartDialogue_::
 	ld [wItemQuantity], a
 	call CalculateItemQuantityPrice
 .sellShowPrice
+	farcall CheckSaleProceeds
+	jr c, .cancelItemSale
 	ld hl, PokemartTellSellPriceText
 	call PrintText
 	hlcoord 14, 7
