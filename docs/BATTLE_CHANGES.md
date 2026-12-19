@@ -410,6 +410,8 @@ this fight and leaves them on.
 
 ## Run effects
 
+If you lose a battle on a spinner in the Facility, you return to your room without sliding.
+
 ### Gifts (whole party unless marked "one Pokémon")
 
 | Gift | Effect |
@@ -535,6 +537,7 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-18 | - | Fixed a crash when losing to a wandering Pokémon on a Facility spinner. The slide could continue in your room after you blacked out. |
 | 2026-12-17 | [`9d86e3b5`](https://github.com/JSsixtyfour/redrogue/commit/9d86e3b5) | **Green and Red are closer to the other mini-bosses.** Before the 2nd and 3rd gyms, Green's team was all one rarity and the easiest of any mini-boss before the 2nd. It now runs from a common opener, 3 levels lower, to a rare last Pokémon. Red's Pikachu before the 3rd gym is level 25 on Hard, down from 28, with Thunder instead of Thunderbolt. In 200 Hard fights each with the same teams, a computer player lost 31% to Green before the 2nd gym (was 14%) and 50% before the 3rd (was 38%), and 50% to Red before the 3rd (was 80%). The Rival beat it 22% and 44% of the time, Giovanni 34% and 49%. These count fights KO Defiance saved. Prize money is unchanged. |
 | 2026-12-17 | [`0d12097a`](https://github.com/JSsixtyfour/redrogue/commit/0d12097a) | **Form Pokémon keep their own stats when fused or given a ray.** Fusing a Pokémon that is a form, such as Sylveon or Galarian Meowth, gave it the ordinary version's stats. A level 50 Sylveon fused with Magikarp had 190 HP and 115 Special instead of 125 and 135. Growth Ray, Shrink Ray and Body Armor could do the same. A Pokémon fused before this fix is corrected the next time its stats are worked out, such as at a level-up. |
 | 2026-12-17 | [`84c7b374`](https://github.com/JSsixtyfour/redrogue/commit/84c7b374) | **KO Defiance clears what hurts your Pokémon and keeps what helps it.** It used to cure the status but leave its effects: Toxic's damage kept growing on any later poison, burn or Leech Seed, a burned Pokémon kept half Attack and a paralyzed one a quarter of its Speed. These now end, along with Leech Seed, confusion, Disable and lowered stats. Raised stats, such as from Swords Dance, stay and now count in full. |

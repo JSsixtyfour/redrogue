@@ -903,12 +903,7 @@ CheckPreviousSaveFile:
 	ld a, [sPlayerName]
 	and a
 	jr z, .next
-	ld hl, sGameData
-	ld bc, sGameDataEnd - sGameData
-	call CalcCheckSum
-	ld c, a
-	ld a, [sMainDataCheckSum]
-	cp c
+	call CheckSaveDataSum
 	jr nz, .next ; return z set if save data is corrupted
 	ld hl, sMainData + (wPlayerID - wMainDataStart) ; player ID
 	ld a, [hli]

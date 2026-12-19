@@ -262,8 +262,8 @@ class SpinnerSlideTest(WanderRiskBase):
         arrow, end, _, button = picked
         self.assert_battle_then_offer_then_slide(arrow, end, button)
 
-    def test_beside_it_on_an_arrow_the_offer_comes_before_the_slide(self):
-        self.enter_spinner_facility()
+    def beside_arrow(self, index=None):
+        self.enter_spinner_facility(index=index)
 
         def beside(arrow, end, moves):
             # Off the slide's line, looking at the arrow.
@@ -275,8 +275,43 @@ class SpinnerSlideTest(WanderRiskBase):
 
         picked = self.pick(beside)
         self.assertTrue(picked, "no arrow with a free side")
-        arrow, end, _, button = picked
+        return picked
+
+    def test_beside_it_on_an_arrow_the_offer_comes_before_the_slide(self):
+        arrow, end, _, button = self.beside_arrow()
         self.assert_battle_then_offer_then_slide(arrow, end, button)
+
+    def test_losing_on_an_arrow_does_not_slide_in_the_dorm(self):
+        h = self.h
+        arrow, _, _, button = self.beside_arrow(index=0)
+        self.step_on(button)
+        h.wait_until(lambda: h.read8("wOptionalEncounterScript"), "contact", 240)
+        self.assertEqual(self.here(), arrow)
+
+        # Force the last KO as in test_trainer_blackout. Check the handoff
+        # before entering the dorm, where a stale slide can run off the map.
+        def faint(_):
+            h.write8("wKODefianceUsages", 0)
+            stride = h.address("wPartyMon2HP") - h.address("wPartyMon1HP")
+            for byte in (0, 1):
+                h.write8("wBattleMonHP", 0, byte)
+                for slot in range(h.read8("wPartyCount")):
+                    h.write8("wPartyMon1HP", 0, slot * stride + byte)
+
+        handoff = []
+        h.register_hook("MainInBattleLoop", faint)
+        h.register_hook("HandleBlackOut", lambda _: handoff.append((
+            h.read8("wOptionalEncounterScript"), h.read8("hSimulatedJoypadStatesIndex"),
+            h.read8("wMovementFlags") & BIT_SPINNING)))
+        self.mash_until(lambda: bool(handoff), "blackout on spinner", 3000)
+        self.assertEqual(handoff, [(0, 0, 0)])
+        dorm = self.maps["SILPH_CO_DORM"]
+        self.mash_until(lambda: h.read8("hCurMap") == dorm and not h.read8("hJoyIgnore"),
+                        "return to dorm", 3000)
+        h.tick(240)
+        self.assertEqual((h.read8("hCurMap"), self.here()), (dorm, (1, 7)))
+        self.step("up")
+        self.assertEqual(self.here(), (1, 6))
 
 
 class CorridorAndWarpTest(WanderRiskBase):

@@ -274,6 +274,12 @@ ProceduralFacility_ScriptPointers:
 ; trainer sight. Detect the unguarded flank and dispatch the same object text
 ; interaction used when the player presses A, matching Procedural Forest.
 ProceduralFacilityDefaultScript:
+	; The last map script before blackout can finish an optional battle on
+	; an arrow. Never start a slide that would carry over into the dorm.
+	ldh a, [hIsInBattle]
+	inc a
+	ASSERT SCRIPT_PROCEDURALFACILITY_DEFAULT == 0
+	ret z ; return the default script index for the $ff blackout sentinel
 IF NUM_FACILITY_SPINNER_ROOMS > 0
 	; Spinner rooms (PROCEDURAL_SUBROOMS_PLAN Phase 3), same shape as
 	; RocketHideoutB2FDefaultScript: an arrow tile under the player decodes its
