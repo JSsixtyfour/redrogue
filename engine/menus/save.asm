@@ -12,11 +12,7 @@ TryLoadSaveFile:
 	jr z, .refuse
 	jr .badsum ; interrupted current-schema write, not a conversion request
 .headerCurrent
-	call LoadMainData
-	jr c, .badsum
-	call LoadCurrentBoxData
-	jr c, .badsum
-	call LoadPartyAndDexData
+	call LoadSaveData
 	jr c, .badsum
 	ldh a, [hGBC]
 	and a
@@ -147,7 +143,7 @@ GetSavedTitleAppearance::
 	ld e, PLAYER_APPEARANCE_RED
 	ret nc
 	call OpenSaveDataAndCheckSum
-	call nz, CheckSaveDataSum ; one retry, as LoadMainData
+	call nz, CheckSaveDataSum ; one retry, as LoadMainDataOpen
 	jr nz, .close
 	ASSERT wPlayerAppearance >= wMainDataStart && wPlayerAppearance < wMainDataEnd
 	ld a, [sMainData + (wPlayerAppearance - wMainDataStart)]
@@ -157,11 +153,26 @@ GetSavedTitleAppearance::
 .close
 	jp GoodCheckSum
 
-LoadMainData:
+LoadSaveData:
+	call LoadMainDataOpen
+	ret c
+	call CopyCurrentBoxLoadData
+	jp CopyPartyAndDexLoadData
+
+; unreferenced since LoadSaveData took over the Continue load; commented out to reclaim ROM
+;LoadMainData:
+;	call LoadMainDataOpen
+;	ret c
+;	call CopyCurrentBoxLoadData
+;	and a
+;	jp GoodCheckSum
+
+; On success, leaves the validated SRAM bank open for the remaining copies.
+LoadMainDataOpen:
 	call OpenSaveDataAndCheckSum
 	jp z, .checkSumMatched
 
-; If the computed checksum didn't match the saved on, try again.
+; Retry the checksum once before copying any saved data.
 	call CheckSaveDataSum
 	jp nz, CheckSumFailed
 
@@ -217,28 +228,28 @@ LoadMainData:
 	ld a, BANK(Tilesets)
 	call FarCopyData
 
-; this part is redundant, LoadCurrentBoxData is always called next
+	; FarCopyData switches ROM banks only. Keep the verified SRAM bank open.
+	and a
+	ret
+
+; unreferenced since LoadSaveData took over the Continue load; commented out to reclaim ROM
+;LoadCurrentBoxData:
+;	call OpenSaveDataAndCheckSum
+;	jr nz, CheckSumFailed
+;	call CopyCurrentBoxLoadData
+;	and a
+;	jp GoodCheckSum
+
+CopyCurrentBoxLoadData:
 	ld hl, sCurBoxData
 	ld de, wBoxDataStart
 	ld bc, wBoxDataEnd - wBoxDataStart
-	call CopyData
-
-	and a
-	jp GoodCheckSum
-
-LoadCurrentBoxData:
-	call OpenSaveDataAndCheckSum
-	jr nz, CheckSumFailed
-	ld hl, sCurBoxData
-	ld de, wBoxDataStart
-	ld bc, wBoxDataEnd - wBoxDataStart
-	call CopyData
-	and a
-	jp GoodCheckSum
+	jp CopyData
 
 LoadPartyAndDexData:
 	call OpenSaveDataAndCheckSum
 	jp nz, CheckSumFailed
+CopyPartyAndDexLoadData:
 	ld hl, sPartyData
 	ld de, wPartyDataStart
 	ld bc, wPartyDataEnd - wPartyDataStart
@@ -260,14 +271,6 @@ GoodCheckSum:
 	ASSERT RAMG_SRAM_DISABLE == BMODE_SIMPLE
 	ld [rRAMG], a
 	ret
-
-; [code sweep 2026-09-27] unreferenced vanilla code, commented out to reclaim ROM
-;TryLoadSaveFileIgnoreChecksum: ; unreferenced
-;; don't update wSaveFileStatus upon success or failure
-;; don't display warning in case of failed checksum
-;	call LoadMainData
-;	call LoadCurrentBoxData
-;	jp LoadPartyAndDexData
 
 SaveMenu:
 	farcall PrintSaveScreenText

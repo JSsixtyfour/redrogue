@@ -386,6 +386,9 @@ KabutopsSprite:: ; full walking sheet (2026-12-18), every form
 FossilKabutopsSprite:: ; ghost-variant Kabutops as a follower (2026-12-18)
 	INCBIN "gfx/sprites/fossilkabutops.2bpp"
 	ASSERT @ - FossilKabutopsSprite == 24 tiles
+HaunterSprite:: ; full walking sheet (2026-12-18), every form and as a Cemetery ghost
+	INCBIN "gfx/sprites/haunter.2bpp"
+	ASSERT @ - HaunterSprite == 24 tiles
 
 ; Character overworld sheets from Pokemon Crystal (2026-12-17). Pinned to $43 in
 ; layout.link. Reached only through SpriteSheetPointerTable, which carries BANK().

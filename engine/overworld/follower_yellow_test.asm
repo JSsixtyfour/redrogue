@@ -308,9 +308,11 @@ FollowerResolveLeadPicture:
 	ld a, e
 	and a
 	ret z ; no lead, carry clear
-	; A Cemetery ghost always follows as the generic ghost (Kabutops: its fossil sheet).
+	; A Cemetery ghost always follows as the generic ghost (Kabutops: its fossil
+	; sheet; Haunter keeps its own, it is a ghost already).
 	bit BIT_GHOST_VARIANT, d
 	jr nz, .ghostVariant
+.notGhostVariant
 	; The special-form flag changes color or battle traits. The species and
 	; regional form still choose the walking sheet. Fusions use the category
 	; fallback unless the species has an any-form sheet.
@@ -346,6 +348,8 @@ FollowerResolveLeadPicture:
 .ghostVariant
 	; Kabutops has its own ghost sheet, which beats every other sheet.
 	ld a, e
+	cp HAUNTER
+	jr z, .notGhostVariant ; the plain path drops the ghost bit
 	cp KABUTOPS
 	ld e, SPRITE_FOSSIL_KABUTOPS
 	jr z, .ghostSheet

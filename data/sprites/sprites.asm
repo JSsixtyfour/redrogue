@@ -192,4 +192,5 @@ SpriteSheetPointerTable:
 	overworld_sprite LassSprite,                 12 ; SPRITE_LASS
 	overworld_sprite KabutopsSprite,             12 ; SPRITE_KABUTOPS
 	overworld_sprite FossilKabutopsSprite,       12 ; SPRITE_FOSSIL_KABUTOPS
+	overworld_sprite HaunterSprite,              12 ; SPRITE_HAUNTER
 	assert_table_length NUM_SPRITES
