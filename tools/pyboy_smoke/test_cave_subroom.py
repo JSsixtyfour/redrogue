@@ -95,7 +95,11 @@ LAND_SPRITES = ("", "SPRITE_CLEFAIRY", "SPRITE_MACHOP", "SPRITE_MACHOKE", "SPRIT
 _COLL = (ROOT / "data/tilesets/collision_tile_ids.asm").read_text(encoding="utf-8")
 WALKABLE = {int(t.strip().lstrip("$"), 16) for t in
             re.search(r"^Cavern_Coll::\s*\n\s*coll_tiles\s+([^\n;]+)", _COLL, re.M).group(1).split(",")}
-ELEVATION_PAIRS = {(0x20, 0x05), (0x05, 0x20), (0x41, 0x05), (0x05, 0x41)}   # CAVERN's
+_LAND = (ROOT / "data/tilesets/pair_collision_tile_ids.asm").read_text(encoding="utf-8").split("TilePairCollisionsWater::")[0]
+ELEVATION_PAIRS = set()
+for _a, _b in re.findall(r"db CAVERN, \$(\w+), \$(\w+)", _LAND):
+    _pair = (int(_a, 16), int(_b, 16))
+    ELEVATION_PAIRS.update((_pair, _pair[::-1]))
 WATER_TILE = 0x14
 
 
@@ -146,6 +150,47 @@ def room_byte(room: int, water: int, land: int) -> int:
 
 def from_bcd(values) -> int:
     return int("".join(f"{v:02x}" for v in values))
+
+
+class CaveLadderCollisionTest(unittest.TestCase):
+    def test_ladders_respect_their_floor(self):
+        # EverDrive cave: $28 directly above $15. Exercise the real land
+        # check in both directions, plus exit ladders and raised ladders.
+        h = RedRogueHarness(ROOT, ARTIFACTS)
+        self.addCleanup(h.close)
+        h.boot_to_lobby()
+        m = h.pyboy.memory
+        blocks = (ROOT / "gfx/blocksets/cavern.bst").read_bytes()
+        high = blocks[0x15 * 16 + 6]
+        low = blocks[1 * 16 + 4]
+
+        def check(src, dst, down, blocked):
+            h.park_before_hijack()
+            h.write8("wCurMapTileset", 0x11)
+            ptr = h.address("Cavern_Coll")
+            h.write8("wTilesetCollisionPtr", ptr & 255)
+            h.write8("wTilesetCollisionPtr", ptr >> 8, 1)
+            for label in ("wSpritePlayerStateData1CollisionData", "wMovementFlags", "hSimulatedJoypadStatesIndex"):
+                h.write8(label, 0)
+            h.write8("wSpritePlayerStateData1FacingDirection", 0 if down else 4)
+            h.write8("wPlayerDirection", 4 if down else 8)
+            h.write8("wTileMap", src, 9 * 20 + 8)
+            h.write8("wTileMap", dst, (11 if down else 7) * 20 + 8)
+            result = h.call_routine("CollisionCheckOnLand", capture=lambda h: (
+                h.read8("wTileInFrontOfPlayer"), bool(h.pyboy.register_file.F & 0x10)))
+            self.assertEqual(result, (dst, blocked), (src, dst))
+
+        for block in (0x28, 0x27, 0x3E, 0x3C, 0x3D):
+            ladder = blocks[block * 16 + (4 if block == 0x27 else 14)]
+            raised = block in (0x3C, 0x3D)
+            check(ladder, high, True, not raised)
+            check(high, ladder, False, not raised)
+            check(high if raised else low, ladder, True, False)
+            h.park_before_hijack()
+            h.write8("wCurMapTileset", 0x11)
+            h.write8("wTileMap", ladder, 9 * 20 + 8)
+            self.assertTrue(h.call_routine("IsPlayerStandingOnDoorTileOrWarpTile",
+                            capture=lambda h: bool(h.pyboy.register_file.F & 0x10)), block)
 
 
 class CaveSubroomRoomTableTest(unittest.TestCase):

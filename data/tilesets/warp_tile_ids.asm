@@ -53,6 +53,9 @@ ENDM
 .ForestWarpTileIDs:
 	warp_tiles $5A, $5C, $3A
 
+.ShipWarpTileIDs:
+	db $37, $39, $1E
+	; fallthrough
 .DojoWarpTileIDs:
 .GymWarpTileIDs:
 	warp_tiles $4A
@@ -60,14 +63,11 @@ ENDM
 .HouseWarpTileIDs:
 	warp_tiles $54, $5C, $32
 
-.ShipWarpTileIDs:
-	warp_tiles $37, $39, $1E, $4A
-
 .InteriorWarpTileIDs:
 	warp_tiles $15, $55, $04
 
 .CavernWarpTileIDs:
-	warp_tiles $18, $1A, $22
+	warp_tiles $18, $1A, $22, $34, $35
 
 .LobbyWarpTileIDs:
 	warp_tiles $1A, $1C, $38

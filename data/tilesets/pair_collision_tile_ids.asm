@@ -15,6 +15,9 @@ TilePairCollisionsLand::
 	db FOREST, $20, $2E
 	db FOREST, $5E, $2E
 	db FOREST, $5F, $2E
+	; Low-floor ladders respect the same cliff edge as $20.
+	db CAVERN, $34, $05
+	db CAVERN, $35, $05
 	db -1 ; end
 
 TilePairCollisionsWater::

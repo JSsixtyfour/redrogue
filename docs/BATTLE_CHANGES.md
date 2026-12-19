@@ -202,6 +202,9 @@ enemy deciding first is a single postgame boss, which does read your choice.
 
 ## Enemy Pokémon and AI
 
+**Mini-boss walk-up music.** Red uses the standard boy trainer theme, and Green uses the
+standard girl trainer theme.
+
 **EVERYTHING cheat.** Choose EVERYTHING under CHEAT in the in-game options to enable
 Johto and Time Warp and unlock Endless after a normal Hall of Fame clear. From the next
 Champion draw, you can face your rival, Oak or Lance even before your first win against
@@ -537,6 +540,7 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-19 | - | Red and Green now walk up to the standard boy and girl trainer themes, respectively. |
 | 2026-12-19 | - | **Battle music: AI has its own theme.** The battle against AI, who fields one of your past Champion-winning teams, now plays a new Cynthia battle theme. It used to play the same theme as the Champion. A Mewtwo or Ho-Oh on AI's team does not change the song, the same as in the Champion battle. One of the two Trading Card Game duel themes that went unused on 2026-12-03 was removed to make room for it. |
 | 2026-12-18 | [`09c7f723`](https://github.com/JSsixtyfour/redrogue/commit/09c7f723) | Fixed a crash when losing to a wandering Pokémon on a Facility spinner. The slide could continue in your room after you blacked out. |
 | 2026-12-17 | [`9d86e3b5`](https://github.com/JSsixtyfour/redrogue/commit/9d86e3b5) | **Green and Red are closer to the other mini-bosses.** Before the 2nd and 3rd gyms, Green's team was all one rarity and the easiest of any mini-boss before the 2nd. It now runs from a common opener, 3 levels lower, to a rare last Pokémon. Red's Pikachu before the 3rd gym is level 25 on Hard, down from 28, with Thunder instead of Thunderbolt. In 200 Hard fights each with the same teams, a computer player lost 31% to Green before the 2nd gym (was 14%) and 50% before the 3rd (was 38%), and 50% to Red before the 3rd (was 80%). The Rival beat it 22% and 44% of the time, Giovanni 34% and 49%. These count fights KO Defiance saved. Prize money is unchanged. |

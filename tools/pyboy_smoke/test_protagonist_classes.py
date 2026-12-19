@@ -217,7 +217,7 @@ class ProtagonistClassTest(HarnessTestCase):
         # Hard: 1/2/2/3/3/3/3 over rounds 2-8
         self.assertEqual([tier("RED_MINIBOSS", r * 8 + 4) for r in range(1, 8)], [1, 2, 2, 3, 3, 3, 3])
 
-    def test_music_follows_the_rivals(self):
+    def test_battle_and_walk_up_music(self):
         h = self.harness
         songs, played = [], []
         h.register_hook("GetBattleMusicSong.done", lambda _: songs.append(h.pyboy.register_file.C))
@@ -237,8 +237,12 @@ class ProtagonistClassTest(HarnessTestCase):
                 self.assertEqual(battle(name, count), battle("RIVAL_MINIBOSS", count), (name, count))
         for name in CHAMPIONS:
             self.assertEqual(battle(name, 73), MUSIC["MUSIC_FINAL_BATTLE"], name)
-        for name in ("RIVAL_MINIBOSS", "RED_MINIBOSS", "GREEN_MINIBOSS"):
+        for name, theme in (
+            ("RIVAL_MINIBOSS", "MUSIC_MEET_RIVAL"),
+            ("RED_MINIBOSS", "MUSIC_MEET_MALE_TRAINER"),
+            ("GREEN_MINIBOSS", "MUSIC_MEET_FEMALE_TRAINER"),
+        ):
             h.write8("wEngagedTrainerClass", OPP_ID_OFFSET + CLASSES[name])
             played.clear()
             h.call_routine("PlayTrainerMusic")
-            self.assertEqual([s for s in played if s], [MUSIC["MUSIC_MEET_RIVAL"]], name)
+            self.assertEqual([s for s in played if s], [MUSIC[theme]], name)

@@ -524,9 +524,9 @@ PlayTrainerMusic::
 	                     ; here on engage instead, through PlayMusic like every
 	                     ; other trainer theme.
 	cp OPP_RED_MINIBOSS
-	jr z, .miniBossRival ; Red and Green share his
+	jr z, .maleTrainer
 	cp OPP_GREEN_MINIBOSS
-	jr z, .miniBossRival
+	jr z, .femaleTrainer
 	cp OPP_JESSIE_JAMES
 	jr z, .jessieJames   ; own theme; the Wild Area ambush plays it too
 	cp OPP_ROCKET
@@ -549,6 +549,7 @@ PlayTrainerMusic::
 	jr z, .maleTrainer
 	cp b
 	jr nz, .femaleTrainerListLoop
+.femaleTrainer
 	ld a, MUSIC_MEET_FEMALE_TRAINER
 	jr .PlaySound
 .maleTrainer

@@ -53,8 +53,9 @@ Cemetery_Coll::
 Interior_Coll::
 	coll_tiles $04, $0f, $15, $1f, $3b, $45, $47, $55, $56
 
+; $34/$35 copy $18/$1a on low floor (blocks $27, $28, $3e).
 Cavern_Coll::
-	coll_tiles $05, $15, $18, $1a, $20, $21, $22, $2a, $2d, $30
+	coll_tiles $05, $15, $18, $1a, $20, $21, $22, $2a, $2d, $30, $34, $35
 
 	coll_tiles ; unused
 

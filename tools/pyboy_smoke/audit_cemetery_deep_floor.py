@@ -91,9 +91,11 @@ try:
             # His picture, as drawn: patched before the stage dispatch runs.
             # The Cup Lass can have his place (BIT_CEM_LASS, 2026-12-15): hers then.
             lass = h.read_sram_bytes("sProcCemeteryReady", 1, bank=0)[0] >> 6 & 1
-            host = deep.SPRITES["SPRITE_COOLTRAINER_F" if lass else "SPRITE_CHANNELER"]
-            if (h.read8("wSprite04StateData1") == host) != (stop == chan):
-                problems.append((n, f"stop {stop}: his picture disagrees with ordinal {chan}"))
+            host = deep.SPRITES["SPRITE_LASS" if lass else "SPRITE_CHANNELER"]
+            expected = host if stop == chan else 0
+            picture = h.read8("wSprite04StateData1")
+            if picture != expected:
+                problems.append((n, f"stop {stop}: picture {picture}, expected {expected} for ordinal {chan}"))
             floor, x, y = t.hideout()
             if floor == NONE:
                 problems.append((n, f"stop {stop}: a projection wrote NO_HIDEOUT"))

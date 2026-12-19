@@ -783,6 +783,46 @@ class CaveDeepFloorTest(unittest.TestCase):
             return
         self.fail(f"cannot stand next to {target}")
 
+    def floor_2_stack(self):
+        """Resolve the generated ball through the ROM's terminated pocket tables."""
+        h = self.h
+        item = h.read8("wRogueItem")
+        for pocket in ("Recovery", "Stat", "Valuable"):
+            bank, addr = h.symbols.get(pocket + "ItemTable")
+            ids = list(h.pyboy.memory[bank, addr:addr + 32])
+            ids = ids[:ids.index(0xff)]
+            if item in ids:
+                return "w" + pocket + "ItemCounts", ids.index(item)
+        self.fail(f"unmapped floor 2 item {item:#x}")
+
+    def make_pickup_room(self) -> None:
+        label, slot = self.floor_2_stack()
+        if self.h.read8(label, slot) == 99:
+            self.h.write8(label, 98, slot)
+
+    def test_floor_2_full_stack_refuses_then_allows_retry(self) -> None:
+        h = self.h
+        self.deep_cave()
+        self.ladder_warp(2, 0)
+        h.write8("wProcCaveWildBudget", 0)
+        ball = (h.read8("wSprite02StateData2MapX") - 4, h.read8("wSprite02StateData2MapY") - 4)
+        label, slot = self.floor_2_stack()
+        h.write8(label, 99, slot)
+        refused = []
+        h.register_hook("RandomPickUpItem.BagFull", lambda _: refused.append(True))
+        hidden = lambda: h.read8("wToggleableObjectFlags", BALL1 // 8) & (1 << (BALL1 % 8))
+        self.face_and_press_a(ball, avoid_warps=True)
+        self.mash_until(lambda: bool(refused), "full stack refusal", 600)
+        for _ in range(15):
+            h.tap("b", 4)
+        h.tick(30)
+        self.assertFalse(hidden())
+        self.assertEqual(h.read8(label, slot), 99)
+        self.make_pickup_room()
+        self.face_and_press_a(ball, avoid_warps=True)
+        self.mash_until(hidden, "retry after freeing one space", 600)
+        self.assertEqual(h.read8(label, slot), 99)
+
     def test_floor_2_ball_cannot_be_duplicated_by_a_reset(self) -> None:
         """The design note's dupe: take floor 2's ball, climb, save, descend, cut the
         power. Continue must keep the ball taken (the save holds the item)."""
@@ -793,6 +833,7 @@ class CaveDeepFloorTest(unittest.TestCase):
         self.assertTrue(h.read8("wSprite02StateData1"), "floor 2 has no ball")
         hidden = lambda r: r.read8("wToggleableObjectFlags", offset=BALL1 // 8) & 1 << BALL1 % 8
         self.assertFalse(hidden(h), "floor 2's ball starts hidden")
+        self.make_pickup_room()
         self.face_and_press_a((bx, by))
         self.mash_until(lambda: hidden(h), "the ball is picked up", 600)
         for _ in range(10):
@@ -857,6 +898,7 @@ class CaveDeepFloorTest(unittest.TestCase):
         bx, by = h.read8("wSprite02StateData2MapX") - 4, h.read8("wSprite02StateData2MapY") - 4
         if h.read8("wSprite02StateData1"):
             hidden = lambda: h.read8("wToggleableObjectFlags", offset=BALL1 // 8) & 1 << BALL1 % 8
+            self.make_pickup_room()
             self.face_and_press_a((bx, by), avoid_warps=True)
             self.mash_until(hidden, "the ball is picked up", 600)
             for _ in range(10):
