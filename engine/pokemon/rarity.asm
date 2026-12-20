@@ -693,16 +693,44 @@ RogueSwinubRarityBoostActive::
 
 ; ---------------------------------------------------------------------------
 ; RogueGetTierBaseCount
-; INPUT:  a = group id, b = tier id
-; OUTPUT: a = base-form count for that (group, tier)
+; INPUT:  a = group id, b = tier id, c = the same group id (both roller passes
+;         below keep the group index in c and copy it to a)
+; OUTPUT: a = base-form count for that (group, tier), weighted: the group
+;         wRoguePreferGroup names (0 = none) counts CYNTHIA_WARP_WEIGHT times
 ; CLOBBERS: af, hl   (bc, de PRESERVED - the roller keeps loop counters there)
+;
+; The weight lives here, not in the roller, so its sum pass and pick pass cannot
+; disagree. Only RogueRollGroupForTier calls this. An empty tier stays 0, so a
+; weighted group never wins a tier it has nothing in. The weighing itself is
+; RogueWeighGroupCount in HOME (home/run_progress.asm): it touches no table, and
+; "rogue" has almost no room.
 ; ---------------------------------------------------------------------------
 RogueGetTierBaseCount::
 	push bc
 	call RogueGetTierEntry
 	ld a, b
 	pop bc
-	ret
+	jp RogueWeighGroupCount
+
+; The weighted Warp count must not wrap in the 8-bit add above, nor saturate the
+; roller's running total, at any tier: weight x Warp's largest direct-pick count,
+; plus Kanto's and Johto's largest. The _Evos boundary is each list's largest
+; direct prefix (the conditional tables only ever extend toward it).
+FOR _tier, 4
+	IF _tier == 0
+	DEF _tn EQUS "Pokeball"
+	ELIF _tier == 1
+	REDEF _tn EQUS "Greatball"
+	ELIF _tier == 2
+	REDEF _tn EQUS "Ultraball"
+	ELSE
+	REDEF _tn EQUS "Masterball"
+	ENDC
+	ASSERT ((Warp{_tn}_Evos - Warp{_tn}) / 2) * CYNTHIA_WARP_WEIGHT \
+		+ (Kanto{_tn}_Evos - Kanto{_tn}) / 2 + (Johto{_tn}_Evos - Johto{_tn}) / 2 <= 255, \
+		"CYNTHIA_WARP_WEIGHT overflows the group roller's 8-bit total at {_tn}"
+ENDR
+PURGE _tn
 
 ; ---------------------------------------------------------------------------
 ; RogueGetActiveGroupMask
@@ -846,10 +874,10 @@ RogueFormsUnlocked::
 ; CLOBBERS: af, c, de, hl   (b PRESERVED)
 ;
 ; Picks a group with probability proportional to how many base forms it offers at
-; this tier, i.e. exactly uniform across the union of the active lists. To bias
-; it later (say, Kanto-primary), scale the per-group count at the two
-; RogueGetTierBaseCount calls below by a weight table; the running total is
-; 8-bit, so keep the weighted sum at or under 255.
+; this tier, i.e. exactly uniform across the union of the active lists, unless
+; wRoguePreferGroup names a group: RogueGetTierBaseCount then weights that
+; group's count (Cynthia's Time Warp preference). The running total is 8-bit, so
+; keep the weighted sum at or under 255 (asserted beside RogueGetTierBaseCount).
 ; ---------------------------------------------------------------------------
 RogueRollGroupForTier::
 	push bc

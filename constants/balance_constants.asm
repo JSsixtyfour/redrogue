@@ -223,6 +223,13 @@ DEF MONEY_BASE_OAK EQU 300
 ; same round: Red's Pikachu bonus is left out (TrainerPrizeLevel).
 DEF MONEY_BASE_MINIBOSS EQU 150
 
+; Cynthia prefers Time Warp Pokemon (CYNTHIA_PLAN_2026-12-19.md, decision 3):
+; while she draws, the Warp group's direct-pick count at the slot's tier counts
+; this many times in RogueRollGroupForTier. 4 gives about half her team from
+; Time Warp. A power of two: the roller applies it as shifts.
+DEF CYNTHIA_WARP_WEIGHT_SHIFT EQU 2
+DEF CYNTHIA_WARP_WEIGHT EQU 1 << CYNTHIA_WARP_WEIGHT_SHIFT
+
 ; --- Difficulty (LEVELS option) ------------------------------------------------
 ; One pair per stored DIFFICULTY_* value (constants/ram_constants.asm). The labels
 ; moved one step easier on 2026-10-09 (player feedback #5): HARD is the balance
