@@ -743,7 +743,27 @@ class CaveDeepFloorTest(unittest.TestCase):
                 h.unregister_hook(label, force)
         self.assertEqual(h.read8("wSprite11StateData1"), 0, "he is on floor 1 too")
         self.assertEqual((h.read8("wSprite11StateData2MapY"), h.read8("wSprite11StateData2MapX")), (0, 0))
-        self.ladder_warp(2, 0)
+        upstairs = h.read_sram_bytes("sStageEventHideoutX", 4, bank=0)
+        targets, picks = [], []
+
+        def generated(_):
+            # PCStageHideoutResolve runs with SRAM bank 0 already open.
+            targets.append(tuple(h.read8(k) for k in ("sStageEventHideoutAltX", "sStageEventHideoutAltY")))
+
+        def candidate(_):
+            picks.append((h.pyboy.register_file.D, h.pyboy.register_file.E))
+
+        h.register_hook("PCStageHideoutResolve", generated)
+        h.register_hook("WGTCaveCellOk", candidate)
+        try:
+            self.ladder_warp(2, 0)
+        finally:
+            h.unregister_hook("PCStageHideoutResolve", generated)
+            h.unregister_hook("WGTCaveCellOk", candidate)
+        self.assertFalse(h.hook_errors)
+        self.assertEqual(len(targets), 1)
+        self.assertEqual(picks[:1], targets)
+        self.assertEqual(h.read_sram_bytes("sStageEventHideoutX", 4, bank=0), upstairs)
         h.write8("wProcCaveWildBudget", 0)       # floor 2 refills it
         cell = h.read_sram_bytes("sWildGenericCell", 1, bank=0)[0]
         picture = h.read8("wSprite11StateData1")
@@ -753,10 +773,14 @@ class CaveDeepFloorTest(unittest.TestCase):
         else:
             self.assertNotEqual(picture, 0, "no generic trainer on floor 2")
             self.assertNotEqual(here, (0, 0))
-            ax, ay = h.read_sram_bytes("sStageEventHideoutAltX", 2, bank=0)
-            hx, hy = h.read_sram_bytes("sStageEventHideoutX", 2, bank=0)
-            block = ((here[1] - 4) // 2, (here[0] - 4) // 2)
-            self.assertIn(block, ((ax, ay), (hx, hy)), "not floor 2's candidate dead end")
+            from test_cave_subroom import room_reach
+            x, y = here[1] - 4, here[0] - 4
+            if len(picks) == 1:  # accepted the target without the open-floor scan
+                self.assertEqual((x // 2, y // 2), targets[0])
+            room = {"blocks": bytes(self.shown_blocks()), "w": 20, "h": 20}
+            reach = room_reach(room, (h.read8("wXCoord"), h.read8("wYCoord")), {(x, y)})
+            sides = {(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)}
+            self.assertTrue(sides & reach.keys(), "no path to talk to the downstairs trainer")
         # Up by floor 2's entrance ladder, then down again: the same tile.
         self.timed(lambda started: self.press_until("right", started, "onto the entrance ladder"))
         self.assertEqual(self.wram_bits()[0], 0, "not back on floor 1")

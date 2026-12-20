@@ -228,6 +228,52 @@ class CemeteryDeepFloorTest(unittest.TestCase):
         return {(1, False): 0, (2, False): 1, (3, False): 2,
                 (2, True): 3, (3, True): 4, (4, False): 5}[(floor, leg_b)]
 
+    def test_resident_keeps_clear_of_the_arrival_pair(self) -> None:
+        """The Channeler or Cup Lass must not share James's tile, even briefly."""
+        h = self.h
+        h.allow_deep_cemetery_floor = False  # original four-floor arrival fixtures
+        ram = parse_rgbds_constants(ROOT / "constants/ram_constants.asm")
+        h.boot_to_lobby(battle_count=33, encounter_kind=4)
+        h.write8("wObtainedBadges", 15)
+        h.write8("wStatusFlags6", h.read8("wStatusFlags6") & ~(1 << ram["BIT_DEBUG2_MODE"]))
+        h.write8("wStageEvent", ram["STAGE_EVENT_JESSIE_JAMES"])
+        lobby = io.BytesIO()
+        h.save_state(lobby)
+
+        # Start with the two observed failures. Later builds can shift the
+        # resident roll, so require actual floor-one exposure in either mode.
+        first = 5027 if h.hardware_mode == "CGB" else 5009
+        for n in range(first, first + 64):
+            h.load_state(lobby)
+            h.seed_rng((n & 255, (n >> 8) ^ 90, n * 7 & 255, 1))
+            h.preload_and_enter_wild_area(CEM[1], "cemetery")
+            if h.read8("wSprite04StateData1") and not self.hidden("TOGGLE_CEMETERY_1_CHANNELER"):
+                break
+        else:
+            self.fail("no visible floor-one resident during an ambush")
+
+        def position(game, slot):
+            return tuple(game.read8(f"wSprite{slot:02d}StateData2Map{axis}") - 4 for axis in "XY")
+
+        self.assertEqual(position(h, 2), (4, 9))
+        self.assertEqual(position(h, 3), (4, 8))
+        resident = position(h, 4)
+        self.assertNotIn(resident, (position(h, 2), position(h, 3)), f"seed {n}")
+        for _ in range(6):
+            h.tap("a", frames=12)
+            h.tick(40)
+        phase = (h.read8("wStageEvent") & ram["STAGE_EVENT_PHASE_MASK"]) >> ram["STAGE_EVENT_PHASE_SHIFT"]
+        self.assertEqual(phase, ram["STAGE_EVENT_PHASE_HIDING"])
+        self.assertEqual(position(h, 4), resident)
+        self.save_now()
+        reboot = self.continue_from(save_reload.sram_image(h))
+        try:
+            self.assertEqual(reboot.h.read8("hCurMap"), CEM[1])
+            self.assertEqual(reboot.h.read8("wSprite04StateData1"), h.read8("wSprite04StateData1"))
+            self.assertEqual(position(reboot.h, 4), resident)
+        finally:
+            reboot.close()
+
     def test_channeler_stands_on_exactly_one_floor(self) -> None:
         """His ordinal 0-5 over 1, 2, 3, 2b, 3b, 4: shown on that floor only, and
         the projection keeps his floor index and his picture and flag in step."""

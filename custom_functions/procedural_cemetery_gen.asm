@@ -1829,8 +1829,17 @@ PCemPlaceChanneler:
 	call PCemStageHideoutCellOk     ; Z set = usable
 	pop bc
 	jr nz, .next
-	ld a, [sStageEventHideoutFloor] ; not the stage-event pair's cell
 	ld hl, wBuffer + wCemMapIndex
+	; Keep floor 1's ambush block free even after the pair vanishes.
+	; A reload must pick the same cell for the Channeler or Cup Lass.
+	ld a, c
+	cp PCEM_ARRIVAL_BLOCK_Y * CEMAP_WIDTH + PCEM_ARRIVAL_BLOCK_X
+	jr nz, .checkHideout
+	xor a
+	cp [hl]
+	jr z, .next
+.checkHideout
+	ld a, [sStageEventHideoutFloor] ; not the stage-event pair's cell
 	cp [hl]
 	jr nz, .found
 	ld a, [sStageEventHideoutX]

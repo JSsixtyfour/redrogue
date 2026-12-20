@@ -91,6 +91,27 @@ CaveDeepGenerateFloor2:
 	farcall PCPreloadCave
 	pop af
 	call CaveDeepEndDoubleSpeed
+	; The shared restore puts BOTH upstairs hideout candidates back. Keep
+	; this floor's carved target in the pending trainer record outside that
+	; span. Bit 7 distinguishes pending X from a finalized X + quadrant.
+	call FGOpenParentSRAM
+	ld a, [sWildGenericFloor]
+	cp 1                            ; floor 2 only, before Y is packed
+	jr nz, .restore
+	ld a, [sWildGenericCell]
+	cp $ff                          ; FGT_CELL_PENDING
+	jr nz, .restore
+	ld a, [sStageEventHideoutAltY]
+	add a
+	add a
+	add a
+	inc a                           ; Y << 3 | floor 2
+	ld [sWildGenericFloor], a
+	ld a, [sStageEventHideoutAltX]
+	or $80
+	ld [sWildGenericCell], a
+.restore
+	call FGCloseSRAM
 	ld de, DEEP_AREA_CAVE << 8 | 0   ; group A: all but the wild budget
 	farcall DeepRestoreExternals
 	call Random                         ; the B1F resident's odds (CaveSubroomPlaceLadders)

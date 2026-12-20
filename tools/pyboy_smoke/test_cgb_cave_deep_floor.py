@@ -15,7 +15,8 @@ class CGBCaveDeepFloorTest(deep.CaveDeepFloorTest):
 
 
 for _name in [n for n in dir(deep.CaveDeepFloorTest) if n.startswith("test_")]:
-    if _name != "test_first_descent_generates_floor_2_and_climbs_back":
+    if _name not in ("test_first_descent_generates_floor_2_and_climbs_back",
+                     "test_generic_trainer_on_floor_2_only"):
         setattr(CGBCaveDeepFloorTest, _name, None)
 
 

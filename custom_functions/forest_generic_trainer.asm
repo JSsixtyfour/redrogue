@@ -888,8 +888,10 @@ CaveGenericPlace::
 	jr nc, .closePark
 	push hl
 	ld a, [sWildGenericCell]
-	cp FGT_CELL_PENDING
-	jr nz, .picked
+	cp FGT_CELL_NONE
+	jr z, .picked
+	bit 7, a                            ; pending ($ff or floor 2 target)
+	jr z, .picked
 	farcall WGTCavePick                 ; his floor's first load: from this floor
 .picked
 	pop hl
@@ -1683,6 +1685,27 @@ SECTION "Wild Generic Trainer Cave Pick", ROMX, BANK[$29]
 ; the block Y into sWildGenericFloor's bits 3-7, the facing into sWildGenericRow's
 ; bits 4-5. SRAM bank 0 open. Clobbers everything.
 WGTCavePick::
+	ld a, [wRogueFlagsBitfield2]
+	bit BIT_ROGUE_DEEP_FLOOR, a
+	jr z, .upstairs
+	; CaveDeepGenerateFloor2 saved this floor's target before restoring
+	; the upstairs hideout. Never fall back to either upstairs candidate.
+	ld a, [sWildGenericCell]
+	and $1f
+	ld d, a
+	ld a, [sWildGenericFloor]
+	rrca
+	rrca
+	rrca
+	and $1f
+	ld e, a
+	call WGTCaveCellOk
+	jr nc, .scan
+	call WGTCaveBlockId
+	cp PC_BLOCK_FLOOR                   ; reject locally walkable sealed fill
+	jr z, .found
+	jr .scan
+.upstairs
 	ld a, [sStageEventHideoutAltX]
 	ld d, a
 	ld a, [sStageEventHideoutAltY]
