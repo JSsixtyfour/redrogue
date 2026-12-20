@@ -193,8 +193,8 @@ MiniBossPatchStageSprite::
 	ld [hl], a                   ; PICTUREID of the boss's object slot
 	ret
 
-; Red and Green as Champion use the Rival's object (slot 1), which the room shows
-; for every Champion but Lance and Oak. Only its picture differs.
+; Red, Green and Cynthia as Champion use the Rival's object (slot 1), which the
+; room shows for every Champion but Lance and Oak. Only its picture differs.
 ChampionPatchSprite:
 	ld a, [wRunChampion]
 	ld b, SPRITE_RED
@@ -202,6 +202,9 @@ ChampionPatchSprite:
 	jr z, .write
 	ld b, SPRITE_GREEN
 	cp GREEN_CHAMPION
+	jr z, .write
+	ld b, SPRITE_CYNTHIA
+	cp CYNTHIA_CHAMPION
 	ret nz
 .write
 	ld a, b

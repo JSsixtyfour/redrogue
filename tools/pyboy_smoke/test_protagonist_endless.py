@@ -14,7 +14,7 @@ from test_protagonist_champions import (BY_ID, CLASSES, EVENTS, JOHTO, KANTO, LO
                                         MAPS, SPRITES, WARP, ChampionRoom)
 from test_smoke import REPO_ROOT
 
-POOL = ("RIVAL3", "LANCE", "PROF_OAK", "RED_CHAMPION", "GREEN_CHAMPION")
+POOL = ("RIVAL3", "LANCE", "PROF_OAK", "RED_CHAMPION", "GREEN_CHAMPION", "CYNTHIA_CHAMPION")
 STORY = {"RIVAL3": "EVENT_RIVAL_CHAMPION_DEFEATED", "LANCE": "EVENT_LANCE_CHAMPION_DEFEATED",
          "PROF_OAK": "EVENT_OAK_CHAMPION_DEFEATED"}
 ARRIVING_OAK = 2
@@ -203,6 +203,11 @@ class ConsecutiveCircuitsTest(ChampionRoom):
 
     def test_red_green_and_the_rival_in_turn(self):
         self.sequence("RED_CHAMPION", "GREEN_CHAMPION", "RED_CHAMPION", "RIVAL3", "GREEN_CHAMPION", "RIVAL3")
+
+    def test_cynthia_joins_once_time_warp_opens(self):
+        """Oak's first win comes first; then Cynthia is in the draw, and can follow herself."""
+        self.sequence("RED_CHAMPION", ("PROF_OAK", KANTO | WARP), "CYNTHIA_CHAMPION", "RIVAL3",
+                      "CYNTHIA_CHAMPION", "GREEN_CHAMPION")
 
     def test_lance_and_oak_after_them_and_back(self):
         """Each is owed his first win as soon as his group opens, then joins the draw."""

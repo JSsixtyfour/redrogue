@@ -131,7 +131,7 @@ class Config:
                                                       "facility": 0.5, "cemetery": 0.5})
     policy: str = "carry"            # carry: the starter takes every KO; rotate: KOs spread
     amulet_coin: int = 0             # 0 = none, 1-3 = tier
-    champion: str = "RIVAL3"         # RIVAL3, RED, GREEN, or DRAW (see champion_for_run)
+    champion: str = "RIVAL3"         # RIVAL3, RED, GREEN, CYNTHIA, or DRAW (see champion_for_run)
     # What the player looks like: "RED" or "GREEN" removes that mini-boss and Champion
     # from every draw (MiniBossIsPlayersDouble). None = anything else.
     appearance: str | None = None
@@ -861,12 +861,16 @@ def protagonist_battle(g: GameData, cfg: Config, who: str, count: int, rng: rand
 
 
 def champion_for_run(cfg: Config, rng: random.Random) -> str:
-    """RIVAL3 / RED / GREEN for this circuit. DRAW = RollChampion once the AI is beaten:
-    equal odds over everyone but the player's double. Lance and Oak are fixed teams the
-    model does not field, so DRAW covers the Rival, Red and Green only."""
+    """RIVAL3 / RED / GREEN / CYNTHIA for this circuit. DRAW = RollChampion once the AI is
+    beaten: equal odds over everyone but the player's double, plus Cynthia with Time Warp
+    (who needs nothing else). Lance and Oak are fixed teams the model does not field, so
+    DRAW covers the Rival, Red, Green and Cynthia only."""
     if cfg.champion != "DRAW":
         return cfg.champion
-    return rng.choice([w for w in ("RIVAL3", "RED", "GREEN") if w != cfg.appearance])
+    pool = [w for w in ("RIVAL3", "RED", "GREEN") if w != cfg.appearance]
+    if "WARP" in cfg.groups:
+        pool.append("CYNTHIA")
+    return rng.choice(pool)
 
 
 def e4_battle(g: GameData, cfg: Config, member: parse.E4Record, count: int, rng: random.Random) -> Battle:
@@ -1938,7 +1942,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-deep-floors", action="store_true",
                     help="never roll a deep floor (the model before 2026-12-12)")
     ap.add_argument("--amulet-coin", type=int, default=0, choices=(0, 1, 2, 3))
-    ap.add_argument("--champion", default="RIVAL3", choices=("RIVAL3", "RED", "GREEN", "DRAW"),
+    ap.add_argument("--champion", default="RIVAL3", choices=("RIVAL3", "RED", "GREEN", "CYNTHIA", "DRAW"),
                     help="who the Champion is; DRAW = equal odds over Rival, Red and Green (Lance and Oak not modelled)")
     ap.add_argument("--appearance", default=None, choices=("RED", "GREEN"),
                     help="the player looks like Red or Green: that character is never a mini-boss or Champion")

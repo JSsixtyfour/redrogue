@@ -366,7 +366,7 @@ and 6 for the 7th and 8th, at the levels of the other mini-bosses, and pay the s
 
 **Red and Green as Champion.** Once you have beaten the AI, both can also be the Champion, again never the
 one you play as. Every Champion available in a run is equally likely: the Rival always, Lance with Johto if
-he is not in that run's Elite Four, Prof. Oak with Kanto Time Warp, and these two. A first win you still
+he is not in that run's Elite Four, Prof. Oak and Cynthia with Kanto Time Warp, and these two. A first win you still
 owe Lance or Prof. Oak comes before the draw, and beating Red or Green as a mini-boss does not rule out the
 rematch. On Hard their teams are level 60 to 65 like the other Champions', except Red's Pikachu at 75.
 
@@ -381,6 +381,12 @@ the rarity of the route's last trainer with one Pokémon a step rarer, and she p
 about half her team comes from them, about 2.5 times the usual share. Like Red and Green, she avoids
 repeating a Pokémon's first type, legendaries exempt. She plays her own battle theme, the one the AI
 fight uses.
+
+**Cynthia as Champion.** With Kanto Time Warp on, Cynthia joins the Champion draw too, with the same odds as
+every other Champion available. Unlike Red and Green she does not wait for the AI, and a first win you still
+owe Lance or Prof. Oak comes first. Her team is 6 Pokémon at levels 60 to 65 on Hard, like the other
+Champions', with 4 uncommon and 2 rare Pokémon, and the same Time Warp preference as in the wild areas. She
+pays the Champion's prize and plays her own battle theme.
 
 **Animations in the Champion fight.** Your animation setting is kept. Vanilla turns battle animations on for
 this fight and leaves them on.
@@ -552,6 +558,7 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-20 | - | **Cynthia can be the Champion** when Kanto Time Warp is on, with the same odds as every other Champion available. |
 | 2026-12-20 | - | **Cynthia appears in wild areas** when Kanto Time Warp is on, as a stage event you can choose to fight (1 wild area in 6, 1 in 4 on the way to the 2nd gym). She fights at mini-boss strength, prefers Time Warp Pokémon and plays her own theme. |
 | 2026-12-19 | [`5c38d625`](https://github.com/JSsixtyfour/redrogue/commit/5c38d625) | Red and Green now walk up to the standard boy and girl trainer themes, respectively. |
 | 2026-12-19 | [`bb343d7b`](https://github.com/JSsixtyfour/redrogue/commit/bb343d7b) | **Battle music: AI has its own theme.** The battle against AI, who fields one of your past Champion-winning teams, now plays a new Cynthia battle theme. It used to play the same theme as the Champion. A Mewtwo or Ho-Oh on AI's team does not change the song, the same as in the Champion battle. One of the two Trading Card Game duel themes that went unused on 2026-12-03 was removed to make room for it. |

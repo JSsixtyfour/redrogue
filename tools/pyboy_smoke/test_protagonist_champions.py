@@ -96,6 +96,8 @@ class ChampionDrawTest(HarnessTestCase):
                             want.append("RED_CHAMPION")
                         if ai and looks != LOOKS_GREEN:
                             want.append("GREEN_CHAMPION")
+                        if groups & WARP:
+                            want.append("CYNTHIA_CHAMPION")  # Time Warp alone, as Oak
                         case = dict(looks=looks, ai=ai, groups=groups, lance_in_e4=lance_in_e4,
                                     beaten=self.BOTH_WON)
                         self.assertEqual(self.candidates(**case), want, case)
@@ -108,7 +110,7 @@ class ChampionDrawTest(HarnessTestCase):
     def test_the_everything_cheat_opens_the_whole_draw(self):
         got = self.candidates(looks=LOOKS_OTHER, ai=False, groups=KANTO | JOHTO | WARP, lance_in_e4=False,
                               tag=GROUPS["EVERYTHING_OVERRIDE_TAG"])
-        self.assertEqual(got, ["RIVAL3", "LANCE", "PROF_OAK", "RED_CHAMPION", "GREEN_CHAMPION"])
+        self.assertEqual(got, ["RIVAL3", "LANCE", "PROF_OAK", "RED_CHAMPION", "GREEN_CHAMPION", "CYNTHIA_CHAMPION"])
 
     def test_a_mini_boss_win_does_not_exclude_the_rematch(self):
         got = self.candidates(looks=LOOKS_OTHER, ai=True, minibosses=0xFE)
@@ -120,8 +122,8 @@ class ChampionRoom(HarnessTestCase):
     plays it too."""
 
     PICTURE = {"RIVAL3": "SPRITE_BLUE", "LANCE": "SPRITE_LANCE", "PROF_OAK": "SPRITE_OAK",
-               "RED_CHAMPION": "SPRITE_RED", "GREEN_CHAMPION": "SPRITE_GREEN"}
-    SLOT = {"RIVAL3": 1, "LANCE": 3, "PROF_OAK": 4, "RED_CHAMPION": 1, "GREEN_CHAMPION": 1}
+               "RED_CHAMPION": "SPRITE_RED", "GREEN_CHAMPION": "SPRITE_GREEN", "CYNTHIA_CHAMPION": "SPRITE_CYNTHIA"}
+    SLOT = {"RIVAL3": 1, "LANCE": 3, "PROF_OAK": 4, "RED_CHAMPION": 1, "GREEN_CHAMPION": 1, "CYNTHIA_CHAMPION": 1}
     WON = {"RIVAL3": "RIVAL", "LANCE": "LANCE", "PROF_OAK": "OAK"}
 
     def setUp(self):
@@ -210,7 +212,7 @@ class ChampionRoom(HarnessTestCase):
         slot, picture = self.SLOT[champion], SPRITES[self.PICTURE[champion]]
         self.assertEqual(self.visible(), {slot: picture}, champion)
         self.assertEqual(self.standing_sheet(slot), self.rom_sheet(picture), champion)
-        name = {"RED_CHAMPION": "RED", "GREEN_CHAMPION": "GREEN"}.get(champion)
+        name = {"RED_CHAMPION": "RED", "GREEN_CHAMPION": "GREEN", "CYNTHIA_CHAMPION": "CYNTHIA"}.get(champion)
         if name:
             intro, defeat, after = (rom_lines(h, f"_{name.capitalize()}Champion{part}Text")
                                     for part in ("Intro", "Defeated", "AfterBattle"))
@@ -238,7 +240,7 @@ class ChampionRoom(HarnessTestCase):
     # ids in ChampionsRoom_TextPointers order
     RIVAL, OAK, LANCE, OAK_CHAMPION, CONGRATULATES, ABOUT_RIVAL, ABOUT_PLAYER, OAK_WON, COME = range(1, 10)
     _PROTAGONIST = [RIVAL, RIVAL, OAK, CONGRATULATES, ABOUT_PLAYER, COME]
-    SPEECHES = {"RED_CHAMPION": _PROTAGONIST, "GREEN_CHAMPION": _PROTAGONIST,
+    SPEECHES = {"RED_CHAMPION": _PROTAGONIST, "GREEN_CHAMPION": _PROTAGONIST, "CYNTHIA_CHAMPION": _PROTAGONIST,
                 "RIVAL3": [RIVAL, RIVAL, OAK, CONGRATULATES, ABOUT_RIVAL, COME],
                 "LANCE": [LANCE, LANCE, OAK, CONGRATULATES, ABOUT_PLAYER, COME],
                 "PROF_OAK": [OAK_CHAMPION, OAK_WON]}
@@ -248,7 +250,7 @@ class ChampionRoomTest(ChampionRoom):
     """RIVAL3, LANCE and PROF_OAK run too: the branches the two joined were theirs."""
 
     def test_red_and_green_from_door_to_hall_of_fame(self):
-        for champion in ("RED_CHAMPION", "GREEN_CHAMPION"):
+        for champion in ("RED_CHAMPION", "GREEN_CHAMPION", "CYNTHIA_CHAMPION"):
             self.assertEqual(self.check(champion), self.SPEECHES[champion], champion)
 
     def test_the_other_three_are_unchanged(self):
@@ -268,7 +270,7 @@ class ChampionRoomTest(ChampionRoom):
                     h.write8("wBattleMonHP", 1, 1)
                 h.write8("wBattleMonMoves", MOVES["SPLASH"])
                 h.write8("wBattleMonPP", 20)
-        for champion in ("RED_CHAMPION", "GREEN_CHAMPION"):
+        for champion in ("RED_CHAMPION", "GREEN_CHAMPION", "CYNTHIA_CHAMPION"):
             self.enter(champion)
             self.advance(lambda: h.read8("hIsInBattle") == 2 and h.read8("wEnemyPartyCount") == 6, "battle")
             self.advance(lambda: h.read8("hCurMap") not in (MAPS["CHAMPIONS_ROOM"],), "blackout", 12000, give_up)
@@ -313,7 +315,7 @@ class ChampionSaveTest(ChampionRoom):
         h.tick(180)
 
     def test_save_before_the_room_then_continue(self):
-        for champion in ("RED_CHAMPION", "GREEN_CHAMPION"):
+        for champion in ("RED_CHAMPION", "GREEN_CHAMPION", "CYNTHIA_CHAMPION"):
             with self.subTest(champion):
                 self.doorstep(champion)
                 first = self.harness
@@ -343,7 +345,7 @@ class ChampionSaveTest(ChampionRoom):
     def test_the_room_never_lets_the_player_open_the_menu(self):
         """START held and tapped from door to Hall of Fame. If this ever opens, the room needs an
         in-room save test."""
-        for champion in ("RED_CHAMPION", "GREEN_CHAMPION"):
+        for champion in ("RED_CHAMPION", "GREEN_CHAMPION", "CYNTHIA_CHAMPION"):
             h = self.harness
             opened = []
             h.register_hook("DisplayStartMenu", lambda _: opened.append(h.read8("hCurMap")))

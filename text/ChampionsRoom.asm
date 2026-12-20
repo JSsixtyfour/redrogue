@@ -399,3 +399,26 @@ _GreenChampionAfterBattleText::
 	line "though, I'll be"
 	cont "back next week!"
 	done
+
+; ============================================================
+; CYNTHIA AS CHAMPION (2026-12-20). The owner writes her lines; until then each
+; is a placeholder. Same shapes and limits as Red's and Green's above; the
+; in-battle lines print after "CYNTHIA: ", so they start on a fresh line.
+; ============================================================
+_CynthiaChampionIntroText::
+	text "INSERT TEXT HERE"
+	done
+
+_CynthiaChampionDefeatedText::
+	text ""
+	line "INSERT TEXT HERE"
+	prompt
+
+_CynthiaChampionVictoryText::
+	text ""
+	line "INSERT TEXT HERE"
+	prompt
+
+_CynthiaChampionAfterBattleText::
+	text "INSERT TEXT HERE"
+	done

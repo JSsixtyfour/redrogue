@@ -21,7 +21,7 @@ ChampionsRoomPatchWarps:
 ; ============================================================
 ; ChampionsRoomHideUnusedChampion
 ; Exactly one of Blue/Lance/Oak-as-champion is this run's Champion
-; (wRunChampion). Red and Green stand in Blue's object, with their own picture
+; (wRunChampion). Red, Green and Cynthia stand in Blue's object, with their own picture
 ; (ChampionPatchSprite, custom_functions/miniboss_stage.asm). Explicitly restore the selected champion: HideObject flags
 ; persist between runs, so an earlier visit may have hidden this run's choice.
 ; Then hide the other two. This also repairs existing saves on room entry.
@@ -176,8 +176,8 @@ ChampionsRoomRivalReadyToBattleScript:
 	jp z, .lance
 	cp PROF_OAK
 	jp z, .oak
-	cp RED_CHAMPION ; the last two classes: Red and Green
-	jp nc, .protagonist
+	cp RED_CHAMPION ; Red, Green and Cynthia: wRunChampion never holds CYNTHIA,
+	jp nc, .protagonist ; her wild-area class, so every class from here is one
 
 .rival3
 	ld a, TEXT_CHAMPIONSROOM_RIVAL
@@ -248,6 +248,8 @@ ChampionsRoomRivalReadyToBattleScript:
 	ld a, [wRunChampion]
 	cp GREEN_CHAMPION
 	jr z, .green
+	cp CYNTHIA_CHAMPION
+	jr z, .cynthia
 	ld hl, RedChampionDefeatedText
 	ld de, RedChampionVictoryText
 	call SaveEndBattleTextPointers
@@ -258,6 +260,12 @@ ChampionsRoomRivalReadyToBattleScript:
 	ld de, GreenChampionVictoryText
 	call SaveEndBattleTextPointers
 	ld a, OPP_GREEN_CHAMPION
+	jr .protagonistClass
+.cynthia
+	ld hl, CynthiaChampionDefeatedText
+	ld de, CynthiaChampionVictoryText
+	call SaveEndBattleTextPointers
+	ld a, OPP_CYNTHIA_CHAMPION
 .protagonistClass
 	ld [wCurOpponent], a
 	ld a, 1 ; one record each
@@ -299,7 +307,7 @@ ChampionsRoomRivalDefeatedScript:
 	jr z, .lance
 	cp PROF_OAK
 	jr z, .oak
-	cp RED_CHAMPION ; Red and Green: no story event, the story is over by then
+	cp RED_CHAMPION ; Red, Green, Cynthia: no story event, the story is over by then
 	ld a, TEXT_CHAMPIONSROOM_RIVAL
 	jr nc, .display
 .rival3
@@ -513,7 +521,8 @@ ChampionsRoom_TextPointers:
 	dw_const ChampionsRoomOakChampionCongratulatesText, TEXT_CHAMPIONSROOM_OAK_CHAMPION_CONGRATULATES
 	dw_const ChampionsRoomOakComeWithMeText,            TEXT_CHAMPIONSROOM_OAK_COME_WITH_ME
 
-; The Rival, or Red or Green standing in his object.
+; The Rival, or Red, Green or Cynthia standing in his object. No Rival line may
+; reach the other three: each has its own branch.
 ChampionsRoomRivalText:
 	text_asm
 	ld a, [wRunChampion]
@@ -521,6 +530,8 @@ ChampionsRoomRivalText:
 	jr z, .red
 	cp GREEN_CHAMPION
 	jr z, .green
+	cp CYNTHIA_CHAMPION
+	jr z, .cynthia
 	CheckEvent EVENT_BEAT_CHAMPION_RIVAL
 	ld hl, .IntroText
 	jr z, .printText
@@ -539,6 +550,12 @@ ChampionsRoomRivalText:
 	ld hl, .GreenIntroText
 	jr z, .printText
 	ld hl, .GreenAfterBattleText
+	jr .printText
+.cynthia
+	CheckEvent EVENT_BEAT_CHAMPION_RIVAL
+	ld hl, .CynthiaIntroText
+	jr z, .printText
+	ld hl, .CynthiaAfterBattleText
 	jr .printText
 
 .IntroText:
@@ -561,6 +578,14 @@ ChampionsRoomRivalText:
 	text_far _GreenChampionAfterBattleText
 	text_end
 
+.CynthiaIntroText:
+	text_far _CynthiaChampionIntroText
+	text_end
+
+.CynthiaAfterBattleText:
+	text_far _CynthiaChampionAfterBattleText
+	text_end
+
 RedChampionDefeatedText:
 	text_far _RedChampionDefeatedText
 	text_end
@@ -575,6 +600,14 @@ GreenChampionDefeatedText:
 
 GreenChampionVictoryText:
 	text_far _GreenChampionVictoryText
+	text_end
+
+CynthiaChampionDefeatedText:
+	text_far _CynthiaChampionDefeatedText
+	text_end
+
+CynthiaChampionVictoryText:
+	text_far _CynthiaChampionVictoryText
 	text_end
 
 RivalDefeatedText:
