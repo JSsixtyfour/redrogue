@@ -1766,9 +1766,13 @@ wSavedListScrollOffset:: db
 wBaseCoordX:: db
 wBaseCoordY:: db
 
-; low health alarm counter/enable
-; high bit = enable, others = timer to cycle frequencies
-wLowHealthAlarmOrig:: db ; unused since the Crystal audio port (engine keeps wLowHealthAlarm)
+; Was wLowHealthAlarmOrig, unused since the Crystal audio port (the engine
+; keeps wLowHealthAlarm). Reused 2026-12-20 for Cynthia's Time Warp preference:
+; 0, or a SPECIES_GROUP_* + 1 whose direct-pick count RogueGetTierBaseCount
+; multiplies by CYNTHIA_WARP_WEIGHT. CynthiaDraw (protagonist_team.asm) sets it
+; for exactly one GetRandMonFar and clears it after; nothing else writes it. Not
+; saved and in no UNION, so a stray clear can only turn the weighting off.
+wRoguePreferGroup:: db
 
 ; counts how many tiles of the current frame block have been drawn
 wFBTileCounter:: db

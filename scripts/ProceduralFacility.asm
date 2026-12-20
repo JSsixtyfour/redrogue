@@ -702,7 +702,8 @@ PFacStageEventArrivalTexts:
 	dw PFacStageArrivalBurglar
 	dw PFacStageArrivalJoy
 	dw PFacStageArrivalJenny
-	ASSERT NUM_STAGE_EVENT_TYPES == 5, "PFacStageEventArrivalTexts needs a row per stage-event type"
+	dw PFacStageArrivalJoy          ; STAGE_EVENT_CYNTHIA: a good NPC, never printed
+	ASSERT NUM_STAGE_EVENT_TYPES == 6, "PFacStageEventArrivalTexts needs a row per stage-event type"
 
 PFacStageEventHideoutTexts:
 	dw PFacStageHideoutJessieJames
@@ -710,7 +711,8 @@ PFacStageEventHideoutTexts:
 	dw PFacStageHideoutBurglar
 	dw PFacStageHideoutJoy
 	dw PFacStageHideoutJenny
-	ASSERT NUM_STAGE_EVENT_TYPES == 5, "PFacStageEventHideoutTexts needs a row per stage-event type"
+	dw PFacStageHideoutCynthia
+	ASSERT NUM_STAGE_EVENT_TYPES == 6, "PFacStageEventHideoutTexts needs a row per stage-event type"
 
 PFacStageEventDefeatTexts:
 	dw PFacStageDefeatJessieJames
@@ -718,7 +720,8 @@ PFacStageEventDefeatTexts:
 	dw PFacStageDefeatBurglar
 	dw PFacStageDefeatJoy
 	dw PFacStageDefeatJenny
-	ASSERT NUM_STAGE_EVENT_TYPES == 5, "PFacStageEventDefeatTexts needs a row per stage-event type"
+	dw PFacStageDefeatCynthia
+	ASSERT NUM_STAGE_EVENT_TYPES == 6, "PFacStageEventDefeatTexts needs a row per stage-event type"
 
 PFacStageArrivalJessieJames:
 	text_far _StageEventArrivalJessieJamesText
@@ -751,6 +754,9 @@ PFacStageHideoutJoy:
 PFacStageHideoutJenny:
 	text_far _StageEventHideoutJennyText
 	text_end
+PFacStageHideoutCynthia:
+	text_far _StageEventHideoutCynthiaText
+	text_end
 
 PFacStageDefeatJessieJames:
 	text_far _StageEventDefeatJessieJamesText
@@ -766,4 +772,7 @@ PFacStageDefeatJoy:
 	text_end
 PFacStageDefeatJenny:
 	text_far _StageEventDefeatJennyText
+	text_end
+PFacStageDefeatCynthia:
+	text_far _StageEventDefeatCynthiaText
 	text_end

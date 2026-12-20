@@ -45,7 +45,7 @@ KANTO_POOL = ["LORELEI", "BRUNO", "AGATHA", "LANCE"]
 # Fuchsia Gym one so that the two roles can carry different party grids; sharing
 # a class made an E4 Koga field his gym rounds 1-4.
 JOHTO_POOL = ["KOGA_E4", "WILL", "KAREN"]
-CHAMPION_POOL = ["RIVAL3", "LANCE", "PROF_OAK"]
+CHAMPION_POOL = ["RIVAL3", "LANCE", "PROF_OAK", "CYNTHIA_CHAMPION"]  # Cynthia: Time Warp, as Oak
 
 
 class Elite4RollTest(HarnessTestCase):

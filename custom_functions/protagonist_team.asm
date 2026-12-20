@@ -1,6 +1,6 @@
 ; custom_functions/protagonist_team.asm
 ;
-; Who Red and Green field, as mini-bosses and as Champions. The party spec builder
+; Who Red, Green and Cynthia field, in both their roles. The party spec builder
 ; (engine/battle/rogue_build_party.asm) does everything else: levels, movesets,
 ; duplicates, Endless. Their specs name POOL_PROTAGONIST instead of a real pool, and
 ; PartyGenDrawFromPool then asks here for the slot's Pokemon.
@@ -9,8 +9,10 @@
 ;          last slot is always Pikachu, pinned by the spec, so it never gets here.
 ;   Green  the ordinary trainer rarity draw (GetRandMon), with one slot a tier
 ;          rarer than the round's final route trainer.
+;   Cynthia Green's draw on her own rows (CynthiaClasses), with the Time Warp
+;          group weighted CYNTHIA_WARP_WEIGHT times in the group roll.
 ;
-; Both prefer a different PRIMARY type in every slot, judged on the evolved species
+; All three prefer a different PRIMARY type in every slot, judged on the evolved species
 ; and its form. Legendaries are exempt both ways: never turned down for their type,
 ; and their type does not stop a later ordinary species.
 ;
@@ -40,14 +42,24 @@ DEF PROTAG_TRIES    EQU 3
 ; ============================================================
 ProtagonistDrawMon::
 	xor a
+	ld [wRoguePreferGroup], a     ; belt and braces: only CynthiaDraw sets it
 	ld [wPartyGenCandidates + PROTAG_LOCKED], a
 	ld [wPartyGenCandidates + PROTAG_FALLBACK], a
 	ld a, PROTAG_DRAW_TRIES
 	ld [wPartyGenCandidates + PROTAG_TRIES], a
 .try
 	call ProtagonistIsRed
-	jr nz, .green
+	jr nz, .notRed
 	call RedDraw
+	jr .drawn
+.notRed
+	ld a, [wTrainerClass]
+	cp CYNTHIA
+	jr z, .cynthia
+	cp CYNTHIA_CHAMPION
+	jr nz, .green
+.cynthia
+	call CynthiaDraw
 	jr .drawn
 .green
 	call GreenDraw
@@ -268,7 +280,11 @@ DEF GREEN_M EQU 1
 
 ; Out: d = species, e = form.
 GreenDraw:
-	call GreenSlotClass
+	ld hl, GreenClasses
+	; fall through
+; hl = the rows to draw from (GreenClasses or CynthiaClasses).
+ProtagonistRowDraw:
+	call ProtagonistSlotClass
 	ld e, a
 	farcall GetRandMonFar
 	ld a, [wCurPartySpecies]
@@ -277,8 +293,9 @@ GreenDraw:
 	ld e, a
 	ret
 
-; Out: a = the class to ask for in this slot.
-GreenSlotClass:
+; In: hl = the rows. Out: a = the class to ask for in this slot. Keeps hl
+; through GetRunRoundStep, which touches only a and b.
+ProtagonistSlotClass:
 	ld a, [wPartyGenSlot]
 	ld c, a                       ; c = slot
 	ld a, [wEndlessDepth]
@@ -293,12 +310,12 @@ GreenSlotClass:
 	add c
 	ld c, a
 	ld b, 0
-	ld hl, GreenClasses
 	add hl, bc
 	ld a, [hl]
 	ret
 
-; Endless keeps the last row (4 Ultra, 2 Master for Green) while EndlessRosterClass
+; Endless keeps the last row (4 Ultra, 2 Master for Green, and Cynthia's row 9
+; is the same; test_protagonist_teams holds both) while EndlessRosterClass
 ; turns one more slot of every roster to Master each round, so a slot that floor
 ; already lifts would waste the promotion. Promote the last slot it does not lift.
 ; s = Endless rounds so far: ordinary slots 4-5, and any slot with slot + s >= 6, are
@@ -356,3 +373,39 @@ GreenClasses:
 	db GREEN_G, GREEN_U, GREEN_U, GREEN_U, GREEN_U, GREEN_M
 	db GREEN_U, GREEN_U, GREEN_U, GREEN_U, GREEN_M, GREEN_M
 	assert_table_length NUM_MINIBOSS_TIERS
+
+; ------------------------------------------------------------
+; Cynthia
+; ------------------------------------------------------------
+
+; Out: d = species, e = form. Green's draw on her rows, with the Time Warp group
+; weighted while GetRandMonFar runs. The byte is cleared again straight after, so
+; no other caller of the roller (rewards, wild draws, rosters) ever sees it.
+CynthiaDraw:
+	ld a, SPECIES_GROUP_WARP + 1
+	ld [wRoguePreferGroup], a
+	ld hl, CynthiaClasses
+	call ProtagonistRowDraw
+	xor a
+	ld [wRoguePreferGroup], a     ; keeps d and e
+	ret
+
+; Rounds 1-9, weakest first: the round's final route trainer (trainer_difficulty_
+; settings bytes 7-10) with its weakest Pokemon one tier rarer, as Green's rule
+; reads, but on her stage-event team sizes (STAGE_EVENT_R<n>_MONS, the same
+; counts). Not GreenClasses: Green's rounds 2 and 3 are tuned for mini-boss
+; levels. Her Champion uses round 9's row, as Green's does.
+CynthiaClasses:
+	table_width PARTY_LENGTH
+	db GREEN_G, GREEN_G, 0, 0, 0, 0
+	db GREEN_G, GREEN_G, GREEN_G, 0, 0, 0
+	db GREEN_G, GREEN_G, GREEN_G, GREEN_G, 0, 0
+	db GREEN_G, GREEN_G, GREEN_G, GREEN_G, 0, 0
+	db GREEN_G, GREEN_G, GREEN_U, GREEN_U, GREEN_U, 0
+	db GREEN_G, GREEN_U, GREEN_U, GREEN_U, GREEN_U, 0
+	db GREEN_G, GREEN_U, GREEN_U, GREEN_U, GREEN_U, GREEN_M
+	db GREEN_G, GREEN_U, GREEN_U, GREEN_U, GREEN_U, GREEN_M
+	db GREEN_U, GREEN_U, GREEN_U, GREEN_U, GREEN_M, GREEN_M
+	assert_table_length NUM_STAGE_EVENT_TIERS
+; ProtagonistSlotClass indexes both tables by the same round.
+ASSERT NUM_STAGE_EVENT_TIERS == NUM_MINIBOSS_TIERS

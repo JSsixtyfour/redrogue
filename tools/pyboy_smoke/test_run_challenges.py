@@ -4,6 +4,7 @@ Hall of Fame commit, the badge conditions and the witch's overlap reroll.
 Effect sites are covered where their witch twin already is; these tests pin the
 run-challenge bookkeeping that has no witch counterpart.
 """
+import io
 import unittest
 
 import test_dex_forms
@@ -275,8 +276,16 @@ class RunChallengeTest(unittest.TestCase):
         h = self.h
         self.choose(JOEY)
         _, forms = self.joey_starters(warp=True)
+        # One baseline per slot: back-to-back call_routines on one park point
+        # drift it. Measured 2026-12-20: the lobby's offer roll was parked inside
+        # AllSpeciesCheckFar's family walk, the first _AddPartyMon rewrote
+        # wMoveData (a union with wEvoDataBuffer) under it, and the resumed walk
+        # popped past its sentinel, so the third call found SP=$C398 in bank $20.
+        baseline = io.BytesIO()
+        h.save_state(baseline)
         for slot in (1, 2, 3):                         # setUp boots fresh: the party is scratch
             with self.subTest(slot=slot):
+                h.load_state(baseline)
                 h.write8("wPartyCount", 0)
                 h.write8("wPartySpecies", 0xFF)
                 h.write8("wPartyMon1DVs", 0)

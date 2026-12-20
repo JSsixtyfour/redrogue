@@ -19,7 +19,18 @@ from test_move_tutor_prices import return_from_call
 
 def harness(enhanced=True):
     h = RedRogueHarness(colors.ROOT, colors.ARTIFACTS, cgb_mode=True)
-    h.register_hook("SetMapMonColors", lambda _: colors.set_enhanced(h, enhanced))
+
+    # The boss is the stage's first offer, and which offer the lobby rolls
+    # depends on exact timing: VBlank draws from the same generator, so a few
+    # cycles anywhere before the roll change it (measured 2026-12-20: eight
+    # NOPs in StageEventRoll swapped one result, Cynthia's sixth event type
+    # another). A regional form needs its own color test, so these trips keep
+    # the species they rolled in its plain form.
+    def colors_on(_):
+        colors.set_enhanced(h, enhanced)
+        h.write8("wRoguePokemonForm1", 0)
+
+    h.register_hook("SetMapMonColors", colors_on)
     return h
 
 

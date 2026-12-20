@@ -133,7 +133,8 @@ StageEventSpriteTable:
 	db SPRITE_SUPER_NERD,    0                    ; STAGE_EVENT_BURGLAR
 	db SPRITE_NURSE,         0                    ; STAGE_EVENT_JOY
 	db SPRITE_OFFICER_JENNY, 0                    ; STAGE_EVENT_JENNY
-	ASSERT NUM_STAGE_EVENT_TYPES == 5, "StageEventSpriteTable needs a row per type"
+	db SPRITE_CYNTHIA,       0                    ; STAGE_EVENT_CYNTHIA
+	ASSERT NUM_STAGE_EVENT_TYPES == 6, "StageEventSpriteTable needs a row per type"
 
 ; ============================================================
 ; StageEventShowCaveNpcs  (Phase 7b)
@@ -307,7 +308,8 @@ StageEventTrainerTable:
 	db OPP_BURGLAR,       0                  ; STAGE_EVENT_BURGLAR
 	db OPP_NURSE_JOY,     0                  ; STAGE_EVENT_JOY
 	db OPP_OFFICER_JENNY, 0                  ; STAGE_EVENT_JENNY
-	ASSERT NUM_STAGE_EVENT_TYPES == 5, "StageEventTrainerTable needs a row per type"
+	db OPP_CYNTHIA,       0                  ; STAGE_EVENT_CYNTHIA
+	ASSERT NUM_STAGE_EVENT_TYPES == 6, "StageEventTrainerTable needs a row per type"
 
 ; ============================================================
 ; StageEventSyncPairScreenPos  (2026-09-17)
@@ -1254,7 +1256,8 @@ StageEventAfterTexts:
 	dw StageEventAfterBurglar     ; STAGE_EVENT_BURGLAR
 	dw StageEventAfterJoy         ; STAGE_EVENT_JOY
 	dw StageEventAfterJenny       ; STAGE_EVENT_JENNY
-	ASSERT NUM_STAGE_EVENT_TYPES == 5, "StageEventAfterTexts needs a row per stage-event type"
+	dw StageEventAfterCynthia     ; STAGE_EVENT_CYNTHIA
+	ASSERT NUM_STAGE_EVENT_TYPES == 6, "StageEventAfterTexts needs a row per stage-event type"
 
 ; The ONLY recover-line table now - all four stages print from it. The TO_BOX
 ; row is still listed so the table stays dense and indexable by the result,
@@ -1286,6 +1289,9 @@ StageEventAfterJoy:
 	text_end
 StageEventAfterJenny:
 	text_far _StageEventAfterJennyText
+	text_end
+StageEventAfterCynthia:
+	text_far _StageEventAfterCynthiaText
 	text_end
 StageEventRecoverNothing:
 	text_far _StageEventRecoverNothingText

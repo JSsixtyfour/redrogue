@@ -117,6 +117,7 @@ _StageEventTookItemBurglarText::
 ; references valid without restoring the removed greeting dialogue.
 _StageEventArrivalJoyText::
 _StageEventArrivalJennyText::
+_StageEventArrivalCynthiaText:: ; a good NPC: never printed, kept for completeness
 	text_end
 
 _StageEventHideoutJessieJamesText::
@@ -149,6 +150,13 @@ _StageEventHideoutJennyText::
 	line "that? Stop!"
 	cont "You're under"
 	cont "arrest!@"
+	text_promptbutton
+	text_end
+
+; Cynthia's lines are the owner's to write; until then each one is a
+; placeholder (CYNTHIA_PLAN_2026-12-19.md). 17 tiles a line at most.
+_StageEventHideoutCynthiaText::
+	text "INSERT TEXT HERE@"
 	text_promptbutton
 	text_end
 
@@ -200,6 +208,12 @@ _StageEventDefeatJennyText::
 	cont "the suspect."
 	prompt
 
+; Prints after "CYNTHIA: ", so the placeholder starts on a fresh line.
+_StageEventDefeatCynthiaText::
+	text ""
+	line "INSERT TEXT HERE"
+	prompt
+
 ; --- AFTER BATTLE: spoken when the player talks to them again ------------
 ; These did not exist before 1C (2026-09-22), because there was nothing to
 ; say: both NPCs were hidden the instant either was beaten, so the headers'
@@ -246,6 +260,10 @@ _StageEventAfterJennyText::
 	text "Be vigilant!"
 	line "Thieves have been"
 	cont "reported here.@"
+	text_end
+
+_StageEventAfterCynthiaText::
+	text "INSERT TEXT HERE@"
 	text_end
 
 ; --- RECOVERY: what the player is told after beating the villain ---------

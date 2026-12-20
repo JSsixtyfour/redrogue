@@ -22,7 +22,7 @@
 	const BMUSIC_FINAL_ROUTE    ; a round's last route trainer (FINAL_ROUTE_STEP)
 	const BMUSIC_FINAL_GYM      ; the last gym trainer before the leader (FINAL_GYM_TRAINER_STEP)
 	const BMUSIC_MONEY_MATCH    ; the forest rest house Gambler's bet (not the no-bet fights)
-	const BMUSIC_FINAL_AI       ; FINAL_AI, the player's own archived Champion team
+	const BMUSIC_FINAL_AI       ; FINAL_AI, the player's own archived Champion team; Cynthia, both roles
 DEF NUM_BMUSIC_CATEGORIES EQU const_value
 
 PlayBattleMusic::
@@ -174,7 +174,7 @@ OpponentHasSpecies:
 GetBaseBattleMusicCategory:
 	ld a, [wGymLeaderNo]
 	and a
-	jr nz, .gymLeader
+	jp nz, .gymLeader ; jp: Cynthia's test below put it out of jr range
 	ld a, [wIsTrainerBattle]
 	and a
 	jp z, .wildBattle
@@ -215,7 +215,12 @@ GetBaseBattleMusicCategory:
 	jr z, .finalBattle
 	cp OPP_FINAL_AI
 	jr z, .finalAI
-	cp OPP_RED_CHAMPION           ; the last two classes: Red and Green as Champion
+	; Cynthia's two classes are the last two (ASSERT in trainer_constants.asm):
+	; both play her own theme, the FINAL_AI category's, in the wild area and as
+	; Champion. Tested before the Champion range below, which they sit inside.
+	cp OPP_CYNTHIA
+	jr nc, .finalAI
+	cp OPP_RED_CHAMPION           ; Red and Green as Champion
 	jr nc, .finalBattle
 	cp OPP_LANCE
 	jr z, .checkChampionsRoomLance

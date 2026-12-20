@@ -216,12 +216,19 @@ DEF MONEY_BASE_LEADER_GIOVANNI EQU 160 ; GIOVANNI's own gym-leader row differs f
 DEF MONEY_BASE_E4 EQU 200
 DEF MONEY_BASE_RIVAL1 EQU 100
 DEF MONEY_BASE_RIVAL2 EQU 150
-DEF MONEY_BASE_CHAMPION EQU 300 ; RIVAL3, RED_CHAMPION, GREEN_CHAMPION, FINAL_AI
+DEF MONEY_BASE_CHAMPION EQU 300 ; RIVAL3, RED_CHAMPION, GREEN_CHAMPION, CYNTHIA_CHAMPION, FINAL_AI
 DEF MONEY_BASE_OAK EQU 300
 ; Every mini-boss class, the Victory Road Rival included. Rival 100, Giovanni 200
 ; and Koichi 150 until 2026-12-15. All five also pay for the same level at the
 ; same round: Red's Pikachu bonus is left out (TrainerPrizeLevel).
 DEF MONEY_BASE_MINIBOSS EQU 150
+
+; Cynthia prefers Time Warp Pokemon (CYNTHIA_PLAN_2026-12-19.md, decision 3):
+; while she draws, the Warp group's direct-pick count at the slot's tier counts
+; this many times in RogueRollGroupForTier. 4 gives about half her team from
+; Time Warp. A power of two: the roller applies it as shifts.
+DEF CYNTHIA_WARP_WEIGHT_SHIFT EQU 2
+DEF CYNTHIA_WARP_WEIGHT EQU 1 << CYNTHIA_WARP_WEIGHT_SHIFT
 
 ; --- Difficulty (LEVELS option) ------------------------------------------------
 ; One pair per stored DIFFICULTY_* value (constants/ram_constants.asm). The labels

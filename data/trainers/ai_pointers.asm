@@ -72,4 +72,6 @@ TrainerAIPointers:
 	dbw 3, GenericAI ; green_miniboss
 	dbw 1, Rival3AI ; red_champion, as rival3
 	dbw 1, Rival3AI ; green_champion
+	dbw 3, GenericAI ; cynthia, as green_miniboss
+	dbw 1, Rival3AI ; cynthia_champion, as green_champion
 	assert_table_length NUM_TRAINERS

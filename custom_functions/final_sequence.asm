@@ -70,14 +70,16 @@ Elite4RoomMaps:
 ; The Champion candidate pool, as trainer class ids, in availability order.
 ; RIVAL3 is always available; LANCE needs Johto AND to have missed the Elite
 ; Four draw; PROF_OAK needs the Kanto Time Warp group; Red and Green need the AI
-; beaten, and neither faces a player who looks like them.
+; beaten, and neither faces a player who looks like them; Cynthia needs the Kanto
+; Time Warp group, like Oak, and nothing else (CYNTHIA_PLAN_2026-12-19.md).
 ChampionPool:
-	db RIVAL3         ; 0
-	db LANCE          ; 1
-	db PROF_OAK       ; 2
-	db RED_CHAMPION   ; 3
-	db GREEN_CHAMPION ; 4
-DEF NUM_CHAMPION_POOL EQU 5
+	db RIVAL3           ; 0
+	db LANCE            ; 1
+	db PROF_OAK         ; 2
+	db RED_CHAMPION     ; 3
+	db GREEN_CHAMPION   ; 4
+	db CYNTHIA_CHAMPION ; 5
+DEF NUM_CHAMPION_POOL EQU 6
 ASSERT NUM_CHAMPION_POOL <= 8, "the availability mask in RollChampion is one byte"
 ;
 ; CALLING CONVENTION: every entry point below marked "farcall entry point"
@@ -187,7 +189,8 @@ RollChampion:
 
 	bit BIT_GROUP_WARP, e
 	jr z, .noOak
-	set 2, b
+	set 2, b                            ; Oak
+	set 5, b                            ; Cynthia: no first-clear guarantee, no AI gate
 .noOak
 
 	; Red and Green open with Endless: the AI beaten, or the EVERYTHING cheat.

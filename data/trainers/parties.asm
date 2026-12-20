@@ -47,7 +47,8 @@
 ; `rst $38` there, and release builds roll an ordinary roster for the class
 ; rather than walking off the end of its data into the next class's teams.
 ;
-; NOT stubbed: GiovanniData (sets 25-27 are past his spec list), Rival1/2Data
+; NOT stubbed: GiovanniData (sets 25-27 are past his spec list; sets 1-24 are
+; placeholders that keep 25-27 at their index), Rival1/2Data
 ; (fixed rival scripts),
 ; JessieJamesData (its spec is gated to Wild Area maps by StageEventSpecAllowed,
 ; so off those maps the authored team is a real fallback). The mini-boss
@@ -127,6 +128,8 @@ TrainerDataPointers:
 	dw ProtagonistData      ; GREEN_MINIBOSS
 	dw ProtagonistData      ; RED_CHAMPION
 	dw ProtagonistData      ; GREEN_CHAMPION
+	dw ProtagonistData      ; CYNTHIA
+	dw ProtagonistData      ; CYNTHIA_CHAMPION
 	assert_table_length NUM_TRAINERS
 
 ; if first byte != $FF, then
@@ -220,39 +223,39 @@ OfficerJennyData:
 ScientistData:
 db 14, SPEAROW, 0
 
+; Sets 1-24 are his gym teams, and GiovanniSpecs covers every one of them, so
+; their authored rosters were unreachable and were cut to placeholders
+; (2026-12-20, 197 bytes of this bank for Cynthia's records). ReadTrainer walks
+; to a set by counting zero terminators, so each placeholder is one team: the
+; first keeps the TRAINERPARTY_LEVELS marker that sends ReadTrainer walking at
+; all, the other 23 are a bare terminator. Sets 25-27 below are unchanged.
+; test_party_spec_coverage pins the sizes the deleted rosters carried.
 GiovanniData:
-    ; First Gym
-	db $FF, 12, CUBONE, 14, SANDSLASH, 0
-    db $FF, 12, DIGLETT, 14, DUGTRIO, 0
-    db $FF, 12, SANDSHREW, 14, MAROWAK, 0
-    ; Second Gym
-	db $FF, 18, ONIX, 21, SANDSLASH, 0
-	db $FF, 18, RHYHORN, 21, DUGTRIO, 0
-	db $FF, 18, MEOWTH, 21, MAROWAK, 0
-    ; Third Gym
-	db $FF, 21, NIDORAN_M, 18, ONIX, 24, RHYDON, 0
-	db $FF, 21, DIGLETT, 18, GEODUDE, 24, NIDOKING, 0
-	db $FF, 21, NIDORAN_F, 18, RHYHORN, 24, PERSIAN, 0
-    ; Fourth Gym
-	db $FF, 29, PERSIAN, 24, ONIX, 29, RHYDON, 0
-	db $FF, 29, NIDOQUEEN, 24, DUGTRIO, 29, GOLEM, 0
-	db $FF, 29, GOLEM, 24, MAROWAK, 29, NIDOKING, 0
-    ; Fifth Gym
-	db $FF, 37, SANDSLASH, 39, EXEGGCUTE, 37, HITMONCHAN, 43, RHYDON, 0
-	db $FF, 37, GRAVELER, 39, DUGTRIO, 37, ONIX, 43, NIDOKING, 0
-	db $FF, 37, MAROWAK, 39, NIDOQUEEN, 37, HITMONLEE, 43, PERSIAN, 0
-    ; Sixth Gym
-    db $FF, 38, MAROWAK, 37, NIDOKING, 38, MACHAMP, 43, PERSIAN, 0
-	db $FF, 38, DUGTRIO, 37, WEEZING, 38, TAUROS, 43, RHYDON, 0
-	db $FF, 38, RHYDON, 37, SANDSLASH, 38, ELECTABUZZ, 43, NIDOQUEEN, 0
-    ; Seventh Gym
-    db $FF, 42, DUGTRIO, 40, CLOYSTER, 42, NIDOQUEEN, 41, DODRIO, 47, RHYDON, 0
-	db $FF, 42, NIDOKING, 40, CHARIZARD, 42, RHYDON, 41, PINSIR, 47, PERSIAN, 0
-	db $FF, 42, SANDSLASH, 40, ARCANINE, 42, GOLEM, 41, KANGASKHAN, 47, NIDOKING, 0
-    ; Eighth Gym
-    db $FF, 45, DUGTRIO, 42, NIDOQUEEN, 44, EXEGGUTOR, 45, TAUROS, 47, NIDOKING, 50, RHYDON, 0
-	db $FF, 45, GENGAR, 42, DUGTRIO, 44, MOLTRES, 45, RHYDON, 47, NIDOQUEEN, 50, PERSIAN, 0
-	db $FF, 45, NIDOKING, 42, ELECTABUZZ, 44, DUGTRIO, 45, GYARADOS, 47, KANGASKHAN, 50, GOLEM, 0
+	db $FF, 0 ; set 1
+	db 0      ; set 2
+	db 0      ; set 3
+	db 0      ; set 4
+	db 0      ; set 5
+	db 0      ; set 6
+	db 0      ; set 7
+	db 0      ; set 8
+	db 0      ; set 9
+	db 0      ; set 10
+	db 0      ; set 11
+	db 0      ; set 12
+	db 0      ; set 13
+	db 0      ; set 14
+	db 0      ; set 15
+	db 0      ; set 16
+	db 0      ; set 17
+	db 0      ; set 18
+	db 0      ; set 19
+	db 0      ; set 20
+	db 0      ; set 21
+	db 0      ; set 22
+	db 0      ; set 23
+	db 0      ; set 24
+	; (24 placeholders = NUM_GYM_TEAMS, asserted in party_specs.asm)
 
 ; Rocket Hideout B4F
 	db $FF, 25, ONIX, 24, RHYHORN, 29, KANGASKHAN, 0
@@ -323,7 +326,7 @@ GiovanniMiniBossData:
 KarateMiniBossData:
 	spec_covered_stub
 
-ProtagonistData: ; Red and Green, both roles
+ProtagonistData: ; Red, Green and Cynthia, both roles
 	spec_covered_stub
 
 LoreleiData:

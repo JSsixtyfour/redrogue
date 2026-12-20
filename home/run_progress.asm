@@ -87,3 +87,23 @@ WitchAllPrizesEarned::
 	and (1 << (NUM_WITCH_PRIZES - 8)) - 1
 	cp (1 << (NUM_WITCH_PRIZES - 8)) - 1
 	ret
+
+; ============================================================
+; RogueWeighGroupCount  (Cynthia, 2026-12-20)
+; The tail of RogueGetTierBaseCount (engine/pokemon/rarity.asm), in HOME only
+; because "rogue" has almost no room; it reads no table, so any bank may be
+; mapped. In: a = a group's direct-pick count at a tier, c = that group's id.
+; Out: a, times CYNTHIA_WARP_WEIGHT if wRoguePreferGroup (0 = none, else group
+; + 1) names this group. Clobbers l; keeps bc, de and h.
+; ============================================================
+RogueWeighGroupCount::
+	ld l, a
+	ld a, [wRoguePreferGroup]
+	dec a                        ; 0 (none) -> $ff, never a group id
+	cp c
+	ld a, l
+	ret nz
+	REPT CYNTHIA_WARP_WEIGHT_SHIFT
+	add a
+	ENDR
+	ret

@@ -843,6 +843,31 @@ test("schema 5 to 6: a fallen count within the new capacity is kept", () => {
   assert.equal(out.bytes[wramOffset(to, "wFallenCount")], 3);
 });
 
+test("schema 28 to 29: a Gambler-era stage event of type 6 is cleared, every other event carries over", () => {
+  const full = (id) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "save_schemas", `schema_${id}.json`), "utf8"));
+  const from = full(28), to = full(29), pkg = packageTargeting("29");
+  const at = wramOffset(to, "wStageEvent");
+  assert.equal(at, wramOffset(from, "wStageEvent"));
+  const main = to.checksums.find((c) => c.name === "main");
+  const sum = offsetOf(main.at_bank, main.at);
+  // type 6 in any phase, with or without the stole-item bit, becomes none; types 0-5 are untouched
+  for (const [stored, want] of [[0x00, 0x00], [0x04, 0x04], [0x0d, 0x0d], [0x25, 0x25],
+                                [0x06, 0x00], [0x0e, 0x00], [0x26, 0x00], [0x07, 0x07]]) {
+    const save = syntheticSave("28");
+    save[at] = stored; save[at - 1] = 0x5a; save[at + 1] = 0xa5;
+    recomputeChecksums(save, from);
+    const out = api.convert(save, pkg, { mode: "continue" });
+    assert.equal(out.ok, true, out.reason);
+    const b = out.bytes;
+    assert.equal(b[at], want, `stage event ${stored}`);
+    for (let i = 0; i < save.length; i++) {
+      if (i === at || i === sum || (i >= 0x2040 && i < 0x2048)) continue; // field, checksum, header
+      if (b[i] !== save[i]) assert.equal(b[i], save[i], `unrelated byte ${i}`);
+    }
+    assert.equal(api.checksumStatus(b, to).main, true);
+  }
+});
+
 test("schema 27 to 28: the mini-boss count survives as a count, with nobody recorded as beaten", () => {
   const full = (id) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "save_schemas", `schema_${id}.json`), "utf8"));
   const from = full(27), to = full(28), pkg = packageTargeting("28");

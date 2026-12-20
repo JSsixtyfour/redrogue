@@ -520,15 +520,19 @@ DEF STAGE_EVENT_PSYCHIC      EQU 2  ; villain, steals a party mon (rebuilt into 
 DEF STAGE_EVENT_BURGLAR      EQU 3  ; villain, steals a bag item
 DEF STAGE_EVENT_JOY          EQU 4  ; good NPC (7f)
 DEF STAGE_EVENT_JENNY        EQU 5  ; good NPC (7f)
-; Type 6 is free. It was STAGE_EVENT_BOTH_GOOD (Joy + Jenny together, retired
-; 2026-09-17), then briefly the Money Match Gambler (2026-10-13), who moved to
-; the wild areas' subrooms instead (PROCEDURAL_SUBROOMS_PLAN Phase 4).
-DEF NUM_STAGE_EVENT_TYPES    EQU 5
+; Cynthia (2026-12-20, CYNTHIA_PLAN_2026-12-19.md): a good NPC who fights at
+; mini-boss strength, only while the Kanto Time Warp group is active. Type 6 was
+; STAGE_EVENT_BOTH_GOOD (Joy + Jenny together, retired 2026-09-17), then briefly
+; the Money Match Gambler (2026-10-13), who moved to the wild areas' subrooms.
+DEF STAGE_EVENT_CYNTHIA      EQU 6  ; good NPC; Time Warp runs only
+DEF NUM_STAGE_EVENT_TYPES    EQU 6 ; fits STAGE_EVENT_TYPE_MASK's three bits: no save layout change
 
 ; Only types 1..STAGE_EVENT_MAX_ROLLABLE are rolled, the same escape hatch
 ; MINIBOSS_MAX_ROLLABLE_TYPE gives the mini-boss registry: a type can sit in
-; every table without being reachable. All five are rolled, uniformly.
-DEF STAGE_EVENT_MAX_ROLLABLE EQU 5
+; every table without being reachable. All six are rolled, uniformly, except
+; that StageEventRoll leaves Cynthia (the last) out unless Time Warp is active.
+DEF STAGE_EVENT_MAX_ROLLABLE EQU 6
+	ASSERT STAGE_EVENT_CYNTHIA == STAGE_EVENT_MAX_ROLLABLE
 
 ; wMoneyMatchState (ram/wram.asm): bit 7 = this battle is a Money Match, bit 6 =
 ; no bet (the Facility Super Nerd), bits 0-5 = player actions taken so far,

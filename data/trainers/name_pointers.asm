@@ -71,6 +71,8 @@ TrainerNamePointers:
 	dw wTrainerName ; GREEN_MINIBOSS
 	dw wTrainerName ; RED_CHAMPION
 	dw wTrainerName ; GREEN_CHAMPION
+	dw wTrainerName ; CYNTHIA
+	dw wTrainerName ; CYNTHIA_CHAMPION
 	assert_table_length NUM_TRAINERS
 
 .YoungsterName:     db "YOUNGSTER@"

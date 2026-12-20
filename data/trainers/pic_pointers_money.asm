@@ -83,4 +83,6 @@ TrainerPicAndMoneyPointers::
 	pic_money GreenPicFront,   MONEY_BASE_MINIBOSS
 	pic_money RedPicFront,     MONEY_BASE_CHAMPION
 	pic_money GreenPicFront,   MONEY_BASE_CHAMPION
+	pic_money CynthiaPic,      MONEY_BASE_MINIBOSS ; CYNTHIA - a stage event paid as a mini-boss
+	pic_money CynthiaPic,      MONEY_BASE_CHAMPION ; CYNTHIA_CHAMPION
 	assert_table_length NUM_TRAINERS

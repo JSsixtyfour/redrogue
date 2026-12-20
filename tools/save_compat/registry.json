@@ -199,6 +199,12 @@
    "to": "28",
    "steps": ["miniBossHistoryAdded"],
    "verified": "NOT YET (2026-12-15): Red and Green mini-bosses. wMiniBossCount becomes a packed byte (count, beaten bosses, offer extension); nothing moves. The count carries over, the beaten record starts empty. Synthetic test 'schema 27 to 28'. Real-save gate to run on the finished feature."
+  },
+  {
+   "from": "28",
+   "to": "29",
+   "steps": ["cynthiaAdded"],
+   "verified": "NOT YET (2026-12-20): Cynthia. Stage-event type 6 and trainer classes $45/$46 appended; nothing moves. A saved wStageEvent of type 6 (only the 2026-10-13 Gambler build stored one) is cleared to none; every other byte carries over. Synthetic test 'schema 28 to 29'. Real-save gate not yet run."
   }
  ]
 }

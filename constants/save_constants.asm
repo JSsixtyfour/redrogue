@@ -137,7 +137,13 @@
 ; the offered type's extension (all were 0 before, the count never passed 2).
 ; Nothing moved. Migration miniBossHistoryAdded keeps the count and clears the
 ; rest: an old save cannot say whom it beat, so that boss may return once.
-DEF SAVE_SCHEMA_ID EQU 28
+; Schema 29 (2026-12-20): Cynthia. STAGE_EVENT_CYNTHIA takes stage-event type 6
+; (NUM_STAGE_EVENT_TYPES and STAGE_EVENT_MAX_ROLLABLE 5 -> 6) and the trainer
+; classes CYNTHIA/CYNTHIA_CHAMPION are appended ($45/$46, NUM_TRAINERS $44 -> $46).
+; Nothing moved and no existing value changed. Type 6 was last stored by the
+; 2026-10-13 Money Match Gambler build; migration cynthiaAdded clears a saved
+; wStageEvent of type 6 to none so such a save never wakes up with Cynthia.
+DEF SAVE_SCHEMA_ID EQU 29
 
 DEF SAVE_HEADER_SIZE EQU 8
 ; Transient invalid magic while a writer owns the save. Completed headers and

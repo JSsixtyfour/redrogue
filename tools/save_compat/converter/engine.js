@@ -863,6 +863,21 @@
       return null;
     },
 
+    // Schema 28 -> 29 (2026-12-20, Cynthia): stage-event type 6 is STAGE_EVENT_CYNTHIA and two
+    // trainer classes are appended; nothing moves and no stored value changes meaning for a save
+    // made on schema 28, which never rolled type 6. The 2026-10-13 Money Match Gambler build did
+    // store type 6, and such a save may have come through every migration since, so a saved
+    // wStageEvent of type 6 (bits 0-2) is cleared to STAGE_EVENT_NONE, as an area without an event.
+    cynthiaAdded: function (bytes, from, to) {
+      var at = wramOffset(to, "wStageEvent");
+      if (at < 0 || wramOffset(from, "wStageEvent") !== at) return "stage event layout not recognised";
+      if ((bytes[at] & 0x07) === 6) {
+        bytes[at] = 0;
+        recomputeChecksums(bytes, to, ["main"]);
+      }
+      return null;
+    },
+
     lossRecoveryAdded: function (bytes, from, to) {
       var names = ["sLossRecovery1", "sLossRecovery2", "sLossRecovery3", "sLossRecoveryCRC", "sLossRecoveryValid"];
       for (var i = 0; i < names.length; i++) {

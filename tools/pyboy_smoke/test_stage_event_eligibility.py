@@ -1,4 +1,5 @@
-"""Exercise the wild-area encounter pool on both sides of round 3.
+"""Exercise the wild-area encounter pool on both sides of round 3, with and
+without Kanto Time Warp (Cynthia, the last type, needs it).
 
 Only RNG outcomes are mocked; the ROM selects the pool and event type.
 """
@@ -12,13 +13,19 @@ from test_move_tutor_prices import return_from_call
 ROOT = Path(__file__).resolve().parents[2]
 ROUNDS = parse_rgbds_constants(ROOT / "constants/round_constants.asm")
 EVENTS = parse_rgbds_constants(ROOT / "constants/ram_constants.asm", ROUNDS)
+FLAGS = parse_rgbds_constants(ROOT / "constants/event_constants.asm")
 
 
 class StageEventEligibilityTest(unittest.TestCase):
-    def check_pool(self, battle_count, expected):
+    def check_pool(self, battle_count, expected, warp=False):
         h = RedRogueHarness(ROOT, Path(__file__).parent / "artifacts")
         try:
             h.boot_to_lobby()
+            flag = FLAGS["EVENT_KANTO_TIMEWARP_ACTIVATED"]
+            address = h.address("wEventFlags") + flag // 8
+            value = h.pyboy.memory[address] & ~(1 << flag % 8)
+            h.pyboy.memory[address] = value | (warp << flag % 8)
+            h.write_sram_bytes("sRogueSpeciesGroupsEnabled", [1 | warp << 2], bank=1)
             chosen = [0]
             ranges = []
 
@@ -34,7 +41,7 @@ class StageEventEligibilityTest(unittest.TestCase):
                 return_from_call(h)
 
             def type_draw(_):
-                if not called_from("StageEventRoll.rollType"):
+                if not called_from("StageEventRoll.withCynthia"):
                     return
                 ranges.append(h.pyboy.register_file.C)
                 h.pyboy.register_file.A = chosen[0]
@@ -57,15 +64,20 @@ class StageEventEligibilityTest(unittest.TestCase):
             h.close()
 
     def test_round_two_excludes_only_pokemon_thieves(self):
+        early = ["STAGE_EVENT_BURGLAR", "STAGE_EVENT_JOY", "STAGE_EVENT_JENNY"]
         for count in (ROUNDS["ROUND_BATTLES"], 2 * ROUNDS["ROUND_BATTLES"] - 1):
-            with self.subTest(battle_count=count):
-                self.check_pool(count, [EVENTS[name] for name in (
-                    "STAGE_EVENT_BURGLAR", "STAGE_EVENT_JOY", "STAGE_EVENT_JENNY")])
+            for warp in (False, True):
+                with self.subTest(battle_count=count, warp=warp):
+                    names = early + ["STAGE_EVENT_CYNTHIA"] * warp
+                    self.check_pool(count, [EVENTS[name] for name in names], warp)
 
     def test_round_three_and_later_restore_full_pool(self):
+        last = EVENTS["STAGE_EVENT_MAX_ROLLABLE"]
+        self.assertEqual(last, EVENTS["STAGE_EVENT_CYNTHIA"])
         for count in (2 * ROUNDS["ROUND_BATTLES"], 255):
-            with self.subTest(battle_count=count):
-                self.check_pool(count, list(range(1, EVENTS["STAGE_EVENT_MAX_ROLLABLE"] + 1)))
+            for warp in (False, True):
+                with self.subTest(battle_count=count, warp=warp):
+                    self.check_pool(count, list(range(1, last + warp)), warp)
 
 
 if __name__ == "__main__":
