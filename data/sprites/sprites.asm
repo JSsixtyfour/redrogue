@@ -194,4 +194,6 @@ SpriteSheetPointerTable:
 	overworld_sprite FossilKabutopsSprite,       12 ; SPRITE_FOSSIL_KABUTOPS
 	overworld_sprite HaunterSprite,              12 ; SPRITE_HAUNTER
 	overworld_sprite CynthiaSprite,              12 ; SPRITE_CYNTHIA
+	overworld_sprite DiglettSprite,              12 ; SPRITE_DIGLETT
+	overworld_sprite DugtrioSprite,              12 ; SPRITE_DUGTRIO
 	assert_table_length NUM_SPRITES

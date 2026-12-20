@@ -158,7 +158,9 @@ class FormOverworldSpritesTest(unittest.TestCase):
                                 ('JIGGLYPUFF', 'SPRITE_JIGGLYPUFF'),  # Scream Tail included
                                 ('SHUCKLE', 'SPRITE_SHUCKLE'),
                                 ('KABUTOPS', 'SPRITE_KABUTOPS'),  # 2026-12-18
-                                ('HAUNTER', 'SPRITE_HAUNTER')]:  # 2026-12-18
+                                ('HAUNTER', 'SPRITE_HAUNTER'),  # 2026-12-18
+                                ('DIGLETT', 'SPRITE_DIGLETT'),  # 2026-12-20
+                                ('DUGTRIO', 'SPRITE_DUGTRIO')]:
             for bits in (0, FORM_1, FORM_1 | 0b00001000, 0b00000010, 0b00001000):
                 with self.subTest(species=species, follower_bits=bits):
                     out = self.follower_picture(species, bits)
@@ -301,7 +303,7 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('MEW', 0, 'SPRITE_MEW'),                # own sheet 2026-12-17 (was MONGOOSE)
             ('CHANSEY', 0, 'SPRITE_CHANSEY'),
             ('SEEL', 0, 'SPRITE_SEEL'),
-            ('DUGTRIO', 0, 'SPRITE_MONSTER'),
+            ('DUGTRIO', 0, 'SPRITE_DUGTRIO'),     # own no-flip sheet 2026-12-20 (was MONSTER)
             ('HOOTHOOT', 0, 'SPRITE_BIRD'),
             ('PIDGEOTTO', 0, 'SPRITE_BIRD'),
             ('HAUNTER', 0, 'SPRITE_HAUNTER'),          # own sheet 2026-12-18

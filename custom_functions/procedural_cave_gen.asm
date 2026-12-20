@@ -921,6 +921,8 @@ PCGetDedicatedPokemonSprite::
 	db SHUCKLE, SPRITE_SHUCKLE     ; 2026-12-17
 	db KABUTOPS, SPRITE_KABUTOPS   ; 2026-12-18 (a ghost-variant follower uses SPRITE_FOSSIL_KABUTOPS)
 	db HAUNTER, SPRITE_HAUNTER     ; 2026-12-18 (native Ghost: never a ghost variant)
+	db DIGLETT, SPRITE_DIGLETT     ; 2026-12-20, Alolan and Wiglett included
+	db DUGTRIO, SPRITE_DUGTRIO     ; 2026-12-20, Alolan and Wugtrio included
 	; Chansey and Blissey reach SPRITE_CHANSEY through their own category.
 	; 2026-12-16: every native Ghost type without its own sheet (Gengar and Haunter have one).
 	; Listed here because the category nybble is full, and fusions of them should
@@ -2170,6 +2172,10 @@ PCPlaceWildAreaItems:
 	ld [rRAMG], a
 	ret
 
+; Space emergency: this guard can be cut for 64 B in $3F. Remove this
+; helper and replace its call + jp .accept above with ret. That restores
+; the extremely rare zero-item pickup crash if all 200 probes fail.
+; See test_cave_ball_fallback.py and the ROM Bible before cutting.
 ; Exhausted the 200 random floor probes for one ball. Scan each block
 ; once without drawing more RNG or borrowing the earlier balls' scratch.
 ; PCBallCellTaken excludes the entrance, hideout and all prior balls.

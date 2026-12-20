@@ -294,10 +294,12 @@ class MiniBossDoorTest(HarnessTestCase):
             self.doors.take(which)
             where = (context, f"through door {which + 1}")
             self.assertEqual(h.read8("hCurMap"), stages[which], where)
-            self.assertEqual(h.read8("wRogueDoorSelection"), prize, where)
             if stages[which] in WILD:
+                # No prize check: a wild door's sign promises none, and the Cemetery and
+                # Forest roll their balls on arrival through wRogueDoorSelection.
                 self.assertFalse(h.read8("wRogueFlagsBitfield") & ACTIVE, where)
                 continue
+            self.assertEqual(h.read8("wRogueDoorSelection"), prize, where)
             h.tick(180)
             trainer = h.read8("wMapSpriteExtraData", 4 * 2)
             # A sign that does not name the boss must not lead to one.
