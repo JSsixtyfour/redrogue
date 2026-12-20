@@ -118,6 +118,9 @@ _StageEventTookItemBurglarText::
 _StageEventArrivalJoyText::
 _StageEventArrivalJennyText::
 _StageEventArrivalCynthiaText:: ; a good NPC: never printed, kept for completeness
+; Cynthia's battle line once the player says yes: her question has already
+; been asked (StageEventCynthiaOffer), so the hideout row prints nothing.
+_StageEventHideoutCynthiaAcceptedText::
 	text_end
 
 _StageEventHideoutJessieJamesText::
@@ -153,11 +156,19 @@ _StageEventHideoutJennyText::
 	text_promptbutton
 	text_end
 
-; Cynthia's lines are the owner's to write; until then each one is a
-; placeholder (CYNTHIA_PLAN_2026-12-19.md). 17 tiles a line at most.
+; Cynthia's intro. Not a hideout row: StageEventCynthiaOffer prints it and
+; puts the yes or no menu under its last line, so it ends with "@" and no wait.
 _StageEventHideoutCynthiaText::
-	text "INSERT TEXT HERE@"
-	text_promptbutton
+	text "CYNTHIA: Could"
+	line "you tell me where"
+	cont "we are? I feel a"
+	cont "bit lost."
+	cont "A #MON battle"
+	cont "will clear my"
+	cont "head."
+
+	para "Would you care to"
+	line "be my opponent?@"
 	text_end
 
 ; --- DEFEAT: spoken by the trainer the moment the player wins -------------
@@ -210,8 +221,11 @@ _StageEventDefeatJennyText::
 
 ; Prints after "CYNTHIA: ", so the placeholder starts on a fresh line.
 _StageEventDefeatCynthiaText::
-	text ""
-	line "INSERT TEXT HERE"
+	text "Aww!"
+	line "No matter how fun"
+	cont "the battle is, it"
+	cont "will always end"
+	cont "sometime..."
 	prompt
 
 ; --- AFTER BATTLE: spoken when the player talks to them again ------------
@@ -263,7 +277,14 @@ _StageEventAfterJennyText::
 	text_end
 
 _StageEventAfterCynthiaText::
-	text "INSERT TEXT HERE@"
+	text "My heart is"
+	line "pounding so hard"
+	cont "because I had"
+	cont "such a heated"
+	cont "battle with you."
+
+	para "You are a really"
+	line "great Trainer!!@"
 	text_end
 
 ; --- RECOVERY: what the player is told after beating the villain ---------

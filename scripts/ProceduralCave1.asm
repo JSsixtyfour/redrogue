@@ -461,11 +461,20 @@ PCStageEventAfterText::
 PCStageEventNpc1Text:
 	text_asm
 	ld hl, PCStageNpc1Header
-	jp ProceduralCaveInitBattleScript
+	jp PCStageEventTalk
 
 PCStageEventNpc2Text:
 	text_asm
 	ld hl, PCStageNpc2Header
+	jp PCStageEventTalk
+
+; Cynthia asks yes or no first (StageEventCynthiaOffer); a NO ends the text with
+; no battle. Every other stage-event NPC goes straight to the battle.
+PCStageEventTalk:
+	push hl
+	farcall StageEventCynthiaOffer
+	pop hl
+	jp c, TextScriptEnd
 	jp ProceduralCaveInitBattleScript
 
 ; INPUT: hl = a six-entry table of text pointers, ordered by STAGE_EVENT_* type
@@ -548,8 +557,8 @@ PCStageHideoutJoy:
 PCStageHideoutJenny:
 	text_far _StageEventHideoutJennyText
 	text_end
-PCStageHideoutCynthia:
-	text_far _StageEventHideoutCynthiaText
+PCStageHideoutCynthia: ; asked by StageEventCynthiaOffer before the battle
+	text_far _StageEventHideoutCynthiaAcceptedText
 	text_end
 
 PCStageDefeatJessieJames:

@@ -171,9 +171,9 @@ AIResolveTier::
 	jr z, .notGymLeader
 	inc b
 .notGymLeader
-; Cynthia's wild-area class fights at mini-boss strength (CYNTHIA_PLAN Revision
-; 2), so she takes this bump too; her Champion class does not need it. Offsets
-; from RIVAL_MINIBOSS so the two pairs cost one test each (a is reloaded below).
+; Cynthia's wild-area class fights at mini-boss strength, so she takes this
+; bump too; her Champion class does not need it. Offsets from RIVAL_MINIBOSS so
+; the two pairs cost one test each (a is reloaded below).
 	ld a, [wTrainerClass]
 	sub RIVAL_MINIBOSS    ; classes below wrap to $D0 and up: no test matches them
 	ASSERT GIOVANNI_MINIBOSS == RIVAL_MINIBOSS + 1

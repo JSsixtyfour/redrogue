@@ -254,11 +254,20 @@ PCemStageInitBattleScript::
 PCemStageEventNpc1Text::
 	text_asm
 	ld hl, PCemStageNpc1Header
-	jp PCemStageInitBattleScript
+	jp PCemStageEventTalk
 
 PCemStageEventNpc2Text::
 	text_asm
 	ld hl, PCemStageNpc2Header
+	jp PCemStageEventTalk
+
+; Cynthia asks yes or no first (StageEventCynthiaOffer); a NO ends the text with
+; no battle. Every other stage-event NPC goes straight to the battle.
+PCemStageEventTalk:
+	push hl
+	farcall StageEventCynthiaOffer
+	pop hl
+	jp c, TextScriptEnd
 	jp PCemStageInitBattleScript
 
 ; The generic route trainer's talk and his three lines, which pick themselves by
@@ -383,8 +392,8 @@ PCemStageHideoutJoy:
 PCemStageHideoutJenny:
 	text_far _StageEventHideoutJennyText
 	text_end
-PCemStageHideoutCynthia:
-	text_far _StageEventHideoutCynthiaText
+PCemStageHideoutCynthia: ; asked by StageEventCynthiaOffer before the battle
+	text_far _StageEventHideoutCynthiaAcceptedText
 	text_end
 
 ProceduralCemetery1_TextPointers:

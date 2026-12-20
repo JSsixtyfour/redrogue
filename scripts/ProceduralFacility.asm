@@ -673,11 +673,20 @@ PFacStageEventRecoverText:
 PFacStageEventNpc1Text:
 	text_asm
 	ld hl, PFacStageNpc1Header
-	jp ProceduralFacilityInitBattleScript
+	jp PFacStageEventTalk
 
 PFacStageEventNpc2Text:
 	text_asm
 	ld hl, PFacStageNpc2Header
+	jp PFacStageEventTalk
+
+; Cynthia asks yes or no first (StageEventCynthiaOffer); a NO ends the text with
+; no battle. Every other stage-event NPC goes straight to the battle.
+PFacStageEventTalk:
+	push hl
+	farcall StageEventCynthiaOffer
+	pop hl
+	jp c, TextScriptEnd
 	jp ProceduralFacilityInitBattleScript
 
 ; INPUT: hl = a six-entry table of text pointers, ordered by STAGE_EVENT_*
@@ -754,8 +763,8 @@ PFacStageHideoutJoy:
 PFacStageHideoutJenny:
 	text_far _StageEventHideoutJennyText
 	text_end
-PFacStageHideoutCynthia:
-	text_far _StageEventHideoutCynthiaText
+PFacStageHideoutCynthia: ; asked by StageEventCynthiaOffer before the battle
+	text_far _StageEventHideoutCynthiaAcceptedText
 	text_end
 
 PFacStageDefeatJessieJames:

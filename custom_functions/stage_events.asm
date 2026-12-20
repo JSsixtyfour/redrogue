@@ -268,6 +268,22 @@ StageEventLimitTrainerSight::
 	ret z
 	call StageEventKeepSpriteOnDefeat
 	ret nc
+	; Cynthia asks before she fights (StageEventCynthiaOffer), so she never
+	; walks up: talk-only, the boss's range 0. Keep rows list the boss first,
+	; then the stage-event pair, then the generic trainer, so c = 3 or 2 here
+	; is one of the pair's slots.
+	ld a, c
+	sub 2
+	cp 2
+	jr nc, .clamp                  ; the boss or the generic trainer
+	ld a, [wStageEvent]
+	and STAGE_EVENT_TYPE_MASK
+	cp STAGE_EVENT_CYNTHIA
+	jr nz, .clamp
+	xor a
+	ld [wTrainerEngageDistance], a
+	ret
+.clamp
 	ld a, [wTrainerEngageDistance]
 	cp 16 + 1
 	ret c                          ; already adjacent-only or talk-only
@@ -1481,3 +1497,46 @@ StageEventClearStagedSprites::
 	; own SRAM window rather than sharing this one, because it lives in a
 	; DIFFERENT bank (1, "Save Data") from the sprites above (0).
 	jp StageEventClearStolenRecord
+
+; Floating: bank $3A has no room for it in the Debug build.
+SECTION "Stage Event Cynthia Offer", ROMX
+
+; Each wild area's stage-event NPC text calls this before TalkToTrainer.
+; Cynthia's intro ends on a question: YES goes on to the battle (her row in
+; the maps' hideout tables is empty, so nothing prints twice), NO leaves her
+; standing, and talking to her again asks again, as the Cup Lass does. Any
+; other event, or Cynthia already beaten, goes straight on to TalkToTrainer.
+; Every wild area resets all four beat flags on entry, so one set here is
+; this area's. Out: carry = the player said no; skip the battle.
+StageEventCynthiaOffer::
+	ld a, [wStageEvent]
+	and STAGE_EVENT_TYPE_MASK
+	cp STAGE_EVENT_CYNTHIA
+	jr nz, .goOn
+	ASSERT EVENT_BEAT_STAGE_EVENT_NPC_1 / 8 == EVENT_BEAT_STAGE_EVENT_NPC_2 / 8
+	ld a, [wEventFlags + EVENT_BEAT_STAGE_EVENT_NPC_1 / 8]
+	and (1 << (EVENT_BEAT_STAGE_EVENT_NPC_1 % 8)) | (1 << (EVENT_BEAT_STAGE_EVENT_NPC_2 % 8))
+	jr nz, .goOn
+	ASSERT EVENT_BEAT_FACILITY_STAGE_NPC_1 / 8 == EVENT_BEAT_FACILITY_STAGE_NPC_2 / 8
+	ld a, [wEventFlags + EVENT_BEAT_FACILITY_STAGE_NPC_1 / 8]
+	and (1 << (EVENT_BEAT_FACILITY_STAGE_NPC_1 % 8)) | (1 << (EVENT_BEAT_FACILITY_STAGE_NPC_2 % 8))
+	jr nz, .goOn
+	ld hl, .askText
+	call PrintText
+	call YesNoChoice
+	ldh a, [hCurrentMenuItem]
+	and a
+	jr nz, .declined
+	inc a                          ; YES: close the box as the battle starts,
+	ldh [hNoWaitAfterText], a      ; as the Channeler's does (carry is clear)
+	ret
+.declined
+	scf
+	ret
+.goOn
+	and a
+	ret
+
+.askText
+	text_far _StageEventHideoutCynthiaText
+	text_end

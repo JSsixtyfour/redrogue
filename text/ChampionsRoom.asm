@@ -401,17 +401,44 @@ _GreenChampionAfterBattleText::
 	done
 
 ; ============================================================
-; CYNTHIA AS CHAMPION (2026-12-20). The owner writes her lines; until then each
-; is a placeholder. Same shapes and limits as Red's and Green's above; the
-; in-battle lines print after "CYNTHIA: ", so they start on a fresh line.
+; CYNTHIA AS CHAMPION (2026-12-20). Same shapes and limits as Red's and
+; Green's above; the in-battle lines print after "CYNTHIA: ", so they start on
+; a fresh line. The victory line is never shown today (see 3 above).
 ; ============================================================
 _CynthiaChampionIntroText::
-	text "INSERT TEXT HERE"
+	text "Where am I? The"
+	line "#MON League?"
+	cont "But it's so"
+	cont "unfamiliar err..."
+	cont "that's enough"
+	cont "talk."
+
+	para "Let's get on with"
+	line "why you're here."
+
+	para "As the #MON"
+	line "League Champion,"
+	cont "I accept your"
+	cont "challenge!"
 	done
 
 _CynthiaChampionDefeatedText::
 	text ""
-	line "INSERT TEXT HERE"
+	line "But where is"
+	cont "Gar...anyways"
+	cont "just a few"
+	cont "moments ago, you"
+	cont "were the most"
+	cont "powerful"
+	cont "challenger."
+
+	para "And just now, you"
+	line "became the most"
+	cont "powerful of all"
+	cont "the Trainers."
+
+	para "You are now our"
+	line "newest Champion!"
 	prompt
 
 _CynthiaChampionVictoryText::
@@ -420,5 +447,41 @@ _CynthiaChampionVictoryText::
 	prompt
 
 _CynthiaChampionAfterBattleText::
-	text "INSERT TEXT HERE"
+	text "That was"
+	line "excellent. Truly,"
+	cont "an outstanding"
+	cont "battle."
+
+	para "You gave the"
+	line "support your"
+	cont "#MON needed to"
+	cont "maximize their"
+	cont "power."
+
+	para "And you guided"
+	line "them with"
+	cont "certainty to"
+	cont "secure victory."
+
+	para "You have both"
+	line "passion and"
+	cont "calculating"
+	cont "coolness."
+
+	para "Together, you and"
+	line "your #MON can"
+	cont "overcome any"
+	cont "challenge that"
+	cont "may come your"
+	cont "way."
+
+	para "Those are the"
+	line "impressions I got"
+	cont "from our battle."
+
+	para "I'm glad I got to"
+	line "take part in the"
+	cont "crowning of"
+	cont "Sinn... uh the"
+	cont "new Champion!"
 	done
