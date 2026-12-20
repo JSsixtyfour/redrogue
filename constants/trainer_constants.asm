@@ -134,9 +134,21 @@ ENDM
 	trainer_const GREEN_MINIBOSS  ; $42
 	trainer_const RED_CHAMPION    ; $43
 	trainer_const GREEN_CHAMPION  ; $44
+; Cynthia (2026-12-20, CYNTHIA_PLAN_2026-12-19.md). Two roles, two classes, as
+; Red and Green: a wild-area stage event that fights at mini-boss strength, and
+; a Champion. Appended, never inserted, so saved class ids (wRunChampion) keep
+; their meaning. CYNTHIA is NOT a Champion: range tests that used to treat every
+; class from RED_CHAMPION up as one now name her explicitly.
+	trainer_const CYNTHIA          ; $45 - OPP_CYNTHIA = 229
+	trainer_const CYNTHIA_CHAMPION ; $46 - OPP_CYNTHIA_CHAMPION = 230
 DEF NUM_TRAINERS EQU const_value - 1
 ASSERT GREEN_MINIBOSS == KARATE_MINIBOSS + 2
-ASSERT RED_CHAMPION == GREEN_MINIBOSS + 1 && GREEN_CHAMPION == NUM_TRAINERS
+ASSERT RED_CHAMPION == GREEN_MINIBOSS + 1 && GREEN_CHAMPION == RED_CHAMPION + 1
+; Tripwire for the Champion range tests (engine/battle/core.asm victory music,
+; audio/play_battle_music.asm, engine/battle/ai/ai_core.asm): they rely on
+; exactly these two classes after GREEN_CHAMPION. Appending another class must
+; revisit every one of them.
+ASSERT CYNTHIA == GREEN_CHAMPION + 1 && CYNTHIA_CHAMPION == NUM_TRAINERS
 
 ; Trainer-card face/badge blocks (gfx/trainer_card/badges.png, blitted by
 ; DrawTrainerInfo, drawn by DrawBadges). One block per gym leader that can ever

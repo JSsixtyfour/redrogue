@@ -78,5 +78,7 @@ TrainerClassMoveChoiceModifications:
 	move_choices 1       ; GREEN_MINIBOSS
 	move_choices 1       ; RED_CHAMPION
 	move_choices 1       ; GREEN_CHAMPION
+	move_choices 1       ; CYNTHIA
+	move_choices 1       ; CYNTHIA_CHAMPION
 	assert __move_choices__ == NUM_TRAINERS, \
 		"TrainerClassMoveChoiceModifications: expected {d:NUM_TRAINERS} entries, got {d:__move_choices__}"

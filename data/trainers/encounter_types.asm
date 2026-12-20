@@ -3,6 +3,7 @@ FemaleTrainerList::
 	db OPP_JR_TRAINER_F
 	db OPP_BEAUTY
 	db OPP_COOLTRAINER_F
+	db OPP_CYNTHIA ; the female trainer theme, as Green's mini-boss gets
 	db -1 ; end
 
 ; OPP_CHIEF was repurposed to OPP_OFFICER_JENNY (Phase 7f) and removed from

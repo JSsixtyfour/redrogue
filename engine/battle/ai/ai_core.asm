@@ -171,15 +171,20 @@ AIResolveTier::
 	jr z, .notGymLeader
 	inc b
 .notGymLeader
+; Cynthia's wild-area class fights at mini-boss strength (CYNTHIA_PLAN Revision
+; 2), so she takes this bump too; her Champion class does not need it. Offsets
+; from RIVAL_MINIBOSS so the two pairs cost one test each (a is reloaded below).
 	ld a, [wTrainerClass]
-	cp RIVAL_MINIBOSS
-	jr z, .miniBoss
-	cp GIOVANNI_MINIBOSS
-	jr z, .miniBoss
-	cp KARATE_MINIBOSS
+	sub RIVAL_MINIBOSS    ; classes below wrap to $D0 and up: no test matches them
+	ASSERT GIOVANNI_MINIBOSS == RIVAL_MINIBOSS + 1
+	cp GIOVANNI_MINIBOSS - RIVAL_MINIBOSS + 1
+	jr c, .miniBoss
+	cp KARATE_MINIBOSS - RIVAL_MINIBOSS
 	jr c, .notMiniBoss
-	cp GREEN_MINIBOSS + 1 ; KARATE, RED, GREEN are contiguous
-	jr nc, .notMiniBoss
+	cp GREEN_MINIBOSS - RIVAL_MINIBOSS + 1 ; KARATE, RED, GREEN are contiguous
+	jr c, .miniBoss
+	cp CYNTHIA - RIVAL_MINIBOSS
+	jr nz, .notMiniBoss
 .miniBoss
 	inc b
 .notMiniBoss

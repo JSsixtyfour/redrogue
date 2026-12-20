@@ -1955,7 +1955,10 @@ PCPlaceWildAreaItems:
 	pop bc
 	dec b
 	jr nz, .floorRetry
-	ret
+	; Never return with the authored balls still stacked and no item IDs.
+	; As on spacing exhaustion, relax distance but never share a cell.
+	call PCFindFreeBallCell
+	jp .accept
 .gotFloor
 	; --- must be far enough from the entrance ---
 	ld a, [wBuffer + wProcCaveEntranceX]
@@ -2165,6 +2168,43 @@ PCPlaceWildAreaItems:
 	ld a, BMODE_SIMPLE
 	ld [rBMODE], a
 	ld [rRAMG], a
+	ret
+
+; Exhausted the 200 random floor probes for one ball. Scan each block
+; once without drawing more RNG or borrowing the earlier balls' scratch.
+; PCBallCellTaken excludes the entrance, hideout and all prior balls.
+; The boss stands on a ladder, not PC_BLOCK_FLOOR.
+PCFindFreeBallCell:
+	xor a
+	ld [wBuffer + wProcCaveCurY], a
+.row
+	xor a
+	ld [wBuffer + wProcCaveCurX], a
+.cell
+	call PCReadCell
+	cp PC_BLOCK_FLOOR
+	jr nz, .next
+	call PCFloorTouchesWater
+	jr c, .next
+	farcall PCBallCellTaken
+	ret nc
+.next
+	ld hl, wBuffer + wProcCaveCurX
+	inc [hl]
+	ld a, [hl]
+	cp PC_SIZE
+	jr c, .cell
+	ld hl, wBuffer + wProcCaveCurY
+	inc [hl]
+	ld a, [hl]
+	cp PC_SIZE
+	jr c, .row
+	; No legal floor at all. Park this slot well outside the viewport.
+	; .accept still rolls its item and saves its position for re-entry.
+	ld a, [wBuffer + wProcCaveItemCounter]
+	add a, PC_SIZE * 2
+	ld [wBuffer + wProcCaveCurX], a
+	ld [wBuffer + wProcCaveCurY], a
 	ret
 
 ; ============================================================

@@ -68,4 +68,6 @@ TrainerNames::
 	li "GREEN" ; GREEN_MINIBOSS
 	li "RED" ; RED_CHAMPION
 	li "GREEN" ; GREEN_CHAMPION
+	li "CYNTHIA" ; CYNTHIA
+	li "CYNTHIA" ; CYNTHIA_CHAMPION
 	assert_list_length NUM_TRAINERS

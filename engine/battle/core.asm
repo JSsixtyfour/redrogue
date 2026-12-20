@@ -1073,8 +1073,10 @@ TrainerBattleVictory:
 	ld a, [wTrainerClass]
 	cp RIVAL3 ; final battle against rival
 	jr z, .champion
-	cp RED_CHAMPION ; the last two classes: Red and Green as Champion
+	cp RED_CHAMPION ; Red, Green and Cynthia as Champion, from here up...
 	jr c, .notrival
+	cp CYNTHIA      ; ...but not Cynthia's wild-area class (trainer_constants.asm)
+	jr z, .notrival
 .champion
 	ld b, MUSIC_DEFEATED_GYM_LEADER
 	ld hl, wStatusFlags7

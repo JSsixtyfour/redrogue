@@ -315,6 +315,7 @@ MixOnlySpecs::
 DEF NUM_ROUND_VARIANTS EQU 3        ; InitGymBattle's own `ld c, 3`
 DEF NUM_GYM_ROUNDS     EQU 8
 DEF NUM_GYM_TEAMS      EQU NUM_GYM_ROUNDS * NUM_ROUND_VARIANTS
+ASSERT NUM_GYM_TEAMS == 24, "GiovanniData (parties.asm) holds 24 placeholder sets before his authored 25-27"
 DEF NUM_E4_TIERS       EQU 4        ; InitElite4Battle, wBattleCount E4_FIRST_BATTLECOUNT..+3 (69..72)
 DEF NUM_E4_TEAMS       EQU NUM_E4_TIERS * NUM_ROUND_VARIANTS
 
@@ -600,6 +601,10 @@ FOR n, 1, NUM_TRAINERS + 1
 	dw RedChampionSpecs
 	ELIF n == GREEN_CHAMPION
 	dw GreenChampionSpecs
+	ELIF n == CYNTHIA
+	dw CynthiaSpecs
+	ELIF n == CYNTHIA_CHAMPION
+	dw GreenChampionSpecs               ; the same record: who she draws is ProtagonistDrawMon's
 	ELSE
 	dw 0
 	ENDC
@@ -1014,3 +1019,38 @@ GreenChampionSpecs::
 GreenChampionSpec:
 	party_spec CHAMPION_R1_MONS, CHAMPION_R1_BASE, CHAMPION_R1_STEP, POOL_PROTAGONIST, MIX_E4_SETS, GYM_SPEC_FLAGS
 	db PARTY_SPEC_OVERRIDES_END
+
+; ===========================================================================
+; Cynthia (2026-12-20, CYNTHIA_PLAN_2026-12-19.md). Who she fields is
+; ProtagonistDrawMon's (POOL_PROTAGONIST), as for Red and Green.
+;
+; Her wild-area class is a stage event at mini-boss strength: the stage-event
+; size and level curve Joy and Jenny use (STAGE_EVENT_R<t>, the round's largest
+; route team on the final route trainer's level band), with the mini-boss
+; moveset rows and flags (GYM_BAND<band>_MIX, GYM_SPEC_FLAGS). Nine records keyed
+; on the round tier StageEventApplyTrainers writes into wTrainerNo, so tier 9
+; (Endless and the clamp) shares band 4, as every stage event's does.
+;
+; party_spec checks nothing about the mix, so this asserts what banded_round_spec
+; would: every quota fits the smallest team in its band.
+;
+; Her Champion shares Green's record outright (PartySpecPointers): CHAMPION_R1
+; sizes and levels, MIX_E4_SETS. ProtagonistDrawMon tells the two apart by class.
+; ===========================================================================
+CynthiaSpecs::
+	db NUM_STAGE_EVENT_TIERS
+	FOR t, 1, NUM_STAGE_EVENT_TIERS + 1
+	dw CynthiaSpec{d:t}
+	ENDR
+	FOR t, 1, NUM_STAGE_EVENT_TIERS + 1
+CynthiaSpec{d:t}:
+	DEF _cyband = (t - 1) / GYM_BAND_ROUNDS + 1
+	IF _cyband > NUM_GYM_BANDS
+	DEF _cyband = NUM_GYM_BANDS
+	ENDC
+	DEF _cymix = GYM_BAND{d:_cyband}_MIX
+	ASSERT QUOTA_SUM_OF_MIX_{d:_cymix} <= STAGE_EVENT_R{d:t}_MONS, \
+		"Cynthia tier {d:t}: mix {d:_cymix} deals {d:QUOTA_SUM_OF_MIX_{d:_cymix}} units to a {d:STAGE_EVENT_R{d:t}_MONS}-mon team"
+	party_spec STAGE_EVENT_R{d:t}_MONS, STAGE_EVENT_R{d:t}_BASE, STAGE_EVENT_R{d:t}_STEP, POOL_PROTAGONIST, _cymix, GYM_SPEC_FLAGS
+	db PARTY_SPEC_OVERRIDES_END
+	ENDR

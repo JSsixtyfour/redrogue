@@ -205,54 +205,14 @@ class Image:
         return header, overrides
 
 
-def authored_rosters():
-    """Team sizes and level envelopes per round, parsed from parties.asm.
-
-    Both authored layouts have to be handled: TRAINERPARTY_LEVELS ($FF) is
-    level/species pairs, TRAINERPARTY_FORMS ($FE) is level/species/form
-    triples. Erika's roster is the $FE one, which is why this cannot assume
-    pairs - and the $FE layout also spreads one team over several `db` lines
-    with the layout byte alone on the first, so the body is flattened into one
-    operand stream and walked, rather than parsed a line at a time.
-    """
-    text = (REPO_ROOT / "data/trainers/parties.asm").read_text(encoding="utf-8")
-    out = {}
-    # Only Giovanni is left: the other seven Kanto leaders' 24-team ladders were
-    # identical to his round for round, and were deleted as unreachable
-    # (spec_covered_stub, party roster Phase 0, 2026-10-07). GiovanniData keeps
-    # its teams because sets 25-27 are past his spec list.
-    for cls in ("Giovanni",):
-        # A label may carry trailing whitespace in the source (ErikaData did),
-        # so neither the anchor nor the lookahead may assume the colon ends the line.
-        match = re.search(
-            rf"^{cls}Data:[ \t]*\n(.*?)(?=\n[ \t]*[A-Za-z_0-9]+Data:[ \t]*\n)",
-            text, re.S | re.M)
-        assert match is not None, f"{cls}Data not found in parties.asm"
-        body = match.group(1)
-        tokens = []
-        for raw in body.split("\n"):
-            code = raw.split(";")[0].strip()
-            if code.startswith("db"):
-                tokens += [p.strip() for p in code[2:].split(",") if p.strip()]
-
-        teams = []
-        i = 0
-        while i < len(tokens):
-            layout = tokens[i]
-            assert layout in ("$FF", "TRAINERPARTY_LEVELS",
-                              "$FE", "TRAINERPARTY_FORMS"), (
-                f"{cls}Data team {len(teams) + 1} starts with {layout!r}; gym "
-                "leaders must use a per-mon-level layout")
-            stride = 3 if layout in ("$FE", "TRAINERPARTY_FORMS") else 2
-            i += 1
-            levels = []
-            while tokens[i] != "0":
-                levels.append(int(tokens[i]))
-                i += stride
-            i += 1  # the terminator
-            teams.append(levels)
-        out[cls] = teams
-    return out
+# Team sizes per gym round of the authored Kanto leader rosters, the source the
+# shared curve was built from. All eight were identical round for round, and the
+# last of them, GiovanniData's sets 1-24, were cut to placeholders on 2026-12-20
+# (unreachable: GiovanniSpecs covers every set, and the bank needed the room for
+# Cynthia). The sizes are pinned here, as read from that data before the cut;
+# its level envelopes were already retired with curve D (2026-09-28) and are not
+# kept.
+AUTHORED_GYM_SIZES = {1: 2, 2: 2, 3: 3, 4: 3, 5: 4, 6: 4, 7: 5, 8: 6}
 
 
 class PartySpecCoverageContractTest(unittest.TestCase):
@@ -430,47 +390,23 @@ class PartySpecCoverageContractTest(unittest.TestCase):
         """The generated team sizes still match the authored rosters.
 
         All eight shipped Kanto rosters were identical round for round, which is
-        what made one shared curve correct; GiovanniData is the one still in the
-        tree (see authored_rosters). The LEVEL half of this check is
+        what made one shared curve correct. Their sizes are pinned in
+        AUTHORED_GYM_SIZES since the last of them (GiovanniData's gym sets) was
+        cut to placeholders on 2026-12-20. The LEVEL half of this check is
         retired (2026-09-28): curve D raised the leader levels on purpose
-        (BALANCE_PHASE5_PLAN.md D), so the authored level envelopes no longer
-        describe the game. Team sizes are still held, except round 2's: it
-        gained a third mon on purpose (2026-12-15, L17/19/21), so it is pinned
+        (BALANCE_PHASE5_PLAN.md D). Team sizes are still held, except round 2's:
+        it gained a third mon on purpose (2026-12-15, L17/19/21), so it is pinned
         to its own value below.
         """
-        rosters = authored_rosters()
-        sizes = {}
-        envelopes = {}
-        for cls, teams in rosters.items():
-            # GiovanniData carries 27: three past the 24 InitGymBattle can ask
-            # for. They are unreachable through the round grid, so the curve
-            # only describes the first 24.
-            self.assertGreaterEqual(
-                len(teams), NUM_GYM_TEAMS,
-                f"{cls}Data holds {len(teams)} teams, fewer than the "
-                f"{NUM_GYM_TEAMS} a gym leader can be asked for")
-            for round_no in range(1, NUM_GYM_ROUNDS + 1):
-                group = teams[(round_no - 1) * 3:round_no * 3]
-                sizes.setdefault(round_no, set()).update(len(t) for t in group)
-                for team in group:
-                    envelopes.setdefault(round_no, set()).add(
-                        (min(team), max(team)))
-
         for round_no, (mons, base, step) in GYM_CURVE.items():
             with self.subTest(round=round_no):
                 if round_no == 2:
-                    self.assertEqual((sizes[2], mons, base, step), ({2}, 3, 17, 2))
+                    self.assertEqual((AUTHORED_GYM_SIZES[2], mons, base, step), (2, 3, 17, 2))
                     continue
                 self.assertEqual(
-                    sizes[round_no], {mons},
-                    f"round {round_no}: authored rosters carry "
-                    f"{sorted(sizes[round_no])} mons, the spec curve says {mons}")
-                self.assertEqual(
-                    len(envelopes[round_no]), 1,
-                    f"round {round_no} level envelopes diverge across the eight "
-                    f"authored rosters: {sorted(envelopes[round_no])}")
-                # Level envelope vs the authored rosters: retired with curve D
-                # (see the docstring). The knobs are the source of the levels.
+                    AUTHORED_GYM_SIZES[round_no], mons,
+                    f"round {round_no}: the authored rosters carried "
+                    f"{AUTHORED_GYM_SIZES[round_no]} mons, the spec curve says {mons}")
 
     def test_no_gym_round_allows_ubers(self):
         """No gym leader's round record sets BIT_PSPEC_ALLOW_UBER.
@@ -548,6 +484,10 @@ class PartySpecCoverageContractTest(unittest.TestCase):
                                 f"level {tokens[index]}, got {tokens[index + 1]!r}"
                                 " - a level byte is missing or doubled")
                             index += stride
+                    elif layout == "0" and label == "GiovanniData" and team <= NUM_GYM_TEAMS:
+                        # His spec-covered gym sets 2-24: a bare terminator each,
+                        # kept so sets 25-27 stay at their index (2026-12-20).
+                        pass  # the terminator, consumed below, is the whole team
                     else:
                         # shared-level layout: db <level>, <species>..., 0
                         self.assertTrue(
@@ -557,7 +497,8 @@ class PartySpecCoverageContractTest(unittest.TestCase):
                         index += 1
                         while index < len(tokens) and tokens[index] != "0":
                             index += 1
-                    index += 1  # the terminator
+                index += 1  # the terminator; outside the subTest, so a failed
+                # assertion above cannot stall the scan
         # About 58 since the spec-covered leader/E4 ladders were stubbed
         # (party roster Phase 0, 2026-10-07); it was ~294 before.
         self.assertGreater(teams_seen, 50,
@@ -591,8 +532,9 @@ class PartySpecCoverageContractTest(unittest.TestCase):
         expected |= MINIBOSS_CLASSES
         expected |= {"RIVAL3", "PROF_OAK"}
         expected |= {"RED_MINIBOSS", "GREEN_MINIBOSS", "RED_CHAMPION", "GREEN_CHAMPION"}
+        expected |= {"CYNTHIA", "CYNTHIA_CHAMPION"}  # 2026-12-20; the Champion shares Green's list
         expected |= set(SHARED_SPEC_LISTS)
-        self.assertEqual(len(expected), 38)
+        self.assertEqual(len(expected), 40)
         by_index = {v: k for k, v in self.classes.items()}
         num_trainers = max(by_index)
         for image in self.images:
