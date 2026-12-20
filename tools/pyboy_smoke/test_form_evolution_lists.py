@@ -349,6 +349,9 @@ class MistStoneChooserTest(HarnessTestCase):
     def test_a_form_is_offered_its_own_evolution_by_name(self):
         h = self.harness
         h.boot_to_lobby()
+        # Writing the offer name can overwrite the lobby reward roll's shared
+        # evolution buffer if the call interrupts it.
+        h.park_before_hijack(idle=True)
         h.write8('hWhichPokemon', 0)
         h.write8('wPartySpecies', SPECIES['MEOWTH'])
         h.write8('wPartyMon1Species', SPECIES['MEOWTH'])
@@ -375,7 +378,7 @@ class MistStoneChooserTest(HarnessTestCase):
             emulate_ret()
         h.register_hook('PrintText', on_print)
         h.register_hook('DisplayTextBoxID', on_box)
-        h.call_routine('MistStoneChooseEvolution')
+        h.call_routine('MistStoneChooseEvolution', limit=120)
         chars = {0x80 + i: c for i, c in enumerate('ABCDEFGHIJKLMNOPQRSTUVWXYZ')}
         chars[0xE3] = '-'
         names = [''.join(chars.get(b, '?') for b in o) for o in offers]
