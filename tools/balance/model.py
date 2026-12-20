@@ -56,6 +56,7 @@ STAGE_EVENTS = (  # StageEventTrainerTable order; (class, flat pool or banded ro
     ("BURGLAR", "Burglar"),
     ("NURSE_JOY", "NurseJoy"),
     ("OFFICER_JENNY", "OfficerJenny"),
+    ("CYNTHIA", "Cynthia"),          # Time Warp runs only (StageEventRoll); protagonist_battle builds her
 )
 # Odds-ladder thresholds (engine/pokemon/rarity.asm): a roll b <= POKEBALL_ODDS is
 # the pokeball tier, b <= GREATBALL_ODDS greatball, otherwise ultraball.
@@ -251,14 +252,23 @@ def rival_starter_evolve(g: GameData, species: str, level: int,
 # ROM mirrors: species rolls
 # =============================================================================
 
-def roll_tier_species(g: GameData, cfg: Config, tier: int, rng: random.Random) -> str:
+def roll_tier_species(g: GameData, cfg: Config, tier: int, rng: random.Random,
+                      prefer: str | None = None) -> str:
     """RogueRollGroupForTier + RogueRollSpeciesInList: uniform over the union
-    of the active groups' base forms at this tier; Kanto pokeball fallback."""
-    union = [s for grp in cfg.groups
-             for s in parse.base_species_for_tier(g.rarity, grp, tier, cfg.groups)]
-    if not union:
-        union = g.rarity["KANTO"][0].base
-    return rng.choice(union)
+    of the active groups' base forms at this tier; Kanto pokeball fallback.
+    prefer = a group whose count weighs CYNTHIA_WARP_WEIGHT times (wRoguePreferGroup)."""
+    if prefer is None:                # the ordinary roll, RNG stream unchanged
+        union = [s for grp in cfg.groups
+                 for s in parse.base_species_for_tier(g.rarity, grp, tier, cfg.groups)]
+        return rng.choice(union or g.rarity["KANTO"][0].base)
+    weight = 1 << g.knobs["CYNTHIA_WARP_WEIGHT_SHIFT"]
+    lists = [(parse.base_species_for_tier(g.rarity, grp, tier, cfg.groups), weight if grp == prefer else 1)
+             for grp in cfg.groups]
+    lists = [(lst, w) for lst, w in lists if lst]
+    if not lists:
+        return rng.choice(g.rarity["KANTO"][0].base)
+    lst = rng.choices([lst for lst, _ in lists], weights=[len(lst) * w for lst, w in lists])[0]
+    return rng.choice(lst)
 
 
 def get_rand_mon(g: GameData, cfg: Config, b_class: int, rng: random.Random) -> str:
@@ -756,6 +766,12 @@ GREEN_CLASSES = (
     (3, 3, 2, 2, 2, 0), (3, 2, 2, 2, 2, 0), (3, 2, 2, 2, 2, 1), (3, 2, 2, 2, 2, 1),
     (2, 2, 2, 2, 1, 1),
 )
+# CynthiaClasses: her stage-event field rows (rounds 1-9) and her Champion (round 9's row).
+CYNTHIA_CLASSES = (
+    (3, 3, 0, 0, 0, 0), (3, 3, 3, 0, 0, 0), (3, 3, 3, 3, 0, 0), (3, 3, 3, 3, 0, 0),
+    (3, 3, 2, 2, 2, 0), (3, 2, 2, 2, 2, 0), (3, 2, 2, 2, 2, 1), (3, 2, 2, 2, 2, 1),
+    (2, 2, 2, 2, 1, 1),
+)
 _RED_POOL: list[tuple[int, str, str]] | None = None
 
 
@@ -789,16 +805,23 @@ def pick_miniboss(cfg: Config, defeated: set[str], dojo_seen: bool, rng: random.
 
 def protagonist_battle(g: GameData, cfg: Config, who: str, count: int, rng: random.Random,
                        champion: bool = False) -> Battle:
-    """Red or Green as a mini-boss or the Champion: the ordinary round curve with
-    POOL_PROTAGONIST for species. Red's last slot is a Pikachu above the curve, Green
-    draws by rarity class. One slot per family. NOT modelled: the primary-type
-    preference (up to 40 redraws per slot), which changes which species show up
-    but not the levels, and Red's Pikachu set tier."""
+    """Red, Green or Cynthia as a mini-boss (Cynthia: her wild-area stage event) or
+    the Champion: the ordinary round curve with POOL_PROTAGONIST for species. Red's
+    last slot is a Pikachu above the curve, Green and Cynthia draw by rarity class,
+    Cynthia with the Time Warp group weighted. One slot per family. NOT modelled: the
+    primary-type preference (up to 40 redraws per slot), which changes which species
+    show up but not the levels, and Red's Pikachu set tier."""
     k = g.knobs
     if champion:
         n, base, step = k["CHAMPION_R1_MONS"], k["CHAMPION_R1_BASE"], k["CHAMPION_R1_STEP"]
         idx, band = 8, 4
         money, kind = g.money[f"{who}_CHAMPION"], "champion"
+    elif who == "CYNTHIA":            # a stage event: the STAGE_EVENT_R curve, a mini-boss's prize
+        idx = round_of(g, count)
+        n, base, step = (k[f"STAGE_EVENT_R{idx + 1}_MONS"], k[f"STAGE_EVENT_R{idx + 1}_BASE"],
+                         k[f"STAGE_EVENT_R{idx + 1}_STEP"])
+        band = min(idx // GYM_BAND_ROUNDS + 1, 4)
+        money, kind = g.money["CYNTHIA"], "stage_event"
     else:
         idx = round_of(g, count)
         n, base, step = k[f"MINIBOSS_R{idx + 1}_MONS"], k[f"MINIBOSS_R{idx + 1}_BASE"], k[f"MINIBOSS_R{idx + 1}_STEP"]
@@ -824,6 +847,8 @@ def protagonist_battle(g: GameData, cfg: Config, who: str, count: int, rng: rand
         for _try in range(40):
             if who == "RED":
                 sp = rng.choice([s for b, grp, s in red_pool() if b <= band and grp in cfg.groups])
+            elif who == "CYNTHIA":
+                sp = roll_tier_species(g, cfg, 4 - CYNTHIA_CLASSES[idx][slot], rng, prefer="WARP")
             else:
                 sp = roll_tier_species(g, cfg, 4 - GREEN_CLASSES[idx][slot], rng)
             sp = scale_trainer_evolution(g, cfg, sp, lv, rng)
@@ -865,12 +890,16 @@ def stage_event_battle(g: GameData, cfg: Config, count: int, rng: random.Random,
     """StageEventRoll picks a type; stage_event_banded_records builds it.
     pick = a roster prefix to build that character instead of rolling one.
     StageEventRoll's gate: before progress 2 x ROUND_BATTLES (round 3) the two Pokemon
-    thieves (types 1-2) are out and Burglar/Joy/Jenny share the same overall chance."""
+    thieves (types 1-2) are out and Burglar/Joy/Jenny share the same overall chance.
+    Cynthia (the last type) is in the pick only with Time Warp active."""
     if pick:
         cls, pool = next(e for e in STAGE_EVENTS if e[1] == pick)
     else:
-        eligible = STAGE_EVENTS if count >= 2 * g.knobs["ROUND_BATTLES"] else STAGE_EVENTS[2:]
+        types = STAGE_EVENTS if "WARP" in cfg.groups else STAGE_EVENTS[:-1]
+        eligible = types if count >= 2 * g.knobs["ROUND_BATTLES"] else types[2:]
         cls, pool = rng.choice(eligible)
+    if cls == "CYNTHIA":
+        return protagonist_battle(g, cfg, "CYNTHIA", count, rng)
     r = round_of(g, count) + 1
     k = g.knobs
     n, base, step = k[f"STAGE_EVENT_R{r}_MONS"], k[f"STAGE_EVENT_R{r}_BASE"], k[f"STAGE_EVENT_R{r}_STEP"]

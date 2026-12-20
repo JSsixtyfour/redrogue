@@ -370,6 +370,18 @@ he is not in that run's Elite Four, Prof. Oak with Kanto Time Warp, and these tw
 owe Lance or Prof. Oak comes before the draw, and beating Red or Green as a mini-boss does not rule out the
 rematch. On Hard their teams are level 60 to 65 like the other Champions', except Red's Pikachu at 75.
 
+**Cynthia.** With Kanto Time Warp on, Cynthia can be a wild area's stage event, like Nurse Joy and Officer
+Jenny: 1 wild area in 4 on the way to the 2nd gym, and 1 in 6 after that. Like them she waits at the
+hideout without stopping you, the fight is up to you, and winning does not move the run forward. She fights
+like a mini-boss: one AI tier above Joy and Jenny (the same as a mini-boss), mini-boss movesets, and a
+mini-boss's prize. She brings as many Pokémon as Joy and Jenny, at their levels: on Hard, 3 at levels 15 to
+17 on the way to the 2nd gym, 4 at 20 to 23 for the 3rd, 4 at 24 to 27 for the 4th, 5 at 29 to 33 for the
+5th, 5 at 36 to 40 for the 6th, 6 at 36 to 41 for the 7th and 6 at 46 to 51 for the 8th. Her team follows
+the rarity of the route's last trainer with one Pokémon a step rarer, and she prefers Time Warp Pokémon:
+about half her team comes from them, about 2.5 times the usual share. Like Red and Green, she avoids
+repeating a Pokémon's first type, legendaries exempt. She plays her own battle theme, the one the AI
+fight uses.
+
 **Animations in the Champion fight.** Your animation setting is kept. Vanilla turns battle animations on for
 this fight and leaves them on.
 
@@ -540,6 +552,7 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-20 | - | **Cynthia appears in wild areas** when Kanto Time Warp is on, as a stage event you can choose to fight (1 wild area in 6, 1 in 4 on the way to the 2nd gym). She fights at mini-boss strength, prefers Time Warp Pokémon and plays her own theme. |
 | 2026-12-19 | [`5c38d625`](https://github.com/JSsixtyfour/redrogue/commit/5c38d625) | Red and Green now walk up to the standard boy and girl trainer themes, respectively. |
 | 2026-12-19 | [`bb343d7b`](https://github.com/JSsixtyfour/redrogue/commit/bb343d7b) | **Battle music: AI has its own theme.** The battle against AI, who fields one of your past Champion-winning teams, now plays a new Cynthia battle theme. It used to play the same theme as the Champion. A Mewtwo or Ho-Oh on AI's team does not change the song, the same as in the Champion battle. One of the two Trading Card Game duel themes that went unused on 2026-12-03 was removed to make room for it. |
 | 2026-12-18 | [`09c7f723`](https://github.com/JSsixtyfour/redrogue/commit/09c7f723) | Fixed a crash when losing to a wandering Pokémon on a Facility spinner. The slide could continue in your room after you blacked out. |

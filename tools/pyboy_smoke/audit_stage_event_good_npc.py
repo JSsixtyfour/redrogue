@@ -22,7 +22,10 @@ script now pins down:
 
 So the contract measured here is:
 
-  A. rolling never yields type 6
+  A. rolling never yields a type above STAGE_EVENT_MAX_ROLLABLE (6 since
+     2026-12-20: Cynthia, who rolls only with Time Warp; the sample sets Time
+     Warp off for half the boots and on for the other half, and she must
+     appear only in the second half)
   B. on entry, with NO input at all, a good NPC's phase is already SETTLED -
      no greeting was shown and none is waiting to be dismissed
   C. on entry, both NPC slots are at the HIDEOUT, not at the entrance
@@ -193,6 +196,9 @@ def run_roll_distribution(const: dict, failures: list) -> None:
     type_mask = const["STAGE_EVENT_TYPE_MASK"]
 
     seen = {}
+    warp_seen = {}
+    flags = parse_rgbds_constants(REPO_ROOT / "constants" / "event_constants.asm")
+    flag = flags["EVENT_KANTO_TIMEWARP_ACTIVATED"]
     # call_routine corrupts the machine after roughly ten invocations per boot,
     # so this is spread over fresh boots rather than looped on one.
     #
@@ -201,11 +207,15 @@ def run_roll_distribution(const: dict, failures: list) -> None:
     # which would drop the confidence that type 6 is gone from ~99.9% to ~81%
     # while looking stronger on the page. Measured: unseeded gave exactly
     # {1: 20, 3: 8, 5: 8}, i.e. 5+2+2 repeated four times.
-    for boot in range(4):
+    for boot in range(8):
+        warp = boot >= 4
         h = RedRogueHarness(REPO_ROOT, ARTIFACTS)
         try:
             h.boot_to_lobby()
-            rng = random.Random(boot)
+            address = h.address("wEventFlags") + flag // 8
+            h.pyboy.memory[address] = (h.pyboy.memory[address] & ~(1 << flag % 8)) | (warp << flag % 8)
+            h.write_sram_bytes("sRogueSpeciesGroupsEnabled", [1 | warp << 2], bank=1)
+            rng = random.Random(boot % 4)
             base = h.address("wRandomTable")
             for offset in range(10):
                 h.pyboy.memory[base + offset] = rng.randrange(1, 256)
@@ -213,7 +223,8 @@ def run_roll_distribution(const: dict, failures: list) -> None:
                 h.write8("wStageEvent", 0)
                 h.call_routine("StageEventRoll", limit=4000)
                 t = h.read8("wStageEvent") & type_mask
-                seen[t] = seen.get(t, 0) + 1
+                sample = warp_seen if warp else seen
+                sample[t] = sample.get(t, 0) + 1
         finally:
             try:
                 h.close()
@@ -224,6 +235,16 @@ def run_roll_distribution(const: dict, failures: list) -> None:
     print("roll distribution over %d rolls: %s"
           % (total, {k: seen[k] for k in sorted(seen)}))
     over = sorted(t for t in seen if t > max_rollable)
+    cynthia = const["STAGE_EVENT_CYNTHIA"]
+    print("with Time Warp on: %s" % {k: warp_seen[k] for k in sorted(warp_seen)})
+    if seen.get(cynthia):
+        failures.append(
+            "StageEventRoll produced Cynthia (type %d) %d times in %d rolls with "
+            "Time Warp off" % (cynthia, seen[cynthia], total))
+    if not warp_seen.get(cynthia):
+        failures.append("Cynthia never rolled in %d rolls with Time Warp on"
+                        % sum(warp_seen.values()))
+    over += sorted(t for t in warp_seen if t > max_rollable)
     if over:
         failures.append(
             "StageEventRoll produced type(s) %s, above STAGE_EVENT_MAX_ROLLABLE "
@@ -237,7 +258,7 @@ def run_roll_distribution(const: dict, failures: list) -> None:
             "'never type 6' proves nothing" % (len([k for k in seen if k]), total))
 
 
-def run_round_tier(failures: list) -> None:
+def run_round_tier(failures: list, class_name: str = "NURSE_JOY") -> None:
     classes = parse_trainer_class_indexes(REPO_ROOT / "constants" / "trainer_constants.asm")
     battle_counts = {1: 0, 2: 15, 3: 25, 4: 35, 5: 45, 6: 55, 7: 65, 8: 75, 9: 85}
     round_constants = parse_rgbds_constants(REPO_ROOT / "constants/round_constants.asm")
@@ -255,17 +276,17 @@ def run_round_tier(failures: list) -> None:
         for round_n, bc in battle_counts.items():
             h.write8("wBattleCount", bc)
             h.write8("hCurMap", wild_map)
-            h.write8("wTrainerClass", classes["NURSE_JOY"])
+            h.write8("wTrainerClass", classes[class_name])
             # Drive RogueBuildParty directly against the round-derived wTrainerNo,
             # mirroring what StageEventRoundTier would compute for this wBattleCount.
             h.write8("wTrainerNo", round_n)
             h.call_routine("ReadTrainer", limit=600)
             n = h.read8("wEnemyPartyCount")
-            print("round %d (wBattleCount=%d): wEnemyPartyCount=%d (want %d)"
-                  % (round_n, bc, n, expected_n[round_n]))
+            print("%s round %d (wBattleCount=%d): wEnemyPartyCount=%d (want %d)"
+                  % (class_name, round_n, bc, n, expected_n[round_n]))
             if n != expected_n[round_n]:
-                failures.append("round %d: party count %d, expected %d"
-                                % (round_n, n, expected_n[round_n]))
+                failures.append("%s round %d: party count %d, expected %d"
+                                % (class_name, round_n, n, expected_n[round_n]))
     finally:
         try:
             h.close()
@@ -281,15 +302,18 @@ def main() -> int:
     run_arrival(const["STAGE_EVENT_JESSIE_JAMES"], "villain", False, const, failures)
     run_arrival(const["STAGE_EVENT_JOY"], "joy", True, const, failures)
     run_arrival(const["STAGE_EVENT_JENNY"], "jenny", True, const, failures)
+    run_arrival(const["STAGE_EVENT_CYNTHIA"], "cynthia", True, const, failures)
     run_round_tier(failures)
+    run_round_tier(failures, "CYNTHIA")
 
     print()
     if failures:
         for line in failures:
             print("  FAIL: %s" % line)
         return 1
-    print("PASS: good NPCs wait at the hideout with no greeting, villains still "
-          "arrive and vanish, type 6 never rolls, and teams scale with the round")
+    print("PASS: good NPCs (Cynthia too) wait at the hideout with no greeting, "
+          "villains still arrive and vanish, no type above the rollable ones and no "
+          "Cynthia without Time Warp, and teams scale with the round")
     return 0
 
 

@@ -697,7 +697,8 @@ PFStageEventArrivalTexts:
 	dw PFStageArrivalBurglar      ; STAGE_EVENT_BURGLAR
 	dw PFStageArrivalJoy          ; STAGE_EVENT_JOY
 	dw PFStageArrivalJenny        ; STAGE_EVENT_JENNY
-	ASSERT NUM_STAGE_EVENT_TYPES == 5, "PFStageEventArrivalTexts needs a row per stage-event type"
+	dw PFStageArrivalJoy          ; STAGE_EVENT_CYNTHIA: a good NPC, never printed
+	ASSERT NUM_STAGE_EVENT_TYPES == 6, "PFStageEventArrivalTexts needs a row per stage-event type"
 
 PFStageEventHideoutTexts:
 	dw PFStageHideoutJessieJames
@@ -705,7 +706,8 @@ PFStageEventHideoutTexts:
 	dw PFStageHideoutBurglar
 	dw PFStageHideoutJoy
 	dw PFStageHideoutJenny
-	ASSERT NUM_STAGE_EVENT_TYPES == 5, "PFStageEventHideoutTexts needs a row per stage-event type"
+	dw PFStageHideoutCynthia
+	ASSERT NUM_STAGE_EVENT_TYPES == 6, "PFStageEventHideoutTexts needs a row per stage-event type"
 
 PFStageEventDefeatTexts:
 	dw PFStageDefeatJessieJames
@@ -713,7 +715,8 @@ PFStageEventDefeatTexts:
 	dw PFStageDefeatBurglar
 	dw PFStageDefeatJoy
 	dw PFStageDefeatJenny
-	ASSERT NUM_STAGE_EVENT_TYPES == 5, "PFStageEventDefeatTexts needs a row per stage-event type"
+	dw PFStageDefeatCynthia
+	ASSERT NUM_STAGE_EVENT_TYPES == 6, "PFStageEventDefeatTexts needs a row per stage-event type"
 
 PFStageArrivalJessieJames:
 	text_far _StageEventArrivalJessieJamesText
@@ -746,6 +749,9 @@ PFStageHideoutJoy:
 PFStageHideoutJenny:
 	text_far _StageEventHideoutJennyText
 	text_end
+PFStageHideoutCynthia:
+	text_far _StageEventHideoutCynthiaText
+	text_end
 
 PFStageDefeatJessieJames:
 	text_far _StageEventDefeatJessieJamesText
@@ -761,6 +767,9 @@ PFStageDefeatJoy:
 	text_end
 PFStageDefeatJenny:
 	text_far _StageEventDefeatJennyText
+	text_end
+PFStageDefeatCynthia:
+	text_far _StageEventDefeatCynthiaText
 	text_end
 
 ; The deep floor's optional encounter (object FOREST_OPTIONAL_MON): the same

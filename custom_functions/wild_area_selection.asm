@@ -55,6 +55,15 @@ ENDC
 	ASSERT STAGE_EVENT_BURGLAR == 3 && STAGE_EVENT_MAX_ROLLABLE >= 3
 	lb bc, STAGE_EVENT_BURGLAR, STAGE_EVENT_MAX_ROLLABLE - 2
 .rollType
+	; Cynthia, the last type, only while Time Warp is active this run (the test
+	; RollChampion uses for Oak). Without it the pick is the other types', as
+	; before she existed.
+	ASSERT STAGE_EVENT_CYNTHIA == STAGE_EVENT_MAX_ROLLABLE
+	call RogueGetActiveGroupMask  ; preserves bc/de/hl
+	bit BIT_GROUP_WARP, a
+	jr nz, .withCynthia
+	dec c
+.withCynthia
 	call Rangerandom              ; preserves bc/de
 	add b                         ; uniform pick over eligible types
 	ld [wStageEvent], a
