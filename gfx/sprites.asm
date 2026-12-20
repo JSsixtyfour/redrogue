@@ -447,3 +447,6 @@ KarenSprite:: ; standing poses only (overworld_sprite_stand_only)
 BillSprite::
 	INCBIN "gfx/sprites/bill.2bpp"
 	ASSERT @ - BillSprite == 24 tiles
+CynthiaSprite:: ; 2026-12-19
+	INCBIN "gfx/sprites/cynthia.2bpp"
+	ASSERT @ - CynthiaSprite == 24 tiles

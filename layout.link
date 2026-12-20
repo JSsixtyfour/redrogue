@@ -663,6 +663,7 @@ ROMX $43
 	; Crystal sheets for the gym leaders, Will, Karen and Bill (2026-12-17).
 	; Reached only through SpriteSheetPointerTable, which carries BANK().
 	"Character Sprites"
+	"Cynthia Portrait" ; trainer pic (2026-12-19); $3C had 11 B free
 	"Song CynthiaBattle" ; imported song, pinned by tools/music_kit/song_placement.py
 WRAM0
 	"Audio RAM"

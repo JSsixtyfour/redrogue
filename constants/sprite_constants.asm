@@ -177,6 +177,7 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_KABUTOPS                 ; $A7 (2026-12-18)
 	const SPRITE_FOSSIL_KABUTOPS          ; $A8 (2026-12-18) ghost-variant Kabutops only
 	const SPRITE_HAUNTER                  ; $A9 (2026-12-18)
+	const SPRITE_CYNTHIA                  ; $AA (2026-12-19) not placed on any map yet
 DEF NUM_SPRITES EQU const_value - 1
 
 ; CGB OBJ palette of the follower's own battle color (custom_functions/

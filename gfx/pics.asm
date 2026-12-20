@@ -353,6 +353,11 @@ OldManPic::        INCBIN "gfx/trainers/oldman.lz" ; player appearance only, no 
 SECTION "Jessie James Portrait", ROMX, BANK[$3C] ; was $2C, too full for LZ (2026-10-07)
 JessieJamesPic:: INCBIN "gfx/trainers/jessiejames.lz"
 
+; Cynthia's portrait (2026-12-19). No trainer class uses it yet; a pic_money row
+; carries its bank, so it can sit outside the full trainer pic banks $13 and $3C.
+SECTION "Cynthia Portrait", ROMX ; pinned to $43 in layout.link
+CynthiaPic:: INCBIN "gfx/trainers/cynthia.lz"
+
 ; Nurse Joy and Officer Jenny (Phase 7f), the two stage-event good NPCs.
 ; Portraits ported from the dormant reference/yellow_legacy/joy_jenny package
 ; (joy.png credited to ZuperZACH, jenny.png to Karlos - see
