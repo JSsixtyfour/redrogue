@@ -318,10 +318,9 @@ FGTCellBlock:
 
 ; Carry = wPFCurX/Y may hold him: not a ball's block, and more than one cell
 ; (two blocks) from the hideout's; with d's bit 7 (the pick's second pass), only
-; not the hideout's own block. On a deep floor 2 only balls 1-2 can stand
-; there and there is no stage pair (ForestDeepPatchSprites parks the rest), so
-; only those balls count and the hideout does not: measured 2026-11-20 (CGB),
-; floor 2 had 5 dead ends, 4 under balls and 1 near floor 1's hideout. Keeps bc/de/hl.
+; not the hideout's own block. Floor 2 uses balls 1-2, plus ball 4's site
+; for the optional encounter (ForestDeepAfterFinalize.park). There is no
+; stage pair downstairs. Keeps bc/de/hl.
 FGTCellOk:
 	push hl
 	push bc
@@ -345,7 +344,21 @@ FGTCellOk:
 	jr nz, .ball
 	ld a, [wRogueFlagsBitfield2]
 	bit BIT_ROGUE_DEEP_FLOOR, a
-	jr nz, .yes                         ; floor 2: no stage pair
+	jr z, .hideout
+	; After the first two pairs HL points to pair 3. Skip it and check
+	; pair 4 once if the grotto encounter moved here. Its sprite has
+	; not been patched yet, so use the assignment made in the lobby.
+	ld a, l
+	cp LOW(wBuffer + wPFAcceptedXY + 4)
+	jr nz, .yes
+	ld a, [wOptionalEncounterMap]
+	cp PROCEDURAL_FOREST
+	jr nz, .yes
+	inc hl
+	inc hl
+	inc b
+	jr .ball
+.hideout
 	ld a, [sStageEventHideoutX]
 	cp STAGE_EVENT_NO_HIDEOUT
 	jr z, .yes

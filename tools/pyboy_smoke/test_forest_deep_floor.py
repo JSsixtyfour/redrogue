@@ -302,6 +302,53 @@ class ForestDeepFloorTest(unittest.TestCase):
         finally:
             h.unregister_hook("ForestGenericRoll.floor", force)
 
+    def test_floor_2_trainer_and_optional_encounter_have_separate_approaches(self) -> None:
+        """The optional encounter occupies the otherwise unused fourth ball site."""
+        import forest_walk as fw
+
+        h = self.h
+        h.boot_to_lobby(battle_count=57, encounter_kind=4)
+        h.write8("wStageEvent", 0)
+        # Both fixtures put the trainer on top of the encounter before the fix.
+        seed = 5 if h.hardware_mode == "CGB" else 49
+        h.seed_rng([seed, 90, seed * 7 & 255, 1])
+
+        def force(_):
+            h.pyboy.register_file.A = 1
+
+        hooks = ("ForestGenericRoll.store", "ForestGenericRoll.floor")
+        for label in hooks:
+            h.register_hook(label, force)
+        try:
+            h.preload_and_enter_wild_area(FOREST, "forest")
+        finally:
+            for label in hooks:
+                h.unregister_hook(label, force)
+        h.wait_until(lambda: not h.read8("hJoyIgnore"), "settled", 900)
+        h.tick(60)
+
+        def positions():
+            self.assertEqual(self.floor(), 2)
+            result = []
+            for slot in (8, 9):
+                self.assertTrue(h.read8(f"wSprite{slot:02d}StateData1"))
+                result.append(tuple(h.read8(f"wSprite{slot:02d}StateData2Map{axis}") - 4 for axis in "XY"))
+            self.assertNotEqual(*result)
+            return result
+
+        self.scripted_warp(FG_WARP, "down")
+        first = positions()
+        blocked = fw.sprite_tiles(h, skip=(15,))
+        blocked.update((x, y) for y, x, *_ in h.warp_entries() if y != 255)
+        for x, y in first:
+            self.assertTrue(any(fw.path(h, (x + dx, y + dy), blocked) is not None
+                                for dx, dy in fw.STEP.values()), (x, y))
+        self.scripted_warp(FG_WARP, "up")
+        self.assertEqual(self.floor(), 1)
+        self.scripted_warp(FG_WARP, "down again")
+        self.assertEqual(positions(), first)
+        self.assertFalse(h.hook_errors)
+
     def test_generic_trainer_on_floor_2_only(self) -> None:
         """A2: rolled onto floor 2 he is absent from floor 1, stands on floor 2's own
         dead end with his class, and is absent again back on floor 1."""
