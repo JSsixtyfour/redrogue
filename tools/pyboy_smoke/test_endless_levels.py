@@ -142,6 +142,12 @@ class EndlessLevelsTest(HarnessTestCase):
         classes = parse_trainer_class_indexes(CONST / "trainer_constants.asm")
         h.write8("wEndlessDepth", 4)
         h.write8("wBattleCount", 1)                 # global round 37: a leader well past 110
+        # VERY HARD: every set slot tries a curated set. On NORMAL each one first
+        # rolls DIFF_SET_PCT_NORMAL, so whether any slot tries at all followed the
+        # random stream the generated slots before it left behind.
+        ram = parse_rgbds_constants(CONST / "ram_constants.asm")
+        mask = ram["DIFFICULTY_MASK"]
+        h.write8("wOptions2", (h.read8("wOptions2") & ~mask & 0xFF) | ram["DIFFICULTY_VERY_HARD"])
         counts = {"entered": 0, "failed": 0}
 
         def entered(*_args) -> None:

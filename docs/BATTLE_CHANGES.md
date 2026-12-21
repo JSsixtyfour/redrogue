@@ -248,6 +248,12 @@ Easier settings give those trainers no TM-only rolls. Selfdestruct needs level 3
 needs level 36 for those TM rolls. If a trainer rolls Dream Eater
 without a move that puts the target to sleep, the game looks for another attack for that slot.
 
+From level 30, rolled moves stop including the weakest moves: Tackle, Scratch, Pound, Poison Sting, Bubble,
+Constrict, Doubleslap, Pay Day, Cut, Vicegrip, Razor Wind and Psywave, and the status moves Tail Whip, Growl, Leer,
+Sand Attack, String Shot, Harden, Withdraw, Defense Curl, Smokescreen, Kinesis, Flash, Supersonic, Disable, Mist and
+Bide. A Pokémon still gets one of them if it has nothing else to fill a move slot with at its level. This starts 3, 6 or 10
+levels later on Normal, Easy and Very Easy. Hand-picked sets, and Pokémon that keep their four most recent level-up moves, are unchanged.
+
 **AI tier** depends on difficulty and on the round (R). A round is usually **8 battles: a route
 (4 trainers), then a gym (3 trainers and the leader).** Rounds 4 and 7 skip the route: those gyms follow
 straight on from the one before.
@@ -560,6 +566,7 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-21 | - | **Trainers stop rolling the weakest moves from level 30.** A trainer's Pokémon whose moves are rolled no longer picks moves like Tackle, Scratch, Tail Whip or Leer from level 30 (33 on Normal, 36 on Easy, 40 on Very Easy), unless it has nothing else for that slot. Hand-picked sets, and Pokémon that keep their four most recent level-up moves, are unchanged. |
 | 2026-12-20 | - | **Cynthia asks before she battles in wild areas.** She no longer walks up when you stand next to her: talk to her and she asks whether you want to battle. Say no and she stays to ask again. |
 | 2026-12-20 | [`352028e9`](https://github.com/JSsixtyfour/redrogue/commit/352028e9) | **Cynthia can be the Champion** when Kanto Time Warp is on, with the same odds as every other Champion available. |
 | 2026-12-20 | [`19b10f69`](https://github.com/JSsixtyfour/redrogue/commit/19b10f69) | **Cynthia appears in wild areas** when Kanto Time Warp is on, as a stage event you can choose to fight (1 wild area in 6, 1 in 4 on the way to the 2nd gym). She fights at mini-boss strength, prefers Time Warp Pokémon and plays her own theme. |

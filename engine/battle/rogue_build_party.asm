@@ -2491,19 +2491,34 @@ ASSERT MOVESET_CORPUS_MAX_LEVEL + SET_LEVEL_SLACK_BELOW < 256, \
 ;
 ; MSRC_LEARNSET_FULL skips the weighting entirely and accepts the first eligible
 ; draw, which is what distinguishes it from MSRC_RANDOM.
+;
+; A weak move past its grade's cap (PartyGenWeakCapped, WEAK_CAP_LEVEL_* in
+; balance_constants.asm) is never accepted, unweighted sources included. It is
+; taken only when the whole budget found no other eligible move: a Pokemon with
+; nothing stronger at its level keeps a full moveset rather than an empty slot.
 ; ===========================================================================
 PartyGenPickOne:
 	ld b, PARTY_GEN_MAX_DRAWS
-	xor a
-	push af                        ; the last eligible draw, 0 = none yet
+	ld hl, 0
+	push hl                        ; h = the last eligible draw, l = the last capped one; 0 = none yet
 .draw
-	call PartyGenDrawCandidate     ; e = move id (0 = ineligible), c = weight
+	call PartyGenDrawCandidate     ; e = move id (0 = ineligible), c = weight (0 = capped)
 	ld a, e
 	and a
 	jr z, .next
-	pop af
-	ld a, e
-	push af                        ; remember it
+	pop hl
+	ld a, c
+	and a
+	jr nz, .eligible
+; A weak move past its cap (PartyGenWeakCapped) is never accepted on a draw. It is
+; remembered apart, for the tail below, so that it fills a slot only when no
+; other eligible move turned up in the whole budget.
+	ld l, e
+	push hl
+	jr .next
+.eligible
+	ld h, e
+	push hl                        ; remember it
 	ld a, [wPartyGenSource]
 	cp MSRC_LEARNSET_FULL
 	jr z, .accept                  ; unweighted source
@@ -2518,13 +2533,30 @@ PartyGenPickOne:
 ; test only the final draw, so whenever that one draw was ineligible the pick
 ; came back empty with eligible moves left, and the roll stopped filling slots.
 ; Nothing the draws test changes within one pick, so that move is still legal.
-	pop af
+; Only with none at all does a capped weak move get the slot, and never while
+; MSRC_RANDOM_TM_ONLY is still on its TM segment: that source's level-up
+; fallback comes first, since it may hold stronger moves than a weak TM.
+	pop hl
+	ld a, h
+	and a
+	jr nz, .tail
+	ld a, [wPartyGenSource]
+	cp MSRC_RANDOM_TM_ONLY
+	jr nz, .capped
+	ld a, [wPartyGenTMCount]
+	and a
+	jr z, .capped                  ; already on the level-up segment
+	xor a                          ; 0: PartyGenRollMoveset's .poolDry switch
+	ret
+.capped
+	ld a, l
 	and a
 	ret z
+.tail
 	ld e, a
 	jr .charge
 .accept
-	pop af                         ; drop the remembered draw
+	pop hl                         ; drop the remembered draws
 .charge
 	call PartyGenChargeTMOnly      ; spends tm_cap if e is a TM-only move
 	ld a, e
@@ -2537,7 +2569,9 @@ PartyGenPickOne:
 ; applied.
 ;
 ; OUTPUT: e = the drawn move id, or 0 if the draw was ineligible
-;         c = its acceptance weight out of 64
+;         c = its acceptance weight out of 64, or 0 with a nonzero e when the
+;             move is past its weak-move cap (PartyGenWeakCapped): eligible
+;             only as PartyGenPickOne's last resort
 ; PRESERVES b (PartyGenPickOne's retry counter).
 ;
 ; The candidate space is [level-up segment][TM segment]. A draw below
@@ -2608,13 +2642,18 @@ PartyGenDrawCandidate:
 	call PartyGenMoveForbidden
 	jr c, .ineligible
 	ld a, c
-	call PartyGenRankWeight        ; a = weight out of 64 for (rank, rank_row)
+	call PartyGenRankWeight        ; a = weight out of 64 for (rank, rank_row); preserves bc/de
 	and a
 	jr z, .ineligible              ; weight 0 means unreachable for this row
 ; The weight parks in d, not c, so `pop bc` can restore the caller's retry
 ; counter in b first and c can then be overwritten. d is free here: e carries
 ; the move id and d is not part of this routine's output.
 	ld d, a
+	ld a, c                        ; the rank, still in c
+	call PartyGenWeakCapped        ; carry set if past its grade's weak-move cap
+	jr nc, .weightReady
+	ld d, 0                        ; weight 0 with a move: last resort only
+.weightReady
 	pop bc
 	ld c, d
 	ret
@@ -3151,6 +3190,39 @@ PartyGenTMGated:
 	pop de
 	ret
 
+; INPUT:  a = MOVE_RANK_* of a candidate (never MOVE_RANK_OFFLIST: the filter
+;         rejects those first)
+; OUTPUT: carry SET if wCurEnemyLevel is at or past WeakCapLevelByRank for that
+;         grade plus the difficulty's DIFF_TM_GATE_SHIFT_* (the weak-move cap,
+;         balance_constants.asm). WEAK_CAP_NONE never caps, whatever the shift.
+; CLOBBERS af, hl. PRESERVES bc/de.
+PartyGenWeakCapped:
+	add LOW(WeakCapLevelByRank)
+	ld l, a
+	adc HIGH(WeakCapLevelByRank)
+	sub l
+	ld h, a                        ; hl = &WeakCapLevelByRank[rank]
+	ld a, [hl]
+	cp WEAK_CAP_NONE
+	ret z                          ; equal: carry clear, never capped
+	push de
+	ld d, a                        ; d = the grade's cap
+	call PartyGenDiffMods
+	inc hl
+	inc hl
+	inc hl                         ; DIFF_MODS_TM_GATE_SHIFT
+	ld a, d
+	add [hl]
+	jr nc, .noOverflow
+	ld a, WEAK_CAP_NONE
+.noOverflow
+	ld d, a
+	ld a, [wCurEnemyLevel]
+	cp d                           ; carry SET iff level < cap
+	ccf                            ; carry SET iff level >= cap
+	pop de
+	ret
+
 ; Spends one unit of tm_cap if the move in e is TM-only.
 ; CLOBBERS af, hl. PRESERVES bc/de.
 PartyGenChargeTMOnly:
@@ -3672,6 +3744,8 @@ ASSERT BANK(RogueBuildParty) == BANK(TMMovesForPartyGen), \
        "RogueBuildParty reads TMMovesForPartyGen in-bank"
 ASSERT BANK(RogueBuildParty) == BANK(TMGateLevelByRank), \
        "PartyGenTMGated reads TMGateLevelByRank in-bank"
+ASSERT BANK(RogueBuildParty) == BANK(WeakCapLevelByRank), \
+       "PartyGenWeakCapped reads WeakCapLevelByRank in-bank"
 
 ; Outside-battle rental generation. Caller owns a temporary initialized enemy
 ; mon at slot 0, preserves overworld scratch, and copies out the result.

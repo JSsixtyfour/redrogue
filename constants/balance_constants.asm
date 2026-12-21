@@ -92,6 +92,26 @@ DEF TM_GATE_LEVEL_S EQU 36
 ; Double Team 15 -> 8). Generated rolls keep the full gate. 2026-12-13.
 DEF TM_GATE_STATUS_REDUCE_PCT EQU 50
 
+; --- Weak-move cap (the TM level gate turned around) -------------------------
+; A generated roll stops choosing the weakest moves once a trainer's Pokemon is
+; strong enough to know better: from level WEAK_CAP_LEVEL_G, a move of grade G
+; (its MoveRankByID entry) is only a last resort. PartyGenPickOne takes it only
+; when none of its draws found anything else, so a Pokemon whose pool holds
+; nothing stronger at its level still fills its four slots. The difficulty's
+; DIFF_TM_GATE_SHIFT_* moves the cap later, the same shift the TM gate takes.
+; Read through WeakCapLevelByRank (PartyGenWeakCapped) and mirrored by
+; tools/balance/movesets.py. Curated sets, literal moves and the vanilla
+; learnset fill (MSRC_LEARNSET) never reach it.
+; Level 30 is where grade A TMs open (TM_GATE_LEVEL_A): a Pokemon that can
+; field Surf has no reason to field Tackle. WEAK_CAP_NONE turns a grade off.
+DEF WEAK_CAP_NONE EQU $FF
+DEF WEAK_CAP_LEVEL_F EQU 30
+DEF WEAK_CAP_LEVEL_D EQU WEAK_CAP_NONE
+DEF WEAK_CAP_LEVEL_C EQU WEAK_CAP_NONE
+DEF WEAK_CAP_LEVEL_B EQU WEAK_CAP_NONE
+DEF WEAK_CAP_LEVEL_A EQU WEAK_CAP_NONE
+DEF WEAK_CAP_LEVEL_S EQU WEAK_CAP_NONE
+
 ; --- Elite Four -------------------------------------------------------------
 ; Tier t (1-4, from wBattleCount 86-89): slot 0 is E4_BASE_LEVEL + t, and each
 ; slot adds E4_LEVEL_STEP. Read through the E4_T curve in party_specs.asm.

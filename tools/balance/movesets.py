@@ -167,6 +167,7 @@ class Data:
     gym_band_rounds: int
     num_bands: int
     tm_gate: list[int]         # TMGateLevelByRank: TM_GATE_LEVEL_<grade>, F .. S
+    weak_cap: list[int]        # WeakCapLevelByRank: WEAK_CAP_LEVEL_<grade>, F .. S
     # DifficultyMovesetMods per model.DIFFICULTIES name:
     # (set percent, rank_row delta, tm_cap delta, TM gate shift)
     diff_mods: dict[str, tuple[int, int, int, int]] = field(default_factory=dict)
@@ -406,6 +407,7 @@ def load() -> Data:
         mons=_mons(tm_order), sets=_sets(consts),
         slack=consts["SET_LEVEL_SLACK_BELOW"], gym_band_rounds=consts["GYM_BAND_ROUNDS"], num_bands=nb,
         tm_gate=[consts[f"TM_GATE_LEVEL_{g}"] for g in RANKS[:OFFLIST]],
+        weak_cap=[consts[f"WEAK_CAP_LEVEL_{g}"] for g in RANKS[:OFFLIST]],
         damaging=damaging, pp=pp,
         diff_mods={name: tuple(consts[f"DIFF_{knob}_{name.upper()}"]
                                for knob in ("SET_PCT", "RANK_DELTA", "TM_CAP_DELTA", "TM_GATE_SHIFT"))
@@ -621,6 +623,14 @@ def for_difficulty(d: Data, mix: MixRow, difficulty: str) -> tuple[MixRow, int]:
     return dataclasses.replace(mix, rank_row=row, tm_cap=min(max(mix.tm_cap + cap, 0), 4)), shift
 
 
+def weak_capped(d: Data, rank: int, level: int, gate_shift: int = 0) -> bool:
+    """PartyGenWeakCapped: the move's grade is at or past its weak-move cap."""
+    cap = d.weak_cap[rank]
+    if cap == d.consts["WEAK_CAP_NONE"]:
+        return False
+    return level >= min(cap + gate_shift, d.consts["WEAK_CAP_NONE"])
+
+
 def roll_generated(d: Data, mix: MixRow, mon: Mon, level: int, source: int,
                    rng: random.Random, gate_shift: int = 0) -> list[str]:
     """PartyGenRollMoveset for MSRC_LEARNSET_FULL / RANDOM / RANDOM_TM / RANDOM_TM_ONLY.
@@ -652,21 +662,29 @@ def roll_generated(d: Data, mix: MixRow, mon: Mon, level: int, source: int,
         if mv in chosen or r == OFFLIST or d.flags.get(mv, 0) & mix.forbid:
             return None, 0
         w = weights[r]
+        if w and weak_capped(d, r, level, gate_shift):
+            return mv, 0                          # PartyGenWeakCapped: last resort only
         return (mv, w) if w else (None, 0)
 
     def pick_one() -> str | None:
         nonlocal used
-        last = None
+        last = capped = None
         for _ in range(MAX_DRAWS):
             mv, w = draw()
             if mv is None:
+                continue
+            if not w:
+                capped = mv
                 continue
             last = mv
             if source == MSRC["LEARNSET_FULL"] or rng.randrange(64) < w:
                 break
         else:
             if last is None:
-                return None
+                # A capped move waits for RANDOM_TM_ONLY's level-up fallback.
+                if capped is None or (source == MSRC["RANDOM_TM_ONLY"] and tms):
+                    return None
+                last = capped
         if last not in lvl_set:
             used += 1
         return last

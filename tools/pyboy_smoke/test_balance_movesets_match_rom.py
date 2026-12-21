@@ -85,6 +85,12 @@ class MovesetTablesMatchRomTest(unittest.TestCase):
             with self.subTest(rom=image.name):
                 self.assertEqual(list(image.rom[base:base + len(self.d.tm_gate)]), self.d.tm_gate)
 
+    def test_weak_cap_table(self):
+        for image in self.images:
+            base = image.offset("WeakCapLevelByRank")
+            with self.subTest(rom=image.name):
+                self.assertEqual(list(image.rom[base:base + len(self.d.weak_cap)]), self.d.weak_cap)
+
     def test_move_ranks_and_flags(self):
         ranks = list(self.d.rank.values())        # file order is move id order
         flags = list(self.d.flags.values())
@@ -142,9 +148,13 @@ class MovesetDecisionsTest(unittest.TestCase):
         mix = d.mixes[d.e4_mix]
         mon = d.mons["CHANSEY", 0]
         # Draw four status moves without replacement, before the guaranteed attack.
+        # Growl and Defense Curl are past the weak-move cap at 47, which would make
+        # them last resorts; the cap is lifted here so the draw stays all status.
         rng = Mock()
         rng.randrange.side_effect = [3, 4, 5, 6]
-        moves = movesets.roll_generated(d, mix, mon, 47, movesets.MSRC["LEARNSET_FULL"], rng)
+        no_cap = [d.consts["WEAK_CAP_NONE"]] * len(d.weak_cap)
+        with patch.object(d, "weak_cap", no_cap):
+            moves = movesets.roll_generated(d, mix, mon, 47, movesets.MSRC["LEARNSET_FULL"], rng)
         self.assertIn("SING", moves)
         self.assertIn("DOUBLESLAP", moves)
         self.assertEqual(len(set(moves)), 4)
@@ -419,6 +429,10 @@ class MovesetMirrorMatchesRomSmokeTest(HarnessTestCase):
                     self.assertEqual(self._probe("PartyGenTMGated", "PartyGenTMGated.noOverflow",
                                                  {"E": moves["BLIZZARD"]}),
                                      self.d.tm_gate[self.d.rank["BLIZZARD"]] + shift, "effective S gate")
+                    self.assertEqual(self._probe("PartyGenWeakCapped", "PartyGenWeakCapped.noOverflow",
+                                                 {"A": movesets.RANKS.index("F")}),
+                                     min(self.d.weak_cap[movesets.RANKS.index("F")] + shift,
+                                         self.d.consts["WEAK_CAP_NONE"]), "effective F weak-move cap")
 
     def _mix(self, kind: str, count: int, spec_round: int = 0) -> int:
         return movesets.mix_for(self.d, self.g, model.Battle(kind, count, [], True, spec_round=spec_round))
@@ -466,6 +480,50 @@ class MovesetMirrorMatchesRomSmokeTest(HarnessTestCase):
         self.assertEqual(h.read_bytes("wEnemyMon1Moves", 4), [ids[m] for m in expected])
         self.assertEqual(h.read_bytes("wEnemyMon1PP", 4), [d.pp[m] for m in expected])
         self.assertEqual(h.read8("wEnemyMoveOrigins"), d.consts["LOSS_ORIGIN_GENERATED"])
+
+    def test_weak_moves_stop_at_their_cap(self):
+        """Nidoqueen's level-up roll (MSRC_RANDOM) on HARD: below the F cap its
+        pool is mostly grade F (Tackle, Scratch, Tail Whip, Poison Sting) and the
+        rolls carry them; at the cap the same rolls carry none, since Body Slam,
+        Headbutt, Double Kick, Dig and Sludge fill all four slots. The control
+        below the cap is what shows the check ran at all."""
+        self._boot()
+        h, d = self.harness, self.d
+        f = movesets.RANKS.index("F")
+        mix_id = d.mix_id["TRAINER_FINAL"]
+        _, shift = movesets.for_difficulty(d, d.mixes[mix_id], "hard")
+        cap = d.weak_cap[f] + shift
+        mask = self.ram["DIFFICULTY_MASK"]
+        h.write8("wOptions2", (h.read8("wOptions2") & ~mask & 0xFF) | model.DIFFICULTIES.index("hard"))
+        header = h.address("wEnemyMon2")
+        h.write8("wEnemyMon2", mix_id, offset=4)
+        h.write8("wPartyGenSpecPtr", header & 255)
+        h.write8("wPartyGenSpecPtr", header >> 8, offset=1)
+        h.write8("wEnemyPartyCount", 1)
+        h.park_before_hijack()
+        base = io.BytesIO()
+        h.save_state(base)
+
+        def roll(level, seed):
+            h.load_state(base)
+            h.seed_rng((seed * 7 + 1, (seed * 13) ^ 0xA5, level, 3))
+            self.calls += 1
+            self.assertLessEqual(self.calls, MAX_CALLS, "past the harness's per-boot call ceiling")
+            h.write8("wPartyGenSlot", 0)
+            h.write8("wPartyGenSlotSource", movesets.MSRC["RANDOM"])
+            h.write8("wEnemyMon1", self.g.species["NIDOQUEEN"].internal_id)
+            h.write8("wEnemyMon1CatchRate", 0)
+            h.write8("wCurEnemyLevel", level)
+            h.write8("wEnemyMon1Level", level)
+            h.call_routine("PartyGenApplyMoveset")
+            return [self.move_name[m] for m in h.read_bytes("wEnemyMon1Moves", 4) if m]
+
+        below = [roll(cap - 5, i) for i in range(3)]
+        at = [roll(cap, i) for i in range(3)]
+        weak = [[m for m in moves if d.rank[m] == f] for moves in below + at]
+        self.assertTrue(any(weak[:3]), f"no grade F move below the cap: {below}")
+        self.assertEqual(weak[3:], [[], [], []], f"grade F moves at the cap: {at}")
+        self.assertTrue(all(len(moves) == 4 for moves in at), at)
 
     def test_endgame_sources_by_difficulty(self):
         self._boot()

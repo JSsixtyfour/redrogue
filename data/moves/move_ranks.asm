@@ -409,6 +409,19 @@ TMGateLevelByRank::
 	db TM_GATE_LEVEL_S
 	assert_table_length MOVE_RANK_OFFLIST
 
+; The level from which a move of each grade is only a last resort for a
+; generated roll (PartyGenWeakCapped; the weak-move cap in
+; constants/balance_constants.asm). WEAK_CAP_NONE: never capped.
+WeakCapLevelByRank::
+	table_width 1, WeakCapLevelByRank
+	db WEAK_CAP_LEVEL_F
+	db WEAK_CAP_LEVEL_D
+	db WEAK_CAP_LEVEL_C
+	db WEAK_CAP_LEVEL_B
+	db WEAK_CAP_LEVEL_A
+	db WEAK_CAP_LEVEL_S
+	assert_table_length MOVE_RANK_OFFLIST
+
 ; TM/HM move ids, indexed by wMonHLearnset bit position: bit i of that bitfield
 ; means "can learn TMMovesForPartyGen[i]" (the convention CanLearnTM establishes
 ; in engine/items/tms.asm, where the same counter indexes both).
