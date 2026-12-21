@@ -566,12 +566,11 @@ StageEventGiveBack::
 	jr .settle
 .giveItem
 	call StageEventReadStolenItem ; a = sStolenItem
-	ld b, a
-	ld c, 1
-	; GiveItem routes by id: a TM or HM goes to sTMBitfield via AcquireTMHM, a
-	; count-pocket item to its array. One call covers every pocket the theft
-	; can draw from, which is why the record needs no separate TM kind.
-	call GiveItem
+	; #134: keep the debt at 99. Cuttable for 5 B in $3A in a space emergency.
+	; Replace the next two instructions with ld b, a / ld c, 1 / call GiveItem.
+	; This forfeits the stolen item at 99. Leave the item-ball check intact.
+	ld [wCurItem], a
+	farcall TryGiveOneItemWithRoom
 	jr nc, .noRoom
 	call StageEventClearStolenRecord
 	ld a, STAGE_GIVEBACK_ITEM

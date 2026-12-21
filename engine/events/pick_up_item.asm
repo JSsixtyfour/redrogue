@@ -55,6 +55,7 @@ NoMoreRoomForItemText:
 ; GiveItem itself saturates counts for gifts that cannot be retried.
 TryPickUpItem:
 	ld [wCurItem], a
+TryGiveOneItemWithRoom:: ; far callers set wCurItem; carry set on success
 	farcall GetPocketItemCountInE
 	ld a, e
 	cp 99
