@@ -37,6 +37,10 @@ TUTOR_RULE_ENFORCED = True
 # (species or corpus form name, requested mask name, first level, last level): holes the
 # accepted (MOVESET_REVISION_DECISIONS_2026-10-27.md), so the generated fallback is fine.
 ACCEPTED_HOLES = [
+    # Hisuian Growlithe learns Bite at 12. Early trainer mixes don't request
+    # these tiers at 10-11, so keep the natural gate and protect level 12 up.
+    *[("GROWLITHE_HISUI", mask, 10, 11)
+      for mask in ("TIER_EASY | TIER_NORMAL", "TIER_NORMAL", "TIER_NORMAL | TIER_HARD")],
     ("ARCANINE", "TIER_GAMBLER", 1, 100),     # Gambler Arcanine (tutor Fire Spin) removed
     ("SHELLDER", "TIER_NORMAL | TIER_HARD", 31, 42),
     # Kakuna and Metapod: the retired sets were their only moves anyway (2026-10-27).

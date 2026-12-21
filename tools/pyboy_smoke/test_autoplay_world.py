@@ -143,6 +143,7 @@ class RevisitedExitTest(unittest.TestCase):
         agent.map_size = lambda: (22, 18)
         agent.lobby_map = 174
         agent.cave_map = 241
+        agent.facility_map = 243
         agent.arrival = (18, 9)
         agent.warps_taken = {(106, 18, 9), (106, 3, 9)}
         groups = agent.exit_goals()
@@ -154,15 +155,37 @@ class RevisitedExitTest(unittest.TestCase):
         import autoplay
         agent = object.__new__(autoplay.AutoplayAgent)
         agent.cave_map, agent.lobby_map, agent.deep_floor_mask = 241, 174, 128
+        agent.facility_map = 243
         agent.map_size = lambda: (40, 40)
         agent.arrival = (1, 7)
         agent.warps_taken = set()
         agent.h = SimpleNamespace(read8=lambda key: 241 if key == "hCurMap" else flags,
             warp_entries=lambda: [(255, 18, 0, 255), (7, 1, 3, 241), (39, 19, 2, 241)])
         flags = 0
+        agent.sprites = lambda: {}
+        agent.blocked_steps, agent.script_steps = {}, {}
+        self.assertEqual(agent.warp_pads(), {})
+        self.assertTrue({(1, 7), (19, 39)} <= agent.obstacles())
         self.assertEqual(agent.exit_goals(), [])
         flags = 128
         self.assertEqual([set(g.spots) for g in agent.exit_goals()], [{(19, 39)}, {(1, 7)}])
+
+    def test_facility_return_pad_is_a_floor_link_but_paired_pads_are_shortcuts(self):
+        import autoplay
+        agent = object.__new__(autoplay.AutoplayAgent)
+        agent.cave_map, agent.facility_map = 241, 243
+        agent.lobby_map, agent.deep_floor_mask = 174, 128
+        agent.map_size = lambda: (40, 40)
+        agent.sprites = lambda: {}
+        agent.arrival = (7, 36)
+        agent.warps_taken = set()
+        agent.blocked_steps, agent.script_steps = {}, {}
+        agent.h = SimpleNamespace(read8=lambda key: 243 if key == "hCurMap" else flags,
+            warp_entries=lambda: [(25, 31, 1, 243), (33, 21, 0, 243), (35, 21, 2, 243)])
+        for flags in (0, 128):
+            self.assertEqual(agent.warp_pads(), {(31, 25): (21, 33), (21, 33): (31, 25)})
+            self.assertEqual(agent.obstacles(), {(21, 35)})
+            self.assertEqual([set(g.spots) for g in agent.exit_goals()], [{(21, 35)}] if flags else [])
 
     def test_busy_map_patch_cannot_refresh_progress_watchdog(self):
         import autoplay

@@ -242,6 +242,8 @@ rolls its moves if it has none for its level and that trainer's strength. The Ga
 exception: they use their own sets, one-hit KO moves included, at any level. Other trainers can use those sets too, but
 only from the level their moves are allowed.
 
+Hisuian Growlithe's first hand-picked trainer set starts at level 12, when it learns Bite.
+
 Route trainers can roll Selfdestruct and Explosion as soon as their Pokémon learn them by level.
 Before the last trainer on a route, TM-only rolls start in round 5 on Hard and Very Hard.
 Easier settings give those trainers no TM-only rolls. Selfdestruct needs level 30 and Explosion
@@ -566,7 +568,8 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-21 | - | **Trainers stop rolling the weakest moves from level 30.** A trainer's Pokémon whose moves are rolled no longer picks moves like Tackle, Scratch, Tail Whip or Leer from level 30 (33 on Normal, 36 on Easy, 40 on Very Easy), unless it has nothing else for that slot. Hand-picked sets, and Pokémon that keep their four most recent level-up moves, are unchanged. |
+| 2026-12-21 | - | Hisuian Growlithe can use its first hand-picked set from level 12 instead of level 10 to match when it learns Bite. |
+| 2026-12-21 | [`697a2741`](https://github.com/JSsixtyfour/redrogue/commit/697a2741) | **Trainers stop rolling the weakest moves from level 30.** A trainer's Pokémon whose moves are rolled no longer picks moves like Tackle, Scratch, Tail Whip or Leer from level 30 (33 on Normal, 36 on Easy, 40 on Very Easy), unless it has nothing else for that slot. Hand-picked sets, and Pokémon that keep their four most recent level-up moves, are unchanged. |
 | 2026-12-20 | - | **Cynthia asks before she battles in wild areas.** She no longer walks up when you stand next to her: talk to her and she asks whether you want to battle. Say no and she stays to ask again. |
 | 2026-12-20 | [`352028e9`](https://github.com/JSsixtyfour/redrogue/commit/352028e9) | **Cynthia can be the Champion** when Kanto Time Warp is on, with the same odds as every other Champion available. |
 | 2026-12-20 | [`19b10f69`](https://github.com/JSsixtyfour/redrogue/commit/19b10f69) | **Cynthia appears in wild areas** when Kanto Time Warp is on, as a stage event you can choose to fight (1 wild area in 6, 1 in 4 on the way to the 2nd gym). She fights at mini-boss strength, prefers Time Warp Pokémon and plays her own theme. |

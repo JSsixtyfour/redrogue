@@ -350,6 +350,7 @@ class AutoplayAgent:
         self.map_names = names_by_value(maps)
         self.lobby_map = maps["INDIGO_PLATEAU_LOBBY"]
         self.cave_map = maps["PROCEDURAL_CAVE_1"]
+        self.facility_map = maps["PROCEDURAL_FACILITY"]
         self.deep_floor_mask = 1 << ram["BIT_ROGUE_DEEP_FLOOR"]
         self.oaks_lab = maps["OAKS_LAB"]
         self.credit_exchange = maps["CREDIT_EXCHANGE"]
@@ -1084,6 +1085,10 @@ class AutoplayAgent:
         self._arrows = (self.arrow_table, result)
         return result
 
+    def changes_floor(self, current: int, index: int, warp_id: int) -> bool:
+        """Same-map Cave ladders and self-linked Facility pads swap the grid."""
+        return current == self.cave_map or (current == self.facility_map and index == warp_id)
+
     def warp_pads(self) -> dict[tuple[int, int], tuple[int, int]]:
         """Warps into the current map itself (Saffron Gym, facility pads):
         stepping on one lands on the warp its warp ID names."""
@@ -1091,8 +1096,9 @@ class AutoplayAgent:
         warps = self.h.warp_entries()
         return {
             (x, y): (warps[warp_id][1], warps[warp_id][0])
-            for y, x, warp_id, dest in warps
+            for index, (y, x, warp_id, dest) in enumerate(warps)
             if dest == current and warp_id < len(warps)
+            and not self.changes_floor(current, index, warp_id)
         }
 
     def sprites(self) -> dict[int, dict[str, int]]:
@@ -1846,8 +1852,9 @@ class AutoplayAgent:
     def obstacles(self) -> set[tuple[int, int]]:
         blocked = {(sprite["x"], sprite["y"]) for sprite in self.sprites().values()}
         current = self.h.read8("hCurMap")
-        for warp_y, warp_x, _, dest in self.h.warp_entries():
-            if dest != current:  # warp pads are path edges (warp_pads)
+        for index, (warp_y, warp_x, warp_id, dest) in enumerate(self.h.warp_entries()):
+            # find_path allows explicit goals here, but never a shortcut through another floor.
+            if dest != current or self.changes_floor(current, index, warp_id):
                 blocked.add((warp_x, warp_y))
         # Steps the player failed to enter twice: a moving NPC, or terrain the
         # grid gets wrong. Cleared on each map change and when no path is left.
@@ -2232,13 +2239,12 @@ class AutoplayAgent:
         by, or one already taken. WARP_NO_RETURN is never an exit."""
         current = self.h.read8("hCurMap")
         width, height = self.map_size()
-        # The cave's lower floor returns upstairs via same-map ladders.
-        # Keep ignoring the descent on the main floor to avoid cycling.
-        upstairs = (current == self.cave_map
+        # Only seek floor links on the way back. Paired pads stay local.
+        upstairs = (current in (self.cave_map, self.facility_map)
                     and self.h.read8("wRogueFlagsBitfield2") & self.deep_floor_mask)
-        warps = [((x, y), dest) for y, x, _, dest in self.h.warp_entries()
+        warps = [((x, y), dest) for index, (y, x, warp_id, dest) in enumerate(self.h.warp_entries())
                  if x < width and y < height and dest != WARP_NO_RETURN
-                 and (dest != current or upstairs)]
+                 and (dest != current or (upstairs and self.changes_floor(current, index, warp_id)))]
         forward = [(step, dest) for step, dest in warps if not self.near_arrival(step)]
         groups = []
         for wanted in (self.lobby_map, LAST_MAP, ROGUE_MAP):

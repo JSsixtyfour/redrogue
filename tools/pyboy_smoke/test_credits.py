@@ -264,12 +264,19 @@ class CreditsMenuRollTest(unittest.TestCase):
 
         def encoded(value):
             return [0x7f if char == " "
+                    else 0xe7 if char == "!"
                     else 0xf6 + int(char) if char.isdigit()
                     else ord(char) - ord("A") + 0x80
                     for char in value]
 
-        for screen_index, y, value in ((2, 6, "SPRITE ARTISTS"),
-                                       (2, 8, "THEQUICKSLASH"),
+        for screen_index, y, value in ((1, 6, "LEAD ARTIST"),
+                                       (1, 8, "KYLE GLOR"),
+                                       (1, 10, "SPRITE ARTISTS"),
+                                       (1, 12, "SKIDMARC25"),
+                                       (2, 6, "SPRITE ARTISTS"),
+                                       (2, 8, "HALOFACTORY"),
+                                       (2, 10, "THEQUICKSLASH"),
+                                       (2, 12, "SOPE!"),
                                        (3, 6, "LEAD MUSICIAN"),
                                        (3, 8, "PUN"),
                                        (3, 10, "MUSICIAN"),
