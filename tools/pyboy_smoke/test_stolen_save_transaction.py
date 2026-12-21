@@ -6,6 +6,37 @@ from test_save_header import ARTIFACTS, REPO_ROOT
 
 
 class StolenSaveTransactionTest(unittest.TestCase):
+    def test_burglar_keeps_full_stack_debt_until_one_item_fits(self):
+        h = RedRogueHarness(REPO_ROOT, ARTIFACTS)
+        try:
+            h.boot_to_lobby()
+            h.park_before_hijack(idle=True)
+            for item, slot in ((0x34, 10), (0x35, 11)):  # Full Heal, Revive
+                with self.subTest(item=item):
+                    h.write8("wStageEvent", 0x0B)  # hiding Burglar
+                    h.write_sram_bytes("sStolenKind", [2, item])
+                    h.write8("wRecoveryItemCounts", 99, slot)
+                    for _ in range(2):  # initial return and another full-stack attempt
+                        h.call_routine("StageEventGiveBack")
+                        self.assertEqual(h.read8("wStageEventScratch"), 3)  # no room
+                        self.assertEqual(h.read8("wStageEvent"), 0x1B)  # owed
+                        self.assertEqual(h.read_sram_bytes("sStolenKind", 2), [2, item])
+                        self.assertEqual(h.read8("wRecoveryItemCounts", slot), 99)
+                    h.call_routine("SaveGameData")
+                    h.write_sram_bytes("sStolenKind", [0, 0])
+                    h.write8("wStageEvent", 0)
+                    h.call_routine("LoadMainData")
+                    self.assertEqual(h.read8("wStageEvent"), 0x1B)
+                    self.assertEqual(h.read_sram_bytes("sStolenKind", 2), [2, item])
+                    h.write8("wRecoveryItemCounts", 98, slot)
+                    h.call_routine("StageEventGiveBack")
+                    self.assertEqual(h.read8("wStageEventScratch"), 2)  # returned item
+                    self.assertEqual(h.read8("wRecoveryItemCounts", slot), 99)
+                    self.assertEqual(h.read8("wStageEvent"), 0x13)  # settled
+                    self.assertEqual(h.read_sram_bytes("sStolenKind", 2), [0, 0])
+        finally:
+            h.close()
+
     def test_continue_restores_complete_holder_and_party_from_same_save(self):
         h = RedRogueHarness(REPO_ROOT, ARTIFACTS)
         try:

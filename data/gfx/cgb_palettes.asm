@@ -315,3 +315,7 @@ ENDC
 
 	; PAL_BALL_GREAT, PAL_BALL_ULTRA, PAL_BALL_MASTER (CGB only)
 	INCLUDE "data/gfx/ball_rarity_palettes.asm"
+
+	; PAL_SNORLAX_FOLLOWER (CGB only)
+	ASSERT @ - CGBPalettes == PAL_SNORLAX_FOLLOWER * PAL_SIZE
+	INCLUDE "data/gfx/snorlax_follower_palette.asm"

@@ -1671,6 +1671,10 @@ BufferAllEnhancedColorsGBC:
 	ld a, [hl]
 	and a
 	jr z, .notFollower
+	cp PAL_SNORLAX_FOLLOWER
+	jr nz, .monRow
+	ld a, PAL_GRAYMON + 1 ; its row follows EnhMonPalettes
+.monRow
 	sub PAL_MEWMON
 	add a
 	add a
@@ -1798,6 +1802,7 @@ EnhAnyOwnObjPal:
 EnhMonPalettes:
 INCLUDE "data/gfx/cgb_mon_palettes.asm"
 	ASSERT @ - EnhMonPalettes == (PAL_GRAYMON - PAL_MEWMON + 1) * PAL_SIZE
+INCLUDE "data/gfx/snorlax_follower_palette.asm" ; PAL_SNORLAX_FOLLOWER, read as row PAL_GRAYMON + 1
 
 UpdateEnhancedGBCPal_BGP:
 	ld a, [rBGP]

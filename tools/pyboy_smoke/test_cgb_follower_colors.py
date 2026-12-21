@@ -17,11 +17,14 @@ ROOT = Path(__file__).resolve().parents[2]
 ARTIFACTS = ROOT / "tools/pyboy_smoke/artifacts"
 MAPS = parse_map_constants(ROOT / "constants/map_constants.asm")
 MONS = parse_rgbds_constants(ROOT / "constants/pokemon_constants.asm")
+TYPES = parse_rgbds_constants(ROOT / "constants/type_constants.asm")
 
 WHITE, BLACK = (31, 31, 31), (3, 3, 3)
 YELLOW, BROWN, PURPLE = (31, 31, 0), (29, 18, 10), (25, 15, 31)
 PINK = (31, 15, 18)
-GHOST, SHINY = 1 << 0, 1 << 4
+BLUE, CYAN = (16, 18, 31), (16, 26, 31)
+TEAL = (9, 18, 19)  # PAL_SNORLAX_FOLLOWER, base Snorlax only
+GHOST, TYPE_VARIANT, SPECIAL_FORM, SHINY = 1 << 0, 1 << 2, 1 << 3, 1 << 4
 ENHANCED = 1 << 6
 SLOT = 15
 
@@ -103,6 +106,31 @@ class EnhancedFollowerColorTest(FollowerColorBase):
                 self.assert_follower(color)
                 self.assertEqual(self.palette(0), player)
                 self.assertEqual(self.h.read8("wPokedexNum"), dex)
+
+    def test_snorlax_walks_in_teal_and_snowlax_keeps_blue(self):
+        # Base Snorlax battles in pink; its follower gets its own teal. Snowlax
+        # (Ice type variant) keeps the blue it battles in, and shiny and ghost
+        # keep their battle colors.
+        h = self.h
+        snowlax = SPECIAL_FORM | TYPE_VARIANT
+        for flags, types, color in [(0, ("NORMAL", "NORMAL"), TEAL),
+                                    (SHINY, ("NORMAL", "NORMAL"), CYAN),
+                                    (GHOST, ("NORMAL", "NORMAL"), PURPLE),
+                                    (snowlax, ("ICE", "ICE"), BLUE),
+                                    (snowlax | SHINY, ("ICE", "ICE"), BLUE),
+                                    (0, ("NORMAL", "NORMAL"), TEAL)]:
+            with self.subTest(flags=flags):
+                dex = h.read8("wPokedexNum")
+                self.write_lead("SNORLAX", flags)
+                h.write8("wPartyMon1Type1", TYPES[types[0]])
+                h.write8("wPartyMon1Type2", TYPES[types[1]])
+                h.call_routine("FollowerResolveLeadPicture")
+                self.assert_follower(color)
+                self.assertEqual(h.read8("wPokedexNum"), dex)
+        # Another pink species keeps its battle pink.
+        self.write_lead("LICKITUNG", 0)
+        h.call_routine("FollowerResolveLeadPicture")
+        self.assert_follower(PINK)
 
     def test_white_out_then_normal_restores_follower(self):
         # GBPalNormal changes OBP0 but leaves OBP1 white. Inspect each return

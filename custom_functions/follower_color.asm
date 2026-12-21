@@ -3,7 +3,8 @@
 ; The follower wears its own battle color on CGB (FOLLOWER_COLORS_PLAN.md,
 ; 2026-12-16): OBJ palette 4, filled from the lead's battle palette. Form, type
 ; variant, ghost variant (purple) and shiny all count, because the id comes from
-; the routine battle and the status screen use.
+; the routine battle and the status screen use. One exception: base Snorlax
+; walks in PAL_SNORLAX_FOLLOWER teal, not its pink battle color.
 ;
 ; Nothing here runs per frame. The per-frame part is wBallRarityPal slot 15 = 4,
 ; which PrepareOAMData already ORs into the sprite. Palette 4 itself is built
@@ -33,7 +34,20 @@ SetFollowerColor::
 .resolve
 	ld a, [wPokedexNum]
 	push af
+	ld a, [de]
+	push af
 	farcall GetMonColor ; e = its PAL_*MON id
+	pop af
+; Base Snorlax battles in pink, which reads badly on its walking sprite, and the
+; stock blue is Snowlax's (an Ice type variant). Only the plain pink result
+; changes: shiny (cyan), ghost (purple) and Snowlax (blue) keep their colors.
+	cp SNORLAX
+	jr nz, .gotColor
+	ld a, e
+	cp PAL_PINKMON
+	jr nz, .gotColor
+	ld e, PAL_SNORLAX_FOLLOWER
+.gotColor
 	pop af
 	ld [wPokedexNum], a
 	ld a, e

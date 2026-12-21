@@ -75,6 +75,10 @@ DEF NUM_SGB_PALS EQU const_value
 	const PAL_BALL_GREAT  ; $2B, CGB only
 	const PAL_BALL_ULTRA  ; $2C, CGB only
 	const PAL_BALL_MASTER ; $2D, CGB only
+	; Base Snorlax's follower (custom_functions/follower_color.asm). Its battle
+	; palette is pink and every other stock blue is Snowlax's, so walking Snorlax
+	; gets its own teal. Row: data/gfx/snorlax_follower_palette.asm.
+	const PAL_SNORLAX_FOLLOWER ; $2E, CGB only
 
 ; --- Phase 4 (procedural stage palette variants) ---------------------------
 ; Readable aliases for two spare rows claimed by the procedural cave, rather
