@@ -141,6 +141,7 @@
 	const CRED_RR_KEP_2
 	const CRED_RR_QUICKSLASH
 	const CRED_RR_SOPE
+	const CRED_RR_LEAD_ARTIST
 DEF NUM_CRED_STRINGS EQU const_value
 
 	const_def -1, -1

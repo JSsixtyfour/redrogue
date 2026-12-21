@@ -114,9 +114,9 @@ The is the most advanced RBY Trainer AI that actually plays in the game itself, 
 ### Developer
 - The_Smashfather - Developer
 ### Sprite Artists
+- Kyle Glor - Lead Artist: Trainer Sprites, Pokémon Sprites, Overworld Sprites
 - halofactory: Trainer Back Sprites
 - SkidMarc25: Red/Green Style Johto Pokémon Sprites
-- Kyle Glor: Trainer Back Sprites, Pokémon Sprites
 - TheQuickSlash
 - Sope!
 ### Musicians
@@ -129,6 +129,16 @@ The is the most advanced RBY Trainer AI that actually plays in the game itself, 
 - pun
 - Josh Brody
 - MayRai
+- Stee
+- Vixyn
+- KidTheyCallNoShoes
+- Maafia
+- thejoe2o
+- Kathy
+- bloodykieren
+- Kyle Glor
+### Voice Actors
+- Zarkpudd - Trailer Voice Actor
 ## Source Mod Credits
 ### [Shin Pokemon Red](https://github.com/jojobear13/shinpokered)
 #### Creators:

@@ -141,6 +141,7 @@ CreditsTextPointers:
 	dw CredRRKEP2
 	dw CredRRQuickSlash
 	dw CredRRSope
+	dw CredRRLeadArtist
 	assert_table_length NUM_CRED_STRINGS
 
 CredVersion:
@@ -362,3 +363,4 @@ CredRRPyBoy:          credits_string "PYBOY"
 CredRRKEP2:           credits_string "EXPANSION PAK"
 CredRRQuickSlash:     credits_string "THEQUICKSLASH"
 CredRRSope:           credits_string "SOPE!"
+CredRRLeadArtist:     credits_string "LEAD ARTIST"
