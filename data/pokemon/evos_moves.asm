@@ -1028,6 +1028,7 @@ GrowlitheEvosMoves:
 	db 0
 ; Learnset
 	db 10, EMBER
+	db 12, BITE
 	db 20, LEER
 	db 30, TAKE_DOWN
 	db 35, FLAMETHROWER
@@ -2135,6 +2136,7 @@ DratiniEvosMoves:
 ; Learnset
     db 9, BUBBLE
 	db 10, THUNDER_WAVE
+	db 13, WRAP
 	db 20, AGILITY
     db 25, DRAGON_RAGE
 	db 30, SLAM

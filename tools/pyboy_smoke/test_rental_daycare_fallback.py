@@ -9,6 +9,10 @@ from source_constants import parse_map_constants, parse_rgbds_constants
 from test_save_header import REPO_ROOT
 
 
+PRICE = parse_rgbds_constants(
+    REPO_ROOT / "constants/balance_constants.asm")["DAYCARE_PRICE_PER_LEVEL"]
+
+
 class RentalDaycareFallbackTest(boxed.RentalSettlementTest):
     # Reuse the coherent box fixture without inheriting its test cases.
     test_inactive_rental_removed_and_boxed_owned_mon_recovered_before_save = None
@@ -99,7 +103,7 @@ class RentalDaycareFallbackTest(boxed.RentalSettlementTest):
         level = h.read8("wPartyMon1Level")
         self.assertGreater(level, 5)
         self.assertLessEqual(level, max_level)
-        self.assertEqual(h.read_bytes("wPlayerMoney", 3), bcd3(50000 - (level - 5) * 150))
+        self.assertEqual(h.read_bytes("wPlayerMoney", 3), bcd3(50000 - (level - 5) * PRICE))
         self.assertEqual(h.read8("wDayCareInUse"), 0)
 
     def daycare(self, h, slot, marker, deposit=0):
@@ -166,7 +170,7 @@ class RentalDaycareFallbackTest(boxed.RentalSettlementTest):
     def test_only_owned_daycare_recovery_is_billed(self):
         effect_offset = self.h.address("wBridgeSelectedEffects") - self.h.address("wMainDataStart")
         for rental in (0, 1):
-            for balance, expected in ((100, 0), (150, 0), (1200, 1050)):
+            for balance, expected in ((PRICE - 50, 0), (PRICE, 0), (1200, 1200 - PRICE)):
                 def setup(h):
                     self.seed(h, 5, {}, 247 + rental)
                     self.daycare(h, 0, 30)

@@ -14,6 +14,8 @@ class DaycareGrowthTest(unittest.TestCase):
         cls.h.boot_to_lobby()
         cls.species = parse_rgbds_constants(REPO_ROOT / "constants/pokemon_constants.asm")["DITTO"]
         cls.cap = parse_rgbds_constants(REPO_ROOT / "constants/battle_constants.asm")["MAX_LEVEL"]
+        cls.price = parse_rgbds_constants(
+            REPO_ROOT / "constants/balance_constants.asm")["DAYCARE_PRICE_PER_LEVEL"]
 
     @classmethod
     def tearDownClass(cls):
@@ -39,7 +41,7 @@ class DaycareGrowthTest(unittest.TestCase):
             h.write8("wBattleCount", (48 + elapsed) & 255)
             h.write8("wPartyCount", 6 if outcome == "full" else 2)
             start = h.address("wPlayerMoney")
-            h.pyboy.memory[start:start + 3] = bcd3(149 if outcome == "poor" else 50000)
+            h.pyboy.memory[start:start + 3] = bcd3(self.price - 1 if outcome == "poor" else 50000)
 
         def reward(_):
             h.write8("wCurEnemyLevel", target)
@@ -83,7 +85,7 @@ class DaycareGrowthTest(unittest.TestCase):
                     self.assertTrue(result.get("moved"))
                     self.assertEqual(result["level"], expected)
                     self.assertEqual(result["exp"], list((expected ** 3).to_bytes(3, "big")))
-                    fee = (expected - level) * 150
+                    fee = (expected - level) * self.price
                     self.assertEqual(result["cost"], bcd3(fee))
                     self.assertEqual(result["money"], bcd3(50000 - fee))
 
@@ -96,7 +98,7 @@ class DaycareGrowthTest(unittest.TestCase):
                     self.assertEqual(result["grown"], 1)
                     self.assertEqual(result["level"], 60)
                     self.assertEqual(result["exp"], list((60 ** 3).to_bytes(3, "big")))
-                    self.assertEqual(result["money"], bcd3(149 if outcome == "poor" else 50000))
+                    self.assertEqual(result["money"], bcd3(self.price - 1 if outcome == "poor" else 50000))
 
     def test_automatic_owned_recovery_matches_minimum_growth(self):
         h = self.h
@@ -132,4 +134,4 @@ class DaycareGrowthTest(unittest.TestCase):
                     self.assertEqual(result["count"], 1)
                     self.assertEqual(result["level"], expected)
                     self.assertEqual(result["exp"], list((expected ** 3).to_bytes(3, "big")))
-                    self.assertEqual(result["money"], bcd3(5000 - (expected - level) * 150))
+                    self.assertEqual(result["money"], bcd3(5000 - (expected - level) * self.price))

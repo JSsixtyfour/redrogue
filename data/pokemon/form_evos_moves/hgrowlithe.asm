@@ -11,6 +11,7 @@ HgrowlitheFormEvosMoves:
 ; this file is never regenerated.
 ; Learnset
 	db 10, EMBER
+	db 12, BITE
 	db 20, LEER
 	db 30, TAKE_DOWN
 	db 35, FLAMETHROWER

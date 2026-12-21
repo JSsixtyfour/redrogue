@@ -10,7 +10,7 @@
 	INCBIN "gfx/pokemon/front/dratini.dim" ; sprite dimensions
 	dw DratiniPicFront, DratiniPicBack
 
-	db WRAP, LEER, NO_MOVE, NO_MOVE ; level 1 learnset
+	db BIND, LEER, CONSTRICT, NO_MOVE ; level 1 learnset
 	db GROWTH_SLOW ; growth rate
 
 	; tm/hm learnset

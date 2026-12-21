@@ -671,10 +671,11 @@ LobbyWitchWinAnnounce:
 	jp AfterDisplayingTextID
 .text
 	text "CHALLENGE WON!"
-	para "Kekeke... a deal"
-	line "is a deal."
-	para "Yours for the"
-	line "rest of this run:"
+	para "Fufufufu.... you"
+	line "have earned your"
+	cont "reward."
+
+	para "Here it is..."
 	cont "@"
 	text_ram wStringBuffer
 	text "!"

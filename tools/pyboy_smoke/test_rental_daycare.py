@@ -3,7 +3,11 @@ import unittest
 
 from harness import RedRogueHarness
 from test_save_header import ARTIFACTS, REPO_ROOT
+from source_constants import parse_rgbds_constants
 from test_move_tutor_prices import run_entry, bcd3
+
+PRICE = parse_rgbds_constants(
+    REPO_ROOT / "constants/balance_constants.asm")["DAYCARE_PRICE_PER_LEVEL"]
 
 
 class RentalDaycareTest(unittest.TestCase):
@@ -20,7 +24,7 @@ class RentalDaycareTest(unittest.TestCase):
 
     def test_fee_shortfall_exact_surplus_and_five_digit_totals(self):
         for levels in (0, 1, 3, 67, 234):
-            fee = levels * 150
+            fee = levels * PRICE
             for balance in (0, max(0, fee - 1), fee, fee + 800):
                 with self.subTest(levels=levels, balance=balance):
                     result = run_entry(

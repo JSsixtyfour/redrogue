@@ -56,11 +56,14 @@ _VermilionGymGentlemanEndBattleText::
 	prompt
 
 _VermilionGymGentlemanAfterBattleText::
-	text "The door won't"
-	line "open?"
+	text "I'm not sure"
+	line "LT.SURGE knows"
+	cont "his door locks"
+	cont "are broken."
 
-	para "LT.SURGE always"
-	line "was cautious!"
+	para "It's been so long"
+	line "now, I'm afraid to"
+	cont "ask."
 	done
 
 _VermilionGymSuperNerdBattleText::
@@ -115,13 +118,6 @@ _VermilionGymGymGuideChampInMakingText::
 	line "#MON are at"
 	cont "risk! Beware of"
 	cont "paralysis too!"
-
-	para "LT.SURGE is very"
-	line "cautious!"
-
-	para "You'll have to"
-	line "break a code to"
-	cont "get to him!"
 	done
 
 _VermilionGymGymGuideBeatLTSurgeText::
