@@ -663,6 +663,10 @@ ROMX $42
 	; SpriteSheetPointerTable rows ($05 had 7 B; they need 8). Floating before;
 	; GetTutorMovePrice is reached only by the rfarjp in home/list_menu.asm.
 	"Move Tutor Prices"
+	; Blue's starter pick in Oak's Lab, out of "rogue" ($38, 5 B free) so its
+	; matchup score could count defense (2026-12-20). Reached only by the
+	; rfarcall in scripts/OaksLab.asm.
+	"Rival Starter Pick"
 ROMX $43
 	; Crystal sheets for the gym leaders, Will, Karen and Bill (2026-12-17).
 	; Reached only through SpriteSheetPointerTable, which carries BANK().

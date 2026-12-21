@@ -269,9 +269,10 @@ Rogue_Lab_Script_PokeballText_3:
 
 ; --- Rival starter pick + walk (Red Rogue) ---
 ; Called from each pokeball handler with e = the slot the player took (1..3).
-; RivalPickStarter (in random_pokemon_selection.asm) chooses Blue's starter among
-; the two remaining slots by rarity, then type advantage over the player's
-; starter, then random; it sets wRivalStarter + wRivalStarterBallSpriteIndex.
+; RivalPickStarter (in custom_functions/rival_starter_pick.asm) chooses Blue's
+; starter among the two remaining slots by rarity, then a type matchup score
+; against the player's starter (attack, then defense), then random; it sets
+; wRivalStarter + wRivalStarterBallSpriteIndex.
 ; We then fall through to walk Blue to that ball.
 OaksLabRivalPicksAndWalks:
 	rfarcall RunTimerStart
