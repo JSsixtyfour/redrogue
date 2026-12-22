@@ -42,7 +42,7 @@ jobs:
           echo "$HOME/rgbds-install/bin" >> "$GITHUB_PATH"
           sudo apt-get install -yq libpng16-16
 
-      - name: Build all three ROMs
+      - name: Build both ROMs
         run: |
           make all_roms -j"$(nproc)"
           .github/checkdiff.sh
@@ -64,7 +64,8 @@ jobs:
         run: make audit
 
       - name: Space report
-        run: python3 tools/space_report.py pokered.map pokeblue.map pokeblue_debug.map
+        # pokeblue.gbc is retired (Makefile), so it has no map to read.
+        run: python3 tools/space_report.py pokered.map pokeblue_debug.map
 
       - name: Save layout check
         run: python3 tools/save_schema.py check
