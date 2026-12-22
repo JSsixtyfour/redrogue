@@ -11,6 +11,14 @@
 ; applies to every battle). 0 = vanilla: wild battles pay 2/3 of a trainer
 ; battle. Wild-area bosses are OW_POKEMON, so they are wild battles here too.
 DEF WILD_EXP_MATCHES_TRAINER EQU 1
+; Wild battles then lose EXP >> WILD_EXP_CUT_SHIFT (after the boost above), so
+; 3 = -12.5% (x1.3125 of the base). 0 = no cut. Trainer battles never take it.
+; 2026-12-22: added at 3 with WILD_BUDGET_BASE/MAX +1/+2, so a wild area pays
+; about the same total EXP over more battles and calms later (the budget ran out
+; at 1.15-2.1x the shortest full-clear path in rounds 2-3). Curve-neutral in the
+; model (leader gaps within 0.1). Read by GainExperience (experience.asm).
+DEF WILD_EXP_CUT_SHIFT EQU 3
+ASSERT WILD_EXP_CUT_SHIFT < 8
 
 ; --- Trainer level tables (data, not DEFs) -----------------------------------
 ; These live in data/balance/ because they are byte tables read at runtime:
@@ -30,17 +38,21 @@ DEF WILD_EXP_MATCHES_TRAINER EQU 1
 ; (+3.1), round 2 L17/20 -> L19/21 (+2.2 -> +3.2). 2026-12-15: round 2 gained a
 ; third mon, L17/19/21, same ace. The 2026-12-13 AI tier fix had left its leader
 ; softer than rounds 1 and 3 (bot losses 49% against 71% and 65%).
+; 2026-12-22 (BALANCE_ASSESSMENT_2026-12-22.md, paired played fights): round 1's
+; ace 15 -> 16 (L13/16; bot losses 73% -> 80%; a lower mon +1 measured no
+; change), and round 4 gained a fourth mon, L25/27/29/31, same ace (46% -> 63%;
+; it was the softest of the first five leaders).
 DEF GYM_R1_MONS EQU 2
 DEF GYM_R1_BASE EQU 13
-DEF GYM_R1_STEP EQU 2
+DEF GYM_R1_STEP EQU 3
 DEF GYM_R2_MONS EQU 3
 DEF GYM_R2_BASE EQU 17
 DEF GYM_R2_STEP EQU 2
 DEF GYM_R3_MONS EQU 3
 DEF GYM_R3_BASE EQU 22
 DEF GYM_R3_STEP EQU 3
-DEF GYM_R4_MONS EQU 3
-DEF GYM_R4_BASE EQU 27
+DEF GYM_R4_MONS EQU 4
+DEF GYM_R4_BASE EQU 25
 DEF GYM_R4_STEP EQU 2
 DEF GYM_R5_MONS EQU 4
 DEF GYM_R5_BASE EQU 31
@@ -384,9 +396,11 @@ ASSERT WILD_AREA_ENCOUNTER_RATE <= WILD_CEMETERY_ENCOUNTER_RATE && WILD_CEMETERY
 ; Read by the cave/forest/cemetery/facility generators.
 ; 2026-12-12: BASE 8 -> 9 and MAX 18 -> 19, one more wild battle per visit
 ; before an area calms, in every round (the cap included).
-DEF WILD_BUDGET_BASE EQU 9
+; 2026-12-22: BASE 9 -> 10 and MAX 19 -> 21, paired with WILD_EXP_CUT_SHIFT 3
+; (about -12.5% EXP per wild battle): same EXP per visit, more battles.
+DEF WILD_BUDGET_BASE EQU 10
 DEF WILD_BUDGET_DIVISOR EQU ROUND_BATTLES / 2
-DEF WILD_BUDGET_MAX EQU 19
+DEF WILD_BUDGET_MAX EQU 21
 ASSERT 0 < WILD_BUDGET_DIVISOR
 ASSERT 0 < WILD_BUDGET_BASE && WILD_BUDGET_BASE <= WILD_BUDGET_MAX && WILD_BUDGET_MAX < 255
 ASSERT WILD_BUDGET_BASE + 255 / WILD_BUDGET_DIVISOR <= 255
@@ -410,10 +424,13 @@ DEF WILD_AREA_EXIT_BATTLES EQU ROUTE_BATTLES
 ; Rarity class of wild-area mons (PCRollMonClass, via RollSpreadClass): base
 ; widths out of 256 are pokeball 205 / great 38 / ultra 10 / master 3. The
 ; bonus is round * STEP (+ BOSS_BUMP for the boss); it shrinks the pokeball band
-; and the freed width is split evenly over great, ultra and master. A boss is
-; 103/256 = 40% pokeball in round 1 and 39/256 = 15% from round 9 on.
+; and the freed width is split evenly over great, ultra and master. A boss's
+; pokeball share by the round it is fought in: 27% (round 2), 24% (3), 18% (5),
+; 14% (6), 8% (8). Its masterball share is set by PCBossMasterWidths alone
+; (wild_boss_levels.asm): the bump only drains pokeball. 2026-12-22: bump
+; 102 -> 128 (was 37/34/28/25/18% pokeball).
 DEF WILD_CLASS_ROUND_STEP EQU 8
-DEF WILD_BOSS_RARITY_BUMP EQU 102
+DEF WILD_BOSS_RARITY_BUMP EQU 128
 ; First round (1-based) in which a wild GRASS encounter may be masterball tier.
 ; Before it, Random_Wild_Selection_Far folds a masterball class roll into
 ; ultraball, so the odds table above is unchanged and master's share simply
@@ -496,8 +513,8 @@ DEF TM_PRICE_S_BCD EQU $12
 ; great, ultra; master is the rest) step up by round, the same round index as
 ; wild_area_levels (run progress / ROUND_BATTLES, clamped to LAST_ROUND), so
 ; early balls are stingier and round 7 on is the old fixed table (item_*_odds,
-; still what the lobby healing clerk reads). A gym leader's bonus is that
-; round's pokeball width, so a gym never gives a pokeball tier item.
+; still what the lobby healing clerk reads). A gym leader's TM adds
+; GYM_ITEM_RARITY_BONUS (below) to its roll.
 ; Rows are rounds 0-8. Rarity bonuses cascade over these (home/rarity_class.asm).
 ; 2026-12-10: added; was 52/77/76/51 in every round. 2026-12-11: ultra ramps
 ; too (70 -> 76, the difference in great), since the ultra TMs (Ice Beam,
@@ -516,6 +533,40 @@ ENDM
 ; Witch prize b (PRIZE_RARITY_ITEM), added to every item tier roll for the rest
 ; of the run. 2026-12-10: was 51, the whole round-7 pokeball band.
 DEF WITCH_ITEM_RARITY_BONUS EQU 34
+; The gym leader's TM roll bonus (GymLeaderRandomItem), matched to the Witch's.
+; Until 2026-12-22 it was the round's whole pokeball band (52-59), so a gym never
+; gave a pokeball tier TM and always gave a good one. At 34 a gym gives pokeball
+; 7-10% / great 34-39% / ultra 32-34% / master 19-25% by round (was 0 / 37-43 /
+; 35-36 / 22-27). Master barely moves: the route rows alone give 14-20%.
+DEF GYM_ITEM_RARITY_BONUS EQU WITCH_ITEM_RARITY_BONUS
+
+; --- Reward Pokemon tier ramp --------------------------------------------------
+; Random_Pokemon_Selection's class ladder (engine/pokemon/random_pokemon_selection.asm)
+; when the class is rolled: stage reward balls, Reward Rooms and the bridge gift.
+; Widths out of 256: pokeball, great (ultra is the rest; the stage ladder's
+; masterball band, opened by a rarity bonus, stays 1 wide). Rows are run rounds
+; 0-8, the same index as item_class_width_rows. The starter (Oak's Lab) keeps
+; the fixed 128 / 102 / 26 row (pokeball_odds, rarity.asm); so do the salesman
+; and the trader, which pick their class themselves, and the reduced-rarity
+; challenge's reverse cascade (RewardClassWidthsDown).
+; 2026-12-22: added (was 128 / 102 / 26 in every round). Early rounds are
+; stingier and late rounds richer, with the same average over rounds 0-7 (one
+; Reward Room each), so the run's total rarity is unchanged: ultra 8.6% in round
+; 0 rising to 11.7% from round 7 (was 10.2%).
+MACRO reward_class_width_rows
+	reward_class_widths 136,  98 ; ultra 22
+	reward_class_widths 134,  99 ; 23
+	reward_class_widths 132, 100 ; 24
+	reward_class_widths 130, 101 ; 25
+	reward_class_widths 126, 103 ; 27
+	reward_class_widths 124, 104 ; 28
+	reward_class_widths 122, 105 ; 29
+	reward_class_widths 120, 106 ; 30
+	reward_class_widths 120, 106 ; Victory Road, Elite Four, Endless
+ENDM
+; Each row is the plain 3-class table (4 bytes) then the stage table (5 bytes).
+DEF REWARD_ROW_STAGE EQU 4
+DEF REWARD_ROW_SIZE EQU 9
 
 ; --- Lobby clerk (stat/TM) odds ----------------------------------------------
 ; Random_StatTM_Mart_Selection (engine/items/random_item_selection_mart.asm).

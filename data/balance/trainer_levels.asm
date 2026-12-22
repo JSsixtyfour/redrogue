@@ -8,7 +8,7 @@
 ; Curve F (2026-10-02, BALANCE_LEVEL_SPIKE.md), then Curve G (10-10) and Plan K
 ; (2026-11-08), then Curve H (the 2026-12-12 balance check: wild-area trainers
 ; modelled, Gyms 1-2 raised; BALANCE_EXP_SOURCES_INVENTORY_2026-12-12.md).
-; Leader aces 15 21 28 31 37 45 49 57.
+; Leader aces 16 21 28 31 37 45 49 57 (Gym 1 15 -> 16 on 2026-12-22).
 ; Solved with tools/balance/model.py against the ROLLED starter (a random
 ; species, ~2/3 medium-fast), not a medium-slow one, with EXP Share at 68.75%.
 ; The targets are gaps (enemy top level - starter level) per round and kind of
@@ -27,9 +27,11 @@
 ;   7-10: class counts for that final route trainer - same total as 2-5,
 ;      but shifted toward rarer classes
 trainer_difficulty_settings:
-;round 1 (-> Gym 1, leader ace 15; final trainer 6-8)
-db 0x3  ; level range
-db 0x4  ; minimum level
+;round 1 (-> Gym 1, leader ace 16; final trainer 7-8)
+; 2026-12-22: L4-6 -> L5-6 (min 4 -> 5, range 3 -> 2, same top level): the L4
+; mons were a free space against the L8 starter (BALANCE_ASSESSMENT_2026-12-22.md).
+db 0x2  ; level range
+db 0x5  ; minimum level
 db 0x2  ; pokeball class pokemon
 db 0x0  ; greatball class pokemon
 db 0x0  ; ultraball class pokemon

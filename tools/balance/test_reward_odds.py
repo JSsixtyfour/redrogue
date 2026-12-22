@@ -28,6 +28,19 @@ class OddsTest(unittest.TestCase):
     def test_no_luck_is_the_base_ladder(self):
         self.assertEqual(model.reward_class_odds(0), [128 / 256, 102 / 256, 26 / 256, 0.0])
 
+    def test_round_ramp_keeps_the_run_average(self):
+        """reward_class_width_rows (2026-12-22): stingier early, richer late, with the
+        fixed table's odds on average over rounds 0-7 (one Reward Room each)."""
+        rows = model.REWARD_ROWS
+        self.assertEqual(len(rows), 9)
+        mean = [sum(model.reward_class_odds(0, row=r)[i] for r in range(8)) / 8 for i in range(3)]
+        for got, want in zip(mean, model.reward_class_odds(0)[:3]):
+            self.assertAlmostEqual(got, want)
+        ultra = [model.reward_class_odds(0, row=r)[2] for r in range(9)]
+        self.assertEqual(ultra, sorted(ultra))
+        self.assertLess(ultra[0], 26 / 256)
+        self.assertGreater(ultra[7], 26 / 256)
+
     def test_one_plus_51_opens_masterball_about_7_percent(self):
         odds = model.reward_class_odds(51)
         self.assertAlmostEqual(sum(odds), 1.0)

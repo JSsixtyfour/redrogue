@@ -27,7 +27,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 ARTIFACTS = Path(__file__).resolve().parent / "artifacts"
 sys.path.insert(0, str(REPO_ROOT / "tools" / "balance"))
 from model import spread_class  # noqa: E402
-from source_constants import parse_rgbds_constants  # noqa: E402
+from source_constants import parse_map_constants, parse_rgbds_constants  # noqa: E402
 
 CONSTANTS = {
     **parse_rgbds_constants(REPO_ROOT / "constants" / "rogue_species_groups.asm"),
@@ -165,10 +165,19 @@ class RollSpreadClassTest(unittest.TestCase):
         tier_bank, tier_entry = h.symbols.get("RogueSelectFromTier")
         tables = {h.symbols.get(name)[1]: name for name in
                   ("RewardClassWidths", "StageRewardClassWidths", "RewardClassWidthsDown")}
+        # Since 2026-12-22 the plain and stage tables come from the round's row of
+        # RewardClassRows (9 bytes: plain, then stage 4 bytes on); the fixed pair
+        # above is the starter's. Named by kind here; test_reward_row_follows_the_round
+        # checks which row.
+        rows = h.symbols.get("RewardClassRows")[1]
+        for r in range(9):
+            tables[rows + 9 * r] = "RewardClassWidths"
+            tables[rows + 9 * r + 4] = "StageRewardClassWidths"
         result: dict[str, object] = {}
         regs = h.pyboy.register_file
 
         def at_spread(_context) -> None:
+            result.setdefault("address", regs.HL)
             result.setdefault("table", tables.get(regs.HL, hex(regs.HL)))
             result.setdefault("bonus", regs.B)
 
@@ -222,6 +231,27 @@ class RollSpreadClassTest(unittest.TestCase):
         got = self.ladder(stage, prize=False)
         want = "StageRewardClassWidths" if got["bonus"] else "RewardClassWidths"
         self.assertEqual(got["table"], want, f"stage reward {got}: zero bonus keeps the 3-class table")
+
+    def test_reward_row_follows_the_round(self) -> None:
+        """RewardLadderRow: run progress / ROUND_BATTLES, clamped at round 8, picks the
+        row of RewardClassRows; Oak's Lab (the starter) keeps the fixed table."""
+        maps = parse_map_constants(REPO_ROOT / "constants/map_constants.asm")
+        rows = self.harness.symbols.get("RewardClassRows")[1]
+        fixed = self.harness.symbols.get("RewardClassWidths")[1]
+
+        def at(count: int, map_name: str):
+            def apply(h) -> None:
+                h.write8("wEndlessDepth", 0)
+                h.write8("wBattleCount", count)
+                h.write8("hCurMap", maps[map_name])
+            return apply
+
+        for count in (1, 7, 9, 33, 57, 64, 71, 200):
+            with self.subTest(count=count):
+                got = self.ladder(0, prize=False, setup=at(count, "ROUTE_1"))
+                self.assertEqual(got["address"], rows + 9 * min(count // 8, 8), got)
+        got = self.ladder(0, prize=False, setup=at(57, "OAKS_LAB"))
+        self.assertEqual(got["address"], fixed, got)
 
     def test_reduced_rarity_challenge_is_a_luck_penalty(self) -> None:
         """Challenge 4 subtracts its penalty from the stacked bonus; a shortfall

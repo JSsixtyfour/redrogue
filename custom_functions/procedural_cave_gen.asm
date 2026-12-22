@@ -929,6 +929,12 @@ PCGetDedicatedPokemonSprite::
 	; SPRITE_POKE_BALL in their object_event and never resolve here.
 	db VOLTORB, SPRITE_VOLTORB
 	db ELECTRODE, SPRITE_ELECTRODE
+	db MEOWTH, SPRITE_MEOWTH       ; 2026-12-22, Alolan and Galarian included (was the mongoose)
+	db MAGNEMITE, SPRITE_MAGNEMITE ; 2026-12-22 (was the Poke Ball)
+	db MAGNETON, SPRITE_MAGNETON   ; 2026-12-22, Sandy Shocks included (was the Poke Ball)
+	db PARASECT, SPRITE_PARASECT   ; 2026-12-22
+	db MAGNEZONE, SPRITE_MAGNETON  ; family share 2026-12-22 (was the Poke Ball)
+	db JYNX, SPRITE_JYNX           ; 2026-12-22
 	; Chansey and Blissey reach SPRITE_CHANSEY through their own category.
 	; 2026-12-16: every native Ghost type without its own sheet (Gengar, Haunter
 	; and Gastly have one).

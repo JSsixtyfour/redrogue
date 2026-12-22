@@ -155,6 +155,22 @@ def _wild_levels() -> list[int]:
     return _db_in_macro("constants/balance_constants.asm", "wild_area_levels")
 
 
+def reward_class_rows() -> list[tuple[int, int]]:
+    """reward_class_width_rows (balance_constants.asm): (pokeball, great) widths per
+    round 0-8; ultra is the rest. Read by RewardLadderRow (random_pokemon_selection.asm)."""
+    rows, inside = [], False
+    for line in _lines("constants/balance_constants.asm"):
+        code = _code(line)
+        if code == "MACRO reward_class_width_rows":
+            inside = True
+        elif inside and code == "ENDM":
+            return rows
+        elif inside and code.startswith("reward_class_widths "):
+            poke, great = (_int(t) for t in code.split(None, 1)[1].split(","))
+            rows.append((poke, great))
+    raise ValueError("MACRO reward_class_width_rows not found or unterminated")
+
+
 def load_tables() -> Tables:
     return Tables(
         route=_blocks("trainer_difficulty_settings"),

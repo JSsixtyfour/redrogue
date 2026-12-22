@@ -70,8 +70,10 @@ class TMRewardFallbackTest(unittest.TestCase):
             self.h.pyboy.hook_deregister(*label)
         self.assertEqual(len(calls), 20 + 55)
 
-    def test_gym_preserves_door_bonus_and_excludes_common_tms(self):
-        self.own_except(self.pool[:11])
+    def test_gym_preserves_door_bonus_and_restores_its_bonus(self):
+        # Since 2026-12-22 a gym's flat bonus (GYM_ITEM_RARITY_BONUS) can land on a
+        # common TM, so the exhausted case is every TM owned.
+        self.own_except([])
         self.h.write8('wRogueDoorSelection', 1)
         self.assertEqual(self.roll('GymLeaderRandomItem'), NUGGET)
         self.assertEqual(self.h.read8('wRogueDoorSelection'), 1)
@@ -134,11 +136,13 @@ class TMRewardFallbackTest(unittest.TestCase):
             self.assertNotEqual(item, flamethrower)
             self.assertEqual(item, self.pool[-1])
 
-    def test_tier_row_follows_the_round_and_gym_drains_its_pokeball_band(self):
+    def test_tier_row_follows_the_round_and_gym_adds_its_flat_bonus(self):
         """Random_Item_Selection hands RollSpreadClass this round's row (5 bytes
-        per round, clamped at round 8), and a gym's bonus is that row's pokeball
-        width. Read from the live call, not from the table alone."""
-        widths = [60, 59, 58, 57, 55, 54, 53, 52, 52]
+        per round, clamped at round 8), and a gym adds GYM_ITEM_RARITY_BONUS in
+        every round (until 2026-12-22 it was that row's whole pokeball width).
+        Read from the live call, not from the table alone."""
+        from source_constants import parse_rgbds_constants
+        gym_bonus = parse_rgbds_constants(ROOT / "constants/balance_constants.asm")["GYM_ITEM_RARITY_BONUS"]
         bank, table = self.h.symbols.get('ItemClassWidths')
         seen = []
         hook = self.h.symbols.get('RollSpreadClass')
@@ -155,7 +159,7 @@ class TMRewardFallbackTest(unittest.TestCase):
                     self.assertEqual(seen[0], (table + 5 * row, 0))
                     seen.clear()
                     self.roll('GymLeaderRandomItem')
-                    self.assertEqual(seen[0], (table + 5 * row, widths[row]))
+                    self.assertEqual(seen[0], (table + 5 * row, gym_bonus))
                     self.assertEqual(self.h.read8('wItemBonusRarity'), 0)
         finally:
             self.h.pyboy.hook_deregister(*hook)
@@ -166,7 +170,7 @@ class TMRewardFallbackTest(unittest.TestCase):
         label = self.h.symbols.get('ItemSelectionFindUnownedTM')
         self.h.pyboy.hook_register(*label, lambda _: calls.append(1), None)
         try:
-            self.assertIn(self.roll('GymLeaderRandomItem'), self.pool[11:])
+            self.assertIn(self.roll('GymLeaderRandomItem'), self.pool)
         finally:
             self.h.pyboy.hook_deregister(*label)
         self.assertEqual(calls, [])

@@ -203,9 +203,6 @@ BulbasaurSprite:: ; standing poses only (overworld_sprite_stand_only)
 MachokeSprite:: ; standing poses only (overworld_sprite_stand_only)
 	INCBIN "gfx/sprites/machoke.2bpp"
 	ASSERT @ - MachokeSprite == 12 tiles
-MeowthSprite:: ; standing poses only (overworld_sprite_stand_only)
-	INCBIN "gfx/sprites/meowth.2bpp"
-	ASSERT @ - MeowthSprite == 12 tiles
 MrMimeSprite:: ; full walking sheet (2026-10-27); also Galarian Mr. Mime and Mr. Rime
 	INCBIN "gfx/sprites/mr_mime.2bpp"
 	ASSERT @ - MrMimeSprite == 24 tiles
@@ -411,6 +408,22 @@ GastlySprite:: ; full walking sheet (2026-12-22), every form (was SPRITE_GENERIC
 LugiaSprite:: ; full walking sheet (2026-12-22), every form (was the bird category)
 	INCBIN "gfx/sprites/lugia.2bpp"
 	ASSERT @ - LugiaSprite == 24 tiles
+; Overworlds from the ashes batch (2026-12-22).
+MeowthSprite:: ; full walking sheet (2026-12-22), every form. Was a 16x48 doll in "Yellow Legacy Pokemon Sprites"
+	INCBIN "gfx/sprites/meowth.2bpp"
+	ASSERT @ - MeowthSprite == 24 tiles
+MagnemiteSprite:: ; full walking sheet (2026-12-22), every form (was the Poke Ball)
+	INCBIN "gfx/sprites/magnemite.2bpp"
+	ASSERT @ - MagnemiteSprite == 24 tiles
+MagnetonSprite:: ; full walking sheet (2026-12-22), every form, Sandy Shocks included, and Magnezone (was the Poke Ball)
+	INCBIN "gfx/sprites/magneton.2bpp"
+	ASSERT @ - MagnetonSprite == 24 tiles
+ParasectSprite:: ; full walking sheet (2026-12-22), every form
+	INCBIN "gfx/sprites/parasect.2bpp"
+	ASSERT @ - ParasectSprite == 24 tiles
+JynxSprite:: ; full walking sheet (2026-12-22), every form
+	INCBIN "gfx/sprites/jynx.2bpp"
+	ASSERT @ - JynxSprite == 24 tiles
 
 ; Character overworld sheets from Pokemon Crystal (2026-12-17). Pinned to $43 in
 ; layout.link. Reached only through SpriteSheetPointerTable, which carries BANK().

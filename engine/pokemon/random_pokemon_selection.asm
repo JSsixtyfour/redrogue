@@ -228,13 +228,16 @@ ld b, a
 ; would be 256), so the no-bonus case keeps the 3-class table and its exact
 ; base odds rather than leaking 1/256 masterballs.
 pop af                         ; ladder selector from the entry
-ld hl, RewardClassWidths
+ld d, a                        ; RollSpreadClass clobbers d anyway
+call RewardLadderRow           ; hl = this round's 3-class table; bc kept
+ld a, d
 and a
 jr z, .gotLadder
 ld a, b
 and a
 jr z, .gotLadder               ; no rarity bonus: masterball stays out of reach
-ld hl, StageRewardClassWidths
+ld de, REWARD_ROW_STAGE
+add hl, de                     ; the same row's stage-reward table
 .gotLadder
 ld a, c
 call RollSpreadClass           ; c = class 1-3, or 1-4 on the stage-reward ladder
@@ -245,20 +248,64 @@ jp RogueSelectFromTier
 .RareScopeBonusTable:
 	db 31, 63, 95
 
-; pokeball 128 / great 102 / ultra 26. Ultraball is the fall-through, by design.
+; RewardLadderRow: hl = the 3-class reward table of this round's row of
+; reward_class_width_rows (balance_constants.asm), the round being run progress /
+; ROUND_BATTLES clamped to LAST_ROUND, as ItemClassWidthsForRound. Oak's Lab (the
+; starter) takes the fixed row below instead. The row's stage-reward table is
+; REWARD_ROW_STAGE bytes on. Keeps bc and d; clobbers af, e, hl.
+RewardLadderRow:
+	ld hl, RewardClassWidths
+	ldh a, [hCurMap]
+	cp OAKS_LAB
+	ret z
+	call GetRunProgress            ; HOME; a = progress, bc kept
+	cp LAST_ROUND_BATTLECOUNT + 1
+	jr c, .inRange
+	ld a, LAST_ROUND_BATTLECOUNT
+.inRange
+	ASSERT ROUND_BATTLES == 8
+	srl a
+	srl a
+	srl a                          ; a = round 0..LAST_ROUND
+	ld e, a
+	add a
+	add a
+	add a
+	add e                          ; * REWARD_ROW_SIZE
+	ASSERT REWARD_ROW_SIZE == 9
+	ld e, a
+	ld a, d
+	ld d, 0
+	ld hl, RewardClassRows
+	add hl, de
+	ld d, a
+	ret
+
+; One row: the plain 3-class table, then the stage-reward table, which opens
+; the masterball class (1 wide) once a rarity bonus is live.
+MACRO reward_class_widths
+	ASSERT (\1) > 0 && (\1) + (\2) < 255, "every band must stay nonzero"
+	db 2, \1, (\1) + (\2), 0
+	db 3, \1, (\1) + (\2), 255, 0
+ENDM
+RewardClassRows:
+	reward_class_width_rows
+	ASSERT @ - RewardClassRows == (LAST_ROUND + 1) * REWARD_ROW_SIZE
+
+; The fixed row (the starter): pokeball 128 / great 102 / ultra 26, ultraball
+; the fall-through by design; then the stage table (ultra 25 / master 1, used
+; only with a rarity bonus: one +51 prize gives ~7% master per offer).
 RewardClassWidths:
 	db 2, pokeball_odds + 1, greatball_odds + 1, 0
+StageRewardClassWidths:
+	db 3, pokeball_odds + 1, greatball_odds + 1, 255, 0
+	ASSERT StageRewardClassWidths - RewardClassWidths == REWARD_ROW_STAGE
 
 ; The same three bands top class first (ultra 26 / great 102 / poke 128), for
 ; the challenge-4 reverse cascade: pokeball is the fall-through that absorbs.
+; Fixed: the reward ramp does not reach it.
 RewardClassWidthsDown:
 	db 2, 256 - (greatball_odds + 1), 256 - (pokeball_odds + 1), 0
-
-; pokeball 128 / great 102 / ultra 25 / master 1. Used only with a rarity bonus
-; above 0, which RollSpreadClass cascades into the masterball class (one +51
-; prize: ~7% master per offer).
-StageRewardClassWidths:
-	db 3, pokeball_odds + 1, greatball_odds + 1, 255, 0
 
 ; ---------------------------------------------------------------------------
 ; RogueSelectFromTier

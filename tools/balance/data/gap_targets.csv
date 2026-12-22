@@ -1,57 +1,57 @@
-# Level-gap targets (enemy top level - rolled starter). Measured 2026-12-13 at 80a382e4+dirty from the source as it stands (curve H; starter L8, rival L8, skipped routes [4, 7], EXP Share equal6875, explore 1.5; HARD), 2000 runs.
+# Level-gap targets (enemy top level - rolled starter). Measured 2026-12-22 at 28b56aa1+dirty from the source as it stands (curve source; starter L8, rival L8, skipped routes [4, 7], EXP Share equal, explore 1.5; HARD), 2000 runs.
 # Written by tools/balance/curve_solver.py --write-targets; edit by hand to retarget.
 round,column,target,tolerance
-1,Route,-3.2,0.5
-1,Route boss,-2.1,0.5
-1,Gym,-2.4,0.5
-1,Gym final,-1.2,0.5
-1,Leader,+3.1,0.5
-2,Route,-2.7,0.5
-2,Route boss,-0.6,0.5
-2,Mini-boss,+0.3,0.5
+1,Route,-3.0,0.5
+1,Route boss,-2.0,0.5
+1,Gym,-2.5,0.5
+1,Gym final,-1.3,0.5
+1,Leader,+3.9,0.5
+2,Route,-2.8,0.5
+2,Route boss,-0.3,0.5
+2,Mini-boss,+0.8,0.5
 2,Wild,-1.1,0.5
-2,Stage ev.,+0.9,0.5
+2,Stage ev.,+1.0,0.5
 2,Wild boss,+4.2,0.5
-2,Gym,-2.1,0.5
-2,Gym final,-0.7,0.5
+2,Gym,-2.2,0.5
+2,Gym final,-0.8,0.5
 2,Leader,+3.1,0.5
-3,Route,-1.8,0.5
-3,Route boss,+2.5,0.5
-3,Mini-boss,+1.6,0.5
-3,Wild,-2.0,0.5
-3,Stage ev.,+1.9,0.5
-3,Wild boss,+4.8,0.5
-3,Gym,-0.5,0.5
+3,Route,-1.9,0.5
+3,Route boss,+2.6,0.5
+3,Mini-boss,+1.9,0.5
+3,Wild,-2.2,0.5
+3,Stage ev.,+1.8,0.5
+3,Wild boss,+4.7,0.5
+3,Gym,-0.6,0.5
 3,Gym final,+1.5,0.5
-3,Leader,+3.2,0.5
-4,Gym,-0.6,0.5
-4,Gym final,+1.5,0.5
-4,Leader,+3.2,0.5
-5,Route,-2.8,0.5
-5,Route boss,+0.8,0.5
-5,Mini-boss,+1.0,0.5
-5,Wild,-1.4,0.5
+3,Leader,+3.1,0.5
+4,Gym,-0.7,0.5
+4,Gym final,+1.4,0.5
+4,Leader,+3.1,0.5
+5,Route,-3.0,0.5
+5,Route boss,+0.6,0.5
+5,Mini-boss,+2.0,0.5
+5,Wild,-1.6,0.5
 5,Stage ev.,+1.2,0.5
 5,Wild boss,+3.2,0.5
-5,Gym,-1.8,0.5
-5,Gym final,+0.1,0.5
-5,Leader,+2.4,0.5
-6,Route,-1.8,0.5
+5,Gym,-2.0,0.5
+5,Gym final,-0.1,0.5
+5,Leader,+2.2,0.5
+6,Route,-2.0,0.5
 6,Route boss,+1.7,0.5
-6,Mini-boss,+0.1,0.5
-6,Wild,-1.3,0.5
-6,Stage ev.,+1.2,0.5
-6,Wild boss,+4.3,0.5
+6,Mini-boss,+1.5,0.5
+6,Wild,-1.4,0.5
+6,Stage ev.,+1.3,0.5
+6,Wild boss,+4.4,0.5
 6,Gym,-1.9,0.5
-6,Gym final,+0.0,0.5
-6,Leader,+3.3,0.5
-7,Gym,-1.2,0.5
-7,Gym final,+0.2,0.5
-7,Leader,+3.3,0.5
+6,Gym final,-0.1,0.5
+6,Leader,+3.2,0.5
+7,Gym,-1.3,0.5
+7,Gym final,+0.1,0.5
+7,Leader,+3.2,0.5
 8,Route,-3.4,0.5
-8,Route boss,+0.6,0.5
-8,Mini-boss,+1.1,0.5
-8,Wild,-2.1,0.5
+8,Route boss,+0.4,0.5
+8,Mini-boss,+2.9,0.5
+8,Wild,-2.2,0.5
 8,Stage ev.,+1.2,0.5
 8,Wild boss,+4.3,0.5
 8,Gym,-1.5,0.5
@@ -60,4 +60,4 @@ round,column,target,tolerance
 9,Route,-2.7,0.5
 9,VR rival,+0.8,0.5
 9,E4,+2.2,0.5
-9,Champion,+3.6,0.5
+9,Champion,+3.7,0.5

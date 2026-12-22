@@ -61,7 +61,14 @@ class EndlessUberModelTest(unittest.TestCase):
             idx = self.model.round_of(self.g, count)
             k = self.g.knobs
             lv = self.model.apply_difficulty(self.g.tables.wild_boss[idx], cfg.difficulty, cfg.level_bonus)
-            cls = self.model.pc_roll_mon_class(idx, k["WILD_BOSS_RARITY_BUMP"], b, k["WILD_CLASS_ROUND_STEP"])
+            # PCRollBossClass: the class roll, then a campaign Master roll outside the
+            # round's PCBossMasterWidths cap becomes Ultra. The cap first mattered for
+            # these seeds when the bump rose to 128 (2026-12-22).
+            roll = b.randrange(256)
+            bonus = min(255, idx * k["WILD_CLASS_ROUND_STEP"] + k["WILD_BOSS_RARITY_BUMP"])
+            cls = self.model.spread_class(roll, bonus, self.model.WILD_CLASS_WIDTHS)
+            if cls == 4 and roll < 256 - self.g.tables.wild_boss_master_widths[idx]:
+                cls = 3
             want = self.model.select_from_tier_evolved(self.g, cfg, cls, lv, b)
             self.assertEqual(got.mons, [(want, lv)], count)
 

@@ -132,6 +132,11 @@ ELSE
 	dec a ; is it a trainer battle?
 	call nz, BoostExp ; if so, boost exp
 ENDC
+IF WILD_EXP_CUT_SHIFT
+	ldh a, [hIsInBattle]
+	dec a ; a wild battle (bosses included)?
+	call z, WildExpCut
+ENDC
 	; PRIZE_EXP_BOOST (d): PERMANENT (2026-09-02) - does NOT gate on
 	; BIT_WITCH_ACCEPTED. Once earned, applies to every kill for the rest of
 	; the run. Rebalanced from a flat 1.5x pass (BoostExp) to +10%, to match
@@ -545,6 +550,28 @@ BoostExp:
 	ldh [hQuotient + 2], a
 	ldh [hQuotient + 3], a
 	ret
+
+IF WILD_EXP_CUT_SHIFT
+; Wild battles pay EXP - EXP >> WILD_EXP_CUT_SHIFT (balance_constants.asm),
+; after BoostExp and before the Witch's +10%. Same 16-bit value as BoostExp
+; (hQuotient + 2/+3); it only shrinks, so nothing can wrap. Clobbers a, bc.
+WildExpCut:
+	ldh a, [hQuotient + 2]
+	ld b, a
+	ldh a, [hQuotient + 3]
+	ld c, a
+REPT WILD_EXP_CUT_SHIFT
+	srl b
+	rr c
+ENDR
+	ldh a, [hQuotient + 3]
+	sub c
+	ldh [hQuotient + 3], a
+	ldh a, [hQuotient + 2]
+	sbc b
+	ldh [hQuotient + 2], a
+	ret
+ENDC
 
 ; ============================================================
 ; WitchBoostExp10Percent

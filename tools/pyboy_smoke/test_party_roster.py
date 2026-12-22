@@ -202,10 +202,10 @@ class CurveBlockTest(unittest.TestCase):
         self.assertIn("| 4 | 7-8 | 5-6 | 43-47 | 51-57 |", rows)
 
     # The live curve (Curve G, 2026-10-10, with rounds 5-8 base lowered by 1 in the
-    # Plan K phase 3 rebalance, 2026-11-08, and round 2 at three mons since
-    # 2026-12-15). ROUNDS above is Curve F, kept as a
-    # fixed fixture for the formatting tests.
-    CURRENT = {1: (2, 13, 2), 2: (3, 17, 2), 3: (3, 22, 3), 4: (3, 27, 2),
+    # Plan K phase 3 rebalance, 2026-11-08, round 2 at three mons since
+    # 2026-12-15, round 1's ace 16 and round 4 at four mons since 2026-12-22).
+    # ROUNDS above is Curve F, kept as a fixed fixture for the formatting tests.
+    CURRENT = {1: (2, 13, 3), 2: (3, 17, 2), 3: (3, 22, 3), 4: (4, 25, 2),
                5: (4, 31, 2), 6: (4, 39, 2), 7: (5, 41, 2), 8: (6, 47, 2)}
 
     def test_block_tracks_the_constants(self):

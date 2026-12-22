@@ -232,6 +232,16 @@ no stat experience.
 | Hard | random | 0 | 1 | 1 | 2 |
 | Very Hard | random | 0 | 1 | 2 | 3 |
 
+From round 5 a wild area's boss also starts the battle with raised stats, and says it is "radiating power".
+"Best" means its Attack or its Special, whichever is higher, one stage up (x1.5); Speed is one stage up too
+where shown. Its level is unchanged.
+
+| Difficulty | R2 | R3 | R5 | R6 | R8 |
+|---|---|---|---|---|---|
+| Very Easy, Easy | - | - | - | - | - |
+| Normal | - | - | best | best | best |
+| Hard, Very Hard | - | - | best + Speed | best + Speed | best |
+
 **Trainer moves.** A trainer's Pokémon either uses a hand-picked set or rolls its moves. Hand-picked sets come from
 Pokémon Stadium rentals, Smogon guides, sets posted by named players, and Red Rogue's own. A move learned only from a TM
 waits for a level that depends on how strong the move is: 15, 22, 30 or 36 for the four strongest groups (Body Slam,
@@ -319,19 +329,21 @@ Ghost variants have Ghost as their second type.
 
 **Traded or high-level Pokémon never disobey you** (RULE).
 
-**Levels.** On Hard, each gym leader's best Pokémon is level 15, 21, 28, 31, 37, 45, 49 and 57 for your
-1st to 8th gym, whichever leader you face. They bring 2, 3, 3, 3, 4, 4, 5 and 6 Pokémon. The Elite Four's best Pokémon start at level 60 and the
+**Levels.** On Hard, each gym leader's best Pokémon is level 16, 21, 28, 31, 37, 45, 49 and 57 for your
+1st to 8th gym, whichever leader you face. They bring 2, 3, 3, 4, 4, 4, 5 and 6 Pokémon. Trainers on the
+way to the 1st gym are level 5 or 6 on Hard (the last one 7 or 8). The Elite Four's best Pokémon start at level 60 and the
 Champion's at 65. Other settings move these by the percentage above.
 
-**Wild areas.** A visit sends at most 9 wild Pokémon at you, plus 1 for every 4 battles you have won this
-run, up to 19. Every trainer standing in the area lowers that limit, whether you fight them or not: by 1
+**Wild areas.** A visit sends at most 10 wild Pokémon at you, plus 1 for every 4 battles you have won this
+run, up to 21. Every trainer standing in the area lowers that limit, whether you fight them or not: by 1
 with one badge, 2 with two to five, and 3 with six or more. Every wild area holds at least two trainers (a
 route trainer and the area's resident: the Channeler, the Gambler, the Super Nerd, the PokéManiac or the
 Cup Lass), plus
 the area's stage event. Beating trainers in a wild area does not move the run forward, so their EXP comes on
 top of the area's wild battles. On Hard, the wild-area boss is level 21, 27, 36, 44 and 55 in rounds 2, 3,
 5, 6 and 8. Your starter usually trails the wild boss by more levels than it trails the gym leader’s
-ace later in the same round.
+ace later in the same round. A wild-area boss is a common (Poké Ball class) Pokémon 27% of the time in
+round 2, falling to 8% by round 8.
 
 **The Cup Lass.** On Normal, Hard and Very Hard, in the wild areas on the way to the 3rd, 5th and 6th
 gyms, a Lass sometimes stands where the area's usual resident would: the Super Nerd or PokéManiac (1
@@ -408,7 +420,7 @@ this fight and leaves them on.
 | Several Pokémon fought | EXP split between them | Each gets the **full** amount | RULE |
 | EXP All | Key item | EXP Share option: every living party Pokémon gets 68.75% | RULE |
 | Traded Pokémon | x1.5 EXP | No bonus | RULE |
-| Wild battles | x1 | x1.5, same as trainers | RULE |
+| Wild battles | x1 | x1.3125 (trainer battles x1.5) | RULE |
 | Gaining several levels at once | Skipped moves in between | Learns every move along the way | FIX |
 | Two moves at the same level | Only the first was offered | All are offered | FIX |
 | HM moves | Could not be forgotten | Can be forgotten like any other move | RULE |
@@ -568,6 +580,10 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-22 | - | **Wild-area bosses from round 5 start with raised stats.** On Hard and Very Hard, the round 5 and 6 bosses start one stage up in Speed and in their higher attacking stat (Attack or Special), and the round 8 boss in its higher attacking stat. On Normal every boss from round 5 gets the attacking stat only. Easy and Very Easy are unchanged. Levels are unchanged. In 200 Hard fights each with the same teams, a computer player lost 13%, 12% and 24% to the round 5, 6 and 8 bosses (was 4%, 6% and 11%). **Bosses are also rarer:** a common (Poké Ball class) boss is now 27% in round 2 and 8% in round 8 (was 37% and 18%). The chance of a Master Ball class boss is unchanged. |
+| 2026-12-22 | - | **The 4th gym's leader has a fourth Pokémon:** levels 25, 27, 29 and 31 on Hard, up from three at 27, 29 and 31. The best one is still level 31. **The 1st gym's leader's best Pokémon is level 16**, up from 15 (levels 13 and 16). In 200 Hard fights against each team, the same computer player lost 63% to the new 4th gym leader (was 46%) and 80% to the new 1st (was 73%). Lower difficulties scale the levels down as usual. |
+| 2026-12-22 | - | **Trainers on the way to the 1st gym are level 5 or 6 on Hard**, up from 4 to 6 (the last one 7 or 8, up from 6 to 8). The top level is unchanged; only the lowest goes. |
+| 2026-12-22 | - | **Wild battles give 12.5% less EXP, and a wild area sends more of them before it calms:** at most 10 wild Pokémon a visit plus 1 for every 4 battles won, up to 21 (was 9 and 19). A wild battle now gives 1.3125 times the vanilla EXP (trainer battles stay at 1.5). Clearing an area gives about the same EXP as before, over more battles. A wild-area boss's EXP is cut the same way. |
 | 2026-12-21 | - | Hisuian Growlithe can use its first hand-picked set from level 12 instead of level 10 to match when it learns Bite. |
 | 2026-12-21 | [`697a2741`](https://github.com/JSsixtyfour/redrogue/commit/697a2741) | **Trainers stop rolling the weakest moves from level 30.** A trainer's Pokémon whose moves are rolled no longer picks moves like Tackle, Scratch, Tail Whip or Leer from level 30 (33 on Normal, 36 on Easy, 40 on Very Easy), unless it has nothing else for that slot. Hand-picked sets, and Pokémon that keep their four most recent level-up moves, are unchanged. |
 | 2026-12-20 | - | **Cynthia asks before she battles in wild areas.** She no longer walks up when you stand next to her: talk to her and she asks whether you want to battle. Say no and she stays to ask again. |

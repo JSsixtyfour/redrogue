@@ -180,7 +180,7 @@ class WildBudgetTest(HarnessTestCase):
         knobs = parse_rgbds_constants(REPO_ROOT / "constants/balance_constants.asm", rounds)
         knobs.update(rounds)
         self.assertEqual((knobs["WILD_BUDGET_BASE"], knobs["WILD_BUDGET_MAX"],
-                          knobs["WILD_BUDGET_DIVISOR"]), (9, 19, 4))
+                          knobs["WILD_BUDGET_DIVISOR"]), (10, 21, 4))
         events = parse_rgbds_constants(REPO_ROOT / "constants/ram_constants.asm", rounds)
         h.boot_fight2(seed=1)
         h.park_before_hijack()

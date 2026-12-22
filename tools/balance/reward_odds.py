@@ -30,10 +30,11 @@ CLASS_NAMES = ("Poke", "Great", "Ultra", "Master")
 TRAINER_KINDS = ("route", "route_final", "gym_trainer", "gym_final", "wild_trainer", "wild_trainer_final")
 
 
-def room_odds(luck: int, party: list[int]) -> dict[str, float]:
+def room_odds(luck: int, party: list[int], row: int | None = None) -> dict[str, float]:
     """One room, exactly: P(offer class) averaged over its 3 slots, P(at least one
-    Ultra or better), P(at least one Master), P(a trade offer)."""
-    roll = model.reward_class_odds(luck)
+    Ultra or better), P(at least one Master), P(a trade offer). row = the room's
+    reward_class_width_rows row (round - 1); None = the fixed tables."""
+    roll = model.reward_class_odds(luck, row=row)
     p_trade, trade = model.trade_offer_odds(party)
     slot1 = [p_trade * t + (1 - p_trade) * r for t, r in zip(trade, roll)]
     per_offer = [(a + 2 * b) / 3 for a, b in zip(slot1, roll)]
@@ -73,7 +74,7 @@ def table(g, cfg: model.Config, runs: int, seed: int) -> tuple[list[str], dict]:
     lucks: dict[int, list[int]] = {}
     for run in sims:
         for rnd, _, luck, party in run.rewards:
-            rows.setdefault(rnd, []).append(room_odds(luck, party))
+            rows.setdefault(rnd, []).append(room_odds(luck, party, min(max(rnd - 1, 0), len(model.REWARD_ROWS) - 1)))
             lucks.setdefault(rnd, []).append(luck)
     enemy = enemy_mix(g, sims)
     out = ["| Round | Rooms | Mean luck | Poke | Great | Ultra | Master | Ultra+ in room | Master in room "

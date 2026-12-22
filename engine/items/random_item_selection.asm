@@ -475,11 +475,10 @@ AllTMCheck::
     ret
 
 GymLeaderRandomItem::
-    ; The whole pokeball band of this round's row: a gym leader never gives a
-    ; pokeball class TM. Its width is the row's first cumulative entry.
-    call ItemClassWidthsForRound
-    inc hl
-    ld b, [hl]
+    ; A flat bonus, the Witch's item prize (balance_constants.asm). Until
+    ; 2026-12-22 it was this round's whole pokeball band, so a gym never gave a
+    ; pokeball class TM.
+    ld b, GYM_ITEM_RARITY_BONUS
     ld a, [wItemBonusRarity]
     add b
     ld [wItemBonusRarity], a

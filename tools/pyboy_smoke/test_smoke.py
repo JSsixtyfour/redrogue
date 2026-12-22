@@ -612,11 +612,12 @@ class AIPhaseZeroSmokeTest(HarnessTestCase):
             return "level" in observed
 
         # 70 base EXP x level 7 / 7 = 70; wild battles get the trainer x1.5
-        # when constants/balance_constants.asm says so.
-        wild_matches = parse_rgbds_constants(
-            REPO_ROOT / "constants/balance_constants.asm"
-        )["WILD_EXP_MATCHES_TRAINER"]
-        expected_gain = 105 if wild_matches else 70
+        # when constants/balance_constants.asm says so, then lose
+        # EXP >> WILD_EXP_CUT_SHIFT (WildExpCut, 2026-12-22): 105 -> 92.
+        exp_knobs = parse_rgbds_constants(REPO_ROOT / "constants/balance_constants.asm")
+        expected_gain = 105 if exp_knobs["WILD_EXP_MATCHES_TRAINER"] else 70
+        if exp_knobs.get("WILD_EXP_CUT_SHIFT", 0):
+            expected_gain -= expected_gain >> exp_knobs["WILD_EXP_CUT_SHIFT"]
 
         # Real award/level-up/learn-move paths. Only slot 5 earns EXP;
         # earlier ineligible and fainted slots and a trailing fainted slot

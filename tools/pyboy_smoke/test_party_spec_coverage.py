@@ -395,13 +395,15 @@ class PartySpecCoverageContractTest(unittest.TestCase):
         cut to placeholders on 2026-12-20. The LEVEL half of this check is
         retired (2026-09-28): curve D raised the leader levels on purpose
         (BALANCE_PHASE5_PLAN.md D). Team sizes are still held, except round 2's:
-        it gained a third mon on purpose (2026-12-15, L17/19/21), so it is pinned
-        to its own value below.
+        it gained a third mon on purpose (2026-12-15, L17/19/21), and round 4 a
+        fourth (2026-12-22, L25/27/29/31, BALANCE_ASSESSMENT_2026-12-22.md), so
+        those two are pinned to their own values below.
         """
+        deliberate = {2: (2, 3, 17, 2), 4: (3, 4, 25, 2)}
         for round_no, (mons, base, step) in GYM_CURVE.items():
             with self.subTest(round=round_no):
-                if round_no == 2:
-                    self.assertEqual((AUTHORED_GYM_SIZES[2], mons, base, step), (2, 3, 17, 2))
+                if round_no in deliberate:
+                    self.assertEqual((AUTHORED_GYM_SIZES[round_no], mons, base, step), deliberate[round_no])
                     continue
                 self.assertEqual(
                     AUTHORED_GYM_SIZES[round_no], mons,

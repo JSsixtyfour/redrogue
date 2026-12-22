@@ -98,7 +98,15 @@ WildBossArmAI:
 ; The round is AIResolveTier's: min((progress - 1) / ROUND_BATTLES, AI_MAX_ROUND),
 ; progress 0 staying round 0. Clobbers af, b, de, hl.
 WildBossAITier::
+	ld hl, BossAITierByRound
+	; fall through
+; WildBossRoundLookup: hl = a table laid out as BossAITierByRound (one row per
+; difficulty, one entry per round index); OUT: a = this battle's entry.
+; Clobbers af, b, de, hl.
+WildBossRoundLookup:
+	push hl
 	call GetRunProgress
+	pop hl
 	and a
 	jr z, .countReady
 	dec a
@@ -118,7 +126,6 @@ WildBossAITier::
 .roundInRange
 	ld e, a
 	ld d, 0
-	ld hl, BossAITierByRound
 	add hl, de
 	ld a, [wOptions2]
 	and DIFFICULTY_MASK
@@ -156,3 +163,122 @@ BossAITierByRound:
 	db B_NONE, B_NONE, 0,      0,      1,      2,      2,      3,      3      ; VERY HARD
 	assert @ - BossAITierByRound == (AI_MAX_ROUND + 1) * NUM_AI_DIFFICULTY_ROWS, \
 		"BossAITierByRound must have one row per difficulty and one entry per round"
+
+; ===========================================================================
+; WildBossApplyStatStage (2026-12-22). An armed wild-area boss (nonzero wAITier
+; in a wild battle, set by WildBossArmAI above) starts the battle with the stat
+; stages BossStatStageByRound gives its round and difficulty, then says so.
+; Farcalled from PrintBeginningBattleText right after "Wild X appeared!", so
+; LoadEnemyMonData has already reset the stat mods to 7 and copied the
+; unmodified stats. A stage is applied exactly as a stat-up move does in Gen 1:
+; the mod byte + 1 and the stat recomputed as unmodified x 15/10, capped at 999.
+; Measured (BALANCE_ASSESSMENT_2026-12-22.md, paired fights, HARD, bot player):
+; best stat +1 makes rounds 5/6/8 +6.5/+3.5/+12.5 pts of bot losses; best + Speed
+; +9.5/+5.0/+21.0; Speed alone ~0. Clobbers everything.
+; ===========================================================================
+DEF BOSS_STAGE_BEST  EQU 1 ; +1 to the higher of unmodified Attack and Special
+DEF BOSS_STAGE_SPEED EQU 2 ; +1 Speed
+WildBossApplyStatStage::
+	call WildBossStatStage
+	ret z
+	ld hl, .radiatingText
+	jp PrintText
+
+.radiatingText
+	text_ram wEnemyMonNick
+	text " is"
+	line "radiating power!"
+	prompt
+
+; The stages alone, no text (test_wild_boss_stat_stage calls it directly).
+; OUT: Z = nothing applied, NZ = at least one stage applied.
+WildBossStatStage::
+	ldh a, [hIsInBattle]
+	cp 1
+	jr nz, .none ; trainers never
+	ld a, [wAITier]
+	and a
+	ret z ; an ordinary wild mon, or an unarmed boss
+	ld hl, BossStatStageByRound
+	call WildBossRoundLookup
+	and a
+	ret z
+	push af
+	and BOSS_STAGE_BEST
+	jr z, .speed
+	; carry = unmodified Attack < unmodified Special (both big-endian)
+	ld a, [wEnemyMonUnmodifiedAttack + 1]
+	ld hl, wEnemyMonUnmodifiedSpecial + 1
+	sub [hl]
+	ld a, [wEnemyMonUnmodifiedAttack]
+	dec hl
+	sbc [hl]
+	ld c, 0 ; Attack
+	jr nc, .raiseBest
+	ld c, 3 ; Special
+.raiseBest
+	call .raise
+.speed
+	pop af
+	and BOSS_STAGE_SPEED
+	jr z, .applied
+	ld c, 2 ; Speed
+	call .raise
+.applied
+	ld a, 1
+	and a ; NZ
+	ret
+.none
+	xor a ; Z
+	ret
+
+; c = stat index (0 Attack, 1 Defense, 2 Speed, 3 Special). Clobbers af, bc, de, hl.
+.raise
+	ld b, 0
+	ld hl, wEnemyMonStatMods
+	add hl, bc
+	inc [hl] ; 7 -> 8: the mods were reset when the boss was loaded
+	ld hl, wEnemyMonUnmodifiedAttack
+	add hl, bc
+	add hl, bc
+	ld a, [hli]
+	ld e, [hl]
+	ld d, a
+	ld h, d
+	ld l, e
+	srl d
+	rr e
+	add hl, de ; unmodified x 3/2 = x 15/10, rounded down; at most 1498
+	ld a, l
+	sub LOW(MAX_STAT_VALUE + 1)
+	ld a, h
+	sbc HIGH(MAX_STAT_VALUE + 1)
+	jr c, .store
+	ld hl, MAX_STAT_VALUE
+.store
+	ld d, h
+	ld e, l
+	ld hl, wEnemyMonAttack
+	add hl, bc
+	add hl, bc
+	ld a, d
+	ld [hli], a
+	ld [hl], e
+	ret
+
+; Stage flags by round index, laid out as BossAITierByRound (wild areas at
+; indexes 1, 2, 4, 5, 7; the rest carry the ramp for Endless). Rounds 5-6
+; bosses (indexes 4-5) played nearly free (bot lost 4-6%), so they take the
+; most; round 8's (index 7) already plays hardest with its T2 AI, so it takes
+; less. Levels are unchanged, so the boss's gap rule still holds.
+DEF S_B  EQU BOSS_STAGE_BEST
+DEF S_BS EQU BOSS_STAGE_BEST | BOSS_STAGE_SPEED
+BossStatStageByRound:
+;	round: 0  1  2  3  4     5     6     7    8
+	db     0, 0, 0, 0, S_B,  S_B,  S_B,  S_B, S_B  ; NORMAL
+	db     0, 0, 0, 0, 0,    0,    0,    0,   0    ; EASY
+	db     0, 0, 0, 0, 0,    0,    0,    0,   0    ; VERY EASY
+	db     0, 0, 0, 0, S_BS, S_BS, S_BS, S_B, S_B  ; HARD
+	db     0, 0, 0, 0, S_BS, S_BS, S_BS, S_B, S_B  ; VERY HARD
+	assert @ - BossStatStageByRound == (AI_MAX_ROUND + 1) * NUM_AI_DIFFICULTY_ROWS, \
+		"BossStatStageByRound must have one row per difficulty and one entry per round"

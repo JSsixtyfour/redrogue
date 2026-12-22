@@ -125,7 +125,7 @@ SpriteSheetPointerTable:
 	overworld_sprite ClefairySprite, 12                   ; SPRITE_CLEFAIRY
 	overworld_sprite JigglypuffSprite, 12                 ; SPRITE_JIGGLYPUFF
 	overworld_sprite_stand_only MachokeSprite, 12         ; SPRITE_MACHOKE
-	overworld_sprite_stand_only MeowthSprite, 12          ; SPRITE_MEOWTH
+	overworld_sprite MeowthSprite, 12                     ; SPRITE_MEOWTH
 	overworld_sprite MrMimeSprite, 12          ; SPRITE_MR_MIME
 	overworld_sprite_stand_only NidoranMSprite, 12        ; SPRITE_NIDORAN_M
 	overworld_sprite_stand_only OddishSprite, 12          ; SPRITE_ODDISH
@@ -200,4 +200,8 @@ SpriteSheetPointerTable:
 	overworld_sprite ElectrodeSprite,            12 ; SPRITE_ELECTRODE
 	overworld_sprite GastlySprite,               12 ; SPRITE_GASTLY
 	overworld_sprite LugiaSprite,                12 ; SPRITE_LUGIA
+	overworld_sprite MagnemiteSprite,            12 ; SPRITE_MAGNEMITE
+	overworld_sprite MagnetonSprite,             12 ; SPRITE_MAGNETON
+	overworld_sprite ParasectSprite,             12 ; SPRITE_PARASECT
+	overworld_sprite JynxSprite,                 12 ; SPRITE_JYNX
 	assert_table_length NUM_SPRITES

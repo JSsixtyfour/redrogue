@@ -72,9 +72,9 @@ class WildExpParityTest(HarnessTestCase):
         self.assertEqual(traded, boosted(BASE_EXP * ENEMY_LEVEL // 7))
 
     def test_wild_exp_matches_knob(self) -> None:
-        knob = parse_rgbds_constants(
-            REPO_ROOT / "constants/balance_constants.asm"
-        )["WILD_EXP_MATCHES_TRAINER"]
+        knobs = parse_rgbds_constants(REPO_ROOT / "constants/balance_constants.asm")
+        knob = knobs["WILD_EXP_MATCHES_TRAINER"]
+        cut = knobs.get("WILD_EXP_CUT_SHIFT", 0)  # WildExpCut, wild battles only (2026-12-22)
         base = BASE_EXP * ENEMY_LEVEL // 7
 
         trainer = self.exp_for(TRAINER)
@@ -83,10 +83,10 @@ class WildExpParityTest(HarnessTestCase):
         wild = self.exp_for(WILD)
 
         self.assertEqual(trainer, boosted(base), "trainer EXP != formula x1.5")
-        if knob:
-            self.assertEqual(wild, trainer)
-        else:
-            self.assertEqual(wild, base)
+        want = trainer if knob else base
+        if cut:
+            want -= want >> cut
+        self.assertEqual(wild, want)
 
 
 if __name__ == "__main__":

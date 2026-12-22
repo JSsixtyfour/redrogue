@@ -28,6 +28,9 @@ PrintBeginningBattleText:
 	callfar DrawAllPokeballs
 	pop hl
 	call PrintText
+	; an armed wild-area boss starts with its stat stages (trainers and plain
+	; wild mons return at once); engine/battle/init_battle_variables.asm
+	farcall WildBossApplyStatStage
 	jr .done
 .playSFX
 	ld a, SFX_SILPH_SCOPE

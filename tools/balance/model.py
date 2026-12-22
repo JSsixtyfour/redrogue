@@ -308,6 +308,17 @@ WILD_CLASS_WIDTHS = [205, 205 + 38, 205 + 38 + 10]
 REWARD_WIDTHS = [POKEBALL_ODDS + 1, GREATBALL_ODDS + 1]
 STAGE_REWARD_WIDTHS = REWARD_WIDTHS + [255]
 REWARD_DOWN_WIDTHS = [256 - (GREATBALL_ODDS + 1), 256 - (POKEBALL_ODDS + 1)]
+# The round ramp (2026-12-22): RewardLadderRow picks the plain and stage tables from
+# reward_class_width_rows by run round (0-8); the starter (Oak's Lab) keeps the fixed
+# tables above, and so does the reverse cascade. row=None means the fixed tables.
+REWARD_ROWS = parse.reward_class_rows()
+
+
+def reward_widths(row: int | None, stage: bool) -> list[int]:
+    if row is None:
+        return STAGE_REWARD_WIDTHS if stage else REWARD_WIDTHS
+    poke, great = REWARD_ROWS[row]
+    return [poke, poke + great] + ([255] if stage else [])
 # The two `add 51`s in Random_Pokemon_Selection: the witch's PRIZE_RARITY_POKEMON and
 # the Fan Club's BRIDGE_EFFECT_REWARD_RARITY (literals there, pinned by the ROM test).
 WITCH_RARITY_BONUS = 51
@@ -335,20 +346,20 @@ def reward_luck(g: GameData, prize: bool = False, fan_club: bool = False, minibo
     return b
 
 
-def reward_class_for_roll(roll: int, luck: int, stage: bool = True) -> int:
+def reward_class_for_roll(roll: int, luck: int, stage: bool = True, row: int | None = None) -> int:
     """The class (1 pokeball .. 4 masterball) one reward roll gives at this luck."""
     if luck < 0:
         return 4 - spread_class(roll, -luck, REWARD_DOWN_WIDTHS)
     if stage and luck > 0:
-        return spread_class(roll, luck, STAGE_REWARD_WIDTHS)
-    return spread_class(roll, luck, REWARD_WIDTHS)
+        return spread_class(roll, luck, reward_widths(row, True))
+    return spread_class(roll, luck, reward_widths(row, False))
 
 
-def reward_class_odds(luck: int, stage: bool = True) -> list[float]:
+def reward_class_odds(luck: int, stage: bool = True, row: int | None = None) -> list[float]:
     """Exact P(class 1..4) for one reward roll, over all 256 rolls."""
     counts = [0] * 4
     for roll in range(256):
-        counts[reward_class_for_roll(roll, luck, stage) - 1] += 1
+        counts[reward_class_for_roll(roll, luck, stage, row) - 1] += 1
     return [c / 256 for c in counts]
 
 
@@ -377,12 +388,14 @@ def pc_roll_mon_class(round_idx: int, bump: int, rng: random.Random, step: int =
     return spread_class(rng.randrange(256), bonus, WILD_CLASS_WIDTHS)
 
 
-def roll_reward_mon(g: GameData, cfg: Config, level: int, rng: random.Random, luck: int = 0) -> str:
+def roll_reward_mon(g: GameData, cfg: Config, level: int, rng: random.Random, luck: int = 0,
+                    row: int | None = None) -> str:
     """Random_Pokemon_Selection on the stage-reward ladder: pokeball 128/256,
     greatball 102/256, ultraball 26/256 at luck 0, then RogueSelectFromTier. Used by the
     Oak's Lab starter balls and the stage reward offers; luck = reward_luck (the stage
-    reward's sources). One draw whatever the luck, the same draw as before luck existed."""
-    cls = reward_class_for_roll(rng.randrange(256), luck)
+    reward's sources). One draw whatever the luck, the same draw as before luck existed.
+    row = the round's reward_class_width_rows row (None = the starter's fixed tables)."""
+    cls = reward_class_for_roll(rng.randrange(256), luck, row=row)
     return select_from_tier_evolved(g, cfg, cls, level, rng)
 
 
@@ -1062,6 +1075,10 @@ def exp_for_ko(g: GameData, base_exp: int, level: int, trainer: bool, boost: boo
     e = base_exp * level // 7
     if boost and (trainer or g.knobs["WILD_EXP_MATCHES_TRAINER"]):
         e = min(e + e // 2, 0xFFFF)
+    # WildExpCut (experience.asm, 2026-12-22): wild battles lose e >> WILD_EXP_CUT_SHIFT
+    # after the boost and before the witch's +10%.
+    if not trainer and g.knobs.get("WILD_EXP_CUT_SHIFT", 0):
+        e -= e >> g.knobs["WILD_EXP_CUT_SHIFT"]
     # WitchBoostExp10Percent runs AFTER BoostExp, with integer division and
     # the same 16-bit saturation. This prize does not depend on trainer ID.
     if witch_boost:
@@ -1355,9 +1372,9 @@ class Simulator:
         if battle.trainer and battle.kind not in NO_COUNT_KINDS:
             self.count += 1
 
-    def join(self, level: int, luck: int = 0) -> None:
+    def join(self, level: int, luck: int = 0, row: int | None = None) -> None:
         if len(self.members) < 6:
-            sp = roll_reward_mon(self.g, self.cfg, level, self.rng, luck)
+            sp = roll_reward_mon(self.g, self.cfg, level, self.rng, luck, row)
             self.members.append(Member(level, len(self.run.battles), growth=self.g.species[sp].growth, species=sp))
 
     def join_reward(self, rnd: int, luck: int = 0) -> None:
@@ -1365,7 +1382,8 @@ class Simulator:
         lobby (its own clamp; no cap in Endless), plus the Endless bonus,
         capped at 100. luck = the stage reward room's reward_luck (0 for a gift)."""
         prog = self.p(self.g.knobs["ROUND_BATTLES"] * (rnd - 1) + 1)
-        self.join(min(MAX_LEVEL, reward_level(self.g, prog, bool(self.depth)) + self.cfg.level_bonus), luck)
+        self.join(min(MAX_LEVEL, reward_level(self.g, prog, bool(self.depth)) + self.cfg.level_bonus), luck,
+                  round_of(self.g, prog))
 
     def stage_reward_room(self, rnd: int, kind: str) -> int:
         """A stage's Reward Room (rogue_pokemon_randomized_batch): record its luck and the
@@ -1746,7 +1764,9 @@ def selfcheck(g: GameData, runs: int) -> list[str]:
     check("Pidgey base exp", pidgey, 55)
     check("EXP Pidgey L3 trainer", exp_for_ko(g, pidgey, 3, True), 34)
     wild = exp_for_ko(g, pidgey, 3, False)
-    check("EXP Pidgey L3 wild (knob)", wild, 34 if g.knobs["WILD_EXP_MATCHES_TRAINER"] else 23)
+    wild_want = 34 if g.knobs["WILD_EXP_MATCHES_TRAINER"] else 23
+    wild_want -= wild_want >> g.knobs.get("WILD_EXP_CUT_SHIFT", 0) if g.knobs.get("WILD_EXP_CUT_SHIFT", 0) else 0
+    check("EXP Pidgey L3 wild (knobs)", wild, wild_want)
     check("EXP All tier 0 base 55", exp_all_base(55, 0), 28)
     check("EXP All tier 3 base 55", exp_all_base(55, 3), 55)
     # Candidates on base 120, 6-mon party: a = 60 + 10 / 10; b = 120 / 30; c = 120 / 12.

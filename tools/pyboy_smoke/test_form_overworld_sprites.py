@@ -164,7 +164,13 @@ class FormOverworldSpritesTest(unittest.TestCase):
                                 ('GASTLY', 'SPRITE_GASTLY'),  # 2026-12-22
                                 ('LUGIA', 'SPRITE_LUGIA'),
                                 ('VOLTORB', 'SPRITE_VOLTORB'),  # Hisuian included
-                                ('ELECTRODE', 'SPRITE_ELECTRODE')]:
+                                ('ELECTRODE', 'SPRITE_ELECTRODE'),
+                                ('MEOWTH', 'SPRITE_MEOWTH'),  # 2026-12-22, Alolan and Galarian included
+                                ('MAGNEMITE', 'SPRITE_MAGNEMITE'),
+                                ('MAGNETON', 'SPRITE_MAGNETON'),  # Sandy Shocks included
+                                ('PARASECT', 'SPRITE_PARASECT'),
+                                ('MAGNEZONE', 'SPRITE_MAGNETON'),  # family share
+                                ('JYNX', 'SPRITE_JYNX')]:
             for bits in (0, FORM_1, FORM_1 | 0b00001000, 0b00000010, 0b00001000):
                 with self.subTest(species=species, follower_bits=bits):
                     out = self.follower_picture(species, bits)
@@ -268,7 +274,7 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('MANKEY', 0, 'SPRITE_GENERIC_MONGOOSE'),
             ('PRIMEAPE', 0, 'SPRITE_GENERIC_MONGOOSE'),
             ('ANNIHILAPE', 0, 'SPRITE_GENERIC_GHOST'),       # 2026-12-16 (was MONGOOSE)
-            ('MEOWTH', 0, 'SPRITE_GENERIC_MONGOOSE'),
+            ('MEOWTH', 0, 'SPRITE_MEOWTH'),                # own sheet 2026-12-22 (was MONGOOSE)
             ('ELECTABUZZ', 0, 'SPRITE_GENERIC_MONGOOSE'),
             ('ELECTIVIRE', 0, 'SPRITE_GENERIC_MONGOOSE'),
             ('ABRA', 0, 'SPRITE_MONSTER'),
@@ -300,8 +306,8 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('MAREEP', 0, 'SPRITE_GENERIC_QUAD'),
             ('FLAAFFY', 0, 'SPRITE_GENERIC_MONGOOSE'),
             ('AMPHAROS', 0, 'SPRITE_GENERIC_MONGOOSE'),
-            ('MEOWTH', 1, 'SPRITE_GENERIC_MONGOOSE'),
-            ('MEOWTH', 2, 'SPRITE_GENERIC_MONGOOSE'),
+            ('MEOWTH', 1, 'SPRITE_MEOWTH'),                # Alolan, own sheet 2026-12-22
+            ('MEOWTH', 2, 'SPRITE_MEOWTH'),                # Galarian
             ('PERSIAN', 2, 'SPRITE_GENERIC_MONGOOSE'),
             ('URSARING', 1, 'SPRITE_GENERIC_QUAD'),
             ('MEW', 0, 'SPRITE_MEW'),                # own sheet 2026-12-17 (was MONGOOSE)
@@ -339,10 +345,7 @@ class FormOverworldSpritesTest(unittest.TestCase):
         # Poke Ball and Chansey categories: bosses show the Poke Ball / Chansey,
         # followers show the Voltorb doll for the ball and Chansey for Chansey.
         cases = [
-            ('MAGNEMITE', 0, 'SPRITE_POKE_BALL', 'SPRITE_VOLTORB_DECO'),
-            ('MAGNETON', 0, 'SPRITE_POKE_BALL', 'SPRITE_VOLTORB_DECO'),
-            ('MAGNETON', 1, 'SPRITE_POKE_BALL', 'SPRITE_VOLTORB_DECO'),  # Sandy Shocks
-            ('MAGNEZONE', 0, 'SPRITE_POKE_BALL', 'SPRITE_VOLTORB_DECO'),
+            # The Magnemite line has its own sheets since 2026-12-22.
             ('BLISSEY', 0, 'SPRITE_CHANSEY', 'SPRITE_CHANSEY'),
         ]
         for species, form, boss, follower in cases:
