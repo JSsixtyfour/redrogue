@@ -162,7 +162,9 @@ class FormOverworldSpritesTest(unittest.TestCase):
                                 ('DIGLETT', 'SPRITE_DIGLETT'),  # 2026-12-20
                                 ('DUGTRIO', 'SPRITE_DUGTRIO'),
                                 ('GASTLY', 'SPRITE_GASTLY'),  # 2026-12-22
-                                ('LUGIA', 'SPRITE_LUGIA')]:
+                                ('LUGIA', 'SPRITE_LUGIA'),
+                                ('VOLTORB', 'SPRITE_VOLTORB'),  # Hisuian included
+                                ('ELECTRODE', 'SPRITE_ELECTRODE')]:
             for bits in (0, FORM_1, FORM_1 | 0b00001000, 0b00000010, 0b00001000):
                 with self.subTest(species=species, follower_bits=bits):
                     out = self.follower_picture(species, bits)
@@ -342,11 +344,6 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('MAGNETON', 1, 'SPRITE_POKE_BALL', 'SPRITE_VOLTORB_DECO'),  # Sandy Shocks
             ('MAGNEZONE', 0, 'SPRITE_POKE_BALL', 'SPRITE_VOLTORB_DECO'),
             ('BLISSEY', 0, 'SPRITE_CHANSEY', 'SPRITE_CHANSEY'),
-            # 2026-12-22: base Voltorb and Electrode have their own sheets; the
-            # Hisuian Voltorb's wooden ball keeps the category stand-ins.
-            ('VOLTORB', 0, 'SPRITE_VOLTORB', 'SPRITE_VOLTORB'),
-            ('ELECTRODE', 0, 'SPRITE_ELECTRODE', 'SPRITE_ELECTRODE'),
-            ('VOLTORB', 1, 'SPRITE_POKE_BALL', 'SPRITE_VOLTORB_DECO'),
         ]
         for species, form, boss, follower in cases:
             with self.subTest(species=species, form=form, path='boss'):

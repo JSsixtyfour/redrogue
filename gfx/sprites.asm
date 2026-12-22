@@ -399,10 +399,10 @@ DugtrioSprite:: ; no-flip walking sheet (2026-12-20), every form
 ; followers, bosses and optional encounters; every map Voltorb that poses as an
 ; item (Power Plant, Fuchsia, the facility's fake balls) names SPRITE_POKE_BALL
 ; in its object_event and never reaches the species lookup.
-VoltorbSprite:: ; full walking sheet (2026-12-22), base form only
+VoltorbSprite:: ; full walking sheet (2026-12-22), every form
 	INCBIN "gfx/sprites/voltorb.2bpp"
 	ASSERT @ - VoltorbSprite == 24 tiles
-ElectrodeSprite:: ; full walking sheet (2026-12-22), base form only
+ElectrodeSprite:: ; full walking sheet (2026-12-22), every form
 	INCBIN "gfx/sprites/electrode.2bpp"
 	ASSERT @ - ElectrodeSprite == 24 tiles
 GastlySprite:: ; full walking sheet (2026-12-22), every form (was SPRITE_GENERIC_GHOST)
