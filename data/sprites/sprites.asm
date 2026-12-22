@@ -196,4 +196,8 @@ SpriteSheetPointerTable:
 	overworld_sprite CynthiaSprite,              12 ; SPRITE_CYNTHIA
 	overworld_sprite DiglettSprite,              12 ; SPRITE_DIGLETT
 	overworld_sprite DugtrioSprite,              12 ; SPRITE_DUGTRIO
+	overworld_sprite VoltorbSprite,              12 ; SPRITE_VOLTORB
+	overworld_sprite ElectrodeSprite,            12 ; SPRITE_ELECTRODE
+	overworld_sprite GastlySprite,               12 ; SPRITE_GASTLY
+	overworld_sprite LugiaSprite,                12 ; SPRITE_LUGIA
 	assert_table_length NUM_SPRITES

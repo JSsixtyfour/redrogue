@@ -395,6 +395,22 @@ DiglettSprite:: ; full walking sheet (2026-12-20), every form
 DugtrioSprite:: ; no-flip walking sheet (2026-12-20), every form
 	INCBIN "gfx/sprites/dugtrio.2bpp"
 	ASSERT @ - DugtrioSprite == 24 tiles
+; Overworld morning batch (2026-12-22). Voltorb and Electrode use these only as
+; followers, bosses and optional encounters; every map Voltorb that poses as an
+; item (Power Plant, Fuchsia, the facility's fake balls) names SPRITE_POKE_BALL
+; in its object_event and never reaches the species lookup.
+VoltorbSprite:: ; full walking sheet (2026-12-22), base form only
+	INCBIN "gfx/sprites/voltorb.2bpp"
+	ASSERT @ - VoltorbSprite == 24 tiles
+ElectrodeSprite:: ; full walking sheet (2026-12-22), base form only
+	INCBIN "gfx/sprites/electrode.2bpp"
+	ASSERT @ - ElectrodeSprite == 24 tiles
+GastlySprite:: ; full walking sheet (2026-12-22), every form (was SPRITE_GENERIC_GHOST)
+	INCBIN "gfx/sprites/gastly.2bpp"
+	ASSERT @ - GastlySprite == 24 tiles
+LugiaSprite:: ; full walking sheet (2026-12-22), every form (was the bird category)
+	INCBIN "gfx/sprites/lugia.2bpp"
+	ASSERT @ - LugiaSprite == 24 tiles
 
 ; Character overworld sheets from Pokemon Crystal (2026-12-17). Pinned to $43 in
 ; layout.link. Reached only through SpriteSheetPointerTable, which carries BANK().

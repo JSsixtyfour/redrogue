@@ -904,6 +904,10 @@ PCGetDedicatedPokemonSprite::
 	db HYPNO, SPRITE_HYPNO         ; 2026-12-16
 	db LICKITUNG, SPRITE_LICKITUNG ; 2026-12-16
 	db LICKILICKY, SPRITE_LICKITUNG ; family share
+	; 2026-12-22. Base only: Hisuian Voltorb/Electrode keep the category. Map
+	; Voltorbs posing as items name SPRITE_POKE_BALL and never resolve here.
+	db VOLTORB, SPRITE_VOLTORB
+	db ELECTRODE, SPRITE_ELECTRODE
 	; Every form of these uses the base sheet (base lookups reach them too).
 .anyFormSprites
 	db RATTATA, SPRITE_RATTATA     ; 2026-11-30
@@ -923,11 +927,13 @@ PCGetDedicatedPokemonSprite::
 	db HAUNTER, SPRITE_HAUNTER     ; 2026-12-18 (native Ghost: never a ghost variant)
 	db DIGLETT, SPRITE_DIGLETT     ; 2026-12-20, Alolan and Wiglett included
 	db DUGTRIO, SPRITE_DUGTRIO     ; 2026-12-20, Alolan and Wugtrio included
+	db GASTLY, SPRITE_GASTLY       ; 2026-12-22 (was SPRITE_GENERIC_GHOST)
+	db LUGIA, SPRITE_LUGIA         ; 2026-12-22 (was the bird category)
 	; Chansey and Blissey reach SPRITE_CHANSEY through their own category.
-	; 2026-12-16: every native Ghost type without its own sheet (Gengar and Haunter have one).
+	; 2026-12-16: every native Ghost type without its own sheet (Gengar, Haunter
+	; and Gastly have one).
 	; Listed here because the category nybble is full, and fusions of them should
 	; keep the ghost like any other category sheet.
-	db GASTLY, SPRITE_GENERIC_GHOST
 	db MISDREAVUS, SPRITE_GENERIC_GHOST
 	db MISMAGIUS, SPRITE_GENERIC_GHOST
 	db ANNIHILAPE, SPRITE_GENERIC_GHOST

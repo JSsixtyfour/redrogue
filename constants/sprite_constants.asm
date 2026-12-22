@@ -180,6 +180,10 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_CYNTHIA                  ; $AA (2026-12-19) not placed on any map yet
 	const SPRITE_DIGLETT                  ; $AB (2026-12-20)
 	const SPRITE_DUGTRIO                  ; $AC (2026-12-20) no-flip (PrepareOAMNoFlip)
+	const SPRITE_VOLTORB                  ; $AD (2026-12-22) never on a map: map Voltorbs are balls
+	const SPRITE_ELECTRODE                ; $AE (2026-12-22)
+	const SPRITE_GASTLY                   ; $AF (2026-12-22)
+	const SPRITE_LUGIA                    ; $B0 (2026-12-22)
 DEF NUM_SPRITES EQU const_value - 1
 
 ; CGB OBJ palette of the follower's own battle color (custom_functions/
