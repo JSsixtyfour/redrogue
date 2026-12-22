@@ -13,13 +13,23 @@ make smoke TEST='*fight2*'
 python3 tools/pyboy_smoke/run_smoke.py --list
 ```
 
-The target builds `pokeblue_debug.gbc`, resolves current addresses from
-`pokeblue_debug.sym`, and runs the suite with Python's standard `unittest`
-machinery in parallel worker processes (`--jobs N`, default every CPU; about
-80 seconds for ~1000 tests on 6 cores). Modules are packed into batches using
-the previous run's timings (`builds/smoke_durations.json`). Passing batches
-print one line each; failures print their tracebacks (`--verbose` prints
-everything).
+The target builds `pokeblue_debug.gbc` and `pokered.gbc`, resolves current
+addresses from `pokeblue_debug.sym`, and runs the suite with Python's standard
+`unittest` machinery in parallel worker processes (`--jobs N`, default every
+CPU; about 3 minutes for ~3300 tests on 6 cores). Modules are packed into
+batches using the previous run's timings (`builds/smoke_durations.json`).
+Passing batches print one line each; failures print their tracebacks
+(`--verbose` prints everything).
+
+`make smoke` does not run from `/mnt/c`. `tools/smoke_mirror.py` first syncs the
+tree (tracked and untracked files, uncommitted edits included, plus the built
+ROMs, graphics and tools) into `~/.cache/redrogue_smoke/` on WSL's own
+filesystem and runs there: every file access on `/mnt/c` crosses WSL's bridge
+to Windows, and the full suite took 337 s in place against 177 s from the copy
+(measured 2026-12-22). A sync with nothing changed takes about 3 s; the first
+one copies everything (~50 s). Artifacts the run writes are copied back to
+`tools/pyboy_smoke/artifacts/`. `REDROGUE_SMOKE_MIRROR=0 make smoke` runs in
+place. Calling `run_smoke.py` directly also runs in place.
 
 Every test runs under a hang watchdog (`--test-timeout`, default 180 s). A test
 that hangs dumps its Python stack, is reported as `TIMEOUT`, and the rest of

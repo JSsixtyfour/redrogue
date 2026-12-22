@@ -57,7 +57,10 @@ class ParalyzeEffectTest(unittest.TestCase):
         h.write8("hWhoseTurn", 0)
         h.write8("wPlayerMoveNum", self.thunder_wave)
         h.write8("wPlayerMoveType", ELECTRIC)
-        # X Accuracy makes MoveHitTest deterministic (Gen 1 "100%" moves miss 1/256).
+        # X Accuracy makes MoveHitTest deterministic without depending on the
+        # move's listed accuracy or on whatever accuracy/evasion stages the probe
+        # state holds. (No 1/256 miss here: a hit roll at or below the threshold
+        # lands, so a 100% move at neutral stages always hits.)
         h.write8("wPlayerBattleStatus2", USING_X_ACCURACY_MASK)
         h.write8("wEnemyBattleStatus2", 0)  # no Substitute
         h.write8("wEnemyMonStatus", 0)

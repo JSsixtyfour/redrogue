@@ -13,7 +13,7 @@ pushed. The worktree is reset to the commit each night; do not work in it.
 Suites (all by default, in this order):
 
     build      make all three ROMs
-    smoke      run_smoke.py (the whole PyBoy suite)
+    smoke      run_smoke.py (the whole PyBoy suite), from a WSL-native copy (tools/smoke_mirror.py)
     audit      make audit (static analyzers, source-only tests)
     lobby      run_autoplay: Debug 2 seeds 1-24, with branching
     newgame    run_autoplay: new-game seeds 1-16, 2 runs, --vary, save checks, coverage map
@@ -95,7 +95,7 @@ DIRECTED_TESTS = [
 # name -> (command, timeout in seconds, summary files to keep)
 SUITES = {
     "build": (["make", "-j6", "pokered.gbc", "pokeblue_debug.gbc"], 1800, []),
-    "smoke": (["python3", str(SMOKE_DIR / "run_smoke.py")], 1800, []),
+    "smoke": (["python3", "tools/smoke_mirror.py"], 1800, []),
     "audit": (["make", "audit"], 2400, []),
     "lobby": (["python3", str(SMOKE_DIR / "run_autoplay.py"), "--seeds", "1-24", "--jobs", "6",
                "--branches", "4", "--snapshots", "2"], 5400, ["autoplay_summary.json"]),

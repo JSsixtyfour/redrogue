@@ -138,8 +138,11 @@ compare: $(roms) $(patches)
 tools:
 	$(MAKE) -C tools/
 
-smoke: pokeblue_debug.gbc
-	python3 tools/pyboy_smoke/run_smoke.py $(if $(TEST),--test '$(TEST)')
+# Runs from a synced copy on WSL's own filesystem, ~1.7x faster than /mnt/c
+# (tools/smoke_mirror.py). REDROGUE_SMOKE_MIRROR=0 runs in place. Several tests
+# also check the Red ROM, so it is built too.
+smoke: pokered.gbc pokeblue_debug.gbc
+	python3 tools/smoke_mirror.py $(if $(TEST),--test '$(TEST)')
 
 # The composer's music test kit (tools/music_kit, MUSIC_TEST_KIT_PLAN.md). Needs
 # WSL interop (powershell.exe). The kit rebuilds the debug ROM (FIGHT 2); both

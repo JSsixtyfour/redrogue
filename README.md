@@ -327,7 +327,7 @@ progression checks does not establish every item effect or Endless lifecycle.
 
 | Target | What it checks |
 | --- | --- |
-| `make smoke` | PyBoy smoke suite against `pokeblue_debug.gbc`. `make smoke TEST='*pattern*'` runs a subset; `python3 tools/pyboy_smoke/run_smoke.py --list` lists test IDs. See [tools/pyboy_smoke/README.md](tools/pyboy_smoke/README.md). |
+| `make smoke` | PyBoy smoke suite against `pokeblue_debug.gbc` (and `pokered.gbc`), run from a synced copy on WSL's own filesystem, about twice as fast as running on `/mnt/c` (`tools/smoke_mirror.py`; `REDROGUE_SMOKE_MIRROR=0` runs in place). `make smoke TEST='*pattern*'` runs a subset; `python3 tools/pyboy_smoke/run_smoke.py --list` lists test IDs. See [tools/pyboy_smoke/README.md](tools/pyboy_smoke/README.md). |
 | `make audit` | Static bank/call/clobber, stack, SRAM, and text-trap analyzers over both ROMs. `INFO=1` shows info-level findings; triage lives in `tools/static_audit/allowlist.txt`. |
 | `make space` | Free bytes per bank (total and largest gap, min across both ROMs) with deltas since the last run, plus which labels changed bank or shifted (`tools/sym_diff.py`). `SPACE_ARGS='--all'` shows every bank; `SPACE_ARGS='--min-free ROM0=64'` enforces a floor. |
 | `make audits_long` | The slower standalone regression guards registered in `tools/pyboy_smoke/audits.json` (about 5 minutes). `AUDITS='*cave*'` narrows the set; `run_audits.py --list` shows what each guards. |
