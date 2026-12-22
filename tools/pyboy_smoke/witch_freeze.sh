@@ -40,11 +40,11 @@ fi
 
 # Test code may move on while the game stays frozen. Copy it, and say which.
 cp "$live"/tools/pyboy_smoke/*.py "$live"/tools/pyboy_smoke/*.json "$tree/tools/pyboy_smoke/"
-(cd "$tree" && sha256sum pokered.gbc pokeblue.gbc pokeblue_debug.gbc) > "$tree/ROM_SHA256"
+(cd "$tree" && sha256sum pokered.gbc pokeblue_debug.gbc) > "$tree/ROM_SHA256"
 (cd "$live/tools/pyboy_smoke" && cat witch_*.py 2>/dev/null | sha256sum | cut -c1-12) > "$tree/TESTCODE_HASH"
 
 # Refuse to hand back a tree whose ROMs are not the archived ones.
-for rom in pokered pokeblue pokeblue_debug; do
+for rom in pokered pokeblue_debug; do
   want=$(grep "$rom.gbc" "$evidence/SHA256SUMS" | cut -d' ' -f1)
   have=$(grep " $rom.gbc" "$tree/ROM_SHA256" | cut -d' ' -f1)
   [ "$want" = "$have" ] || { echo "HASH MISMATCH $rom: $want vs $have"; exit 2; }

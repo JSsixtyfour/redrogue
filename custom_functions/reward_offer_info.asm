@@ -405,6 +405,9 @@ PrintRewardOfferDVs::
 	hlcoord 2, 11
 	ld de, RewardInfoStatLabels
 	call PlaceString
+	hlcoord 7, 10
+	ld de, RewardInfoColumnHeader
+	call PlaceString
 	pop af
 	ldh [hUILayoutFlags], a
 	pop de ; d = Spd/Spc, e = Atk/Def
@@ -463,3 +466,8 @@ RewardInfoStatLabels:
 	next "DEF"
 	next "SPD"
 	next "SPC@"
+
+; Row 10 heads the two columns: DV at cols 7-8, BASE STAT at cols 10-18 (col 19
+; is the page border, so "BASE STATS" would not fit).
+RewardInfoColumnHeader:
+	db "DV BASE STAT@"

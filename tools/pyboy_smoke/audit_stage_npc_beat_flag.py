@@ -86,7 +86,7 @@ def threshold(script_rel, npc_base):
 
 def main() -> int:
     failures = []
-    for rom_name in ("pokered", "pokeblue"):
+    for rom_name in ("pokered",):
         if not (REPO_ROOT / (rom_name + ".gbc")).exists():
             continue
         rom, addrs = load(rom_name)

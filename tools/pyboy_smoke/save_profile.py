@@ -118,7 +118,7 @@ def main():
         parser.error("trials must be positive and phase-step must be nonnegative")
     identity = {name: {suffix: hashlib.sha256((ROOT / f"{name}.{suffix}").read_bytes()).hexdigest()
                        for suffix in ("gbc", "sym", "map")}
-                for name in ("pokered", "pokeblue", "pokeblue_debug")}
+                for name in ("pokered", "pokeblue_debug")}
     storage = {}
     for name in identity:
         map_text = (ROOT / f"{name}.map").read_text()

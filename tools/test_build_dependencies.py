@@ -35,10 +35,10 @@ class BuildDependenciesTest(unittest.TestCase):
         self.write("asset.bin", "asset")
         self.make("-n")  # GNU make generates included depfiles even with -n.
         for source in SOURCES:
-            for suffix in ("red", "blue", "blue_debug", "red_vc", "blue_vc"):
+            for suffix in ("red", "blue_debug", "red_vc"):
                 self.write(f"{source}_{suffix}.o", "object")
         self.write("rgbdscheck.o", "object")
-        for rom in ("pokered", "pokeblue", "pokeblue_debug"):
+        for rom in ("pokered", "pokeblue_debug"):
             self.write(rom + ".gbc", "ROM")
         # A no-op must not invoke Git or date just to compute build identity.
         self.write("bin/git", '#!/bin/sh\necho git >> metadata_calls\necho fixture\n')
@@ -121,15 +121,23 @@ class BuildDependenciesTest(unittest.TestCase):
 
     def test_all_variants_share_one_metadata_snapshot(self):
         output = self.make("-n", "all_roms", "-W", "buildid.asm")
-        self.assertIn("-o pokeblue_buildid.o", output)
+        self.assertIn("-o pokered_buildid.o", output)
+        self.assertIn("-o pokeblue_debug_buildid.o", output)
         self.assertEqual((self.root / "metadata_calls").read_text().splitlines(),
                          ["date", "git", "git"])
-        self.assertEqual(output.count("BUILD_DATE_TEXT=2026-10-22 12:34"), 3)
-        self.assertEqual(output.count("BUILD_ID_TEXT=fixture"), 3)
+        self.assertEqual(output.count("BUILD_DATE_TEXT=2026-10-22 12:34"), 2)
+        self.assertEqual(output.count("BUILD_ID_TEXT=fixture"), 2)
 
     def test_tidy_removes_cached_dependencies(self):
         self.make("tidy")
         self.assertEqual(self.cache_times(), {})
+
+    def test_tidy_removes_retired_blue_outputs(self):
+        retired = ("pokeblue.gbc", "pokeblue.sym", "pokeblue.map", "main_blue.o", "main_blue_vc.o")
+        for name in retired:
+            self.write(name, "old")
+        self.make("tidy")
+        self.assertEqual([name for name in retired if (self.root / name).exists()], [])
 
     def test_release_skip_forwards_flag_with_other_release_arguments(self):
         output = self.make("-n", "release-skip", "RELEASE_ARGS=--dry-run")
@@ -140,19 +148,22 @@ class BuildDependenciesTest(unittest.TestCase):
         self.assertIn("python3 tools/release.py", output)
         self.assertNotIn("--skip-prompts", output)
 
-    def test_release_audit_does_not_build_or_scan_regular_blue(self):
-        (self.root / "pokeblue.gbc").unlink()
-        output = self.make("-n", "audit", "AUDIT_ROMS=pokered pokeblue_debug")
+    def test_audit_covers_red_and_debug_only(self):
+        output = self.make("-n", "audit")
         self.assertIn("run_all.py --rom pokered --rom pokeblue_debug", output)
         self.assertNotIn("-o pokeblue.gbc", output)
         self.assertNotIn("--rom pokeblue ", output)
         self.assertIn("run_smoke.py --source-only", output)
 
-    def test_full_audit_still_builds_and_scans_regular_blue(self):
-        (self.root / "pokeblue.gbc").unlink()
-        output = self.make("-n", "audit")
-        self.assertIn("-o pokeblue.gbc", output)
-        self.assertIn("run_all.py --rom pokered --rom pokeblue --rom pokeblue_debug", output)
+    def test_release_audit_selection_still_matches(self):
+        output = self.make("-n", "audit", "AUDIT_ROMS=pokered pokeblue_debug")
+        self.assertIn("run_all.py --rom pokered --rom pokeblue_debug", output)
+
+    def test_regular_blue_is_no_longer_a_target(self):
+        result = subprocess.run(["make", "-n", "pokeblue.gbc"], cwd=self.root,
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("pokeblue.gbc is retired", result.stderr)
 
 
 if __name__ == "__main__":

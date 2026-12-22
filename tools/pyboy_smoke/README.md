@@ -485,9 +485,9 @@ make compare_builds COMPARE_ARGS='--seeds 1-24 --runs 2 --vary'
   comes out (`benchmark_policies.choose_matchup_switch`). `--player merit`
   takes the offers on merit only. Sweep the same seeds with `basic` (the
   default) and `strong` to tell "too hard" from "the bot plays badly".
-- `--rom pokeblue|pokered` (needs `--new-game`): plays a release build;
-  artifacts get a `_pokeblue` / `_pokered` suffix. `compare_builds.py` plays the
-  same seeds on all three builds and flags failures or anomalies only one
+- `--rom pokered` (needs `--new-game`): plays the release build;
+  artifacts get a `_pokered` suffix. `compare_builds.py` plays the
+  same seeds on both builds and flags failures or anomalies only one
   build hits. Runs on different builds always part ways in a battle sooner or
   later (VBlank's `Random` can interrupt a main-code draw at a different
   instruction per build), so a split alone is not a finding.
@@ -497,7 +497,7 @@ make compare_builds COMPARE_ARGS='--seeds 1-24 --runs 2 --vary'
 `nightly.py` (`make nightly`) tests one commit, default `master`, with every
 long-running check. It runs in its own worktree (`../redrogue_nightly`, reset
 to the commit each night) so another session's half-made edit in the shared
-tree is never tested. It builds the three ROMs and runs these suites:
+tree is never tested. It builds both ROMs and runs these suites:
 - smoke and `make audit`
 - a 24-seed Debug 2 sweep with branching
 - a 16-seed varied new-game sweep with save checks and the coverage map

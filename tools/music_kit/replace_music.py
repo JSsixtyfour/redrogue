@@ -12,7 +12,7 @@ new songs; this is its counterpart for updates. Steps:
      result is the same song the composer heard, line for line, ignoring
      comments and the Music_KitPreview label, and stops if it is not
   2. keeps the smaller of that and song_optimize.py's lossless rewrite
-  3. writes the file, builds all three ROMs, and checks the section stayed in
+  3. writes the file, builds both ROMs, and checks the section stayed in
      its bank in every map. Sections pinned after it in the same bank may shift
      by the size change (listed); any section that changes bank is a failure
   4. if the song was optimized, proves the rewrite plays the same music: builds a
@@ -86,7 +86,7 @@ def main():
         die("no SECTION %r in audio.asm; is %s a new song? Use make import_music" % (section, name))
     maps = [m for m in im.MAPS if os.path.exists(m)]
     if len(maps) != len(im.MAPS):
-        die("need all three maps (make red blue blue_debug): missing %s" % [m for m in im.MAPS if m not in maps])
+        die("need both maps (make red blue_debug): missing %s" % [m for m in im.MAPS if m not in maps])
     before = {m: song_placement.placements(m) for m in maps}
     for m in maps:
         if section not in before[m]:
@@ -117,7 +117,7 @@ def main():
         f.write(text)
     try:
         print("replace_music: building all ROMs")
-        p = subprocess.run(["make", "pokered.gbc", "pokeblue.gbc", "pokeblue_debug.gbc"], text=True, capture_output=True)
+        p = subprocess.run(["make", "pokered.gbc", "pokeblue_debug.gbc"], text=True, capture_output=True)
         if p.returncode:
             raise RuntimeError(p.stdout[-3000:] + p.stderr[-3000:])
         for m in maps:
@@ -148,9 +148,9 @@ def main():
     except BaseException as e:
         with open(song_rel, "w", newline="\n") as f:
             f.write(old_text)
-        die("replace failed, %s restored (rebuild with make red blue blue_debug):\n%s" % (song_rel, e))
+        die("replace failed, %s restored (rebuild with make red blue_debug):\n%s" % (song_rel, e))
 
-    print("replace_music: done. %s %d -> %d B; section stayed in its bank in all three ROMs." % (label, old_size, size))
+    print("replace_music: done. %s %d -> %d B; section stayed in its bank in both ROMs." % (label, old_size, size))
     print("  ROM_BIBLE.md: measure the bank's free space with `make space` (or the map's EMPTY line) and")
     print("  write the dated entry; then: make smoke TEST='*crysaudio*' / '*battle_music*' / '*debug_sound_test*'")
 

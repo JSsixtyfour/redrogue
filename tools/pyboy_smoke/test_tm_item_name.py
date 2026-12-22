@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class TMItemNameTest(unittest.TestCase):
     def test_selection_resets_name_type_in_all_roms(self):
-        for variant in ("pokered", "pokeblue", "pokeblue_debug"):
+        for variant in ("pokered", "pokeblue_debug"):
             symbols = SymbolTable(ROOT / f"{variant}.sym")
             rom = bytearray((ROOT / f"{variant}.gbc").read_bytes())
             rom[0x143] = 0  # DMG fixture, as in the shared harness.

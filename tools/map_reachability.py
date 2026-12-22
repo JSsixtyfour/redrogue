@@ -31,7 +31,7 @@ Each map lands in one tier:
            the generous closure above: no code sends you there.
   none   - not mentioned anywhere outside the fixed tables.
 
-Usage: tools/map_reachability.py [--sym pokeblue.sym] [--markdown]
+Usage: tools/map_reachability.py [--sym pokered.sym] [--markdown]
 """
 import argparse
 import re
@@ -176,7 +176,7 @@ def sym_bytes(sym_path, labels):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sym", default="pokeblue.sym")
+    ap.add_argument("--sym", default="pokered.sym")
     ap.add_argument("--markdown", action="store_true")
     args = ap.parse_args()
     consts = map_constants()

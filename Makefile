@@ -1,13 +1,12 @@
+# The release Red ROM and the Debug ROM (built with _BLUE _DEBUG) are the only
+# builds. Release Blue was retired on 2026-12-22; retired_blue lists its old
+# outputs so `make tidy` still removes them from existing trees.
 roms := \
 	pokered.gbc \
-	pokeblue.gbc \
 	pokeblue_debug.gbc
-# Everyday builds need only the release Red ROM and the Debug ROM.
-# Keep roms complete for cleanup, comparisons, and full-variant verification.
-default_roms := pokered.gbc pokeblue_debug.gbc
+default_roms := $(roms)
 patches := \
-	pokered.patch \
-	pokeblue.patch
+	pokered.patch
 
 rom_obj := \
 	audio.o \
@@ -21,14 +20,15 @@ rom_obj := \
 	gfx/tilesets.o
 
 pokered_obj        := $(rom_obj:.o=_red.o)
-pokeblue_obj       := $(rom_obj:.o=_blue.o)
 pokeblue_debug_obj := $(rom_obj:.o=_blue_debug.o)
 # Optional workbench: only main.asm differs; keep its object and ROM separate
 # so building this can never leave the tuner in an ordinary debug build.
 pokeblue_debug_ball_colors_obj := $(subst main_blue_debug.o,main_blue_debug_ball_colors.o,$(pokeblue_debug_obj))
 optional_roms := pokeblue_debug_ball_colors.gbc
 pokered_vc_obj     := $(rom_obj:.o=_red_vc.o)
-pokeblue_vc_obj    := $(rom_obj:.o=_blue_vc.o)
+retired_blue := pokeblue.gbc pokeblue.sym pokeblue.map pokeblue_buildid.o \
+	pokeblue.patch pokeblue_vc.gbc pokeblue_vc.sym pokeblue_vc.map pokeblue_vc_buildid.o \
+	vc/pokeblue.constants.sym $(rom_obj:.o=_blue.o) $(rom_obj:.o=_blue_vc.o)
 
 
 ### Build tools
@@ -61,13 +61,11 @@ RGBGFXFLAGS  ?= -Weverything
 	all \
 	all_roms \
 	red \
-	blue \
 	debug \
 	blue_debug \
 	ball_colors \
 	test_ball_colors \
 	red_vc \
-	blue_vc \
 	clean \
 	tidy \
 	compare \
@@ -96,14 +94,12 @@ RGBGFXFLAGS  ?= -Weverything
 all: $(default_roms)
 all_roms: $(roms)
 red:        pokered.gbc
-blue:       pokeblue.gbc
 debug:      pokeblue_debug.gbc
 blue_debug: pokeblue_debug.gbc
 ball_colors: pokeblue_debug_ball_colors.gbc
 test_ball_colors: pokeblue_debug_ball_colors.gbc
 	REDROGUE_BALL_COLORS_ROM=pokeblue_debug_ball_colors python3 tools/pyboy_smoke/test_debug_ball_colors.py
 red_vc:     pokered.patch
-blue_vc:    pokeblue.patch
 
 clean: tidy
 	find gfx \
@@ -125,10 +121,9 @@ tidy:
 	      $(patches:.patch=_vc.map) \
 	      $(patches:%.patch=vc/%.constants.sym) \
 	      $(pokered_obj) \
-	      $(pokeblue_obj) \
 	      $(pokered_vc_obj) \
-	      $(pokeblue_vc_obj) \
 	      $(pokeblue_debug_obj) \
+	      $(retired_blue) \
 	      $(roms:.gbc=_buildid.o) \
 	      $(optional_roms) $(optional_roms:.gbc=.sym) $(optional_roms:.gbc=.map) \
 	      $(optional_roms:.gbc=_buildid.o) main_blue_debug_ball_colors.o \
@@ -147,19 +142,19 @@ smoke: pokeblue_debug.gbc
 	python3 tools/pyboy_smoke/run_smoke.py $(if $(TEST),--test '$(TEST)')
 
 # The composer's music test kit (tools/music_kit, MUSIC_TEST_KIT_PLAN.md). Needs
-# WSL interop (powershell.exe). The kit rebuilds the debug ROM (FIGHT 2); the
-# other two maps feed the import budget.
-music_kit: pokered.gbc pokeblue.gbc pokeblue_debug.gbc
+# WSL interop (powershell.exe). The kit rebuilds the debug ROM (FIGHT 2); both
+# maps feed the import budget.
+music_kit: pokered.gbc pokeblue_debug.gbc
 	python3 tools/music_kit/make_music_kit.py
 
 # Import the composer's finished song: make import_music MID=song.mid NAME=SongName
 # (or ASM=song.asm for a native Crystal-format song)
-import_music: pokered.gbc pokeblue.gbc pokeblue_debug.gbc
+import_music: pokered.gbc pokeblue_debug.gbc
 	python3 tools/music_kit/import_music.py '$(or $(MID),$(ASM))' '$(NAME)'
 
 # Replace an imported song with a new version in place (same id, label, pinned section):
 # make replace_music MID=song.mid NAME=SongName [KIT_ASM=bundle/converted-song.asm]
-replace_music: pokered.gbc pokeblue.gbc pokeblue_debug.gbc
+replace_music: pokered.gbc pokeblue_debug.gbc
 	python3 tools/music_kit/replace_music.py '$(or $(MID),$(ASM))' '$(NAME)' '$(KIT_ASM)'
 
 integration: pokeblue_debug.gbc
@@ -202,14 +197,13 @@ save_converter:
 	$(if $(SAVE_FIXTURES),RR_SAVE_FIXTURES=$(SAVE_FIXTURES)) node --test tools/save_compat/converter/test_engine.js
 
 # Static audits (bank/call/clobber, stack, SRAM, text traps) against the built
-# .sym/.map of all three ROMs. Fails on any bug-level finding not triaged into
+# .sym/.map of both ROMs. Fails on any bug-level finding not triaged into
 # tools/static_audit/allowlist.txt. INFO=1 also prints info-level findings.
 # Also fails when data/trainers/band_pools.asm is not what PARTY_ROSTER.md generates,
 # and runs the slow source-only test modules that `make smoke` skips
 # (SOURCE_ONLY_MODULES in tools/pyboy_smoke/run_smoke.py).
 # Also fails when tools/corpus/moveset_catalog.tsv breaks a set rule, drops a
 # coverage cell, or no longer matches movesets.asm (tools/catalog_audit.py).
-# Releases select Red + Debug; plain make audit retains full three-ROM coverage.
 AUDIT_ROMS ?= $(roms:.gbc=)
 audit: $(addsuffix .gbc,$(AUDIT_ROMS))
 	python3 tools/gen_party_roster.py --check
@@ -225,12 +219,12 @@ audit: $(addsuffix .gbc,$(AUDIT_ROMS))
 	python3 tools/static_audit/run_all.py $(foreach rom,$(AUDIT_ROMS),--rom $(rom)) $(if $(INFO),--info)
 	python3 tools/pyboy_smoke/run_smoke.py --source-only
 
-# Per-bank free space (total and largest gap, min across all three ROMs) and what moved,
+# Per-bank free space (total and largest gap, min across both ROMs) and what moved,
 # both relative to the previous `make space` run. SPACE_ARGS passes extra flags, e.g.
 # SPACE_ARGS='--all' or SPACE_ARGS='--min-free ROM0=64'.
-space: pokered.gbc pokeblue.gbc pokeblue_debug.gbc
+space: pokered.gbc pokeblue_debug.gbc
 	@mkdir -p $(BUILD_DIR)
-	python3 tools/space_report.py pokered.map pokeblue.map pokeblue_debug.map \
+	python3 tools/space_report.py pokered.map pokeblue_debug.map \
 		--compare $(BUILD_DIR)/space_last.json --save $(BUILD_DIR)/space_last.json $(SPACE_ARGS)
 	python3 tools/sym_diff.py $(BUILD_DIR)/space_last_debug.sym pokeblue_debug.sym
 	cp pokeblue_debug.sym $(BUILD_DIR)/space_last_debug.sym
@@ -252,10 +246,10 @@ ai_benchmark: pokeblue_debug.gbc
 autoplay: pokeblue_debug.gbc
 	python3 tools/pyboy_smoke/run_autoplay.py $(AUTOPLAY_ARGS)
 
-# Plays the same seeds from NEW GAME on the debug, Blue and Red builds and
+# Plays the same seeds from NEW GAME on the debug and Red builds and
 # reports failures or anomalies only one build hits, and where each seed's runs
 # part ways. COMPARE_ARGS='--seeds 1-32 --runs 2 --vary'.
-compare_builds: pokered.gbc pokeblue.gbc pokeblue_debug.gbc
+compare_builds: pokered.gbc pokeblue_debug.gbc
 	python3 tools/pyboy_smoke/compare_builds.py $(COMPARE_ARGS)
 
 # Tests one commit (default master) in its own worktree, ../redrogue_nightly, with
@@ -289,11 +283,9 @@ RGBASMFLAGS += -E
 endif
 
 $(pokered_obj):        RGBASMFLAGS += -D _RED
-$(pokeblue_obj):       RGBASMFLAGS += -D _BLUE
 $(pokeblue_debug_obj): RGBASMFLAGS += -D _BLUE -D _DEBUG
 main_blue_debug_ball_colors.o: RGBASMFLAGS += -D _BLUE -D _DEBUG -D _BALL_COLORS
 $(pokered_vc_obj):     RGBASMFLAGS += -D _RED -D _RED_VC
-$(pokeblue_vc_obj):    RGBASMFLAGS += -D _BLUE -D _BLUE_VC
 
 %.patch: %_vc.gbc %.gbc vc/%.patch.template
 	tools/make_patch $*_vc.sym $^ $@
@@ -326,31 +318,25 @@ endef
 
 # Dependencies for objects (drop _red and _blue from asm file basenames)
 $(foreach obj, $(pokered_obj), $(eval $(call DEP,$(obj),$(obj:_red.o=.asm))))
-$(foreach obj, $(pokeblue_obj), $(eval $(call DEP,$(obj),$(obj:_blue.o=.asm))))
 $(foreach obj, $(pokeblue_debug_obj), $(eval $(call DEP,$(obj),$(obj:_blue_debug.o=.asm))))
 $(eval $(call DEP,main_blue_debug_ball_colors.o,main.asm))
 $(foreach obj, $(pokered_vc_obj), $(eval $(call DEP,$(obj),$(obj:_red_vc.o=.asm))))
-$(foreach obj, $(pokeblue_vc_obj), $(eval $(call DEP,$(obj),$(obj:_blue_vc.o=.asm))))
 
 endif
 
 
 RGBLINKFLAGS += -d
 pokered.gbc:        RGBLINKFLAGS += -p 0x00
-pokeblue.gbc:       RGBLINKFLAGS += -p 0x00
 pokeblue_debug.gbc: RGBLINKFLAGS += -p 0xff
 pokeblue_debug_ball_colors.gbc: RGBLINKFLAGS += -p 0xff
 pokered_vc.gbc:     RGBLINKFLAGS += -p 0x00
-pokeblue_vc.gbc:    RGBLINKFLAGS += -p 0x00
 
 # The CGB flag leaves 15 bytes for the cartridge title.
 RGBFIXFLAGS += -cjsv -n 0 -k 01 -l 0x33 -m MBC3+RAM+BATTERY -r 03 -t "POKEMONREDROGUE"
 pokered.gbc:        RGBFIXFLAGS += -p 0x00
-pokeblue.gbc:       RGBFIXFLAGS += -p 0x00
 pokeblue_debug.gbc: RGBFIXFLAGS += -p 0xff
 pokeblue_debug_ball_colors.gbc: RGBFIXFLAGS += -p 0xff
 pokered_vc.gbc:     RGBFIXFLAGS += -p 0x00
-pokeblue_vc.gbc:    RGBFIXFLAGS += -p 0x00
 
 # Every linked ROM is also archived to $(BUILD_DIR) as <rom>_<date>_<time>_<git hash>[-dirty].gbc,
 # with its matching .sym so BGB auto-loads symbols. The canonical pokered.gbc etc. stay in place
@@ -367,6 +353,13 @@ BUILD_TIME  = $(eval BUILD_TIME := $(shell date '+%Y-%m-%d %H %M %S'))$(BUILD_TI
 BUILD_STAMP = $(word 1,$(BUILD_TIME))_$(word 2,$(BUILD_TIME))$(word 3,$(BUILD_TIME))$(word 4,$(BUILD_TIME))
 BUILD_TEXT  = $(word 1,$(BUILD_TIME)) $(word 2,$(BUILD_TIME)):$(word 3,$(BUILD_TIME))
 BUILD_ID    = $(eval BUILD_ID := $(shell git rev-parse --short HEAD 2>/dev/null || echo nogit)$(shell git diff --quiet HEAD -- 2>/dev/null || echo -dirty))$(BUILD_ID)
+
+# Without this, the pattern rule below would link a retired variant from no
+# objects at all and hand back a broken ROM. Phony, so a leftover file cannot
+# answer "up to date" either.
+.PHONY: pokeblue.gbc pokeblue_vc.gbc
+pokeblue.gbc pokeblue_vc.gbc:
+	$(error $@ is retired: Red Rogue builds only pokered.gbc and pokeblue_debug.gbc)
 
 %.gbc: $$(%_obj) layout.link buildid.asm Makefile
 	$(RGBASM) $(RGBASMFLAGS) $(if $(findstring _debug,$*),-D _DEBUG) -D 'BUILD_DATE_TEXT=$(BUILD_TEXT)' -D 'BUILD_ID_TEXT=$(BUILD_ID)' -o $*_buildid.o buildid.asm

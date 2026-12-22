@@ -94,7 +94,7 @@ DIRECTED_TESTS = [
 
 # name -> (command, timeout in seconds, summary files to keep)
 SUITES = {
-    "build": (["make", "-j6", "pokered.gbc", "pokeblue.gbc", "pokeblue_debug.gbc"], 1800, []),
+    "build": (["make", "-j6", "pokered.gbc", "pokeblue_debug.gbc"], 1800, []),
     "smoke": (["python3", str(SMOKE_DIR / "run_smoke.py")], 1800, []),
     "audit": (["make", "audit"], 2400, []),
     "lobby": (["python3", str(SMOKE_DIR / "run_autoplay.py"), "--seeds", "1-24", "--jobs", "6",

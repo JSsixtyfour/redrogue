@@ -178,7 +178,7 @@ def read_far_string(rom, bank, addr, limit=256):
 def main() -> int:
     failures: list[str] = []
 
-    for rom_name in ("pokered", "pokeblue", "pokeblue_debug"):
+    for rom_name in ("pokered", "pokeblue_debug"):
         if not (REPO_ROOT / (rom_name + ".gbc")).exists():
             continue
         rom, addrs = load(rom_name)

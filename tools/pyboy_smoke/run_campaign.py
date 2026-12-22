@@ -368,7 +368,7 @@ def source_identity():
 
 def build_identity():
     return {f"{rom}.{ext}": digest(ROOT / f"{rom}.{ext}")
-            for rom in ("pokered", "pokeblue", "pokeblue_debug") for ext in ("gbc", "sym", "map")}
+            for rom in ("pokered", "pokeblue_debug") for ext in ("gbc", "sym", "map")}
 
 
 def validate_config(config):

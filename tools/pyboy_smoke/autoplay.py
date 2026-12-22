@@ -64,7 +64,7 @@ ARTIFACTS = Path(os.environ.get("REDROGUE_AUTOPLAY_ARTIFACTS",
 # branch and save-check emulators run the same build. The release builds have
 # no Debug 2 menu and play only from NEW GAME (compare_builds.py).
 DEBUG_ROM = "pokeblue_debug"
-ROMS = (DEBUG_ROM, "pokeblue", "pokered")
+ROMS = (DEBUG_ROM, "pokered")
 ROM = DEBUG_ROM
 CGB_MODE = False
 

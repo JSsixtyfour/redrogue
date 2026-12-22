@@ -1033,8 +1033,9 @@ INCLUDE "custom_functions/body_armor_moves.asm"
 
 ; RogueShowStageRewards: shows a stage's reward pokeballs / trade NPC on demand,
 ; for stages that hide them until a custom condition (SS Anne B1F). farcall
-; only; pinned to $3C because RogueRefresh's bank ($20) is full.
-SECTION "Rogue Show Stage Rewards", ROMX, BANK[$3C]
+; only; pinned out of RogueRefresh's bank ($20), which is full. Moved from $3C
+; to $42 when $3C ran out (the reward INFO page's column header).
+SECTION "Rogue Show Stage Rewards", ROMX, BANK[$42]
 
 INCLUDE "custom_functions/show_stage_rewards.asm"
 

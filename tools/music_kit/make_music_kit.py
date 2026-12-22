@@ -458,9 +458,9 @@ def main():
 
     flags, prebuilt = make_flags()
     log("flags from make: asm=%s" % " ".join(flags["asm"]))
-    maps = [os.path.join(REPO, m) for m in ("pokered.map", "pokeblue.map", "pokeblue_debug.map")]
+    maps = [os.path.join(REPO, m) for m in ("pokered.map", "pokeblue_debug.map")]
     if not all(os.path.exists(m) for m in maps):
-        sys.exit("need all three maps for the budget (make red blue blue_debug): %s" % maps)
+        sys.exit("need both maps for the budget (make red blue_debug): %s" % maps)
     space = audio_banks.merged(maps)
     budget = audio_banks.song_budget(space)
     id_room = audio_banks.MAX_SONG_ID + 1 - audio_banks.song_count(os.path.join(REPO, "constants/music_constants.asm"))

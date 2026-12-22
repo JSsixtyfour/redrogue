@@ -109,7 +109,7 @@ class OptionalEncounterTest(ForestWalk, unittest.TestCase):
         evidence=geometry.ROOT/'builds/procedural_updates/checkpoint4'/('failure_'+self._testMethodName)
         evidence.mkdir(parents=True,exist_ok=True)
         with (evidence/'failure.state').open('wb') as state:self.h.save_state(state)
-        for name in ('pokered','pokeblue','pokeblue_debug'):
+        for name in ('pokered','pokeblue_debug'):
             for ext in ('gbc','sym','map'):shutil.copyfile(geometry.ROOT/f'{name}.{ext}',evidence/f'{name}.{ext}')
         (evidence/'tilemap.json').write_text(json.dumps({'wTileMap':self.h.read_bytes('wTileMap',360),
             'sprite1':self.h.read_bytes('wSprite01StateData1',16),

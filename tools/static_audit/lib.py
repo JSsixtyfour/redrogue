@@ -37,7 +37,6 @@ REPO = Path(os.environ.get("STATIC_AUDIT_REPO") or Path(__file__).resolve().pare
 MERGE_BASE = "fbcf7d0e19a3a2db505440d3ccd3d40ca996c15c"  # pret/pokered
 ROMS = {
     "pokered": {"_RED"},
-    "pokeblue": {"_BLUE"},
     "pokeblue_debug": {"_BLUE", "_DEBUG"},
 }
 TOP_OBJECTS = ["audio", "home", "main", "maps", "ram", "text",

@@ -30,7 +30,7 @@ class OldManItemDuplicationTest(unittest.TestCase):
             ("tm", 2, "TM_REST", "wRecoveryItemCounts", 0, 7, 7, False),
             ("cancel", None, "POTION", "wRecoveryItemCounts", 0, 7, 7, False),
         ]
-        for variant in ("pokered", "pokeblue", "pokeblue_debug"):
+        for variant in ("pokered", "pokeblue_debug"):
             sym = SymbolTable(ROOT / f"{variant}.sym")
             rom = bytearray((ROOT / f"{variant}.gbc").read_bytes())
             rom[0x143] = 0

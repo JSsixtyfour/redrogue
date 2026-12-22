@@ -1,6 +1,6 @@
 """Run every static audit against the built ROMs.
 
-Usage (from the repo root, after building all three ROMs):
+Usage (from the repo root, after building both ROMs):
     python3 tools/static_audit/run_all.py [--rom NAME ...] [--rule ID ...]
                                           [--info] [--json OUT]
 
@@ -112,7 +112,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1,
                     help="ROMs analysed in parallel (1 = serial)")
     args = ap.parse_args()
-    roms = args.rom or ["pokered", "pokeblue", "pokeblue_debug"]
+    roms = args.rom or ["pokered", "pokeblue_debug"]
     for r in roms:
         if not (REPO / f"{r}.sym").exists():
             raise SystemExit(f"{r}.sym missing: build the ROMs first")

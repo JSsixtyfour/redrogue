@@ -44,7 +44,7 @@ from autoplay import AutoplayAgent, ROOT, lobby_text_id
 from harness import RedRogueHarness
 from source_constants import parse_rgbds_constants
 
-ROMS = ("pokeblue_debug", "pokeblue", "pokered")
+ROMS = ("pokeblue_debug", "pokered")
 ROUNDS = parse_rgbds_constants(ROOT / "constants/round_constants.asm")
 RAM = parse_rgbds_constants(ROOT / "constants/ram_constants.asm", ROUNDS)
 EVENTS = parse_rgbds_constants(ROOT / "constants/event_constants.asm")

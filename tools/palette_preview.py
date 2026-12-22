@@ -66,7 +66,7 @@ REGULAR_PAL_USES = {
     "PAL_SAFFRON": "Saffron City and what is inside it, and the Silph Co hub maps.",
 }
 
-# What parse_regular treats as defined: a pokeblue build (see the Makefile;
+# What parse_regular treats as defined: a _BLUE build, as the Debug ROM is (see the Makefile;
 # _YSPRITES, _GREEN and _JPLOGO are never defined).
 BUILD_DEFINES = {"_BLUE"}
 # cgb_palettes.asm keeps shinpokered's spelling in one comment.

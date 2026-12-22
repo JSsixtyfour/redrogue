@@ -22,7 +22,7 @@ import unittest
 from source_constants import parse_rgbds_constants, parse_trainer_class_indexes
 from test_smoke import REPO_ROOT
 
-ROMS = ("pokered", "pokeblue", "pokeblue_debug")
+ROMS = ("pokered", "pokeblue_debug")
 
 # InitGymBattle: wTrainerNo = (wBattleCount / 10 - 1) * 3 + 1 + rand(3).
 NUM_ROUND_VARIANTS = 3

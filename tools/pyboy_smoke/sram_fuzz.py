@@ -432,7 +432,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--matched-controls", action="store_true",
                         help="opt in to repeated candidates and zero controls with matching save headers")
     parser.add_argument("--jobs", type=int, default=4)
-    parser.add_argument("--rom", choices=("pokered", "pokeblue", "pokeblue_debug"), default="pokeblue_debug")
+    parser.add_argument("--rom", choices=("pokered", "pokeblue_debug"), default="pokeblue_debug")
     parser.add_argument("--cgb", action="store_true")
     parser.add_argument("--timeout", type=float, default=120, help="wall-clock seconds per isolated fill")
     return parser

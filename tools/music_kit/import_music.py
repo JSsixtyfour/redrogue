@@ -16,7 +16,7 @@ imported song is what he heard. Then:
   3. adds crysaudio/music/imported/<name>.asm, its own SECTION at the end of
      audio.asm, a `const MUSIC_<NAME>` and a `dba Music_<Name>` Music table row
      per song (a pair shares one section, so its cross-song calls stay in-bank)
-  4. builds all three ROMs and checks no other section changed bank or address
+  4. builds both ROMs and checks no other section changed bank or address
      (only the table's own bank may shift by the new rows); on any failure it
      restores every file it touched
 It doesn't make the song play anywhere: callers use HOME PlayMusic with
@@ -39,7 +39,7 @@ import make_music_kit  # noqa: E402
 import song_optimize  # noqa: E402
 import song_placement  # noqa: E402
 
-MAPS = ("pokered.map", "pokeblue.map", "pokeblue_debug.map")
+MAPS = ("pokered.map", "pokeblue_debug.map")
 CONSTANTS = "constants/music_constants.asm"
 POINTERS = "crysaudio/music_pointers_red.asm"
 IMPORT_DIR = "crysaudio/music/imported"
@@ -204,7 +204,7 @@ def main():
     # 2. where it goes: pinned at the end of a bank that holds only pinned sections
     maps = [m for m in MAPS if os.path.exists(m)]
     if len(maps) != len(MAPS):
-        die("need all three maps (make red blue blue_debug): missing %s" % [m for m in MAPS if m not in maps])
+        die("need both maps (make red blue_debug): missing %s" % [m for m in MAPS if m not in maps])
     first_id = audio_banks.song_count(CONSTANTS)
     room = audio_banks.MAX_SONG_ID + 1 - first_id
     if room < len(songs):
@@ -238,7 +238,7 @@ def main():
 
         # 4. build everything, then prove nothing else moved
         print("import_music: building all ROMs")
-        p = subprocess.run(["make", "pokered.gbc", "pokeblue.gbc", "pokeblue_debug.gbc"], text=True, capture_output=True)
+        p = subprocess.run(["make", "pokered.gbc", "pokeblue_debug.gbc"], text=True, capture_output=True)
         if p.returncode:
             raise RuntimeError(p.stdout[-3000:] + p.stderr[-3000:])
         for m in maps:
@@ -261,7 +261,7 @@ def main():
             os.remove(song_rel)
         if made_dir and os.path.isdir(IMPORT_DIR) and not os.listdir(IMPORT_DIR):
             os.rmdir(IMPORT_DIR)
-        die("import failed, all edits reverted (rebuild with make red blue blue_debug):\n%s" % e)
+        die("import failed, all edits reverted (rebuild with make red blue_debug):\n%s" % e)
 
     after_space = audio_banks.merged(maps)
     print("import_music: done. Nothing else in the three ROMs moved.")
@@ -270,7 +270,7 @@ def main():
               % (s["const"], first_id + i, first_id + i, s["const"]))
     print("  files: %s, audio.asm, %s, %s, %s" % (song_rel, CONSTANTS, POINTERS, LAYOUT))
     print("  ROM_BIBLE.md entry (K: isn't visible from WSL, paste it): %s imported, %d bytes, section \"%s\" pinned "
-          "in bank $%02X (all three ROMs); bank $%02X free after %d -> %d; largest ROMX gap now %d; nothing else moved."
+          "in bank $%02X (both ROMs); bank $%02X free after %d -> %d; largest ROMX gap now %d; nothing else moved."
           % (" + ".join(s["label"] for s in songs), size, section, bank, bank, candidates[bank],
              candidates[bank] - size, after_space["largest"]))
     print("  next: make smoke TEST='*crysaudio*'")

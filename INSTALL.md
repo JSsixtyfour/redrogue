@@ -151,10 +151,9 @@ To build **pokered.gbc** and **pokeblue_debug.gbc**:
 make
 ```
 
-Use `make red` or `make debug` to build just one. The regular Blue ROM remains
-available with `make blue`; `make all_roms` builds all three variants for full
-verification. `make audit`, `make space`, and `make compare_builds` also build
-all three because their checks compare the variants.
+Use `make red` or `make debug` to build just one. These two are the only builds:
+the release Red ROM and the Debug ROM. The separate regular Blue ROM is no
+longer built.
 
 For faster builds, use `make -j2` to run two build jobs concurrently. Increase
 the job count if your machine has spare CPU and memory.

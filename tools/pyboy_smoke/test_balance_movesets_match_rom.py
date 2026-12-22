@@ -1,6 +1,6 @@
 """The balance model's moveset mirror (tools/balance/movesets.py) agrees with the ROM.
 
-STATIC. The tables movesets.py parsed from source are the bytes in all three
+STATIC. The tables movesets.py parsed from source are the bytes in both
 built ROMs: MovesetMixTable (every column), MoveRankWeightTable, MoveRankByID
 and MoveFlagsByID.
 

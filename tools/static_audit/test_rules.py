@@ -81,11 +81,11 @@ def run_case(main_asm, sections, rules):
         root = Path(d)
         (root / "includes.asm").write_text(MACROS, encoding="utf-8")
         (root / "main.asm").write_text(textwrap.dedent(main_asm), encoding="utf-8")
-        (root / "pokeblue.sym").write_text("", encoding="utf-8")
-        (root / "pokeblue.map").write_text(build_map(sections), encoding="utf-8")
+        (root / "pokered.sym").write_text("", encoding="utf-8")
+        (root / "pokered.map").write_text(build_map(sections), encoding="utf-8")
         out = root / "out.json"
         env = dict(os.environ, STATIC_AUDIT_REPO=str(root))
-        args = [sys.executable, str(HERE / "run_all.py"), "--rom", "pokeblue", "--info",
+        args = [sys.executable, str(HERE / "run_all.py"), "--rom", "pokered", "--info",
                 "--json", str(out)]
         for r in rules:
             args += ["--rule", r]

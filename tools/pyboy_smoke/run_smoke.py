@@ -276,7 +276,11 @@ def load_durations() -> dict[str, float]:
         return {}
 
 
-def save_durations(durations: dict[str, float], records: list[dict]) -> None:
+def save_durations(durations: dict[str, float], records: list[dict],
+                   existing_modules: set[str]) -> None:
+    # Deleted modules are dropped: the cache once kept a removed 432 s module.
+    for module in set(durations) - existing_modules:
+        del durations[module]
     per_module: dict[str, float] = {}
     for record in records:
         module = record["id"].split(".", 1)[0]
@@ -396,7 +400,7 @@ def main() -> int:
             "records": sorted(records, key=lambda row: row['id']),
             "missing_ids": sorted(set(ids) - {row['id'] for row in records})}, indent=2) + "\n",
             encoding="utf-8")
-    save_durations(durations, records)
+    save_durations(durations, records, modules)
     counts: dict[str, int] = {}
     for record in records:
         counts[record["status"]] = counts.get(record["status"], 0) + 1

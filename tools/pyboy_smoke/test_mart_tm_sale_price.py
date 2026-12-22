@@ -38,7 +38,7 @@ class MartTMSalePriceTest(unittest.TestCase):
     def test_tm_offer_replaces_stale_money_in_all_roms(self):
         cases = machine_sale_cases()
         self.assertEqual(len({price for _, price in cases}), 6, "one machine per price tier")
-        for variant in ("pokered", "pokeblue", "pokeblue_debug"):
+        for variant in ("pokered", "pokeblue_debug"):
             self.check_rom(variant, cases)
 
     def check_rom(self, variant, cases):

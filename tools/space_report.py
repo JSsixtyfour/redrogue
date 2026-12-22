@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Per-bank free space across the Red, Blue and Debug link maps.
+"""Per-bank free space across the Red and Debug link maps.
 
 Automates ROM_BIBLE.md section 6 and the WRAM Bible's `.map` cross-checks: for
 every bank of every region (ROM0, ROMX, WRAM0, HRAM, SRAM, VRAM) it reports the
@@ -7,7 +7,7 @@ total free bytes and the largest single gap, for each ROM and as the minimum
 across them. The largest gap matters as much as the total: a SECTION has to fit
 in one contiguous hole, so 40 B free as 20 + 20 does not hold a 30 B section.
 
-    python3 tools/space_report.py pokered.map pokeblue.map pokeblue_debug.map
+    python3 tools/space_report.py pokered.map pokeblue_debug.map
     python3 tools/space_report.py *.map --compare builds/space_last.json --save builds/space_last.json
     python3 tools/space_report.py *.map --min-free ROM0=64 --min-free WRAM0=100
 

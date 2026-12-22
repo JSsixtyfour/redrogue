@@ -138,7 +138,7 @@ class BalanceTablesMatchRomTest(unittest.TestCase):
                 self.assertEqual(tuple(image.rom[base:base + 3]), model.AMULET_COIN_PCT)
 
     def test_gym_leader_spec_headers(self):
-        """n_mons, base level and step of every leader record, all 3 variants.
+        """n_mons, base level and step of every leader record, in every ROM.
 
         The model builds every leader team from GYM_R<round>_*; the ROM builds
         it from whatever the record's header says. Header bytes 0-2."""
@@ -159,7 +159,7 @@ class BalanceTablesMatchRomTest(unittest.TestCase):
                             (k[f"GYM_R{rnd}_MONS"], k[f"GYM_R{rnd}_BASE"], k[f"GYM_R{rnd}_STEP"]),
                         )
                     checked += 1
-        self.assertGreater(checked, 3 * 17 * 20, "the record walk skipped most leaders")
+        self.assertGreater(checked, len(self.images) * 17 * 20, "the record walk skipped most leaders")
 
     def test_hand_written_specs_are_still_the_only_exceptions(self):
         """If Falkner's round 1 is ever regenerated from the curve, drop the

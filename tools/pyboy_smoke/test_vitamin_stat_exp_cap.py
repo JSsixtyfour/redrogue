@@ -104,7 +104,7 @@ class VitaminStatExpCapTest(unittest.TestCase):
             pb.stop(save=False)
 
     def test_vitamins_reach_ffff_in_all_roms(self) -> None:
-        for variant in ("pokered", "pokeblue", "pokeblue_debug"):
+        for variant in ("pokered", "pokeblue_debug"):
             self.run_variant(variant)
 
 

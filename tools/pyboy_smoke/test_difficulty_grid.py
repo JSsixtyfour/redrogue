@@ -172,7 +172,7 @@ def expected_roster_mix(battle_count):
 
 
 class DifficultyGridContractTest(unittest.TestCase):
-    """Static decode of the grid from all three built ROMs."""
+    """Static decode of the grid from both built ROMs."""
 
     @classmethod
     def setUpClass(cls):

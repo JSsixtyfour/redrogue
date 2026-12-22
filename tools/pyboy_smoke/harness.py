@@ -23,11 +23,13 @@ class SymbolTable:
         r"^(?P<bank>[0-9a-fA-F]{2}):(?P<address>[0-9a-fA-F]{4})\s+(?P<label>\S+)$"
     )
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, text: str | None = None):
         self.path = path
         self._symbols: dict[str, tuple[int, int]] = {}
         self._by_bank: dict[int, list[tuple[int, str]]] = {}
-        for line in path.read_text(encoding="utf-8").splitlines():
+        if text is None:
+            text = path.read_text(encoding="utf-8")
+        for line in text.splitlines():
             match = self.ADDRESS_RE.match(line.strip())
             if match:
                 label = match.group("label")
@@ -37,6 +39,16 @@ class SymbolTable:
                 self._by_bank.setdefault(bank, []).append((address, label))
         for entries in self._by_bank.values():
             entries.sort()
+
+    def copy(self) -> "SymbolTable":
+        """A table whose label dict can be changed without touching this one.
+        Some tests add fixture labels to h.symbols._symbols; _by_bank is only
+        read, so it stays shared."""
+        clone = object.__new__(SymbolTable)
+        clone.path = self.path
+        clone._symbols = dict(self._symbols)
+        clone._by_bank = self._by_bank
+        return clone
 
     def get(self, label: str) -> tuple[int, int]:
         try:
@@ -69,6 +81,30 @@ class SymbolTable:
         symbol_address, label = nearest
         offset = address - symbol_address
         return label if offset == 0 else f"{label}+${offset:x}"
+
+
+# One entry per ROM stem: (stat signature, rom bytes, rom sha, sym sha, SymbolTable).
+# Every harness used to read and hash the 2 MiB ROM and read the .sym twice and
+# parse it; across a smoke run that was ~12 GB through WSL's /mnt/c bridge and
+# most of the suite's idle CPU (measured 2026-12-22). A worker builds many
+# harnesses, so it now reads each pair once and re-reads only if either file's
+# size or mtime changes, so a rebuild mid-run is still picked up.
+_ARTIFACT_CACHE: dict[str, tuple] = {}
+
+
+def _load_build_artifacts(rom_path: Path, sym_path: Path):
+    """(rom bytearray, rom sha256, sym sha256, private SymbolTable)."""
+    signature = tuple((st.st_size, st.st_mtime_ns) for st in (rom_path.stat(), sym_path.stat()))
+    entry = _ARTIFACT_CACHE.get(str(rom_path))
+    if entry is None or entry[0] != signature:
+        rom = rom_path.read_bytes()
+        sym = sym_path.read_bytes()
+        entry = (signature, rom, hashlib.sha256(rom).hexdigest(),
+                 hashlib.sha256(sym).hexdigest(),
+                 SymbolTable(sym_path, sym.decode("utf-8")))
+        _ARTIFACT_CACHE[str(rom_path)] = entry
+    _, rom, rom_sha, sym_sha, table = entry
+    return bytearray(rom), rom_sha, sym_sha, table.copy()
 
 
 # wWildAreaState's "offered this cycle" bits per type (constants/ram_constants.asm:
@@ -108,19 +144,17 @@ class RedRogueHarness:
         startup_sensitivity: bool | None = False,
     ):
         """`rom` is the build's file stem: pokeblue_debug (the test build), or
-        pokeblue / pokered for build comparisons (compare_builds.py). The
+        pokered for build comparisons (compare_builds.py). The
         release builds have no Debug 2 menu, so boot_to_lobby needs the debug one."""
         self.repo_root = repo_root.resolve()
         self.rom_name = rom
         self.rom_path = self.repo_root / f"{rom}.gbc"
         self.sym_path = self.repo_root / f"{rom}.sym"
         if not self.rom_path.is_file() or not self.sym_path.is_file():
-            target = {"pokeblue_debug": "blue_debug", "pokeblue": "blue", "pokered": "red"}.get(rom, rom)
+            target = {"pokeblue_debug": "blue_debug", "pokered": "red"}.get(rom, rom)
             raise FileNotFoundError(f"{rom}.gbc and {rom}.sym are required; run `make {target}`")
-        self.symbols = SymbolTable(self.sym_path)
-        rom_data = bytearray(self.rom_path.read_bytes())
-        self.rom_sha256 = hashlib.sha256(rom_data).hexdigest()
-        self.sym_sha256 = hashlib.sha256(self.sym_path.read_bytes()).hexdigest()
+        rom_data, self.rom_sha256, self.sym_sha256, self.symbols = _load_build_artifacts(
+            self.rom_path, self.sym_path)
         self._validate_rom_and_symbols(rom_data)
         self._recent_hooks: list[dict[str, object]] = []
         self.hook_errors: list[str] = []  # tracebacks of hook callbacks that raised

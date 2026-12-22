@@ -1,12 +1,12 @@
-"""Compare builds: play the same seeds from NEW GAME on the debug, Blue and Red
-ROMs and report what differs.
+"""Compare builds: play the same seeds from NEW GAME on the debug and Red ROMs
+and report what differs.
 
     make compare_builds
     make compare_builds COMPARE_ARGS='--seeds 1-32 --runs 2 --vary'
-    python3 tools/pyboy_smoke/compare_builds.py --seeds 3 --builds pokeblue_debug,pokeblue
+    python3 tools/pyboy_smoke/compare_builds.py --seeds 3 --builds pokeblue_debug,pokered
 
-Every bot run and smoke test plays pokeblue_debug, but players get pokered and
-pokeblue. The debug build is not just the release plus a menu: _DEBUG changes
+Every bot run and smoke test plays pokeblue_debug, but players get pokered.
+The debug build is not just the release plus a menu: _DEBUG changes
 text scrolling (TX_SCROLL never pauses), overworld input (SELECT counts),
 B-held trainer and script skips, crash traps, and the whole code layout. Red
 and Blue share code but not version data. So a bug can live in one build only.
