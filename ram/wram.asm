@@ -478,11 +478,7 @@ wDexRatingNumMonsOwned:: dw
 wDexRatingText:: db
 
 NEXTU
-; If a random number greater than this value is generated, then the player is
-; allowed to have three 7 symbols or bar symbols line up.
-; So, this value is actually the chance of NOT entering that mode.
-; If the slot is lucky, it equals 250, giving a 5/256 (~2%) chance.
-; Otherwise, it equals 253, giving a 2/256 (~0.8%) chance.
+; unused: 7 and bar can line up on every pull
 wSlotMachineSevenAndBarModeChance:: db
 	ds 2
 ; ROM back to return to when the player is done with the slot machine
@@ -926,16 +922,14 @@ wSlotMachineWheel3BottomTile:: db
 wSlotMachineWheel3MiddleTile:: db
 wSlotMachineWheel3TopTile:: db
 wPayoutCoins:: dw
-; These flags are set randomly and control when the wheels stop.
-; bit 6: allow the player to win in general
-; bit 7: allow the player to win with 7 or bar (plus the effect of bit 6)
+; unused: every pull can win
 wSlotMachineFlags:: db
 ; wheel 1 can "slip" while this is non-zero
 wSlotMachineWheel1SlipCounter:: db
 ; wheel 2 can "slip" while this is non-zero
 wSlotMachineWheel2SlipCounter:: db
-; The remaining number of times wheel 3 will roll down a symbol until a match is
-; found, when winning is enabled. It's initialized to 4 each bet.
+; unused as a counter (wheel 3 stops where it is stopped); its address still
+; feeds the emotion bubble call in PromptUserToPlaySlots
 wSlotMachineRerollCounter:: db
 ; how many coins the player bet on the slot machine (1 to 3)
 wSlotMachineBet:: db
@@ -1840,10 +1834,7 @@ UNION
 wSubAnimSubEntryAddr:: dw
 
 NEXTU
-; If non-zero, the allow matches flag is always set.
-; There is a 1/256 (~0.4%) chance that this value will be set to 60, which is
-; the only way it can increase. Winning certain payout amounts will decrement it
-; or zero it.
+; unused: every pull can win
 wSlotMachineAllowMatchesCounter:: db
 ENDU
 

@@ -22,18 +22,6 @@ StartSlotMachine:
 	and %00000011
 	cp 3
 	jr nc, .printNoPulls
-	ld a, [wLuckySlotHiddenEventIndex]
-	ld b, a
-	ld a, [wHiddenEventIndex]
-	inc a
-	cp b
-	jr z, .match
-	ld a, 253
-	jr .next
-.match
-	ld a, 250
-.next
-	ld [wSlotMachineSevenAndBarModeChance], a
 	ldh a, [hLoadedROMBank]
 	ld [wSlotMachineSavedROMBank], a
 	call PromptUserToPlaySlots

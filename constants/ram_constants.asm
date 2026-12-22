@@ -1,4 +1,4 @@
-; wSlotMachineFlags
+; wSlotMachineFlags (unused: every slot machine pull can win)
 	const_def 6
 	const BIT_SLOTS_CAN_WIN               ; 6
 	const BIT_SLOTS_CAN_WIN_WITH_7_OR_BAR ; 7

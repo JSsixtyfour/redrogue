@@ -1,4 +1,4 @@
-# Trainer class mix the gap targets were recorded with. Measured 2026-12-22 at 28b56aa1+dirty from the source as it stands (curve source; starter L8, rival L8, skipped routes [4, 7], EXP Share equal, explore 1.5; HARD), 2000 runs.
+# Trainer class mix the gap targets were recorded with. Measured 2026-12-22 at bbb05f24+dirty from the source as it stands (curve I; starter L8, rival L8, skipped routes [4, 7], EXP Share equal6875, explore 1.5; HARD), 2000 runs.
 # Written by tools/balance/curve_solver.py --write-targets with gap_targets.csv; keep the two in step.
 table,round,trainer,pokeball,greatball,ultraball,masterball
 route,1,regular,2,0,0,0

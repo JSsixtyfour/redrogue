@@ -64,6 +64,35 @@ class AITierMatchesRomTest(HarnessTestCase):
             with self.subTest(progress=progress, leader=leader, miniboss=miniboss, final=final):
                 self.assertEqual(rom, want)
 
+    def test_cynthia_wild_area_class_takes_the_miniboss_bump(self) -> None:
+        """CYNTHIA (her wild-area stage event) takes AIResolveTier's mini-boss bump;
+        CYNTHIA_CHAMPION does not. Expected values from model.ai_tier on the battles
+        model.protagonist_battle builds for her (2026-12-22)."""
+        import random
+        h = self.harness
+        assert h is not None
+        ram = parse_rgbds_constants(REPO_ROOT / "constants/ram_constants.asm")
+        classes = parse_trainer_class_indexes(REPO_ROOT / "constants/trainer_constants.asm")
+        g = parse.load_all()
+        cfg = model.Config(groups=("KANTO", "WARP"))
+        mask, final_bit = ram["DIFFICULTY_MASK"], ram["BIT_ROGUE_FINAL_TRAINER"]
+        h.boot_fight2(seed=1)
+        h.write8("wEndlessDepth", 0)
+        h.write8("wAIDebugTierOverride", 0)
+        h.write8("wGymLeaderNo", 0)
+        h.write8("wRogueFlagsBitfield", h.read8("wRogueFlagsBitfield") & ~(1 << final_bit))
+        h.write8("wOptions2", (h.read8("wOptions2") & ~mask) | ram["DIFFICULTY_HARD"])
+        for count in (R + 1, 2 * R + 1, 4 * R + 1):
+            for cls, champion in (("CYNTHIA", False), ("CYNTHIA_CHAMPION", True)):
+                h.write8("wAITier", 0)
+                h.write8("wBattleCount", count)
+                h.write8("wTrainerClass", classes[cls])
+                h.park_before_hijack()
+                rom = h.call_routine("AIResolveTier", capture=lambda hh: hh.read8("wAITier")) - 1
+                battle = model.protagonist_battle(g, cfg, "CYNTHIA", count, random.Random(count), champion=champion)
+                with self.subTest(count=count, cls=cls):
+                    self.assertEqual(rom, model.ai_tier(g, battle, "hard"))
+
 
 def _add(difficulty: str) -> None:
     for name, cases in (("early", EARLY), ("late", LATE)):

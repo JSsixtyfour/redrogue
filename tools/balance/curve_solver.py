@@ -5,7 +5,7 @@
   # The run shape options (--curve, --starter-level, --skip, --exp-all, --explore)
   # are honoured and written into the file's header; options that would change the
   # curve itself are rejected.
-  python tools/balance/curve_solver.py --write-targets --curve H --runs 2000
+  python tools/balance/curve_solver.py --write-targets --curve I --runs 2000
 
   # Record to or check against another targets file (its class mix goes beside it).
   python tools/balance/curve_solver.py --write-targets --targets tmp/targets.csv
@@ -17,12 +17,12 @@
   python tools/balance/curve_solver.py --starter-level 8 --skip 4,7 --exp-all equal6875
 
   # A named curve (shifts + hand adjustments), optionally re-solved from a round.
-  # Curve H is what the source holds today, so --curve H --from-round 0 checks it.
-  python tools/balance/curve_solver.py --curve H --from-round 0
-  python tools/balance/curve_solver.py --curve H --from-round 1
+  # Curve I is what the source holds today, so --curve I --from-round 0 checks it.
+  python tools/balance/curve_solver.py --curve I --from-round 0
+  python tools/balance/curve_solver.py --curve I --from-round 1
 
   # Hand adjustments on top: KIND@ROUND:DELTA, KIND in route/gym/leader/wild/boss/stage/miniboss
-  python tools/balance/curve_solver.py --curve H --from-round 0 --adjust leader@6:+1
+  python tools/balance/curve_solver.py --curve I --from-round 0 --adjust leader@6:+1
 
 Gap = enemy top level - the rolled starter's level when the battle starts.
 Difficulty is HARD (the balance baseline). Nothing is written to the .asm: the
@@ -48,7 +48,8 @@ from model import Config  # noqa: E402
 # Named curves: the run shape they assume, per-round shifts from the source's
 # tables, and hand adjustments after. The shifts are applied to the source as it
 # stands, so F and G only reproduce from the 2026-10-09 tables (check out that
-# commit to rebuild them); H is the source since 2026-12-12 and needs no shifts.
+# commit to rebuild them) and H from 196e3367's parent; I is the source since
+# 2026-12-22 and needs no shifts.
 CURVES = {
     "F": dict(config={}, shifts={}, adjust=[]),
     # Curve G (2026-10-09 player-feedback pass, "A+" in the Phase 0 docs): Curve
@@ -68,6 +69,15 @@ CURVES = {
     # CHAMPION_BASE_LEVEL 59 -> 60: the shared finale shift had left the
     # Champion at +2.6, under Gym 8's leader; now +3.6, the hardest leader.
     "H": dict(config=dict(starter_level=8, rival_level=8, skip_rounds=(4, 7), exp_all="equal6875", explore=1.5),
+              shifts={}, adjust=[]),
+    # Curve I (2026-12-22, BALANCE_ASSESSMENT_2026-12-22.md, commit 196e3367): Curve H
+    # plus changes picked from paired played fights, not a re-solve. Gym 1 L13/16
+    # (leader gap +3.1 -> +3.9 on purpose), Gym 4 four mons L25/27/29/31 (same
+    # ace), round 1 route L5-6, wild EXP -12.5% with the budget 10..21, wild-area
+    # boss rarity bump 128. Aces 16 21 28 31 37 45 49 57. Targets re-recorded the
+    # same day. Not in the model: the boss stat stages, the gym TM bonus and the
+    # reward-Pokemon ramp (no level effect).
+    "I": dict(config=dict(starter_level=8, rival_level=8, skip_rounds=(4, 7), exp_all="equal6875", explore=1.5),
               shifts={}, adjust=[]),
 }
 

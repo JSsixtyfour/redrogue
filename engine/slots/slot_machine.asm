@@ -37,15 +37,12 @@ PromptUserToPlaySlots:
 	ld hl, wStatusFlags5
 	set BIT_NO_TEXT_DELAY, [hl]
 	xor a
-	ld [wSlotMachineAllowMatchesCounter], a
 	ld hl, wStoppingWhichSlotMachineWheel
 	ld bc, $14
 	call FillMemory
 	call MainSlotMachineLoop
 	ld hl, wStatusFlags5
 	res BIT_NO_TEXT_DELAY, [hl]
-	xor a
-	ld [wSlotMachineAllowMatchesCounter], a
 	call GBPalWhiteOutWithDelay3
 	ld a, $1
 	ldh [hUpdateSpritesEnabled], a
@@ -72,10 +69,11 @@ NoSlotPullsLeftText:
 MainSlotMachineLoop:
 	; Credit Exchange gate, part 2 of 2: this label is re-entered once per
 	; spin (the "one more go?" YES branch below jumps straight back here), so
-	; gating and incrementing at its top meters each individual pull rather
-	; than the whole multi-spin session. Same bit layout as part 1 above.
+	; checking at its top gates each individual pull rather than the whole
+	; multi-spin session. The pull is only counted once a bet is paid
+	; (.skip1), so backing out of the bet menu costs nothing. Same bit layout
+	; as part 1 above.
 	ld a, [wRogueFlagsBitfield2]
-	ld b, a
 	and %00000011
 	cp 3
 	jr c, .havePullsLeft
@@ -84,10 +82,6 @@ MainSlotMachineLoop:
 	ret                        ; unwinds to PromptUserToPlaySlots' cleanup,
 	                           ; same as answering "No" to one more go below
 .havePullsLeft
-	inc b                      ; safe: the low 2 bits are 0/1/2, so +1 can't
-	ld a, b                    ; carry into bit 2 and disturb any other bits
-	ld [wRogueFlagsBitfield2], a
-
 	call SlotMachine_PrintCreditCoins
 	xor a
 	ld hl, wPayoutCoins
@@ -138,14 +132,15 @@ MainSlotMachineLoop:
 	jr .loop
 .skip1
 	call LoadScreenTilesFromBuffer1
+	ld hl, wRogueFlagsBitfield2
+	inc [hl]                   ; count the pull. Safe: the low 2 bits are 0/1/2
+	                           ; here, so +1 can't carry into bit 2
 	call SlotMachine_SubtractBetFromPlayerCoins
 	call SlotMachine_LightBalls
-	call SlotMachine_SetFlags
 	ld a, 4
 	ld hl, wSlotMachineWheel1SlipCounter
 	ld [hli], a
-	ld [hli], a
-	ld [hl], a
+	ld [hl], a                 ; wSlotMachineWheel2SlipCounter
 	call WaitForSoundToFinish
 	ld a, SFX_SLOTS_NEW_SPIN
 	call PlaySound
@@ -201,36 +196,6 @@ NotEnoughCoinsSlotMachineText:
 OneMoreGoSlotMachineText:
 	text_far _OneMoreGoSlotMachineText
 	text_end
-
-SlotMachine_SetFlags:
-	ld hl, wSlotMachineFlags
-	bit BIT_SLOTS_CAN_WIN_WITH_7_OR_BAR, [hl]
-	ret nz
-	ld a, [wSlotMachineAllowMatchesCounter]
-	and a
-	jr nz, .allowMatches
-	call Random
-	and a
-	jr z, .setAllowMatchesCounter ; 1/256 (~0.4%) chance
-	ld b, a
-	ld a, [wSlotMachineSevenAndBarModeChance]
-	cp b
-	jr c, .allowSevenAndBarMatches
-	ld a, 210
-	cp b
-	jr c, .allowMatches ; 55/256 (~21.5%) chance
-	ld [hl], 0
-	ret
-.allowMatches
-	set BIT_SLOTS_CAN_WIN, [hl]
-	ret
-.setAllowMatchesCounter
-	ld a, 60
-	ld [wSlotMachineAllowMatchesCounter], a
-	ret
-.allowSevenAndBarMatches
-	set BIT_SLOTS_CAN_WIN_WITH_7_OR_BAR, [hl]
-	ret
 
 SlotMachine_SpinWheels:
 	ld c, 20
@@ -318,50 +283,20 @@ SlotMachine_StopOrAnimWheel3:
 
 SlotMachine_StopWheel1Early:
 	call SlotMachine_GetWheel1Tiles
-	ld hl, wSlotMachineWheel1BottomTile
-	ld a, [wSlotMachineFlags]
-	and 1 << BIT_SLOTS_CAN_WIN_WITH_7_OR_BAR
-	jr nz, .sevenAndBarMode
 ; Stop early if the middle symbol is not a cherry.
-	inc hl
-	ld a, [hl]
+	ld a, [wSlotMachineWheel1MiddleTile]
 	cp HIGH(SLOTSCHERRY)
-	jr nz, .stopWheel
-	ret
-.sevenAndBarMode
-	ld c, $3
-.loop
-	ld a, [hli]
-	cp HIGH(SLOTS7)
-	jr z, .stopWheel
-	dec c
-	jr nz, .loop
-	ret
-.stopWheel
-	inc a
+	ret z
+	inc a ; clear Z (no tile is $FF): the wheel stops
 	ld hl, wSlotMachineWheel1SlipCounter
 	ld [hl], 0
 	ret
 
 SlotMachine_StopWheel2Early:
 	call SlotMachine_GetWheel2Tiles
-	ld a, [wSlotMachineFlags]
-	and 1 << BIT_SLOTS_CAN_WIN_WITH_7_OR_BAR
-	jr nz, .sevenAndBarMode
 ; Stop early if any symbols are lined up in the first two wheels.
 	call SlotMachine_FindWheel1Wheel2Matches
 	ret nz
-	jr .stopWheel
-; Stop early if two 7 symbols or two bar symbols are lined up in the first two
-; wheels OR if no symbols are lined up and the bottom symbol in wheel 2 is a
-; 7 symbol or bar symbol. The second part could be a bug or a way to reduce the
-; player's odds.
-.sevenAndBarMode
-	call SlotMachine_FindWheel1Wheel2Matches
-	ld a, [de]
-	cp HIGH(SLOTSBAR) + 1
-	ret nc
-.stopWheel
 	xor a
 	ld [wSlotMachineWheel2SlipCounter], a
 	ret
@@ -392,6 +327,9 @@ SlotMachine_FindWheel1Wheel2Matches:
 	dec de
 	ret
 
+; Every pull can win: whatever is lined up when wheel 3 stops is paid, 7 and
+; bar included. Vanilla rolled most pulls as unwinnable up front and slid
+; wheel 3 off any match; that is gone on purpose (three pulls per run).
 SlotMachine_CheckForMatches:
 	call SlotMachine_GetWheel3Tiles
 	ld a, [wSlotMachineBet]
@@ -429,36 +367,13 @@ SlotMachine_CheckForMatches:
 	ld bc, wSlotMachineWheel3MiddleTile
 	call SlotMachine_CheckForMatch
 	jr z, .foundMatch
-	ld a, [wSlotMachineFlags]
-	and (1 << BIT_SLOTS_CAN_WIN) | (1 << BIT_SLOTS_CAN_WIN_WITH_7_OR_BAR)
-	jr z, .noMatch
-	ld hl, wSlotMachineRerollCounter
-	dec [hl]
-	jr nz, .rollWheel3DownByOneSymbol
-.noMatch
 	ld hl, NotThisTimeText
 	call PrintText
 .done
 	xor a
 	ld [wSFXPriority], a
 	ret
-.rollWheel3DownByOneSymbol
-	call SlotMachine_AnimWheel3
-	call DelayFrame
-	call SlotMachine_AnimWheel3
-	call DelayFrame
-	jp SlotMachine_CheckForMatches
 .foundMatch
-	ld a, [wSlotMachineFlags]
-	and (1 << BIT_SLOTS_CAN_WIN) | (1 << BIT_SLOTS_CAN_WIN_WITH_7_OR_BAR)
-	jr z, .rollWheel3DownByOneSymbol ; roll wheel if player isn't allowed to win
-	and 1 << BIT_SLOTS_CAN_WIN_WITH_7_OR_BAR
-	jr nz, .acceptMatch
-; if 7/bar matches aren't enabled and the match was a 7/bar symbol, roll wheel
-	ld a, [hl]
-	cp HIGH(SLOTSBAR) + 1
-	jr c, .rollWheel3DownByOneSymbol
-.acceptMatch
 	ld a, [hl]
 	sub $2
 	ld [wSlotMachineWinningSymbol], a
@@ -525,19 +440,23 @@ LinedUpText:
 	text_far _LinedUpText
 	text_end
 
+; Payouts are set so random timing breaks even at every bet (no house edge):
+; over all 15*15*15 stop positions the average return is 96% of a 1 credit bet,
+; 100% of 2 and 104% of 3. Changing a payout, a reel or the slip rules moves it.
+; Order: 7, bar, cherry, fish, bird, mouse.
 SlotRewardPointers:
 	dw SlotReward300Func
 	dw SlotReward300Text
 	dw SlotReward100Func
 	dw SlotReward100Text
-	dw SlotReward8Func
-	dw SlotReward8Text
-	dw SlotReward15Func
-	dw SlotReward15Text
-	dw SlotReward15Func
-	dw SlotReward15Text
-	dw SlotReward15Func
-	dw SlotReward15Text
+	dw SlotReward3Func
+	dw SlotReward3Text
+	dw SlotReward6Func
+	dw SlotReward6Text
+	dw SlotReward6Func
+	dw SlotReward6Text
+	dw SlotReward6Func
+	dw SlotReward6Text
 
 SlotReward300Text:
 	db "300@"
@@ -545,11 +464,11 @@ SlotReward300Text:
 SlotReward100Text:
 	db "100@"
 
-SlotReward8Text:
-	db "8@"
+SlotReward3Text:
+	db "3@"
 
-SlotReward15Text:
-	db "15@"
+SlotReward6Text:
+	db "6@"
 
 NotThisTimeText:
 	text_far _NotThisTimeText
@@ -595,33 +514,19 @@ SlotMachine_GetWheelTiles:
 	jr nz, .loop
 	ret
 
-SlotReward8Func:
-	ld hl, wSlotMachineAllowMatchesCounter
-	ld a, [hl]
-	and a
-	jr z, .skip
-	dec [hl]
-.skip
+SlotReward3Func:
 	ld b, $2
-	ld de, 8
+	ld de, 3
 	ret
 
-SlotReward15Func:
-	ld hl, wSlotMachineAllowMatchesCounter
-	ld a, [hl]
-	and a
-	jr z, .skip
-	dec [hl]
-.skip
+SlotReward6Func:
 	ld b, $4
-	ld de, 15
+	ld de, 6
 	ret
 
 SlotReward100Func:
 	ld a, SFX_GET_KEY_ITEM
 	call PlaySound
-	xor a
-	ld [wSlotMachineFlags], a
 	ld b, $8
 	ld de, 100
 	ret
@@ -631,13 +536,6 @@ SlotReward300Func:
 	call PrintText
 	ld a, SFX_GET_ITEM_2
 	call PlaySound
-	call Random
-	cp $80
-	ld a, 0
-	jr c, .skip
-	ld [wSlotMachineFlags], a
-.skip
-	ld [wSlotMachineAllowMatchesCounter], a
 	ld b, $14
 	ld de, 300
 	ret

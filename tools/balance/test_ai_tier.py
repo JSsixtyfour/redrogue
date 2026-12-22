@@ -35,6 +35,21 @@ class LeaderRuleTest(unittest.TestCase):
 
 
 class BattleMappingTest(unittest.TestCase):
+    def test_cynthia_stage_event_takes_the_miniboss_bump(self):
+        # AIResolveTier's .miniBoss path includes CYNTHIA (her wild-area class), not
+        # her Champion class and not the other stage events (2026-12-22).
+        cfg = model.Config(groups=("KANTO", "WARP"))
+        for count in (2 * R + 1, 4 * R + 1, 7 * R + 1):
+            for d in model.DIFFICULTIES:
+                with self.subTest(count=count, difficulty=d):
+                    cyn = model.protagonist_battle(G, cfg, "CYNTHIA", count, random.Random(count))
+                    self.assertEqual(cyn.kind, "stage_event")
+                    self.assertEqual(model.ai_tier(G, cyn, d), model.ai_tier_raw(G, count, d, miniboss=True))
+                    champ = model.protagonist_battle(G, cfg, "CYNTHIA", count, random.Random(count), champion=True)
+                    self.assertEqual(model.ai_tier(G, champ, d), model.ai_tier_raw(G, count, d))
+                    other = model.Battle("stage_event", count, [("RATTATA", 20)], True)
+                    self.assertEqual(model.ai_tier(G, other, d), model.ai_tier_raw(G, count, d))
+
     def test_wild_battles_have_no_ai(self):
         b = model.Battle("wild", 20, [("PIDGEY", 30)], False)
         self.assertIsNone(model.ai_tier(G, b, "hard"))

@@ -437,6 +437,10 @@ class Battle:
     # Red's mini-boss pays for the level an ordinary mini-boss ace has in this round
     # (TrainerPrizeLevel), not for his Pikachu above the curve. 0 = the last mon's.
     prize_level: int = 0
+    # AIResolveTier's mini-boss bump for a battle whose kind is not a mini-boss kind:
+    # Cynthia's wild-area class (CYNTHIA) is a stage event at mini-boss strength
+    # and takes +1 tier there (ai_core.asm, .miniBoss). Her Champion class does not.
+    miniboss_ai: bool = False
 
     @property
     def money_level(self) -> int:
@@ -503,7 +507,7 @@ def ai_tier(g: GameData, battle: "Battle", difficulty: str) -> int | None:
     k = g.knobs
     final = battle.step is not None and battle.step in (k["FINAL_ROUTE_STEP"], k["FINAL_GYM_TRAINER_STEP"])
     return ai_tier_raw(g, battle.count, difficulty, leader=battle.kind == "leader",
-                       miniboss=battle.kind in MINIBOSS_KINDS, final=final)
+                       miniboss=battle.kind in MINIBOSS_KINDS or battle.miniboss_ai, final=final)
 
 
 def family_reserve(g, occupied):
@@ -870,7 +874,8 @@ def protagonist_battle(g: GameData, cfg: Config, who: str, count: int, rng: rand
         else:
             sp = family_reserve(g, occupied)
         mons.append((sp, lv))
-    return Battle(kind, count, mons, True, money, ace_last=True, spec_round=idx + 1, prize_level=prize)
+    return Battle(kind, count, mons, True, money, ace_last=True, spec_round=idx + 1, prize_level=prize,
+                  miniboss_ai=who == "CYNTHIA" and not champion)
 
 
 def champion_for_run(cfg: Config, rng: random.Random) -> str:
