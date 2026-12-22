@@ -440,35 +440,35 @@ LinedUpText:
 	text_far _LinedUpText
 	text_end
 
-; Payouts are set so random timing breaks even at every bet (no house edge):
-; over all 15*15*15 stop positions the average return is 96% of a 1 credit bet,
-; 100% of 2 and 104% of 3. Changing a payout, a reel or the slip rules moves it.
+; Payouts are set so random timing about breaks even at the bigger bets: over
+; all 15*15*15 stop positions the average return is 104% of a 3 credit bet, 98%
+; of 2 and 74% of 1 (one line only). Changing a payout, a reel or the slip rules moves it.
 ; Order: 7, bar, cherry, fish, bird, mouse.
 SlotRewardPointers:
-	dw SlotReward300Func
-	dw SlotReward300Text
 	dw SlotReward100Func
 	dw SlotReward100Text
+	dw SlotReward50Func
+	dw SlotReward50Text
 	dw SlotReward3Func
 	dw SlotReward3Text
-	dw SlotReward6Func
-	dw SlotReward6Text
-	dw SlotReward6Func
-	dw SlotReward6Text
-	dw SlotReward6Func
-	dw SlotReward6Text
-
-SlotReward300Text:
-	db "300@"
+	dw SlotReward14Func
+	dw SlotReward14Text
+	dw SlotReward14Func
+	dw SlotReward14Text
+	dw SlotReward14Func
+	dw SlotReward14Text
 
 SlotReward100Text:
 	db "100@"
 
+SlotReward50Text:
+	db "50@"
+
 SlotReward3Text:
 	db "3@"
 
-SlotReward6Text:
-	db "6@"
+SlotReward14Text:
+	db "14@"
 
 NotThisTimeText:
 	text_far _NotThisTimeText
@@ -519,25 +519,25 @@ SlotReward3Func:
 	ld de, 3
 	ret
 
-SlotReward6Func:
+SlotReward14Func:
 	ld b, $4
-	ld de, 6
+	ld de, 14
 	ret
 
-SlotReward100Func:
+SlotReward50Func:
 	ld a, SFX_GET_KEY_ITEM
 	call PlaySound
 	ld b, $8
-	ld de, 100
+	ld de, 50
 	ret
 
-SlotReward300Func:
+SlotReward100Func:
 	ld hl, YeahText
 	call PrintText
 	ld a, SFX_GET_ITEM_2
 	call PlaySound
 	ld b, $14
-	ld de, 300
+	ld de, 100
 	ret
 
 YeahText:

@@ -10,7 +10,7 @@ import slot_fuzz
 
 ROOT = Path(__file__).resolve().parents[2]
 ARTIFACTS = Path(__file__).resolve().parent / "artifacts"
-PAYOUT = {"7": 300, "BAR": 100, "CHERRY": 3, "FISH": 6, "BIRD": 6, "MOUSE": 6}
+PAYOUT = {"7": 100, "BAR": 50, "CHERRY": 3, "FISH": 14, "BIRD": 14, "MOUSE": 14}
 # (wheel 1, wheel 2, wheel 3) rows, 0 = bottom, in the order the ROM checks them.
 LINES = ((0, 1, 2), (2, 1, 0), (2, 2, 2), (0, 0, 0), (1, 1, 1))
 START_CREDITS = 50
