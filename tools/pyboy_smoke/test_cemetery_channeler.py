@@ -138,6 +138,12 @@ class CemeteryChannelerTest(unittest.TestCase):
         h.write8("wStageEvent", 0)
         lobby = io.BytesIO()
         h.save_state(lobby)
+        # No generic route trainer: he sees one step, and a walk past him starts
+        # his battle (measured 2026-12-22: a layout put him above the path).
+        # Forcing his row draws the same random numbers as rolling it.
+        def no_generic(_context) -> None:
+            h.pyboy.register_file.A = 0
+        h.register_hook("CemGenericRoll.store", no_generic)
         for offset in range(ATTEMPTS):
             h.load_state(lobby)
             h.tick(offset * 7)
@@ -147,6 +153,8 @@ class CemeteryChannelerTest(unittest.TestCase):
                 break
         else:
             self.fail(f"his floor was never floor 1 in {ATTEMPTS} Cemeteries")
+        h.unregister_hook("CemGenericRoll.store", no_generic)
+        self.assertEqual(h.read8("wSprite06StateData1PictureID"), 0, "a generic trainer stands here")
         self.assertFalse(got & 1 << CONST["BIT_CEM_CHANNELER_WON"], "a fresh Cemetery starts him beaten")
         for n in range(1, 5):
             self.assertEqual(self.hidden(f"TOGGLE_CEMETERY_{n}_CHANNELER"), n != 1,
@@ -162,7 +170,10 @@ class CemeteryChannelerTest(unittest.TestCase):
         # on the way, as every stage walk does: an encounter here stalled the
         # walk once the layout moved.
         h.write8("wProcCemWildBudget", 0)
-        blocked = {(x, y) for y, x in h.sprite_positions(4)}
+        # Every object standing on the floor is solid: the ball, the stage pair,
+        # him and the resurrector (slots 1-5, those with a picture).
+        blocked = {(x, y) for slot, (y, x) in enumerate(h.sprite_positions(5), 1)
+                   if h.read8(f"wSprite{slot:02d}StateData1PictureID")}
         self.walk_to((cx, cy + 1), blocked)
         self.talk_up()
         for _ in range(16):

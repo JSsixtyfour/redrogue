@@ -75,6 +75,16 @@ class CaveBallFallbackTest(unittest.TestCase):
         seen = []
         h.register_hook("TryPickUpItem", lambda _: seen.append(h.pyboy.register_file.A))
         item = h.read8("wRogueItem")
+        # The lobby's pockets can already hold 99 of the rolled item, and a full
+        # stack leaves the ball on the floor by design (TryPickUpItem): the roll
+        # gave Rare Candy at 99 on 2026-12-22. Make room for this item only, so
+        # the pickup is what is checked. GetPocketItemCount.read: hl = the
+        # pocket's count array, c = the item's index in it.
+        def make_room(_):
+            if h.read8("wCurItem") == item:
+                count = h.pyboy.register_file.HL + h.pyboy.register_file.C
+                h.pyboy.memory[count] = min(h.pyboy.memory[count], 98)
+        h.register_hook("GetPocketItemCount.read", make_room)
         y, x = h.sprite_positions(2)[1]
         walker.face_and_press_a((x, y), avoid_warps=True)
         for _ in range(120):
