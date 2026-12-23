@@ -126,9 +126,7 @@ EvolutionSetWholeScreenPalette:
 	jp RunPaletteCommand
 
 Evolution_LoadPic:
-	call GetMonHeader
-	hlcoord 7, 2
-	jp LoadFlippedFrontSpriteByMonIndex
+	farjp EvolutionLoadPic
 
 Evolution_BackAndForthAnim:
 ; show the mon change back and forth between the new and old species b times

@@ -163,8 +163,11 @@ HoFShowMonOrPlayer:
 	call PublishFormContext    ; wCurSpecies set above
 	ld a, [wFormContextForm]
 	ld [wWholeScreenPaletteMonForm], a
-	hlcoord 12, 5
+	ld d, h
+	ld e, l
 	call GetMonHeader
+	farcall ThickClubFrontPic  ; de = the party mon
+	hlcoord 12, 5
 	call LoadFrontSpriteByMonIndex
 	predef LoadMonBackPic
 .next1

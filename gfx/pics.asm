@@ -358,6 +358,13 @@ JessieJamesPic:: INCBIN "gfx/trainers/jessiejames.lz"
 SECTION "Cynthia Portrait", ROMX ; pinned to $43 in layout.link
 CynthiaPic:: INCBIN "gfx/trainers/cynthia.lz"
 
+; Mr. Fuji's THICK CLUB CUBONE (2026-12-22), drawn through
+; custom_functions/thick_club_pic.asm. The back is Cubone's own, stored again:
+; a header has one bank for both pics.
+SECTION "Fuji Cubone Pic", ROMX ; pinned to $43 in layout.link
+FujiCubonePicFront:: INCBIN "gfx/pokemon/front/fujicubone.lz"
+FujiCubonePicBack::  INCBIN "gfx/pokemon/back/cuboneb.lz"
+
 ; Nurse Joy and Officer Jenny (Phase 7f), the two stage-event good NPCs.
 ; Portraits ported from the dormant reference/yellow_legacy/joy_jenny package
 ; (joy.png credited to ZuperZACH, jenny.png to Karlos - see

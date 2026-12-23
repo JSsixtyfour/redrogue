@@ -677,6 +677,8 @@ ROMX $43
 	; Reached only through SpriteSheetPointerTable, which carries BANK().
 	"Character Sprites"
 	"Cynthia Portrait" ; trainer pic (2026-12-19); $3C had 11 B free
+	"Fuji Cubone Pic"
+	"Thick Club Pic" ; Fuji's CUBONE front and its header swap (2026-12-22); farcall-only
 	"Song CynthiaBattle" ; imported song, pinned by tools/music_kit/song_placement.py
 WRAM0
 	"Audio RAM"

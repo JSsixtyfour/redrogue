@@ -1074,6 +1074,9 @@ INCLUDE "custom_functions/lobby_heal_warning.asm"
 SECTION "Loss Recovery", ROMX, BANK[$2A]
 INCLUDE "custom_functions/loss_recovery.asm"
 
+; The Thick Club CUBONE's front pic. Declares its own section, pinned to $43.
+INCLUDE "custom_functions/thick_club_pic.asm"
+
 ; Endless mode continuation. Declares its own section, pinned to $3C (roomy) so
 ; first-fit does not reshuffle other banks; farcall-only. After "rogue" so gym_leader_pool_rows and the
 ; gym pool constants from random_stage_selection.asm are already defined.

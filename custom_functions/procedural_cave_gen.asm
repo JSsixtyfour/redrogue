@@ -935,6 +935,13 @@ PCGetDedicatedPokemonSprite::
 	db PARASECT, SPRITE_PARASECT   ; 2026-12-22
 	db MAGNEZONE, SPRITE_MAGNETON  ; family share 2026-12-22 (was the Poke Ball)
 	db JYNX, SPRITE_JYNX           ; 2026-12-22
+	db BULBASAUR, SPRITE_BULBASAUR ; 2026-12-22, one sheet for the line (was the generic plant)
+	db IVYSAUR, SPRITE_BULBASAUR
+	db VENUSAUR, SPRITE_BULBASAUR
+	db ODDISH, SPRITE_ODDISH       ; 2026-12-22, one sheet for the line (was the generic plant)
+	db GLOOM, SPRITE_ODDISH
+	db VILEPLUME, SPRITE_ODDISH
+	db BELLOSSOM, SPRITE_ODDISH
 	; Chansey and Blissey reach SPRITE_CHANSEY through their own category.
 	; 2026-12-16: every native Ghost type without its own sheet (Gengar, Haunter
 	; and Gastly have one).

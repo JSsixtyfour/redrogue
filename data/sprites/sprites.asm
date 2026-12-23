@@ -121,14 +121,14 @@ SpriteSheetPointerTable:
 	overworld_sprite PidgeySprite, 12          ; SPRITE_PIDGEY
 	overworld_sprite SlowpokeSprite, 12        ; SPRITE_SLOWPOKE
 	overworld_sprite_stand_only VaporeonSprite, 12        ; SPRITE_VAPOREON
-	overworld_sprite_stand_only BulbasaurSprite, 12       ; SPRITE_BULBASAUR
+	overworld_sprite BulbasaurSprite, 12                  ; SPRITE_BULBASAUR
 	overworld_sprite ClefairySprite, 12                   ; SPRITE_CLEFAIRY
 	overworld_sprite JigglypuffSprite, 12                 ; SPRITE_JIGGLYPUFF
 	overworld_sprite_stand_only MachokeSprite, 12         ; SPRITE_MACHOKE
 	overworld_sprite MeowthSprite, 12                     ; SPRITE_MEOWTH
 	overworld_sprite MrMimeSprite, 12          ; SPRITE_MR_MIME
 	overworld_sprite_stand_only NidoranMSprite, 12        ; SPRITE_NIDORAN_M
-	overworld_sprite_stand_only OddishSprite, 12          ; SPRITE_ODDISH
+	overworld_sprite OddishSprite, 12                     ; SPRITE_ODDISH
 	overworld_sprite_stand_only PidgeotSprite, 12         ; SPRITE_PIDGEOT
 	overworld_sprite_stand_only PoliwrathSprite, 12       ; SPRITE_POLIWRATH
 	overworld_sprite SandshrewSprite, 12                  ; SPRITE_SANDSHREW

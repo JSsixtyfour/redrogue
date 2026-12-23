@@ -105,14 +105,14 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_PIDGEY                 ; $5f
 	const SPRITE_SLOWPOKE               ; $60
 	const SPRITE_VAPOREON               ; $61 standing poses only: dolls, never walk
-	const SPRITE_BULBASAUR              ; $62
+	const SPRITE_BULBASAUR              ; $62 full walking sheet since 2026-12-22; its whole line
 	const SPRITE_CLEFAIRY               ; $63 full walking sheet since 2026-12-07; every Clefairy form
 	const SPRITE_JIGGLYPUFF             ; $64
 	const SPRITE_MACHOKE                ; $65
 	const SPRITE_MEOWTH                 ; $66
 	const SPRITE_MR_MIME                ; $67
 	const SPRITE_NIDORAN_M              ; $68
-	const SPRITE_ODDISH                 ; $69
+	const SPRITE_ODDISH                 ; $69 full walking sheet since 2026-12-22; its whole line
 	const SPRITE_PIDGEOT                ; $6a
 	const SPRITE_POLIWRATH              ; $6b
 	const SPRITE_SANDSHREW              ; $6c full walking sheet since 2026-12-07; every Sandshrew form

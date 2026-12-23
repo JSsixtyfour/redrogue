@@ -286,8 +286,9 @@ SpecialShowPage:
 	ld [wWholeScreenPaletteMonForm], a
 	lb bc, SET_PAL_POKEMON_WHOLE_SCREEN, 0
 	call RunPaletteCommand
-	hlcoord 1, 1
 	call GetMonHeader
+	farcall ThickClubFrontPicForHeader
+	hlcoord 1, 1
 	call LoadFrontSpriteByMonIndex
 	pop af
 	push af

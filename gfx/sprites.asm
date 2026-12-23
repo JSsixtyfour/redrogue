@@ -197,9 +197,9 @@ SlowpokeSprite::
 VaporeonSprite:: ; standing poses only (overworld_sprite_stand_only)
 	INCBIN "gfx/sprites/vaporeon.2bpp"
 	ASSERT @ - VaporeonSprite == 12 tiles
-BulbasaurSprite:: ; standing poses only (overworld_sprite_stand_only)
+BulbasaurSprite:: ; full walking sheet (2026-12-22); also Ivysaur and Venusaur. Was a 16x48 doll
 	INCBIN "gfx/sprites/bulbasaur.2bpp"
-	ASSERT @ - BulbasaurSprite == 12 tiles
+	ASSERT @ - BulbasaurSprite == 24 tiles
 MachokeSprite:: ; standing poses only (overworld_sprite_stand_only)
 	INCBIN "gfx/sprites/machoke.2bpp"
 	ASSERT @ - MachokeSprite == 12 tiles
@@ -209,9 +209,9 @@ MrMimeSprite:: ; full walking sheet (2026-10-27); also Galarian Mr. Mime and Mr.
 NidoranMSprite:: ; standing poses only (overworld_sprite_stand_only)
 	INCBIN "gfx/sprites/nidoran_m.2bpp"
 	ASSERT @ - NidoranMSprite == 12 tiles
-OddishSprite:: ; standing poses only (overworld_sprite_stand_only)
+OddishSprite:: ; full walking sheet (2026-12-22); also Gloom, Vileplume and Bellossom. Was a 16x48 doll
 	INCBIN "gfx/sprites/oddish.2bpp"
-	ASSERT @ - OddishSprite == 12 tiles
+	ASSERT @ - OddishSprite == 24 tiles
 PidgeotSprite:: ; standing poses only (overworld_sprite_stand_only)
 	INCBIN "gfx/sprites/pidgeot.2bpp"
 	ASSERT @ - PidgeotSprite == 12 tiles

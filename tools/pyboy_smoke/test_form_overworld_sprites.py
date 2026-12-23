@@ -170,7 +170,14 @@ class FormOverworldSpritesTest(unittest.TestCase):
                                 ('MAGNETON', 'SPRITE_MAGNETON'),  # Sandy Shocks included
                                 ('PARASECT', 'SPRITE_PARASECT'),
                                 ('MAGNEZONE', 'SPRITE_MAGNETON'),  # family share
-                                ('JYNX', 'SPRITE_JYNX')]:
+                                ('JYNX', 'SPRITE_JYNX'),
+                                ('BULBASAUR', 'SPRITE_BULBASAUR'),  # 2026-12-22, one sheet per line
+                                ('ODDISH', 'SPRITE_ODDISH'),
+                                ('IVYSAUR', 'SPRITE_BULBASAUR'),
+                                ('VENUSAUR', 'SPRITE_BULBASAUR'),
+                                ('GLOOM', 'SPRITE_ODDISH'),
+                                ('VILEPLUME', 'SPRITE_ODDISH'),
+                                ('BELLOSSOM', 'SPRITE_ODDISH')]:
             for bits in (0, FORM_1, FORM_1 | 0b00001000, 0b00000010, 0b00001000):
                 with self.subTest(species=species, follower_bits=bits):
                     out = self.follower_picture(species, bits)
@@ -231,7 +238,8 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('HO_OH', 0, 'SPRITE_BIRD'),          # shares Celebi's byte
             ('SIRFETCHD', 0, 'SPRITE_BIRD'),      # shares Magnezone's byte
             # 2026-12-09 generic sheets; dedicated sheets still win over them.
-            ('BULBASAUR', 0, 'SPRITE_GENERIC_PLANT'),
+            ('BULBASAUR', 0, 'SPRITE_BULBASAUR'),  # own sheet 2026-12-22
+            ('BELLSPROUT', 0, 'SPRITE_GENERIC_PLANT'),
             ('CATERPIE', 0, 'SPRITE_GENERIC_BUG'),
             ('ARCANINE', 0, 'SPRITE_GENERIC_QUAD2'),
             ('SCIZOR', 0, 'SPRITE_SCYTHER'),
