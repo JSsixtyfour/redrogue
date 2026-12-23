@@ -165,14 +165,15 @@ class AICheckpointBTest(unittest.TestCase):
 
     def test_thunder_wave_that_flips_turn_order_is_strongly_preferred(self):
         # Phase 7 (2026-09-29): paralysis quarters Speed for the rest of the
-        # matchup, so flipping who acts first gets AI_VERY_STRONG (20 -> 17).
+        # matchup, so flipping who acts first gets AI_PARALYZE_FLIP (20 -> 16 since
+        # 2026-12-23: 3 only tied with a big hit, so it was often passed over).
         scores = self.smart_scores_by_speed("THUNDER_WAVE", [
             (100, 200),  # player ahead, 200/4 = 50 < 100: flips
             (100, 500),  # player ahead, 500/4 = 125: still ahead, no flip
             (100, 90),   # we are already faster: nothing to flip
             (100, 100),  # a tie is a coin flip, not "ahead": no flip
         ])
-        self.assertEqual(scores, [17, 20, 20, 20])
+        self.assertEqual(scores, [16, 20, 20, 20])
 
     def test_paralysis_rider_that_flips_turn_order_gains_a_point(self):
         # Thunderbolt's 10% rider is AI_NUDGE (19); a flip makes it 18. (Not

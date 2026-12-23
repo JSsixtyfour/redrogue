@@ -233,11 +233,11 @@ class AIGetPlayerMoveNTest(unittest.TestCase):
 
     def test_tm_ceiling_rises_with_badges(self) -> None:
         # Starmie at 45 (Hydro Pump comes at 47): with no badges only Great Ball TMs count,
-        # so Waterfall; at AI_GUESS_MASTER_BADGES (5) the Master Ball TM Surf is presumed.
+        # so Waterfall; at AI_GUESS_MASTER_BADGES (3) the Master Ball TM Surf is presumed.
         self.boot_player("STARMIE", 45, ["SPLASH", "GROWL"], [])
-        self.badges(4)
+        self.badges(2)
         self.assertEqual(self.believed()[0], self.moves["WATERFALL"])
-        self.badges(5)
+        self.badges(3)
         self.assertEqual(self.believed()[0], self.moves["SURF"])
 
     def test_level_up_moves_need_no_ceiling(self) -> None:
@@ -313,10 +313,11 @@ class AIGetPlayerMoveNTest(unittest.TestCase):
         self.boot_player("CHARIZARD", 50, ["EMBER", "GROWL"], [0])
         self.assertEqual(self.believed(), self.ids("EMBER", "WING_ATTACK", "", ""))
 
-    def test_low_level_assumes_its_learnset_move(self) -> None:
-        # Squirtle at 10 has Bubble (9); Water Gun comes at 14.
+    def test_low_level_assumes_an_early_tm(self) -> None:
+        # Squirtle at 10 has Bubble (9) and learns Water Gun at 14, but Water Gun is also
+        # an early TM, so the stronger move is presumed (tables rebuilt 2026-12-23).
         self.boot_player("SQUIRTLE", 10, ["TACKLE", "TAIL_WHIP"], [])
-        self.assertEqual(self.believed(), self.ids("BUBBLE", "", "", ""))
+        self.assertEqual(self.believed(), self.ids("WATER_GUN", "", "", ""))
 
     def test_level_gate_boundary(self) -> None:
         # Mr. Mime learns Psychic at 39: at 38 its best Psychic move is Psybeam (28).

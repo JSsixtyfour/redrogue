@@ -2,5 +2,5 @@
 ; (make audit fails while this file is stale).
 ; Species id ranges of the two sections (low: first..split-1, high: split..last).
 DEF AI_GUESS_LO_FIRST EQU $01
-DEF AI_GUESS_SPLIT_SPECIES EQU $7b
+DEF AI_GUESS_SPLIT_SPECIES EQU $7a
 DEF AI_GUESS_HI_LAST EQU $fd

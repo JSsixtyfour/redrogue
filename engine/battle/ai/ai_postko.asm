@@ -1200,6 +1200,9 @@ AIFreeSwitchInTarget::
 	jr z, .next ; fainted
 	inc hl ; HP low -> BoxLevel
 	inc hl ; Status
+	ld a, [hl]
+	and SLP_MASK | (1 << FRZ)
+	jr nz, .next ; it could not act: the free turn would be the player's
 	inc hl ; Type1
 	ASSERT wEnemyMon1Type1 == wEnemyMon1HP + 4
 	ld a, [hli]
@@ -1633,4 +1636,132 @@ AIPostKOChargeBypassKO::
 	ld a, 1
 	ld [wBuffer + PK_CHARGE_BLOCKED], a
 	scf
+	ret
+
+; Both routines are reached only by farcall, so this section may float.
+SECTION "AI Switch Gate", ROMX
+
+; Last word on a T2/T3 voluntary switch to AI_BUF_BESTPARTYSLOT (2026-12-23). Never
+; into a sleeping or frozen mon, and each recent switch makes the next less likely:
+; 1/2, then 1/4, then never, until turns spent in battle win it back.
+; OUTPUT: carry SET = switch. Clobbers af, bc, de, hl.
+AISwitchGate::
+	ld a, [wBuffer + AI_BUF_BESTPARTYSLOT]
+	cp PARTY_LENGTH
+	jr nc, .awake ; none ranked: the caller's own fallback decides
+	ld hl, wEnemyMon1Status
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	ld a, [hl]
+	and SLP_MASK | (1 << FRZ)
+	jr nz, .no
+.awake
+	ld a, [wAISwitchState]
+	and AI_SWITCH_COUNT_MASK
+	inc a
+	srl a ; switches still counted: a half-recovered one counts in full
+	ASSERT AI_SWITCH_STEP == 2
+	jr z, .go
+	cp AI_SWITCH_COUNT_MAX / AI_SWITCH_STEP
+	jr nc, .no ; three switches: none until it recovers
+	ld b, 128 ; one switch: half as likely
+	dec a
+	jr z, .roll
+	ld b, 64 ; two: a quarter
+.roll
+	call Random ; preserves b
+.rolled ; zero-byte seam: the smoke tests set the die here
+	cp b
+	ret ; carry iff the roll passes
+.go
+	scf
+	ret
+.no
+	and a
+	ret
+
+; Carry SET if a mon that has just replaced a fainted one, with no switch counted,
+; should leave now because it would have to next turn: the believed best hit does not
+; KO it, two of them (the first at 15/16) would, and it cannot win that race. Without
+; this it took a free hit, then left anyway. Only valid right after AIPlayerWouldKO
+; answered no: that scan leaves the largest hit in wAIPlayerKOMaxDamage.
+; Clobbers af, bc, de, hl.
+AILookAheadWantsOut::
+	ld a, [wAISwitchState]
+	add a
+	jr nc, .no ; not a fresh arrival
+	jr nz, .no ; it came in by a switch
+	ASSERT AI_JUST_ARRIVED_BIT == 7
+	ld hl, wAIPlayerKOMaxDamage
+	ld a, [hli]
+	ld e, [hl]
+	bit AI_KO_MAX_VALID_BIT, a
+	jr z, .no
+	and LOW(~((1 << AI_KO_MAX_VALID_BIT) | (1 << AI_KO_MAX_PARTIAL_BIT)))
+	ld d, a ; de = the largest hit M
+	ld hl, wEnemyMonHP
+	call .twoHitsReach
+	ret nc ; a second hit would not KO either
+; the selected move's hit, 0 if it deals no damage
+	ld de, 0
+	ld a, [wEnemySelectedMove]
+	cp STRUGGLE
+	jr z, .gotOurs ; no slot
+	ld a, [wEnemyMoveListIndex]
+	add a
+	ld c, a
+	ld b, 0
+	ld hl, wAIEnemyEstimateCache
+	add hl, bc
+	ld a, [hli]
+	bit AI_ESTIMATE_VALID_BIT, a
+	jr z, .gotOurs
+	and $7f
+	ld d, a
+	ld e, [hl]
+.gotOurs
+	push de
+	farcall AIEnemyIsFaster ; carry = faster; survives the return
+	pop de
+	ld hl, wBattleMonHP
+	jr nc, .slower
+	call .twoHitsReach ; faster: two hits of ours land first
+	jr .race
+.slower
+	call .oneHitReaches ; slower: only one does
+.race
+	ccf ; we win the race: stay
+	ret
+.no
+	and a
+	ret
+
+; Carry SET if 2 * de - de / 16 >= the big-endian word at hl.
+.twoHitsReach
+	push hl
+	ld h, d
+	ld l, e
+	add hl, hl
+	ld b, 4
+.shift
+	srl d
+	rr e
+	dec b
+	jr nz, .shift
+	ld a, l
+	sub e
+	ld e, a
+	ld a, h
+	sbc d
+	ld d, a
+	pop hl
+; Carry SET if de >= the big-endian word at hl.
+.oneHitReaches
+	inc hl
+	ld a, e
+	sub [hl]
+	dec hl
+	ld a, d
+	sbc [hl]
+	ccf
 	ret

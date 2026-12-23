@@ -808,11 +808,11 @@ class AIFullFlowTest(unittest.TestCase):
         self.assertLess(layers["SETUP"][1], 0)
 
     def test_setup_gate_never_withholds_a_heal(self):
-        # AI_SETUP's vanilla ranges also encourage Recover (HEAL_EFFECT). The gate
-        # first treated it as setup and took it back exactly when the foe hits
-        # hard, which is when healing matters (found by the AI scenarios,
+        # The gate once treated Recover as setup and pushed it back exactly when the
+        # foe hits hard, which is when healing matters (found by the AI scenarios,
         # 2026-11-12). Chansey at 1/3 HP vs Snorlax (believed STAB hit, and it can
-        # Self-Destruct): Amnesia's encourage is taken back, Recover's stays.
+        # Self-Destruct): Amnesia's encourage is taken back, Recover is left alone.
+        # Since 2026-12-23 AI_SETUP itself no longer encourages healing.
         h = self.h
         primed, container = [], {}
 
@@ -835,9 +835,9 @@ class AIFullFlowTest(unittest.TestCase):
         layers = {t["layer"]: t["delta"] for t in first["layer_trace"]}
         print(f"\nheal gate scores={first['scores']} setup={layers['SETUP']} damage={layers['DAMAGE']}")
         self.assertLess(layers["SETUP"][0], 0)
-        self.assertLess(layers["SETUP"][1], 0)  # AI_SETUP encourages both...
-        self.assertEqual(layers["SETUP"][0] + layers["DAMAGE"][0], 0)  # ...Amnesia's is taken back
-        self.assertEqual(layers["DAMAGE"][1], 0)  # Recover's is not
+        self.assertEqual(layers["SETUP"][1], 0)  # healing is not setup
+        self.assertEqual(layers["SETUP"][0] + layers["DAMAGE"][0], 0)  # Amnesia's is taken back
+        self.assertEqual(layers["DAMAGE"][1], 0)  # Recover is not touched
 
     def test_setup_gate_allows_a_boost_that_saves_a_hit(self):
         # Electabuzz takes 110 of 157 a hit, but Take Down needs 2 hits now and 1

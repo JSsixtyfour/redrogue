@@ -469,7 +469,7 @@ AISmart_Paralyze:
 	jr c, .noChange
 	call AIParalysisFlipsTurnOrder
 	jr nc, .noChange
-	ld a, AI_VERY_STRONG
+	ld a, AI_PARALYZE_FLIP
 	scf
 	ret
 .parafusion

@@ -602,7 +602,10 @@ wTotalPayDayMoney:: ds 3
 wSafariEscapeFactor:: db
 wSafariBaitFactor:: db
 
-	ds 1
+; Bits 0-2: count of recent voluntary switches in half steps; bit 7: the active mon
+; has just come in (AI_SWITCH_*, AI_JUST_ARRIVED_BIT, constants/ai_constants.asm).
+; Zeroed at battle start with the rest of wMiscBattleData.
+wAISwitchState:: db
 
 wTransformedEnemyMonOriginalDVs:: dw
 

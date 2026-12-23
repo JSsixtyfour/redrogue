@@ -99,6 +99,7 @@ AIEnemyTrainerChooseMoves:
 ; run just past it. The veto goes first: it clears a vetoed slot's KO bit.
 	call AIExplosionTradeVeto
 	call AIReliableKOWins
+	call AIDangerSetupYields
 ; Find the minimum among legal, existing slots. Legality is checked here even
 ; if a personality layer wrote scores directly, bypassing the score helpers.
 	ld hl, wBuffer
@@ -127,11 +128,11 @@ AIEnemyTrainerChooseMoves:
 	ld a, b
 	cp NUM_MOVES + 1
 	jr nz, .findMinimum
-; Near-tie mixing (AI_T4_REGRET_PLAN E4): the random pick below also takes
-; moves scored up to AI_NEAR_TIE worse than the best, so the same board does
-; not always get the same answer. Measured free on two seed pools (gate
-; regret +0.0013 and +0.0008 per decision, both CIs include 0), while a move
-; 2 points off already costs. Never on a reliable-KO turn, and a near-tie must
+; Near-tie mixing (AI_T4_REGRET_PLAN E4), OFF since 2026-12-23 (AI_NEAR_TIE 0): the
+; random pick below also takes moves scored up to AI_NEAR_TIE worse than the best,
+; so the same board does not always get the same answer. At 1 it measured free on
+; two seed pools (gate regret +0.0013 and +0.0008 per decision, both CIs include 0),
+; while a move 2 points off already costs. Never on a reliable-KO turn, and a near-tie must
 ; be ENCOURAGED (below AI_SCORE_BASE): a move a layer pushed back to neutral,
 ; such as setup the setup gate withheld, looks exactly like an untouched one,
 ; and must not be mixed back in. Exact ties at any score still all count.
@@ -221,6 +222,73 @@ AIEnemySlotIsLive:
 	jp nz, AIEnemySlotHasPP
 	xor a ; disabled: z
 	ret
+
+; T2/T3, no Substitute up, and the player is believed to KO us this turn: every live
+; slot in .effects scored below AI_SCORE_BASE goes back to it (2026-12-23). These pay
+; off only on a later turn. Defense, evasion and the stat drops that can blunt this
+; turn's hit are not listed. Clobbers af, bc, de, hl.
+AIDangerSetupYields:
+	ld a, [wAITier]
+	cp AI_TIER_SKILLED + 1
+	ret c
+	ld a, [wEnemyBattleStatus2]
+	bit HAS_SUBSTITUTE_UP, a
+	ret nz
+	ld hl, wBuffer
+	lb bc, 1, 0 ; b = slot 1-4, c = 1 once the KO question was answered yes
+.slot
+	call AIEnemySlotIsLive ; preserves bc, de, hl
+	jr z, .next
+	ld a, [hl]
+	cp AI_SCORE_BASE
+	jr nc, .next
+	push hl
+	ld a, l
+	sub LOW(wBuffer)
+	add LOW(wEnemyMonMoves)
+	ld l, a
+	adc HIGH(wEnemyMonMoves)
+	sub l
+	ld h, a
+	ld a, [hl]
+	call ReadMove ; preserves bc, de, hl
+	ld a, [wEnemyMoveEffect]
+	ld d, a
+	ld hl, .effects
+.find
+	ld a, [hli]
+	and a
+	jr z, .notListed
+	cp d
+	jr nz, .find
+	pop hl
+	ld a, c
+	and a
+	jr nz, .raise
+	push hl
+	push bc
+	call AIPlayerWouldKO ; cached for the decision
+	pop bc
+	pop hl
+	ret nc ; no KO believed: nothing to do for any slot
+	ld c, 1
+.raise
+	ld [hl], AI_SCORE_BASE
+	jr .next
+.notListed
+	pop hl
+.next
+	inc hl
+	inc b
+	ld a, b
+	cp NUM_MOVES + 1
+	jr nz, .slot
+	ret
+.effects
+	db ATTACK_UP1_EFFECT, ATTACK_UP2_EFFECT, SPECIAL_UP1_EFFECT, SPECIAL_UP2_EFFECT
+	db SPEED_UP1_EFFECT, SPEED_UP2_EFFECT, SPEED_DOWN1_EFFECT, SPEED_DOWN2_EFFECT
+	db CONVERSION_EFFECT, TRANSFORM_EFFECT
+	db 0
 
 ; A Struggle turn is a decision too (S3, 2026-10-21). ChooseEnemyMove's Struggle
 ; exit (enemy_move_pp.asm, bank $2C) skips AIEnemyTrainerChooseMoves, so without
@@ -340,11 +408,25 @@ AIExplosionVetoMask:
 ; mon. That last one wins the battle outright: HandlePlayerMonFainted
 ; (core.asm) blacks the player out before it ever looks at our HP. Never into a
 ; Substitute at any tier: the blast stops at the sub and the user still faints
-; (ExplodeEffect zeroes our HP unconditionally). Clobbers af, bc, de, hl.
+; (ExplodeEffect zeroes our HP unconditionally). A trainer's own last mon only trades
+; when this slot reliably KOs the player's last one: anything else just loses the
+; battle (2026-12-23). Clobbers af, bc, de, hl.
 AIExplosionWorthIt:
 	ld a, [wPlayerBattleStatus2]
 	bit HAS_SUBSTITUTE_UP, a
 	jr nz, .no
+	ldh a, [hIsInBattle]
+	cp 2
+	jr nz, .notOurLast ; a wild boss has no party to count
+	push bc
+	call AIEnemyOnLastMon
+	pop bc
+	jr nc, .notOurLast
+	ld a, [wAIReliableKOFound]
+	and c
+	ret z ; not a reliable KO (and carry clear)
+	jp AIPlayerOnLastMon
+.notOurLast
 	ld a, [wAITier]
 	cp AI_TIER_SKILLED + 1
 	jp c, AIEnemyHPAtMostHalf ; T1
@@ -363,6 +445,16 @@ AIExplosionWorthIt:
 .no
 	and a
 	ret
+
+; Carry set if the trainer's active mon is their last live one. Clobbers af, bc, de, hl.
+AIEnemyOnLastMon:
+	ld hl, wEnemyMon1HP
+	ld a, [wEnemyPartyCount]
+	ld e, a
+	ld a, [wEnemyMonPartyPos]
+	ld d, a
+	ld b, 0
+	jp AIPlayerOnLastMon.partyMon ; the same walk over the other party
 
 ; Carry set if the player's active mon is their last live one, so KOing it wins
 ; the battle. Shared by AIExplosionWorthIt and AIPossibleKOEndsBattle (#61).
@@ -1023,6 +1115,18 @@ AIMoveChoiceModification2:
 ; Speed/Special +1 (56% wasted, against 18% for +2). They stay legal and are
 ; still picked when nothing scores better; evasion, accuracy and stat drops keep
 ; the bonus. a = this move's effect.
+; Since 2026-12-23 only real setup gets it: the vanilla range between the +1 and +2
+; boosts also held Swift, Pay Day and healing. Evasion +1 and Transform sit there too
+; and keep it.
+	cp EVASION_UP1_EFFECT
+	jr z, .realSetup
+	cp TRANSFORM_EFFECT
+	jr z, .realSetup
+	cp ATTACK_UP2_EFFECT
+	jr c, .nextMove
+	cp EVASION_UP2_EFFECT + 1
+	jr nc, .nextMove
+.realSetup
 	cp LIGHT_SCREEN_EFFECT
 	jr z, .nextMove
 	cp REFLECT_EFFECT
@@ -1104,7 +1208,7 @@ AIMoveChoiceModification2:
 	ld hl, wBuffer + AI_BUF_SETUPMASK
 	call AIMarkSlotBit
 	pop hl
-	jr .nextMove
+	jp .nextMove
 
 ; Sets wBuffer + AI_BUF_PHYSICAL to 1 if the active enemy mon owns at least one
 ; LIVE (not disabled, has PP) damaging move of power 2+ that reads the
@@ -2083,6 +2187,15 @@ SwitchEnemyMon:
 	callfar EnemySendOut
 	ld hl, wAITurnPlan
 	res AI_TURN_ARMED_BIT, [hl]
+	ld hl, wAISwitchState
+	ld a, [hl]
+	and AI_SWITCH_COUNT_MASK
+	add AI_SWITCH_STEP
+	cp AI_SWITCH_COUNT_MAX
+	jr c, .gotSwitchCount
+	ld a, AI_SWITCH_COUNT_MAX
+.gotSwitchCount
+	ld [hl], a
 	xor a
 	ld [wFirstMonsNotOutYet], a
 

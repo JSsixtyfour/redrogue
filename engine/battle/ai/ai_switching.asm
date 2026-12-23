@@ -146,11 +146,14 @@ AISelectSendOut::
 ; switch-in this turn cannot choose it. A faint replacement ranks live.
 	ld a, [wAITurnPlan]
 	bit AI_TURN_ARMED_BIT, a
-	jr z, .scoredLead
+	jr z, .faintReplacement
 	and AI_TURN_SLOT_MASK
 	jr z, .scoredLead ; nothing was ranked
 	dec a
 	jr .commit
+.faintReplacement
+	xor a ; a free arrival owes nothing for earlier switches
+	ld [wAISwitchState], a
 .scoredLead
 	farcall AIRankPostKOSendOut
 
@@ -579,28 +582,28 @@ AIShouldSwitch::
 	cp AI_TIER_SKILLED
 	jp c, .vanilla ; T0/T1 are not supposed to switch intelligently
 
-; --- Anti-ping-pong grace period, FIRST ---
+; --- Has it just come in? ---
 ; wAISwitchedFlags is set by AISelectSendOut when it commits to a slot. If the
-; CURRENTLY ACTIVE mon's bit is set, it arrived on the immediately preceding
-; decision and has not acted yet - clear its bit (so the NEXT decision
-; evaluates it normally) and stay. Checked before every trigger, emergencies
-; included (2026-09-29 review F5): with the emergency trigger ahead of it, an
-; outclassed party switched A -> B -> A every single turn, each switch a free
-; hit for the player. A mon that has just come in never leaves before acting.
+; CURRENTLY ACTIVE mon's bit is set, this is its first decision: clear the bit and
+; note it for AILookAheadWantsOut. Until 2026-12-23 such a mon always stayed, to stop
+; an A -> B -> A loop (2026-09-29 review F5). AISwitchGate now stops the loop, so a
+; mon that has to leave can do so at once instead of after a free hit.
 	ld a, [wEnemyMonPartyPos]
 	call AIPartySlotBit
 	ld c, a
+	ld hl, wAISwitchState
+	res AI_JUST_ARRIVED_BIT, [hl]
 	ld a, [wAISwitchedFlags]
 	and c
-	jp z, .noGrace
+	jr z, .notJustArrived
 	ld a, c
 	cpl
 	ld c, a
 	ld a, [wAISwitchedFlags]
 	and c
 	ld [wAISwitchedFlags], a
-	jp .stay
-.noGrace
+	set AI_JUST_ARRIVED_BIT, [hl]
+.notJustArrived
 
 ; --- Emergency triggers and winning-action veto, short-circuiting ---
 ; No probability roll on any of these (contrast the generic case at the bottom,
@@ -658,6 +661,15 @@ AIShouldSwitch::
 	jp c, .switch
 	jp .stay
 .noKOThreat
+; A free replacement that the next hit would force out leaves now or not at all.
+	farcall AILookAheadWantsOut
+	jr nc, .noLookAhead
+	call AIReplacementIsBetterAndSurvives
+	jr nc, .noLookAhead
+	farcall AIRankVoluntaryTarget
+	farcall AISacrificeBeatsSwitch
+	jp nc, .switch
+.noLookAhead
 ; B8 (2026-10-21): Struggling, with no KO threat. Struggle hurts us and does
 ; little, so switch to a reserve that can still attack (B10 ranks the spent
 ; ones last) and survives the believed threat, unless Struggle reliably KOs
@@ -771,8 +783,13 @@ ENDC
 .stay
 	and a ; clear carry
 	ret
-.vanilla
 .switch
+	ld a, [wBuffer + AI_BUF_BESTPARTYSLOT]
+	inc a
+	call z, AIRankSendOutCandidates ; the trapped switch comes without a ranking
+	farcall AISwitchGate ; carry = switch
+	ret
+.vanilla
 	scf
 	ret
 

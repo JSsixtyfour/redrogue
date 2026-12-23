@@ -926,8 +926,7 @@ BridgeDuplicateItem:
 	ld [wPrintItemPrices], a
 	ld a, INIT_BAG_ITEM_LIST
 	ld [wInitListType], a
-	call InitList
-	ASSERT BANK(InitList) == BANK(BridgeDuplicateItem)
+	farcall InitList
 	farcall BuildRecoveryPocketList
 	ld hl, .ChooseText
 	call PrintText

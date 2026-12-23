@@ -88,7 +88,8 @@ AITierCeiling:
 ; opponent can see all of those on screen too).
 AITierLayers:
 	dw AI_REDUNDANT | AI_TYPES                                             ; T0 Novice (types: immunity only)
-	dw AI_REDUNDANT | AI_BASIC | AI_TYPES | AI_SETUP                       ; T1 Competent
+	dw AI_REDUNDANT | AI_BASIC | AI_TYPES                                  ; T1 Competent (no AI_SETUP: status
+	                                                                       ; moves only tie with attacks)
 	dw AI_REDUNDANT | AI_BASIC | AI_TYPES | AI_SETUP | AI_SMART \
 	   | AI_DAMAGE                                                         ; T2 Skilled
 	dw AI_REDUNDANT | AI_BASIC | AI_TYPES | AI_SETUP | AI_SMART \

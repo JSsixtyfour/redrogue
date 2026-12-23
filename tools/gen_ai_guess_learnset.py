@@ -110,16 +110,18 @@ def rows():
                 strength = power * info[3]
                 if mv in lvl.get(key, {}):
                     cands.append((max(1, lvl[key][mv]), 0, strength, mv))
-                elif mv in ceilings:
+                if mv in ceilings:  # also a TM: it can be carried below the learnset level
                     cands.append((1, ceilings[mv], strength, mv))
-                else:
+                if mv not in lvl.get(key, {}) and mv not in ceilings:
                     cands.append((1, 0, strength, mv))  # tutor
             cands.sort(key=lambda c: (-c[2], c[0], c[1], c[3]))
             kept = []
             for c in cands:
                 if not any(k[0] <= c[0] and k[1] <= c[1] for k in kept):
                     kept.append(c)
-            per_type.append(kept[:MAX_ENTRIES])
+            if len(kept) > MAX_ENTRIES:  # keep the last one: it is the guess of last resort at low levels
+                kept = kept[:MAX_ENTRIES - 1] + kept[-1:]
+            per_type.append(kept)
         out[key] = per_type
     return out
 

@@ -73,8 +73,9 @@ DEF AI_SCORE_DISABLED EQU $50 ; 80: reserved sentinel for a disabled move
 ; takes moves up to this many points worse than the best, if still encouraged
 ; (below AI_SCORE_BASE), never on a reliable-KO turn. Gate-measured 2026-11-19:
 ; 1 costs nothing within noise on two seed pools; 2 starts to cost. 0 = exact
-; ties only (the behaviour before E4).
-DEF AI_NEAR_TIE       EQU 1
+; ties only, chosen 2026-12-23: the damage bands are wide, so a move one point
+; behind is usually clearly weaker (weak plain attacks at T2: 1.2% -> 0.3%).
+DEF AI_NEAR_TIE       EQU 0
 
 ; --- Scoring vocabulary (Phase 2b) ---
 ; Why the baseline widened from 10 to 20: with base 10 there are only 9 points
@@ -90,6 +91,9 @@ DEF AI_NEAR_TIE       EQU 1
 DEF AI_NUDGE       EQU 1  ; a mild preference
 DEF AI_STRONG      EQU 2  ; a clear preference
 DEF AI_VERY_STRONG EQU 3  ; a decisive preference
+DEF AI_PARALYZE_FLIP EQU 4 ; paralysis that makes us act first (AISmart_Paralyze): beats a
+                          ; half-HP hit with the best-damage nudge (3), ties one that
+                          ; might KO (4). 5 was tested and gains nothing more
 DEF AI_HEAVY       EQU 10 ; pokecrystal's AIDiscourageMove: a big penalty, but
                           ; deliberately NOT a ban - a move at base+10 still
                           ; beats one at base+20, and can still be chosen if
@@ -219,6 +223,15 @@ DEF AI_TURN_PLANNED_BIT     EQU 5 ; planned before the menu (commit: no new deci
 DEF AI_TURN_ARMED_BIT       EQU 4 ; SwitchEnemyMon: AISelectSendOut takes the planned slot
 DEF AI_TURN_SLOT_MASK       EQU %111 ; the ranked replacement's party slot + 1, 0 = none
 
+; wAISwitchState: how much the trainer resists another voluntary T2/T3 switch
+; (AISwitchGate, ai_postko.asm). A switch adds AI_SWITCH_STEP, a turn spent in
+; battle takes 1 back, a free replacement after a faint starts at 0.
+DEF AI_SWITCH_COUNT_MASK    EQU %111
+DEF AI_SWITCH_STEP          EQU 2
+DEF AI_SWITCH_COUNT_MAX     EQU 3 * AI_SWITCH_STEP ; no switch at all
+DEF AI_JUST_ARRIVED_BIT     EQU 7 ; this decision is the active mon's first
+	ASSERT AI_SWITCH_COUNT_MAX <= AI_SWITCH_COUNT_MASK
+
 ; A mon locked into a multi-turn action cannot give its turn up for an item or
 ; a switch (TrainerAI, and the plan that mirrors it).
 DEF AI_LOCKED_STATUS1 EQU (1 << STORING_ENERGY) | (1 << THRASHING_ABOUT) | (1 << CHARGING_UP) | (1 << USING_TRAPPING_MOVE) | (1 << INVULNERABLE)
@@ -292,7 +305,7 @@ DEF AI_SCARCE_PP EQU 2 ; at or below this, the best-damage nudge looks elsewhere
 ; proposed; the guess swarm tunes them): below ULTRA, Poke/Great Ball TMs; from it,
 ; + Ultra; from MASTER, + Master Ball TMs (Earthquake, Psychic, Thunderbolt, ...).
 DEF AI_GUESS_ULTRA_BADGES EQU 2
-DEF AI_GUESS_MASTER_BADGES EQU 5
+DEF AI_GUESS_MASTER_BADGES EQU 3
 ; AIHazeVerdict (ai_postko.asm): the player's Attack or Special stage at which a Haze
 ; that takes its KO away turns decisive. Measured +0.119 at +4, +0.038 (not
 ; significant) at +2; 2 also covers one Swords Dance / Amnesia that already KOs.

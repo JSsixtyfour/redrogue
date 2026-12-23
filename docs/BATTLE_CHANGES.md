@@ -305,12 +305,34 @@ same as Hard on Very Hard (its higher-level enemies already pay more).
 | Tier | Plays like | DVs (Atk/Def/Spd/Spc) | Stat experience, every stat |
 |---|---|---|---|
 | 0 Novice | Avoids useless moves and immunities | Fixed 9/8/8/8, as vanilla trainers | 0 |
-| 1 Competent | Knows matchups, setup and status value | Random, each 10 to 15 | Level x 64 |
+| 1 Competent | Knows matchups. A setup or status move is as likely as an ordinary attack | Random, each 10 to 15 | Level x 64 |
 | 2 Skilled | Estimates damage, plans knockouts, switches out of bad matchups | Random, each 12 to 15 | Level x 128 |
 | 3 Expert | Weighs your threats, multi-turn plans, calculated risks | Random, each 14 to 15 | Level x 256 |
 
+**Choosing a move.** Trainers score each move and use the best one. They pick at random only between moves with
+exactly the same score. At tiers 2 and 3:
+
+- An attack scores by whether it knocks you out, takes at least half of your remaining HP, or at least a quarter.
+- Boosting stats scores extra on a Pokémon's first turn out. Swift, Pay Day and healing moves do not.
+- When you are about to knock its Pokémon out, it no longer favors Attack, Special or Speed boosts, lowering your
+  Speed, Conversion or Transform. Behind a Substitute it still does.
+- Thunder Wave, Stun Spore and Glare score above an attack that takes half of your HP when the paralysis would
+  make its Pokémon the faster one. An attack that might knock you out scores about the same, and a sure knockout
+  higher.
+
+**Explosion and Selfdestruct.** At tier 1 a trainer uses them at half HP or less. At tiers 2 and 3 it waits until it
+is below a quarter, you are about to knock it out, or the blast is sure to win the battle. A trainer's last Pokémon
+uses them only at tiers 2 and 3, when they are sure to knock out your last one, or when it has no other move left.
+Tier 0 has none of these limits.
+
 **Switching.** Tiers 2 and 3 switch for a reason. At tiers 0 and 1 only Jugglers, female Cooltrainers,
 Agatha, Morty and Karen switch, at random.
+
+At tiers 2 and 3 each switch makes the next one less likely: half as likely after one, a quarter after two, and
+none after three. Two turns spent in battle make up for one switch, and replacing a fainted Pokémon starts the
+count again. They never choose to switch to a Pokémon that is asleep or frozen. A Pokémon that replaces a fainted
+one leaves right away if your second attack would knock it out and it cannot win first, provided a better one is
+waiting. A Pokémon that is faster and can knock you out with Dig or Fly stays in to do it.
 
 When tiers 2 and 3 pick a Pokémon to send in, they prefer one that survives and can hit back. Two-turn
 moves do not count as hitting back. A Pokémon that cannot hurt yours at all (Normal and Fighting moves into
@@ -321,8 +343,10 @@ has No Guard (either side), since those hit it while it charges. Solar Beam, Sku
 Attack never count.
 
 **What it knows.** Types, HP, status and stat stages, as you can see on screen. It knows a move of yours
-only after you use it, and otherwise guesses from your species. While your Pokémon is transformed it knows
-your moves, since they are copied from its own. Only the final boss knows everything.
+only after you use it, and otherwise guesses the strongest attack of its own types that your Pokémon could
+have by now, from its level and its TMs. From 3 badges that includes the rarest TMs, such as Earthquake and
+Psychic. While your Pokémon is transformed it knows your moves, since they are copied from its own. Only the
+final boss knows everything.
 
 **Player-side effects in enemy hands.** Enemy teams can field forms, variants and special forms. Their
 Ghost variants have Ghost as their second type.
@@ -581,7 +605,13 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-23 | - | **Battle music: the Cup Lass plays the Pokémon Stadium Kids Club Medley,** the theme the Gambler's Money Match uses. She used to play the ordinary trainer theme for that point in the run. Lasses on routes and in gyms keep their usual music. |
+| 2026-12-23 | - | **Trainers switch with more sense (tiers 2 and 3).** Each switch makes the next less likely: half, then a quarter, then none after three. Two turns in battle make up for one switch. This replaces the old rule that a Pokémon always stayed for its first turn, so one that has to leave now goes at once instead of taking a hit first. In a test fight where a Jynx came in against a Magmar, it left at once 64 times out of 64. Trainers no longer choose to switch to a Pokémon that is asleep or frozen, and a faster Pokémon that can knock you out with Dig or Fly stays in to do it. |
+| 2026-12-23 | - | **Tier 2 and 3 trainers pick weaker moves less often.** They used to choose at random between their best move and one scored a point lower; now only between exact ties. Swift, Pay Day and healing moves no longer count as setup on a Pokémon's first turn out. In a test of one of Blaine's openings, Swift went from 24% (tier 2) and 34% (tier 3) of first moves to none. They also stop favoring slow setup, such as Swords Dance or Agility, when you are about to knock them out. The same opening now comes up more often in a repeated fight. |
+| 2026-12-23 | - | **Tier 2 and 3 trainers favor paralysis more when it lets them move first.** This covers Thunder Wave, Stun Spore and Glare. In 118 test positions of that kind, tier 2 used one 41% of the time, up from 27%. |
+| 2026-12-23 | - | **Tier 1 trainers no longer favor setup and status moves on a Pokémon's first turn out.** They are now as likely as an ordinary attack. In 64 test fights at the 1st gym, Mr. Mime used to open with Barrier every time; now it does so in about half and attacks in the rest. |
+| 2026-12-23 | - | **A trainer's last Pokémon no longer blows itself up for nothing.** From tier 1 up it uses Explosion or Selfdestruct only when that is sure to knock out your last Pokémon, or when it has no other move left. |
+| 2026-12-23 | - | **Better guesses about moves you have not shown.** Trainers now count TM moves your Pokémon could already have below the level it learns them, such as Water Gun on a level 10 Squirtle. They expect the rarest TMs from 3 badges, down from 5. |
+| 2026-12-23 | [`f98494fb`](https://github.com/JSsixtyfour/redrogue/commit/f98494fb) | **Battle music: the Cup Lass plays the Pokémon Stadium Kids Club Medley,** the theme the Gambler's Money Match uses. She used to play the ordinary trainer theme for that point in the run. Lasses on routes and in gyms keep their usual music. |
 | 2026-12-22 | [`196e3367`](https://github.com/JSsixtyfour/redrogue/commit/196e3367) | **Wild-area bosses from round 5 start with raised stats.** On Hard and Very Hard, the round 5 and 6 bosses start one stage up in Speed and in their higher attacking stat (Attack or Special), and the round 8 boss in its higher attacking stat. On Normal every boss from round 5 gets the attacking stat only. Easy and Very Easy are unchanged. Levels are unchanged. In 200 Hard fights each with the same teams, a computer player lost 13%, 12% and 24% to the round 5, 6 and 8 bosses (was 4%, 6% and 11%). **Bosses are also rarer:** a common (Poké Ball class) boss is now 27% in round 2 and 8% in round 8 (was 37% and 18%). The chance of a Master Ball class boss is unchanged. |
 | 2026-12-22 | [`196e3367`](https://github.com/JSsixtyfour/redrogue/commit/196e3367) | **The 4th gym's leader has a fourth Pokémon:** levels 25, 27, 29 and 31 on Hard, up from three at 27, 29 and 31. The best one is still level 31. **The 1st gym's leader's best Pokémon is level 16**, up from 15 (levels 13 and 16). In 200 Hard fights against each team, the same computer player lost 63% to the new 4th gym leader (was 46%) and 80% to the new 1st (was 73%). Lower difficulties scale the levels down as usual. |
 | 2026-12-22 | [`196e3367`](https://github.com/JSsixtyfour/redrogue/commit/196e3367) | **Trainers on the way to the 1st gym are level 5 or 6 on Hard**, up from 4 to 6 (the last one 7 or 8, up from 6 to 8). The top level is unchanged; only the lowest goes. |

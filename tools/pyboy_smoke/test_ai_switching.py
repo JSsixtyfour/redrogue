@@ -235,7 +235,7 @@ class AIShouldSwitchTest(unittest.TestCase):
         if self.harness is not None:
             self.harness.close()
 
-    def call_ai_should_switch(self) -> None:
+    def call_ai_should_switch(self) -> bool:
         """call_routine("AIShouldSwitch") for a decision computed fresh
         against the board as THIS test left it. boot_fight2 now makes turn
         1's whole decision silently before its own first menu appears
@@ -250,7 +250,8 @@ class AIShouldSwitchTest(unittest.TestCase):
         assert self.harness is not None
         for label in ("wAIPlayerKOCache", "wAIReliableKOFound"):
             self.harness.write8(label, 0)
-        self.harness.call_routine("AIShouldSwitch")
+        return self.harness.call_routine(
+            "AIShouldSwitch", capture=lambda h: bool(h.pyboy.register_file.F & 0x10))
 
     def mon(self, species: str, moves: list[str] | None = None) -> dict[str, object]:
         return {
@@ -289,9 +290,10 @@ class AIShouldSwitchTest(unittest.TestCase):
             post_boot(self.harness)
         switch = self.harness.hook_flag("AIShouldSwitch.switch")
         stay = self.harness.hook_flag("AIShouldSwitch.stay")
-        self.call_ai_should_switch()
+        self.wanted = switch  # .switch asks AISwitchGate, which can still say no
+        switched = self.call_ai_should_switch()
         self.assertEqual(switch["count"] + stay["count"], 1, "exactly one exit must fire")
-        return bool(switch["count"])
+        return switched
 
     def prime_lethal_hp(self) -> None:
         """Primes the ACTIVE enemy mon into the range AIPlayerWouldKO reports true.
@@ -1177,15 +1179,118 @@ class AIShouldSwitchTest(unittest.TestCase):
             ai_tier=2,
         ))
 
-    def test_grace_period_outranks_emergency_triggers(self) -> None:
-        # Review F5: a mon sent in on the previous decision stays for one
-        # decision even when frozen with a healthy reserve behind it.
-        self.assertFalse(self.call_should_switch(
+    # --- AISwitchGate (2026-12-23): recent switches, not a one-turn stay, stop
+    # the A -> B -> A loop (review F5). Board: a frozen Pikachu always wants out.
+    def frozen_board(self, state: int, *, arrived: bool = False, reserve_status: int = 0) -> bool:
+        switched = self.call_should_switch(
             self.mon("SNORLAX", ["SPLASH"]),
             [self.mon("PIKACHU"), self.mon("GEODUDE")],
             ai_tier=2,
-            prime={"wEnemyMonStatus": 1 << 5, "wAISwitchedFlags": 1},
-        ))
+            prime={"wEnemyMonStatus": 1 << 5, "wAISwitchedFlags": int(arrived),
+                   "wAISwitchState": state, "wEnemyMon2Status": reserve_status},
+        )
+        self.assertEqual(self.wanted["count"], 1, "the board must ask for the switch")
+        return switched
+
+    def test_a_mon_that_just_came_in_may_leave_at_once(self) -> None:
+        self.assertTrue(self.frozen_board(0, arrived=True))
+        # Its arrival is noted, and its flag spent.
+        self.assertEqual(self.harness.read8("wAISwitchState"), 0x80)
+        self.assertEqual(self.harness.read8("wAISwitchedFlags"), 0)
+
+    def test_the_arrival_note_lasts_one_decision(self) -> None:
+        self.assertTrue(self.frozen_board(0x80))
+        self.assertEqual(self.harness.read8("wAISwitchState"), 0)
+
+    def test_three_recent_switches_block_the_next(self) -> None:
+        self.assertFalse(self.frozen_board(6))
+
+    def test_a_half_recovered_third_switch_still_blocks(self) -> None:
+        self.assertFalse(self.frozen_board(5, arrived=True))
+
+    def test_never_into_a_sleeping_reserve(self) -> None:
+        self.assertFalse(self.frozen_board(0, reserve_status=3))
+
+    def test_never_into_a_frozen_reserve(self) -> None:
+        self.assertFalse(self.frozen_board(0, reserve_status=1 << 5))
+
+    def test_a_paralysed_reserve_may_come_in(self) -> None:
+        self.assertTrue(self.frozen_board(0, reserve_status=1 << 6))
+
+    def test_recent_switches_make_the_next_less_likely(self) -> None:
+        # The gate's own odds, with the die read off Random's return.
+        self.assertTrue(self.frozen_board(0))
+        h = self.harness
+        assert h is not None
+        rolls = []
+
+        def fix_roll(_ctx) -> None:
+            h.pyboy.register_file.A = self.roll
+            rolls.append(self.roll)
+        h.register_hook("AISwitchGate.rolled", fix_roll)
+        for state, below in ((1, 128), (2, 128), (3, 64), (4, 64)):
+            for roll, expected in ((below - 1, True), (below, False)):
+                with self.subTest(state=state, roll=roll):
+                    self.roll = roll
+                    h.write8("wBuffer", 1, offset=19)  # Geodude's slot
+                    h.write8("wAISwitchState", state)
+                    self.assertEqual(expected, h.call_routine(
+                        "AISwitchGate", capture=lambda hh: bool(hh.pyboy.register_file.F & 0x10)))
+        self.assertEqual(len(rolls), 8)
+
+    # --- AILookAheadWantsOut (2026-12-23): a free replacement that the second hit
+    # would force out leaves at once, or stays to take the KO.
+    def test_look_ahead_rule(self) -> None:
+        self.call_should_switch(self.mon("SNORLAX", ["SPLASH"]),
+                                [self.mon("PIKACHU"), self.mon("GEODUDE")], ai_tier=2)
+        h = self.harness
+        assert h is not None
+        word = lambda label, value: [h.write8(label, value >> 8), h.write8(label, value & 255, offset=1)]  # noqa: E731
+        word("wEnemyMonHP", 100)
+        word("wBattleMonHP", 200)
+        h.write8("wEnemySelectedMove", self.moves["TACKLE"])
+        h.write8("wEnemyMoveListIndex", 0)
+        for name, state, theirs, ours, faster, expected in (
+            ("two hits KO us, ours do nothing", 0x80, 52, 0, True, True),
+            ("two hits just fail to KO us", 0x80, 51, 0, True, False),
+            ("faster, two hits of ours KO first", 0x80, 52, 104, True, False),
+            ("faster, two of ours fall short", 0x80, 52, 100, True, True),
+            ("slower, only one of ours lands", 0x80, 52, 104, False, True),
+            ("slower, one of ours is enough", 0x80, 52, 200, False, False),
+            ("it came in by a switch", 0x82, 52, 0, True, False),
+            ("it did not just come in", 0x00, 52, 0, True, False),
+        ):
+            with self.subTest(name):
+                h.write8("wAISwitchState", state)
+                word("wAIPlayerKOMaxDamage", theirs | 0x8000)
+                word("wAIEnemyEstimateCache", ours | 0x8000)
+                word("wEnemyMonSpeed", 120 if faster else 80)
+                word("wBattleMonSpeed", 100)
+                self.assertEqual(expected, h.call_routine(
+                    "AILookAheadWantsOut", fresh_decision=False,
+                    capture=lambda hh: bool(hh.pyboy.register_file.F & 0x10)))
+
+    def look_ahead_board(self, arrived: bool) -> bool:
+        """Pikachu at 1.5 believed Body Slams, with Geodude (resists it) behind."""
+        def post_boot(h):
+            hit = self.reserve_slot_hit(h, 1)
+            hp = hit * 3 // 2
+            maximum = int.from_bytes(bytes(h.read_bytes("wEnemyMonMaxHP", 2)), "big")
+            self.assertLess(hp, maximum)
+            for label in ("wEnemyMonHP", "wEnemyMon1HP"):
+                h.write8(label, hp >> 8)
+                h.write8(label, hp & 255, offset=1)
+        return self.call_should_switch(
+            dict(self.mon("SNORLAX", ["BODY_SLAM"]), level=32),
+            [self.mon("PIKACHU"), self.mon("GEODUDE")],
+            ai_tier=2, reveal=[0], prime={"wAISwitchedFlags": int(arrived), "wAISwitchState": 0},
+            post_boot=post_boot)
+
+    def test_free_replacement_leaves_before_the_hit(self) -> None:
+        self.assertTrue(self.look_ahead_board(arrived=True))
+
+    def test_a_settled_mon_does_not_look_ahead(self) -> None:
+        self.assertFalse(self.look_ahead_board(arrived=False))
 
     def test_frozen_forces_switch(self) -> None:
         self.assertTrue(self.call_should_switch(
@@ -1255,23 +1360,10 @@ class AIShouldSwitchTest(unittest.TestCase):
             prime={"wEnemyMonAttackMod": 9},  # strictly above BASE_STAT_LEVEL (7)
         ))
 
-    def test_grace_period_suppresses_reevaluation_after_a_switch(self) -> None:
-        # wAISwitchedFlags bit 0 = "party slot 0 was just switched in by
-        # AISelectSendOut" - the exact state a fresh send-out leaves behind.
-        # Must suppress the T3 generic case's re-evaluation even on an
-        # otherwise-benign board, which is the scenario that would otherwise
-        # cause oscillation.
-        self.assertFalse(self.call_should_switch(
-            self.mon("SNORLAX", ["SPLASH"]),
-            [self.mon("PIKACHU"), self.mon("RATTATA")],
-            ai_tier=3,
-            prime={"wAISwitchedFlags": 1 << 0},
-        ))
-
     def test_t0_and_t1_bypass_smart_switching_entirely(self) -> None:
         # T0/T1 are "not supposed to switch intelligently" (the routine's own
-        # header) and take an unconditional early exit sharing .switch's
-        # address. A completely benign board (healthy, unstatused, no trap)
+        # header) and take an unconditional early exit of their own, past
+        # AISwitchGate. A completely benign board (healthy, unstatused, no trap)
         # isolates this: any OTHER trigger would require a condition this
         # board does not have, so a switch result here can only be the T0/T1
         # early-out itself.
@@ -1291,10 +1383,12 @@ class AIShouldSwitchTest(unittest.TestCase):
                     )
                     harness.boot_fight2(seed=1)
                     harness.write8("wEnemyMonPartyPos", 0)
-                    switch = harness.hook_flag("AIShouldSwitch.switch")
-                    stay = harness.hook_flag("AIShouldSwitch.stay")
-                    harness.call_routine("AIShouldSwitch")
-                    self.assertEqual((switch["count"], stay["count"]), (1, 0))
+                    vanilla = harness.hook_flag("AIShouldSwitch.vanilla")
+                    gate = harness.hook_flag("AISwitchGate")
+                    harness.write8("wAISwitchState", 6)  # would block a T2/T3 switch
+                    switched = harness.call_routine(
+                        "AIShouldSwitch", capture=lambda h: bool(h.pyboy.register_file.F & 0x10))
+                    self.assertEqual((vanilla["count"], gate["count"], switched), (1, 0, True))
                 finally:
                     harness.close()
 

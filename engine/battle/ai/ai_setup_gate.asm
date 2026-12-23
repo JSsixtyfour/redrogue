@@ -31,9 +31,8 @@
 ;
 ; WHO ASKS. AI_DAMAGE takes back AI_SETUP's turn-1 encourage (AISetupGate), and
 ; AI_PLAN skips each boost slot whose own effect is withheld (its apply loop,
-; AIPlanSlotBoostWithheld, AI review CP6). T1 has no
-; AI_DAMAGE, so its AI_SETUP encourage is not gated: the weakest tier keeps its
-; blunt setup habit.
+; AIPlanSlotBoostWithheld, AI review CP6). T1 has
+; neither layer (AI_SETUP left it 2026-12-23), so nothing there needs the gate.
 
 ; From AILayerDamage.applyBest, after the #61 end-of-battle test. Fills the tempo
 ; bits for AI_PLAN, then takes back AI_SETUP's encourage on every slot that #61

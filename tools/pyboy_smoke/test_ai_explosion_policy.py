@@ -7,7 +7,8 @@ the trade is worth it:
   T1     enemy HP at or below 1/2
   T2/T3  enemy HP below 1/4, OR the player threatens a KO this turn, OR this slot
          reliably KOs and the player has no other live mon (the KO wins the battle)
-  any    never into a Substitute
+  any    never into a Substitute; and a trainer's own last mon only when this slot
+         reliably KOs the player's last one (2026-12-23: anything else loses the battle)
 An unworthy slot scores AI_SCORE_MAX (79) and loses its reliable-KO bit. T0 is
 untouched. The same ROM is A/B'd with the mask made to return 0 at once (the
 PC-redirect hook below), which reproduces the pre-veto behaviour.
@@ -48,6 +49,7 @@ class PolicyBase(unittest.TestCase):
     ENEMY = "GOLEM"
     PLAYER = "SNORLAX"
     RESERVE = True
+    ENEMY_RESERVE = True  # False: the bomber is the trainer's own last mon
     LEVEL = LEVEL
 
     @classmethod
@@ -67,10 +69,12 @@ class PolicyBase(unittest.TestCase):
                   "moves": [mv[m] for m in player[2]]}]
         if cls.RESERVE:  # a second live mon: a KO no longer ends the battle
             party.append({"species": species["RATTATA"], "level": 40, "moves": [mv["TACKLE"]]})
+        enemies = [{"species": species[cls.ENEMY], "level": cls.LEVEL,
+                    "moves": [mv[m] for m in ENEMIES[cls.ENEMY]]}]
+        if cls.ENEMY_RESERVE:
+            enemies.append({"species": species["RATTATA"], "level": 40, "moves": [mv["TACKLE"]]})
         h.inject_fight2_spec(
-            party,
-            [{"species": species[cls.ENEMY], "level": cls.LEVEL,
-              "moves": [mv[m] for m in ENEMIES[cls.ENEMY]]}],
+            party, enemies,
             trainer_class=trainers["COOLTRAINER_M"], ai_tier=3)
         h.boot_fight2(seed=1)
         h.reveal_player_moves(0, [0, 1], clear=True)
@@ -205,6 +209,58 @@ class GolemLastMonTest(PolicyBase):
         self.assertLess(scores[BOOM], MAX_SCORE)
         self.assertIn(BOOM, picks)
         self.assertNotEqual(ko & (1 << BOOM), 0)
+
+
+class GolemOwnLastMonTest(PolicyBase):
+    """The trainer's own last mon, player with a reserve: exploding can only lose the
+    battle, so the low-HP and half-HP allowances above do not apply."""
+    ENEMY_RESERVE = False
+
+    def test_low_hp_no_longer_explodes(self) -> None:
+        for tier, enemy_hp in ((1, 0.4), (1, 0.2), (2, 0.2), (3, 0.2)):
+            with self.subTest(tier=tier, enemy_hp=enemy_hp):
+                scores, ko, picks = self.run_board(tier, enemy_hp=enemy_hp)
+                self.assertEqual(scores[BOOM], MAX_SCORE)
+                self.assertEqual(ko & (1 << BOOM), 0)
+                self.assertNotIn(BOOM, picks)
+
+    def test_t0_is_untouched(self) -> None:
+        self.assertEqual(self.run_board(0, enemy_hp=0.2), self.run_board(0, enemy_hp=0.2, skip=True))
+
+
+class GolemOwnLastMonThreatenedTest(PolicyBase):
+    """The same, with a level-60 Snorlax threatening the KO."""
+    PLAYER = "SNORLAX60"
+    ENEMY_RESERVE = False
+
+    def test_a_threat_no_longer_allows_it(self) -> None:
+        for tier in (2, 3):
+            with self.subTest(tier=tier):
+                scores, _, picks = self.run_board(tier, enemy_hp=0.6)
+                self.assertEqual(scores[BOOM], MAX_SCORE)
+                self.assertNotIn(BOOM, picks)
+
+
+class GolemBothLastMonsTest(PolicyBase):
+    """Last mon against last mon: only a reliable KO is worth it, at any HP."""
+    RESERVE = False
+    ENEMY_RESERVE = False
+
+    def test_a_sure_ko_wins_the_battle(self) -> None:
+        for tier in (2, 3):  # T1 has no AI_DAMAGE, so it never knows of a sure KO
+            with self.subTest(tier=tier):
+                scores, ko, picks = self.run_board(tier)
+                self.assertLess(scores[BOOM], MAX_SCORE)
+                self.assertIn(BOOM, picks)
+                self.assertNotEqual(ko & (1 << BOOM), 0)
+
+    def test_no_sure_ko_means_no_explosion(self) -> None:
+        # The player's max HP is raised so that no blast can reach it.
+        for tier in (1, 2, 3):
+            with self.subTest(tier=tier):
+                scores, _, picks = self.run_board(tier, enemy_hp=0.2, player_hp=(990, 990))
+                self.assertEqual(scores[BOOM], MAX_SCORE)
+                self.assertNotIn(BOOM, picks)
 
 
 class GolemOnlyMoveTest(PolicyBase):

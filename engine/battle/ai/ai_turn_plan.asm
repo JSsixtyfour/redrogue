@@ -60,6 +60,12 @@ AICommitEnemyTurn::
 	ld a, 1
 	ldh [hWhoseTurn], a
 	farcall TrainerAI ; carry survives the farcall return
+	jr c, .done ; a switch is counted in SwitchEnemyMon
+	ld hl, wAISwitchState
+	ld a, [hl]
+	and AI_SWITCH_COUNT_MASK ; clears carry
+	jr z, .done
+	dec [hl] ; a turn spent in battle; keeps carry
 .done ; carry = TrainerAI spent the turn. Zero-byte seam: hook_trainer_ai_calls
 	ret
 

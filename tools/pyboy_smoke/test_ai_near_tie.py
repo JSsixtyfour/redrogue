@@ -1,13 +1,10 @@
-"""Near-tie mixing in the move chooser (AI_T4_REGRET_PLAN E4, 2026-11-19).
+"""The move chooser's random pick: exact ties only (AI_NEAR_TIE 0, 2026-12-23).
 
-AIEnemyTrainerChooseMoves' random pick now takes every legal move scored up to
-AI_NEAR_TIE worse than the best, not only exact ties, so the same board does not
-always get the same answer. The counterfactual gate priced it at +0.0013 and
-+0.0008 of party HP per decision on two seed pools (both CIs include 0), while a
-move 2 points off already costs. Bounds: never on a reliable-KO turn, and a
-near-tie must be encouraged (below AI_SCORE_BASE), because a move a layer pushed
-back to neutral (setup the setup gate withheld) looks like an untouched one;
-legality unchanged.
+AIEnemyTrainerChooseMoves picks at random among the legal moves tied for the best
+score. From 2026-11-19 to 2026-12-23 it also took encouraged moves one point behind
+(AI_T4_REGRET_PLAN E4); the damage bands are wide, so one point behind was often a
+clearly weaker attack. The rules checked here hold for any margin: a reliable-KO
+turn stays exact, and only legal slots count.
 
 These enter at .loopFindMinimumEntries with forced final scores on a booted
 FIGHT 2 battle, so the Explosion veto, AIReliableKOWins and the filter all run;
@@ -54,25 +51,23 @@ class NearTieTest(unittest.TestCase):
         h.call_routine("AIEnemyTrainerChooseMoves.loopFindMinimumEntries", limit=4000)
         return [slot for slot, move in enumerate(h.read_bytes("wBuffer", 4)) if move]
 
-    def test_the_margin_is_one_point(self) -> None:
-        self.assertEqual(self.near, 1)
+    def test_the_margin_is_zero(self) -> None:
+        self.assertEqual(self.near, 0)
 
-    def test_a_one_point_near_tie_is_mixed_in(self) -> None:
-        self.assertEqual(self.candidates([14, 15, 16, 20]), [0, 1])
+    def test_one_point_behind_is_not_mixed_in(self) -> None:
+        self.assertEqual(self.candidates([14, 15, 16, 20]), [0])
+        self.assertEqual(self.candidates([16, 15, 15, 20]), [1, 2])
 
     def test_two_points_off_is_never_mixed_in(self) -> None:
         self.assertEqual(self.candidates([14, 16, 16, 17]), [0])
 
     def test_exact_ties_still_all_count(self) -> None:
-        self.assertEqual(self.candidates([17, 18, 21, 17]), [0, 1, 3])
+        self.assertEqual(self.candidates([17, 18, 21, 17]), [0, 3])
 
-    def test_a_near_tie_must_be_encouraged(self) -> None:
-        # A move a layer pushed back to neutral (the setup gate withholding Swords Dance) looks
-        # exactly like an untouched one, so a near-tie at neutral never joins.
+    def test_neutral_moves_join_only_as_exact_ties(self) -> None:
         self.assertEqual(self.candidates([19, 20, 21, 30]), [0])
         self.assertEqual(self.candidates([20, 21, 20, 25]), [0, 2])  # exact ties at neutral still count
-        # Best 2 under neutral: the encouraged 19 joins; the neutral 20 does not.
-        self.assertEqual(self.candidates([18, 19, 20, 30]), [0, 1])
+        self.assertEqual(self.candidates([18, 19, 20, 30]), [0])
 
     def test_a_reliable_ko_turn_stays_exact(self) -> None:
         # Slot 1 reliably kills: AIReliableKOWins lifts the rest above it, and no near-tie joins.
@@ -80,10 +75,10 @@ class NearTieTest(unittest.TestCase):
         self.assertEqual(self.candidates([14, 15, 16, 20], ko_mask=0b0001), [0])
 
     def test_legality_still_wins(self) -> None:
-        self.assertEqual(self.candidates([14, 15, 15, 20], pp=(PP_FULL, 0, PP_FULL, PP_FULL)), [0, 2])
-        self.assertEqual(self.candidates([14, 15, 15, 20], disabled=0x21), [0, 2])  # slot 2 disabled
+        self.assertEqual(self.candidates([14, 14, 14, 20], pp=(PP_FULL, 0, PP_FULL, PP_FULL)), [0, 2])
+        self.assertEqual(self.candidates([14, 14, 14, 20], disabled=0x21), [0, 2])  # slot 2 disabled
         # The best move is out of PP: the best LEGAL score sets the threshold.
-        self.assertEqual(self.candidates([10, 15, 16, 18], pp=(0, PP_FULL, PP_FULL, PP_FULL)), [1, 2])
+        self.assertEqual(self.candidates([10, 15, 15, 18], pp=(0, PP_FULL, PP_FULL, PP_FULL)), [1, 2])
 
 
 if __name__ == "__main__":

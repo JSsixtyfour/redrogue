@@ -347,12 +347,15 @@ AIEnemyHasReliableFirstKO::
 	call CopyData
 	ld a, [wEnemySelectedMove]
 	call ReadMove
+	ld a, [wEnemyMoveNum]
+	cp DIG ; CHARGE_EFFECT, but it hides like Fly
+	jr z, .hides
 ; Charge-turn actions do not deliver their estimated damage this turn.
 	ld a, [wEnemyMoveEffect]
 	cp CHARGE_EFFECT
 	jr z, .restoreNoKO
 	cp FLY_EFFECT
-	jr z, .restoreNoKO
+	jr z, .hides
 ; A player in the invulnerable turn of Fly/Dig dodges every move but Swift
 ; (MoveHitTest returns early for Swift, before .checkForDigOrFlyStatus).
 	cp SWIFT_EFFECT
@@ -380,6 +383,10 @@ AIEnemyHasReliableFirstKO::
 .noKO
 	and a
 	ret
+.hides ; Dig or Fly: if faster, out of reach on the charge turn, then it lands first
+	call AIEnemyActsFirstWith
+	jr nc, .restoreNoKO
+	jr .canConnect
 .restoreMove
 	ld hl, wBuffer + AI_BUF_MOVESAVE
 	ld de, wEnemyMoveNum

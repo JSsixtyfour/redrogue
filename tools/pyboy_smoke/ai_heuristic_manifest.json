@@ -273,7 +273,7 @@
    }
   },
   "AIMoveChoiceModification2": {
-   "summary": "AI_SETUP (vanilla, gated F9): encourage stat-setup moves on the first turn out.",
+   "summary": "AI_SETUP (vanilla, gated F9; T2/T3 only): encourage stat-setup moves on the first turn out.",
    "positive": {
     "requirement": "setup is encouraged on the send-out turn",
     "tests": [
@@ -754,7 +754,7 @@
    }
   },
   "AIShouldSwitch": {
-   "summary": "Switch decision: KO threat, frozen/long sleep, trapped and slower; grace period; winning-action veto; T0/T1 vanilla.",
+   "summary": "Switch decision: KO threat, frozen/long sleep, trapped and slower; winning-action veto; recent switches make the next less likely (AISwitchGate); T0/T1 vanilla.",
    "positive": {
     "requirement": "each trigger switches",
     "tests": [
@@ -766,10 +766,10 @@
     ]
    },
    "negative": {
-    "requirement": "no trigger, grace period, or a reliable winning move keeps us in",
+    "requirement": "no trigger, too many recent switches, or a reliable winning move keeps us in",
     "tests": [
      "test_ai_switching.AIShouldSwitchTest.test_baseline_healthy_no_threat_stays",
-     "test_ai_switching.AIShouldSwitchTest.test_grace_period_suppresses_reevaluation_after_a_switch",
+     "test_ai_switching.AIShouldSwitchTest.test_three_recent_switches_block_the_next",
      "test_ai_switching.AIShouldSwitchTest.test_reliable_first_ko_vetoes_emergency_switch",
      "test_ai_switching.AIShouldSwitchTest.test_short_sleep_does_not_force_switch",
      "test_ai_switching.AIShouldSwitchTest.test_trapped_but_faster_does_not_force_switch",
@@ -786,7 +786,7 @@
      "test_ai_switching.AIShouldSwitchTest.test_charge_turn_damage_does_not_veto_emergency_switch",
      "test_ai_switching.AIShouldSwitchTest.test_newly_landed_trap_voids_the_winning_action_veto",
      "test_ai_switching.AIShouldSwitchTest.test_invulnerable_target_voids_the_veto_except_for_swift",
-     "test_ai_switching.AIShouldSwitchTest.test_grace_period_outranks_emergency_triggers"
+     "test_ai_switching.AIShouldSwitchTest.test_a_mon_that_just_came_in_may_leave_at_once"
     ]
    }
   },
@@ -1703,6 +1703,73 @@
     "requirement": "an immune first match does not hide a later legal one",
     "tests": [
      "test_ai_checkpoint_b.AICheckpointBTest.test_r7_later_legal_trap_is_not_hidden_by_immune_first_match"
+    ]
+   }
+  },
+  "AISwitchGate": {
+   "summary": "Last word on a T2/T3 voluntary switch: recent switches lower the odds, and never into a sleeping or frozen mon.",
+   "positive": {
+    "requirement": "no recent switch and a reserve that can act: the switch goes ahead",
+    "tests": [
+     "test_ai_switching.AIShouldSwitchTest.test_a_mon_that_just_came_in_may_leave_at_once",
+     "test_ai_switching.AIShouldSwitchTest.test_a_paralysed_reserve_may_come_in"
+    ]
+   },
+   "negative": {
+    "requirement": "three recent switches, or a sleeping or frozen reserve, block it",
+    "tests": [
+     "test_ai_switching.AIShouldSwitchTest.test_three_recent_switches_block_the_next",
+     "test_ai_switching.AIShouldSwitchTest.test_never_into_a_sleeping_reserve",
+     "test_ai_switching.AIShouldSwitchTest.test_never_into_a_frozen_reserve"
+    ]
+   },
+   "boundary": {
+    "requirement": "the odds are 1/2 after one and 1/4 after two; a half-recovered switch still counts",
+    "tests": [
+     "test_ai_switching.AIShouldSwitchTest.test_recent_switches_make_the_next_less_likely",
+     "test_ai_switching.AIShouldSwitchTest.test_a_half_recovered_third_switch_still_blocks"
+    ]
+   }
+  },
+  "AILookAheadWantsOut": {
+   "summary": "A free replacement that the second hit would force out leaves at once, unless it wins the race.",
+   "positive": {
+    "requirement": "two believed hits KO it and it cannot KO first: it leaves",
+    "tests": [
+     "test_ai_switching.AIShouldSwitchTest.test_free_replacement_leaves_before_the_hit",
+     "test_ai_switching.AIShouldSwitchTest.test_look_ahead_rule"
+    ]
+   },
+   "negative": {
+    "requirement": "a mon that has been in, or came in by a switch, does not look ahead",
+    "tests": [
+     "test_ai_switching.AIShouldSwitchTest.test_a_settled_mon_does_not_look_ahead",
+     "test_ai_switching.AIShouldSwitchTest.test_look_ahead_rule"
+    ]
+   }
+  },
+  "AIDangerSetupYields": {
+   "summary": "T2/T3: about to be KO'd and no Substitute, encouraged setup that pays off later goes back to neutral.",
+   "positive": {
+    "requirement": "attack, special and speed boosts, speed drops, Conversion and Transform yield",
+    "tests": [
+     "test_ai_danger_setup.DangerSetupTest.test_slow_setup_goes_back_to_neutral_in_danger"
+    ]
+   },
+   "negative": {
+    "requirement": "no danger, a Substitute, a lower tier or any other move: unchanged",
+    "tests": [
+     "test_ai_danger_setup.DangerSetupTest.test_no_danger_no_change",
+     "test_ai_danger_setup.DangerSetupTest.test_a_substitute_makes_setup_safe",
+     "test_ai_danger_setup.DangerSetupTest.test_t0_and_t1_are_untouched",
+     "test_ai_danger_setup.DangerSetupTest.test_other_moves_keep_their_score"
+    ]
+   },
+   "boundary": {
+    "requirement": "a score at or above neutral, or a slot without PP, is left alone",
+    "tests": [
+     "test_ai_danger_setup.DangerSetupTest.test_a_worse_than_neutral_score_is_not_improved",
+     "test_ai_danger_setup.DangerSetupTest.test_a_slot_without_pp_is_skipped"
     ]
    }
   }
