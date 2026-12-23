@@ -21,7 +21,7 @@
 	const BMUSIC_KANTO_ROCKET   ; GIOVANNI_MINIBOSS always; ROCKET with Johto off
 	const BMUSIC_FINAL_ROUTE    ; a round's last route trainer (FINAL_ROUTE_STEP)
 	const BMUSIC_FINAL_GYM      ; the last gym trainer before the leader (FINAL_GYM_TRAINER_STEP)
-	const BMUSIC_MONEY_MATCH    ; the forest rest house Gambler's bet (not the no-bet fights)
+	const BMUSIC_MONEY_MATCH    ; the forest rest house Gambler's bet and the Cup Lass (not the other no-bet fights)
 	const BMUSIC_FINAL_AI       ; FINAL_AI, the player's own archived Champion team; Cynthia, both roles
 DEF NUM_BMUSIC_CATEGORIES EQU const_value
 
@@ -178,14 +178,22 @@ GetBaseBattleMusicCategory:
 	ld a, [wIsTrainerBattle]
 	and a
 	jp z, .wildBattle
-	; A Money Match with a bet on it: the Gambler. The Facility Super Nerd and
-	; the cemetery Channeler set NO_PAYOUT with ACTIVE, and keep their usual
+	; A Money Match with a bet on it (the Gambler), or the Cup Lass: a LASS
+	; fought as a no-bet resident. The other residents (the Facility Super Nerd,
+	; the cemetery Channeler) set NO_PAYOUT with ACTIVE too, and keep their usual
 	; routing. EndOfBattle zeroes the state, so it never reaches another battle.
 	ld a, [wMoneyMatchState]
-	and (1 << BIT_MONEY_MATCH_ACTIVE) | (1 << BIT_MONEY_MATCH_NO_PAYOUT)
-	cp 1 << BIT_MONEY_MATCH_ACTIVE
+	bit BIT_MONEY_MATCH_ACTIVE, a
+	jr z, .notMoneyMatch
+	bit BIT_MONEY_MATCH_NO_PAYOUT, a
+	jr z, .moneyMatch
+	ld a, [wCurOpponent]
+	cp OPP_LASS
+	jr nz, .notMoneyMatch
+.moneyMatch
 	ld a, BMUSIC_MONEY_MATCH
-	ret z
+	ret
+.notMoneyMatch
 	; The Elite Four are a random draw in room order, so a member's song is
 	; set by when they are fought, not who they are: the last member plays the
 	; gym leader theme (Will and Karen the Johto one) and the rest are trainer

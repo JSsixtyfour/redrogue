@@ -4,9 +4,8 @@ import json
 from pathlib import Path
 import unittest
 
-import autoplay
 from harness import RedRogueHarness
-from integration_endless_journey import EVENTS, JourneyAgent, MAPS, ROOT
+from integration_endless_journey import EVENTS, JourneyAgent, MAPS, ROOT, boot_champion_party
 from menu_save_journey import cold_continue, save_with_inputs
 import save_reload
 from source_constants import parse_rgbds_constants
@@ -14,7 +13,7 @@ from test_key_item_effects import all_tiers
 from test_key_item_equipment import bits, NAMES
 
 OUTPUT = Path(__file__).parent / 'artifacts/endless_save_boundaries'
-SEEDS = tuple(range(31, 43))  # ~40% pass per seed (20-seed sweep, 2026-12-09); 4 seeds all lost 1 night in 8
+SEEDS = tuple(range(31, 43))  # level 100 party: 12 of 12 passed (2026-12-23); the plain debug party won ~20% of circuits
 
 
 def retained(h):
@@ -51,7 +50,7 @@ class EndlessSaveBoundaryIntegrationTest(unittest.TestCase):
         output.mkdir(parents=True, exist_ok=True)
         h = RedRogueHarness(ROOT, output)
         self.addCleanup(h.close)
-        autoplay.boot(h, seed, battle_count=73, difficulty='VERY_EASY')
+        boot_champion_party(h, seed)
         # Legal but configured retained state. No acquisition is claimed.
         h.set_event(EVENTS['EVENT_AI_DEFEATED'])
         h.write_sram_bytes('sKeyItemsBitfield', bits(NAMES, ['KO_DEFIANCE','TURN_REWIND','DOOR_DICE']))
@@ -109,7 +108,7 @@ class EndlessSaveBoundaryIntegrationTest(unittest.TestCase):
         self.addCleanup(second.close)
         self.assertEqual(retained(second.h),retained(h))
         result={'provenance':'configured first HOF, legal retained-state fixture, real save/continuation inputs',
-                'injected_fields':['EVENT_AI_DEFEATED','key item ownership/tiers and spent counters',
+                'injected_fields':['EVENT_AI_DEFEATED','wCurEnemyLevel during initial _AddPartyMon','key item ownership/tiers and spent counters',
                     'party1 stored type pair','daycare mon/in-use/deposit snapshot','lobby arrival warp'],
                 'rom_sha256':h.rom_sha256,'sym_sha256':h.sym_sha256,
                 'primary_cold_restart_between_circuits':True,'final_depth':second.h.read8('wEndlessDepth'),

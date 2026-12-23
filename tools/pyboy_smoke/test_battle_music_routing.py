@@ -259,6 +259,29 @@ class BattleMusicRoutingTest(HarnessTestCase):
         self.assertEqual(self.song(trainer=False, opponent=1, money_match=MONEY_MATCH_ACTIVE),
                          MUSIC["MUSIC_WILD_BATTLE"])
 
+    def test_cup_lass(self) -> None:
+        medley = MUSIC["MUSIC_MAGIKARP"]
+        lass = OPP["LASS"]
+        resident = MONEY_MATCH_ACTIVE | MONEY_MATCH_NO_PAYOUT
+        # every host map, her rounds (each has its own trainer theme), Johto on or off
+        for map_name in ("PROCEDURAL_FACILITY", "PROCEDURAL_FACILITY_SUBROOM",
+                         "PROCEDURAL_CAVE_1", "PROCEDURAL_CAVE_SUBROOM",
+                         "PROCEDURAL_FOREST_REST_HOUSE", "PROCEDURAL_CEMETERY_1"):
+            for round_index in (2, 4, 5):
+                for johto in (False, True):
+                    with self.subTest(map=map_name, round=round_index, johto=johto):
+                        self.assertEqual(
+                            self.song(opponent=lass, map_name=map_name, johto=johto,
+                                      battle_count=round_index * ROUND_BATTLES + 1,
+                                      money_match=resident | 3), medley)
+        # a route Lass keeps the ordinary trainer theme
+        self.assertEqual(self.song(opponent=lass), MUSIC["MUSIC_TRAINER_BATTLE"])
+        # so do the other no-bet residents
+        for name in ("SUPER_NERD", "CHANNELER", "POKEMANIAC"):
+            with self.subTest(resident=name):
+                self.assertEqual(self.song(opponent=OPP[name], money_match=resident),
+                                 MUSIC["MUSIC_TRAINER_BATTLE"])
+
     def test_trainer_bands_play_their_themes(self) -> None:
         # A band's routes and gym trainers are the rounds before its leaders'
         # wins: gyms 3-4 are rounds 2-3, gyms 5-6 rounds 4-5, gyms 7-8 rounds
