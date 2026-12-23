@@ -177,7 +177,12 @@ class FormOverworldSpritesTest(unittest.TestCase):
                                 ('VENUSAUR', 'SPRITE_BULBASAUR'),
                                 ('GLOOM', 'SPRITE_ODDISH'),
                                 ('VILEPLUME', 'SPRITE_ODDISH'),
-                                ('BELLOSSOM', 'SPRITE_ODDISH')]:
+                                ('BELLOSSOM', 'SPRITE_ODDISH'),
+                                ('BELLSPROUT', 'SPRITE_BELLSPROUT'),  # 2026-12-23
+                                ('PINSIR', 'SPRITE_PINSIR'),
+                                ('POLIWAG', 'SPRITE_POLIWAG'),
+                                ('POLIWHIRL', 'SPRITE_POLIWAG'),  # shares Poliwag's sheet
+                                ('POLITOED', 'SPRITE_POLIWAG')]:
             for bits in (0, FORM_1, FORM_1 | 0b00001000, 0b00000010, 0b00001000):
                 with self.subTest(species=species, follower_bits=bits):
                     out = self.follower_picture(species, bits)
@@ -196,9 +201,10 @@ class FormOverworldSpritesTest(unittest.TestCase):
         # checked on the boss path (form index in D) and the follower path
         # (form index in catch-rate bits 5-6).
         cases = [
-            ('POLIWAG', 0, 'SPRITE_MONSTER'),
-            ('POLIWHIRL', 0, 'SPRITE_MONSTER'),
-            ('POLIWRATH', 0, 'SPRITE_MONSTER'),
+            ('POLIWAG', 0, 'SPRITE_POLIWAG'),     # own sheet 2026-12-23 (was MONSTER)
+            ('POLIWHIRL', 0, 'SPRITE_POLIWAG'),
+            ('POLITOED', 0, 'SPRITE_POLIWAG'),
+            ('POLIWRATH', 0, 'SPRITE_MONSTER'),   # not part of the share
             ('SEADRA', 0, 'SPRITE_SEEL'),
             ('TENTACRUEL', 0, 'SPRITE_SEEL'),
             ('KRABBY', 0, 'SPRITE_MONSTER'),
@@ -239,7 +245,9 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('SIRFETCHD', 0, 'SPRITE_BIRD'),      # shares Magnezone's byte
             # 2026-12-09 generic sheets; dedicated sheets still win over them.
             ('BULBASAUR', 0, 'SPRITE_BULBASAUR'),  # own sheet 2026-12-22
-            ('BELLSPROUT', 0, 'SPRITE_GENERIC_PLANT'),
+            ('BELLSPROUT', 0, 'SPRITE_BELLSPROUT'),  # own sheet 2026-12-23
+            ('WEEPINBELL', 0, 'SPRITE_GENERIC_PLANT'),  # not part of Bellsprout's sheet
+            ('VICTREEBEL', 0, 'SPRITE_GENERIC_PLANT'),
             ('CATERPIE', 0, 'SPRITE_GENERIC_BUG'),
             ('ARCANINE', 0, 'SPRITE_GENERIC_QUAD2'),
             ('SCIZOR', 0, 'SPRITE_SCYTHER'),

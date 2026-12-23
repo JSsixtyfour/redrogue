@@ -672,6 +672,11 @@ ROMX $42
 	; before; AIPlayerSpeciesCanExplode is reached only by farcall from $0E, and
 	; its table stays beside it in the same section.
 	"AI Boom Species"
+	; Pinned here 2026-12-23 to free $05 for the Bellsprout, Pinsir and Poliwag
+	; SpriteSheetPointerTable rows ($05 had 5 B; they need 12). Floating before;
+	; CaveSubroomLoadWithSigns is reached only by the farcall in
+	; procedural_stage_hooks.asm, and it farcalls the loader and reads only WRAM.
+	"Cave Subroom Sign"
 ROMX $43
 	; Crystal sheets for the gym leaders, Will, Karen and Bill (2026-12-17).
 	; Reached only through SpriteSheetPointerTable, which carries BANK().

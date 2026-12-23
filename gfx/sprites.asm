@@ -424,6 +424,15 @@ ParasectSprite:: ; full walking sheet (2026-12-22), every form
 JynxSprite:: ; full walking sheet (2026-12-22), every form
 	INCBIN "gfx/sprites/jynx.2bpp"
 	ASSERT @ - JynxSprite == 24 tiles
+BellsproutSprite:: ; full walking sheet (2026-12-23), Bellsprout only (was the generic plant)
+	INCBIN "gfx/sprites/bellsprout.2bpp"
+	ASSERT @ - BellsproutSprite == 24 tiles
+PinsirSprite:: ; full walking sheet (2026-12-23), every form
+	INCBIN "gfx/sprites/pinsir.2bpp"
+	ASSERT @ - PinsirSprite == 24 tiles
+PoliwagSprite:: ; full walking sheet (2026-12-23); also Poliwhirl and Politoed, not Poliwrath
+	INCBIN "gfx/sprites/poliwag.2bpp"
+	ASSERT @ - PoliwagSprite == 24 tiles
 
 ; Character overworld sheets from Pokemon Crystal (2026-12-17). Pinned to $43 in
 ; layout.link. Reached only through SpriteSheetPointerTable, which carries BANK().

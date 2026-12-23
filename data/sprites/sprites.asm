@@ -204,4 +204,7 @@ SpriteSheetPointerTable:
 	overworld_sprite MagnetonSprite,             12 ; SPRITE_MAGNETON
 	overworld_sprite ParasectSprite,             12 ; SPRITE_PARASECT
 	overworld_sprite JynxSprite,                 12 ; SPRITE_JYNX
+	overworld_sprite BellsproutSprite,           12 ; SPRITE_BELLSPROUT
+	overworld_sprite PinsirSprite,               12 ; SPRITE_PINSIR
+	overworld_sprite PoliwagSprite,              12 ; SPRITE_POLIWAG
 	assert_table_length NUM_SPRITES

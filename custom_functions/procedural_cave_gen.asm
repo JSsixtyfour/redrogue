@@ -942,6 +942,11 @@ PCGetDedicatedPokemonSprite::
 	db GLOOM, SPRITE_ODDISH
 	db VILEPLUME, SPRITE_ODDISH
 	db BELLOSSOM, SPRITE_ODDISH
+	db BELLSPROUT, SPRITE_BELLSPROUT ; 2026-12-23, not Weepinbell or Victreebel (was the generic plant)
+	db PINSIR, SPRITE_PINSIR       ; 2026-12-23
+	db POLIWAG, SPRITE_POLIWAG     ; 2026-12-23, shared by Poliwhirl and Politoed (Poliwrath keeps its category)
+	db POLIWHIRL, SPRITE_POLIWAG
+	db POLITOED, SPRITE_POLIWAG
 	; Chansey and Blissey reach SPRITE_CHANSEY through their own category.
 	; 2026-12-16: every native Ghost type without its own sheet (Gengar, Haunter
 	; and Gastly have one).

@@ -188,6 +188,9 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_MAGNETON                 ; $B2 (2026-12-22)
 	const SPRITE_PARASECT                 ; $B3 (2026-12-22)
 	const SPRITE_JYNX                     ; $B4 (2026-12-22)
+	const SPRITE_BELLSPROUT               ; $B5 (2026-12-23)
+	const SPRITE_PINSIR                   ; $B6
+	const SPRITE_POLIWAG                  ; $B7 also Poliwhirl and Politoed
 DEF NUM_SPRITES EQU const_value - 1
 
 ; CGB OBJ palette of the follower's own battle color (custom_functions/
