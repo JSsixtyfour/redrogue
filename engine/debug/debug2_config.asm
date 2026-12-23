@@ -1102,7 +1102,8 @@ DebugSongNames:
 .petitCup:     db "PETIT CUP 1-3@"
 .pikaCup:      db "PIKA CUP 1-3@"
 .primeCup:     db "PRIME CUP 1-3@"
-.magikarp:     db "MAGIKARP@"
+.magikarp:     db   "POKEMON STADIUM"
+               next "KIDS CLUB MEDLEY@"
 .pokeCup13:    db "POKE CUP 1-3@"
 	POPS
 

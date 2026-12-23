@@ -26,8 +26,9 @@ def encode(text: str) -> list[int]:
 
 
 class DebugSoundTestTest(HarnessTestCase):
-    def name_on_screen(self, length: int) -> list[int]:
-        return self.harness.read_bytes("wTileMap", length, NAME_ROW * SCREEN_WIDTH + NAME_COL)
+    def name_on_screen(self, length: int, line: int = 0) -> list[int]:
+        row = NAME_ROW + 2 * line  # `next` moves down two rows
+        return self.harness.read_bytes("wTileMap", length, row * SCREEN_WIDTH + NAME_COL)
 
     def test_newest_songs_are_named_and_play(self) -> None:
         h = self.harness
@@ -52,7 +53,7 @@ class DebugSoundTestTest(HarnessTestCase):
         # LEFT from song 1 wraps to the last song, so the newest come first.
         expected = [
             (LAST_SONG, MUSIC["MUSIC_POKE_CUP13_BATTLE"], "POKE CUP 1-3"),
-            (LAST_SONG - 1, MUSIC["MUSIC_MAGIKARP"], "MAGIKARP"),
+            (LAST_SONG - 1, MUSIC["MUSIC_MAGIKARP"], "POKEMON STADIUM\nKIDS CLUB MEDLEY"),
             (LAST_SONG - 2, MUSIC["MUSIC_PRIME_CUP_BATTLE"], "PRIME CUP 1-3"),
             (LAST_SONG - 3, MUSIC["MUSIC_PIKA_CUP_BATTLE"], "PIKA CUP 1-3"),
         ]
@@ -63,7 +64,9 @@ class DebugSoundTestTest(HarnessTestCase):
                 self.assertEqual(song_id, const)
                 self.assertEqual(h.read8("wItemQuantity"), song_id)
                 # the name, then blanks: no leftover of a longer earlier name
-                self.assertEqual(self.name_on_screen(len(name) + 1), encode(name) + [0x7F])
+                lines = name.split("\n")
+                for i, line in enumerate(lines + [""] * (2 - len(lines))):
+                    self.assertEqual(self.name_on_screen(len(line) + 1, i), encode(line) + [0x7F])
                 self.assertEqual(h.read8("wMusicID"), song_id, "the song did not start")
         h.tap("b", 6)
         h.tick(30)
