@@ -143,7 +143,12 @@
 ; Nothing moved and no existing value changed. Type 6 was last stored by the
 ; 2026-10-13 Money Match Gambler build; migration cynthiaAdded clears a saved
 ; wStageEvent of type 6 to none so such a save never wakes up with Cynthia.
-DEF SAVE_SCHEMA_ID EQU 29
+; Schema 30 (2026-12-24): Pokedex order. Gen 2 species run in National Dex
+; order, with 193-194 reserved for Espeon and Umbreon (forms), and the later
+; evolutions follow Celebi in National Dex order (241-254). The base
+; wPokedexOwned/Seen bits are indexed by Pokedex number, so migration
+; dexOrderChanged moves them. No field moved.
+DEF SAVE_SCHEMA_ID EQU 30
 
 DEF SAVE_HEADER_SIZE EQU 8
 ; Transient invalid magic while a writer owns the save. Completed headers and

@@ -86,7 +86,9 @@ ENGINE_WRAM = {"wPlayerName", "wPartyCount", "wPartySpecies", "wBoxCount", "wCur
                # migration miniBossHistoryAdded (schema 27 -> 28)
                "wMiniBossCount",
                # migration cynthiaAdded (schema 28 -> 29)
-               "wStageEvent"}
+               "wStageEvent",
+               # migration dexOrderChanged (schema 29 -> 30)
+               "wPokedexOwned"}
 # (forestGenericAdded, schema 23 -> 24, reads SRAM labels only: every package carries those.)
 
 # Steps whose per-migration table flag_translation() computes and attaches to the target schema.

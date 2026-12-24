@@ -4,8 +4,10 @@
 Split by kind (2026-11-03):
   - every species row in Pokedex-number order (1..NUM_POKEMON);
   - each REGIONAL form identity directly after its base species, unnumbered;
-  - the DISTINCT species stored as forms (DISTINCT below) at the end, numbered
-    NUM_POKEMON + 1 onward in DEX_FORM_* id order.
+  - Espeon and Umbreon (species stored as forms) in their Gen 2 place, on the two
+    numbers constants/pokedex_constants.asm reserves for them;
+  - the other species stored as forms (NUMBERED below) at the end, numbered
+    NUM_POKEMON + 1 onward in National Dex order.
 
     python3 tools/gen_dex_display_rows.py          # rewrite the file
     python3 tools/gen_dex_display_rows.py --check  # exit 1 if it is stale
@@ -20,12 +22,15 @@ REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "data" / "pokemon" / "dex_display_rows.asm"
 
 # Identities that are species in their own right, not variants of the base.
-DISTINCT = {
-    "DEX_FORM_SCREAM_TAIL", "DEX_FORM_WIGLETT", "DEX_FORM_WUGTRIO", "DEX_FORM_PERRSERKER",
-    "DEX_FORM_TOEDSCOOL", "DEX_FORM_TOEDSCRUEL", "DEX_FORM_SANDY_SHOCKS", "DEX_FORM_GLACEON",
-    "DEX_FORM_SYLVEON", "DEX_FORM_ESPEON", "DEX_FORM_UMBREON", "DEX_FORM_LEAFEON",
-    "DEX_FORM_CLODSIRE", "DEX_FORM_HONCHKROW", "DEX_FORM_URSALUNA", "DEX_FORM_OVERQWIL",
-}
+# In place: rows after this species, on the numbers reserved there (DexFormNumber).
+IN_PLACE = {"DEX_QUAGSIRE": ["DEX_FORM_ESPEON", "DEX_FORM_UMBREON"]}
+# At the end, in National Dex order. Row order only: the ids are saved, the rows are not.
+NUMBERED = [
+    "DEX_FORM_HONCHKROW", "DEX_FORM_LEAFEON", "DEX_FORM_GLACEON", "DEX_FORM_SYLVEON", "DEX_FORM_PERRSERKER",
+    "DEX_FORM_URSALUNA", "DEX_FORM_OVERQWIL", "DEX_FORM_TOEDSCOOL", "DEX_FORM_TOEDSCRUEL", "DEX_FORM_WIGLETT",
+    "DEX_FORM_WUGTRIO", "DEX_FORM_CLODSIRE", "DEX_FORM_SCREAM_TAIL", "DEX_FORM_SANDY_SHOCKS",
+]
+DISTINCT = set(NUMBERED) | {name for names in IN_PLACE.values() for name in names}
 
 
 def dex_species_order() -> list[str]:
@@ -50,7 +55,7 @@ def render() -> str:
         "; The Pokedex list's rows (custom_functions/dex_list.asm). dw per row:",
         ";   DEX_ROW_SPECIES | dex number    a species, numbered as today",
         ";   DEX_ROW_REGIONAL | DEX_FORM_*   a regional form, unnumbered, after its base",
-        ";   DEX_ROW_NUMBERED | DEX_FORM_*   a distinct species, numbered from NUM_POKEMON + 1",
+        ";   DEX_ROW_NUMBERED | DEX_FORM_*   a species stored as a form (DexFormNumber)",
         "",
         "DexDisplayRows::",
     ]
@@ -58,10 +63,11 @@ def render() -> str:
         lines.append(f"\tdw DEX_ROW_SPECIES | {dex}")
         for name in regional.get(dex, []):
             lines.append(f"\tdw DEX_ROW_REGIONAL | {name}")
-    lines.append("DexDisplayRowsNumbered::")
-    for name, _ in catalog:
-        if name in DISTINCT:
+        for name in IN_PLACE.get(dex, []):
             lines.append(f"\tdw DEX_ROW_NUMBERED | {name}")
+    lines.append("DexDisplayRowsNumbered::")
+    for name in NUMBERED:
+        lines.append(f"\tdw DEX_ROW_NUMBERED | {name}")
     lines += [
         "DexDisplayRowsEnd::",
         "\tASSERT (DexDisplayRowsEnd - DexDisplayRows) / 2 == NUM_DEX_IDENTITIES, \\",

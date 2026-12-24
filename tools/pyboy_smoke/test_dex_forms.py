@@ -26,7 +26,8 @@ CATALOG = [(name, SPECIES[species], int(form)) for name, species, form in re.fin
     (REPO_ROOT / "data" / "pokemon" / "dex_forms.asm").read_text(encoding="utf-8"), re.M)]
 SLOTS = 56          # NUM_DEX_FORM_SLOTS
 FORM_BYTES = SLOTS // 8
-BASE_BYTES = 32     # flag_array NUM_POKEMON (252)
+BASE_BYTES = 32     # flag_array NUM_POKEMON (254: 252 species + 2 reserved numbers)
+RESERVED = (193, 194)  # Espeon and Umbreon, which are forms
 OWNED, SEEN, BOTH = 1, 2, 3
 EXCLUDED = [("MEWTWO", 1), ("AERODACTYL", 1), ("KABUTOPS", 1)]
 FLAG_C = 0x10
@@ -239,22 +240,25 @@ class DexFormsTest(unittest.TestCase):
 
     def set_owned_total(self, owned: int, seen: int, pad_noise: bool = True) -> None:
         """First `owned` identities owned (base species first, then forms), first `seen` seen.
-        With pad_noise, the 4 bits past NUM_POKEMON and the spare form slots are SET:
+        With pad_noise, the reserved numbers, the bits past NUM_POKEMON and the spare form slots are SET:
         they must never be counted."""
         self.clear_dex()
-        base = DEX["NUM_POKEMON"] if "NUM_POKEMON" in DEX else 252
+        base = 252
+        bits = [n - 1 for n in range(1, 255) if n not in RESERVED]
         for label, form_label, n in (("wPokedexOwned", "wPokedexFormOwned", owned),
                                      ("wPokedexSeen", "wPokedexFormSeen", seen)):
             data = [0] * BASE_BYTES
             forms = [0] * FORM_BYTES
             for i in range(n):
                 if i < base:
-                    data[i >> 3] |= 1 << (i & 7)
+                    data[bits[i] >> 3] |= 1 << (bits[i] & 7)
                 else:
                     j = i - base
                     forms[j >> 3] |= 1 << (j & 7)
             if pad_noise:
-                data[-1] |= 0xF0                      # bits 252-255
+                data[-1] |= 0xC0                      # bits 254-255
+                for n in RESERVED:
+                    data[(n - 1) >> 3] |= 1 << ((n - 1) & 7)
                 forms[-1] |= 0xFF << (len(CATALOG) & 7) & 0xFF  # slots 51-55
             for i, v in enumerate(data):
                 self.h.write8(label, v, offset=i)
@@ -336,10 +340,16 @@ class DexFormsTest(unittest.TestCase):
         names = [n for _, n in rows]
         self.assertEqual(len(set(names)), len(names), "an identity appears twice")
         species = [n for k, n in rows if k == "SPECIES"]
-        self.assertEqual([DEX[n] for n in species], list(range(1, 253)), "species keep their numbers")
+        self.assertEqual([DEX[n] for n in species], [n for n in range(1, 255) if n not in RESERVED],
+                         "species rows run in number order, skipping the two reserved numbers")
+        at = names.index("DEX_QUAGSIRE")
+        self.assertEqual(names[at:at + 4], ["DEX_QUAGSIRE", "DEX_FORM_ESPEON", "DEX_FORM_UMBREON", "DEX_MURKROW"])
+        self.assertEqual(species[-15:], ["DEX_" + n for n in (
+            "CELEBI", "MISMAGIUS", "WEAVILE", "MAGNEZONE", "LICKILICKY", "RHYPERIOR", "TANGROWTH", "ELECTIVIRE",
+            "MAGMORTAR", "MAMOSWINE", "PORYGON_Z", "SIRFETCHD", "MR_RIME", "KLEAVOR", "ANNIHILAPE")])
         numbered = [n for k, n in rows if k == "NUMBERED"]
-        self.assertEqual(len(numbered), 16)  # +Honchkrow, Ursaluna 2026-11-07, Overqwil 2026-11-10
-        self.assertEqual([k for k, _ in rows[-16:]], ["NUMBERED"] * 16, "numbered species come last")
+        self.assertEqual(len(numbered), 16)  # Espeon and Umbreon in place, 14 at the end
+        self.assertEqual([k for k, _ in rows[-14:]], ["NUMBERED"] * 14, "the other numbered forms come last")
         for name in ("DEX_FORM_ESPEON", "DEX_FORM_UMBREON", "DEX_FORM_CLODSIRE", "DEX_FORM_PERRSERKER"):
             self.assertIn(name, numbered)
         # each regional form directly follows its base species (or a sibling form)
@@ -371,7 +381,10 @@ class DexFormsTest(unittest.TestCase):
             ("DEX_MEOWTH", (SPECIES["MEOWTH"], 0), self.text_tiles(f"{DEX['DEX_MEOWTH']:03d}"), "MEOWTH"),
             ("DEX_FORM_A_MEOWTH", (SPECIES["MEOWTH"], 1), blank, "A-MEOWTH"),
             ("DEX_FORM_ESPEON", (SPECIES["JOLTEON"], 1),
-             self.text_tiles(f"{253 + rows[-16:].index('DEX_FORM_ESPEON'):03d}"), "ESPEON"),
+             self.text_tiles("193"), "ESPEON"),
+            ("DEX_MURKROW", (SPECIES["MURKROW"], 0), self.text_tiles("195"), "MURKROW"),
+            ("DEX_FORM_HONCHKROW", (SPECIES["MURKROW"], 1), self.text_tiles("255"), "HONCHKROW"),
+            ("DEX_FORM_LEAFEON", (SPECIES["FLAREON"], 1), self.text_tiles("256"), "LEAFEON"),
         ]
         for name, (species, form), number, label in cases:
             row = rows.index(name)
@@ -387,6 +400,31 @@ class DexFormsTest(unittest.TestCase):
                     self.assertEqual(self.tiles(4, 3, len(shown)), self.text_tiles(shown), "name")
                     self.assertEqual(self.h.read8("wFormContextSpecies"), 0, "no form context left pending")
 
+    def test_numbers_count_up_without_gaps_down_the_whole_list(self) -> None:
+        shown = 0
+        for row, (kind, name) in enumerate(self.display_rows()):
+            if kind == "REGIONAL":
+                continue
+            shown += 1
+            if shown >= 150:
+                self.draw_row(row)
+                self.assertEqual(self.tiles(1, 2, 3), self.text_tiles(f"{shown:03d}"), name)
+        self.assertEqual(shown, 268)
+
+    def test_status_screen_number_is_the_list_s(self) -> None:
+        h = self.h
+        h.pyboy.memory[h.address("wLoadedMon") + 7] = 0  # no fusion/variant instance flags
+        for species, form, number in (("JOLTEON", 0, 135), ("JOLTEON", 1, 193), ("JOLTEON", 2, 194),
+                                      ("MURKROW", 0, 195), ("MURKROW", 1, 255), ("MAGNETON", 1, 268),
+                                      ("MEOWTH", 1, 52), ("MEWTWO", 1, 150), ("WEAVILE", 0, 242)):
+            with self.subTest(species=species, form=form):
+                self.load_header(SPECIES[species], form)
+                self.assertEqual(h.read8("wMonHForm"), form)
+                h.write8("wPokedexNum", SPECIES[species])
+                self.run_routine("StatusPrintDexNumber")
+                self.assertEqual(self.tiles(3, 7, 3), self.text_tiles(f"{number:03d}"))
+                self.assertEqual(h.read8("wPokedexNum"), DEX["DEX_" + species])
+
     def test_list_length_follows_the_last_seen_row(self) -> None:
         rows = [n for _, n in self.display_rows()]
         def count() -> int:
@@ -395,7 +433,7 @@ class DexFormsTest(unittest.TestCase):
         self.assertEqual(count(), 1, "nothing seen: one row of dashes")
         self.register(SPECIES["MEOWTH"], 2, SEEN)
         self.assertEqual(count(), rows.index("DEX_FORM_G_MEOWTH") + 1)
-        self.register(SPECIES["QWILFISH"], 2, SEEN)  # Overqwil, the last numbered row
+        self.register(SPECIES["MAGNETON"], 1, SEEN)  # Sandy Shocks, the last numbered row
         self.assertEqual(count(), len(rows))
 
     def load_header(self, species: int, form: int) -> list[int]:

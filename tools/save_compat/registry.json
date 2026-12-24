@@ -205,6 +205,12 @@
    "to": "29",
    "steps": ["cynthiaAdded"],
    "verified": "NOT YET (2026-12-20): Cynthia. Stage-event type 6 and trainer classes $45/$46 appended; nothing moves. A saved wStageEvent of type 6 (only the 2026-10-13 Gambler build stored one) is cleared to none; every other byte carries over. Synthetic test 'schema 28 to 29'. Real-save gate not yet run."
+  },
+  {
+   "from": "29",
+   "to": "30",
+   "steps": ["dexOrderChanged"],
+   "verified": "2026-12-24 (Claude): Continue, verified with real saves. Pokedex order. Gen 2 species in National Dex order with 193-194 reserved for Espeon and Umbreon, later evolutions at 241-254 in National Dex order; the base owned/seen bits move with their species, the loss record is cleared, no field moves. Synthetic test 'schema 29 to 30'. Real-save gate passed: six saves (lobby, route, cave, forest, cemetery, facility) made on the schema-29 build of 9e9ee676 convert and pass saves.py continue on the schema-30 build, a seventh with a mixed Pokedex keeps all 504 owned/seen flags by species name after Continue, and the unconverted lobby save is refused. Evidence builds/gate29_9e9ee676/. BGB/hardware acceptance pending."
   }
  ]
 }

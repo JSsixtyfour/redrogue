@@ -162,14 +162,7 @@ INCLUDE "data/pokemon/base_stats/chikorita.asm"
 INCLUDE "data/pokemon/base_stats/bayleef.asm"
 INCLUDE "data/pokemon/base_stats/meganium.asm"
 
-; Weavile/Mamoswine/Mismagius added ahead of the rest of the batch (dex
-; 155-157) - see SPECIES_IMPORT_SPEC.md. the remaining 95 species pick
-; up at dex 158.
-INCLUDE "data/pokemon/base_stats/weavile.asm"
-INCLUDE "data/pokemon/base_stats/mamoswine.asm"
-INCLUDE "data/pokemon/base_stats/mismagius.asm"
-
-; --- Species Groups Phase 2: Johto batch 1, dex 158-167 ---
+; --- Species Groups Phase 2: Johto batch 1, dex 155-164 ---
 INCLUDE "data/pokemon/base_stats/cyndaquil.asm"
 INCLUDE "data/pokemon/base_stats/quilava.asm"
 INCLUDE "data/pokemon/base_stats/typhlosion.asm"
@@ -181,7 +174,7 @@ INCLUDE "data/pokemon/base_stats/furret.asm"
 INCLUDE "data/pokemon/base_stats/hoothoot.asm"
 INCLUDE "data/pokemon/base_stats/noctowl.asm"
 
-; --- Species Groups Phase 2: Johto batch 2, dex 168-177 ---
+; --- Species Groups Phase 2: Johto batch 2, dex 165-174 ---
 INCLUDE "data/pokemon/base_stats/ledyba.asm"
 INCLUDE "data/pokemon/base_stats/ledian.asm"
 INCLUDE "data/pokemon/base_stats/spinarak.asm"
@@ -193,7 +186,7 @@ INCLUDE "data/pokemon/base_stats/togepi.asm"
 INCLUDE "data/pokemon/base_stats/togetic.asm"
 INCLUDE "data/pokemon/base_stats/natu.asm"
 
-; --- Species Groups Phase 2: Johto batch 3, dex 178-187 ---
+; --- Species Groups Phase 2: Johto batch 3, dex 175-184 ---
 INCLUDE "data/pokemon/base_stats/xatu.asm"
 INCLUDE "data/pokemon/base_stats/mareep.asm"
 INCLUDE "data/pokemon/base_stats/flaaffy.asm"
@@ -205,7 +198,7 @@ INCLUDE "data/pokemon/base_stats/sudowoodo.asm"
 INCLUDE "data/pokemon/base_stats/politoed.asm"
 INCLUDE "data/pokemon/base_stats/hoppip.asm"
 
-; --- Species Groups Phase 2: Johto batch 4, dex 188-197 ---
+; --- Species Groups Phase 2: Johto batch 4, dex 185-196 ---
 INCLUDE "data/pokemon/base_stats/skiploom.asm"
 INCLUDE "data/pokemon/base_stats/jumpluff.asm"
 INCLUDE "data/pokemon/base_stats/aipom.asm"
@@ -214,10 +207,11 @@ INCLUDE "data/pokemon/base_stats/sunflora.asm"
 INCLUDE "data/pokemon/base_stats/yanma.asm"
 INCLUDE "data/pokemon/base_stats/wooper.asm"
 INCLUDE "data/pokemon/base_stats/quagsire.asm"
+	ds NUM_DEX_RESERVED * BASE_DATA_SIZE, 0 ; 193-194: Espeon and Umbreon, whose stats are form records
 INCLUDE "data/pokemon/base_stats/murkrow.asm"
 INCLUDE "data/pokemon/base_stats/slowking.asm"
 
-; --- Species Groups Phase 2: Johto batch 5, dex 198-207 ---
+; --- Species Groups Phase 2: Johto batch 5, dex 197-206 ---
 INCLUDE "data/pokemon/base_stats/misdreavus.asm"
 INCLUDE "data/pokemon/base_stats/girafarig.asm"
 INCLUDE "data/pokemon/base_stats/pineco.asm"
@@ -262,17 +256,22 @@ INCLUDE "data/pokemon/base_stats/tyranitar.asm"
 INCLUDE "data/pokemon/base_stats/lugia.asm"
 INCLUDE "data/pokemon/base_stats/hooh.asm"
 INCLUDE "data/pokemon/base_stats/celebi.asm"
-INCLUDE "data/pokemon/base_stats/annihilape.asm"
-INCLUDE "data/pokemon/base_stats/lickilicky.asm"
-INCLUDE "data/pokemon/base_stats/sirfetchd.asm"
+
+; --- Later evolutions, in National Dex order ---
+INCLUDE "data/pokemon/base_stats/mismagius.asm"
+INCLUDE "data/pokemon/base_stats/weavile.asm"
 INCLUDE "data/pokemon/base_stats/magnezone.asm"
-INCLUDE "data/pokemon/base_stats/tangrowth.asm"
+INCLUDE "data/pokemon/base_stats/lickilicky.asm"
 INCLUDE "data/pokemon/base_stats/rhyperior.asm"
-INCLUDE "data/pokemon/base_stats/kleavor.asm"
-INCLUDE "data/pokemon/base_stats/mrrime.asm"
+INCLUDE "data/pokemon/base_stats/tangrowth.asm"
 INCLUDE "data/pokemon/base_stats/electivire.asm"
 INCLUDE "data/pokemon/base_stats/magmortar.asm"
+INCLUDE "data/pokemon/base_stats/mamoswine.asm"
 INCLUDE "data/pokemon/base_stats/porygon_z.asm"
+INCLUDE "data/pokemon/base_stats/sirfetchd.asm"
+INCLUDE "data/pokemon/base_stats/mrrime.asm"
+INCLUDE "data/pokemon/base_stats/kleavor.asm"
+INCLUDE "data/pokemon/base_stats/annihilape.asm"
 
 	assert_table_length NUM_POKEMON
 
@@ -288,4 +287,4 @@ MACRO assert_dex_row_at
 ENDM
 
 	; anchored at the end of the table, so every preceding row must be in place
-	assert_dex_row_at DEX_PORYGON_Z
+	assert_dex_row_at DEX_ANNIHILAPE

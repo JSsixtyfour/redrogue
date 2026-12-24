@@ -843,6 +843,46 @@ test("schema 5 to 6: a fallen count within the new capacity is kept", () => {
   assert.equal(out.bytes[wramOffset(to, "wFallenCount")], 3);
 });
 
+test("schema 29 to 30: Pokedex flags follow their species to the new numbers", () => {
+  const loss = ["sLossRecovery1", "sLossRecovery2", "sLossRecovery3", "sLossRecoveryCRC", "sLossRecoveryValid"];
+  const { from, to } = checkMigration(29, 30, [], loss); // everything but the Pokedex, which it leaves blank
+  const pkg = packageTargeting("30"), main = to.checksums.find((c) => c.name === "main");
+  const sum = offsetOf(main.at_bank, main.at);
+  const bit = (bytes, at, dex) => (bytes[at + ((dex - 1) >> 3)] >> ((dex - 1) & 7)) & 1;
+  // by name, from the two schemas' own constants: every species keeps its own flag
+  const names = Object.keys(to.constants).filter((k) => /^DEX_/.test(k) && !/^DEX_(FORM|REG|ROW)_/.test(k)
+    && !["DEX_ESPEON", "DEX_UMBREON"].includes(k));
+  assert.equal(names.length, 252);
+  assert.equal(new Set(names.map((k) => to.constants[k])).size, 252);
+  assert.deepEqual(["DEX_QUAGSIRE", "DEX_ESPEON", "DEX_UMBREON", "DEX_MURKROW", "DEX_CELEBI", "DEX_MISMAGIUS",
+                    "DEX_ANNIHILAPE"].map((k) => to.constants[k]), [192, 193, 194, 195, 240, 241, 254]);
+  const owned = wramOffset(from, "wPokedexOwned"), seen = wramOffset(from, "wPokedexSeen");
+  assert.equal(seen, owned + 32);
+  const cleared = loss.map((label) => {
+    const f = to.sram.find((s) => s.label === label), o = offsetOf(f.bank, f.address);
+    return [o, o + f.size];
+  });
+  let x = 0x1234567;
+  for (let round = 0; round < 8; round++) {
+    const save = syntheticSave("29");
+    for (let i = 0; i < 64; i++) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; save[owned + i] = x >>> 24; }
+    recomputeChecksums(save, from);
+    const out = api.convert(save, pkg, { mode: "continue" });
+    assert.equal(out.ok, true, out.reason);
+    const b = out.bytes;
+    for (const at of [owned, seen]) {
+      for (const k of names) assert.equal(bit(b, at, to.constants[k]), bit(save, at, from.constants[k]), k);
+      for (const dex of [193, 194]) assert.equal(bit(b, at, dex), 0, `reserved ${dex}`);
+    }
+    for (let i = 0; i < save.length; i++) {
+      if ((i >= owned && i < owned + 64) || i === sum || (i >= 0x2040 && i < 0x2048)) continue;
+      if (cleared.some(([lo, hi]) => i >= lo && i < hi)) { assert.equal(b[i], 0, `loss record byte ${i}`); continue; }
+      if (b[i] !== save[i]) assert.equal(b[i], save[i], `unrelated byte ${i}`);
+    }
+    assert.equal(api.checksumStatus(b, to).main, true);
+  }
+});
+
 test("schema 28 to 29: a Gambler-era stage event of type 6 is cleared, every other event carries over", () => {
   const full = (id) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "save_schemas", `schema_${id}.json`), "utf8"));
   const from = full(28), to = full(29), pkg = packageTargeting("29");

@@ -156,8 +156,8 @@ DexRegisterEnemy:
 
 ; ---------------------------------------------------------------------------
 ; DexCountCollection: the whole collection's seen and owned totals, base species
-; plus form identities. Only real identity bits count: the 4 pad bits after
-; NUM_POKEMON (old debug saves set them) and the spare form slots are ignored.
+; plus form identities. Only real identity bits count: the reserved
+; numbers (Espeon, Umbreon: counted as forms), the pad bits after NUM_POKEMON and the spare form slots are ignored.
 ; IN:  none
 ; OUT: wDexRatingNumMonsSeen / wDexRatingNumMonsOwned = totals, 16-bit BIG-endian
 ;      (PrintNumber / text_decimal order); de = owned total
@@ -186,8 +186,21 @@ DexCountCollection::
 ; hl = base array, de = form array -> bc = set bits in both (identity bits only)
 .total
 	push de
+	push hl
 	ld c, NUM_POKEMON
 	call DexCountBits
+	pop hl
+	ld de, (DEX_ESPEON - 1) / 8 ; the reserved numbers: debug fills set them
+	add hl, de
+	bit (DEX_ESPEON - 1) % 8, [hl]
+	jr z, .noEspeon
+	dec a
+.noEspeon
+	ASSERT (DEX_ESPEON - 1) / 8 == (DEX_UMBREON - 1) / 8
+	bit (DEX_UMBREON - 1) % 8, [hl]
+	jr z, .noUmbreon
+	dec a
+.noUmbreon
 	pop hl
 	push af
 	ld c, NUM_DEX_FORMS
@@ -299,6 +312,12 @@ DexFormIdentity::
 .found
 	ld a, c
 	scf
+	ret
+
+; DexFormIdentity for a farcall, which loses a and c: the id comes back in e.
+DexFormIdentityE::
+	call DexFormIdentity
+	ld e, a
 	ret
 
 ; IN: hl = flag array, c = bit index. OUT: hl -> the byte, a = the bit's mask.

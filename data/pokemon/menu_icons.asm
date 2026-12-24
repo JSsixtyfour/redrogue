@@ -155,9 +155,6 @@ MonPartyData:
 	nybble ICON_GRASS     ; Chikorita
 	nybble ICON_QUADRUPED ; Bayleef
 	nybble ICON_QUADRUPED ; Meganium
-	nybble ICON_MON       ; Weavile
-	nybble ICON_QUADRUPED ; Mamoswine
-	nybble ICON_MON       ; Mismagius
 	nybble ICON_MON       ; Cyndaquil
 	nybble ICON_MON       ; Quilava
 	nybble ICON_MON       ; Typhlosion
@@ -196,6 +193,8 @@ MonPartyData:
 	nybble ICON_BUG       ; Yanma
 	nybble ICON_WATER     ; Wooper
 	nybble ICON_WATER     ; Quagsire
+	nybble ICON_QUADRUPED ; (193: Espeon, a form of Jolteon; not read)
+	nybble ICON_QUADRUPED ; (194: Umbreon, a form of Jolteon; not read)
 	nybble ICON_BIRD      ; Murkrow
 	nybble ICON_WATER     ; Slowking
 	nybble ICON_MON       ; Misdreavus
@@ -242,15 +241,18 @@ MonPartyData:
 	nybble ICON_BIRD      ; Lugia
 	nybble ICON_BIRD      ; Ho-oh
 	nybble ICON_MON       ; Celebi
-	nybble ICON_MON       ; Annihilape
-	nybble ICON_MON       ; Lickilicky
-	nybble ICON_BIRD      ; Sirfetch'd
+	nybble ICON_MON       ; Mismagius
+	nybble ICON_MON       ; Weavile
 	nybble ICON_BALL      ; Magnezone
-	nybble ICON_GRASS     ; Tangrowth
+	nybble ICON_MON       ; Lickilicky
 	nybble ICON_MON       ; Rhyperior
-	nybble ICON_BUG       ; Kleavor
-	nybble ICON_MON       ; Mr. Rime
+	nybble ICON_GRASS     ; Tangrowth
 	nybble ICON_MON       ; Electivire
 	nybble ICON_MON       ; Magmortar
+	nybble ICON_QUADRUPED ; Mamoswine
 	nybble ICON_MON       ; Porygon-Z
+	nybble ICON_BIRD      ; Sirfetch'd
+	nybble ICON_MON       ; Mr. Rime
+	nybble ICON_BUG       ; Kleavor
+	nybble ICON_MON       ; Annihilape
 	end_nybble_array NUM_POKEMON

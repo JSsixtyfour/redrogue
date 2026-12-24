@@ -77,13 +77,13 @@ class DexListMenuTest(unittest.TestCase):
         self.press(loops, "down", 7)
         self.assertEqual(self.text(1, 2, 3), "002", "scrolled by one")
 
-        # RIGHT pages by 7; page to the end and the last page is the last 7 of the 16 numbered species.
+        # RIGHT pages by 7; page to the end and the last page is the last 7 of the 14 numbered at the end.
         self.press(loops, "right", 60)
         last_first = len(ROWS) - 7
         self.assertEqual([k for k, _ in ROWS[last_first:]], ["NUMBERED"] * 7)
-        self.assertEqual(self.text(1, 2, 3), f"{253 + 16 - 7:03d}", "first row of the last page")
+        self.assertEqual(self.text(1, 2, 3), f"{255 + 14 - 7:03d}", "first row of the last page")
         self.assertEqual(self.text(1, 14, 3), "268", "the last numbered row")
-        self.assertEqual(self.text(4, 15, 8), "OVERQWIL")
+        self.assertEqual(self.text(4, 15, 10), "SANDSHOCKS")
 
         # LEFT pages back; a regional row has no number above it.
         self.press(loops, "left")
@@ -97,6 +97,7 @@ class DexListMenuTest(unittest.TestCase):
         # Open the top row's side menu and DATA page, then come back to the list.
         cursor = h.read8("hCurrentMenuItem")  # A acts on the cursor's row
         name = self.text(4, 3 + 2 * cursor, 10)
+        number = self.text(1, 2 + 2 * cursor, 3)
         top = self.text(4, 3, 10)
         page = h.hook_flag("FormDexShowData")
         species_page = h.hook_flag("ShowPokedexDataInternal")
@@ -106,6 +107,8 @@ class DexListMenuTest(unittest.TestCase):
         h.wait_until(lambda: page["count"] or species_page["count"], "a data page", 600)
         h.tick(60)
         self.assertEqual(self.text(9, 2, len(name.strip())), name.strip(), "the page names the row")
+        if number.strip():
+            self.assertEqual(self.text(4, 8, 3), number, "the page shows the row's number")
         # JoypadLowSensitivity can swallow the first press after the page is up;
         # tap until the list draws again.
         start = loops["count"]

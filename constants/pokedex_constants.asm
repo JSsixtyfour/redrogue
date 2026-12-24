@@ -159,119 +159,121 @@
 	const DEX_CHIKORITA  ; 152
 	const DEX_BAYLEEF    ; 153
 	const DEX_MEGANIUM   ; 154
-; Weavile/Mamoswine/Mismagius added ahead of the rest of the Johto batch -
-; see SPECIES_IMPORT_SPEC.md. Their internal ids ($BF-$C1, the actual assigned
-; values - see the note on `const` in pokemon_constants.asm) sit near the END
-; of the free-id pool, decoupled from dex order, same as vanilla's own
-; scrambled internal-id/dex-number split (e.g. PIKACHU is dex 25, internal $54).
-	const DEX_WEAVILE    ; 155
-	const DEX_MAMOSWINE  ; 156
-	const DEX_MISMAGIUS  ; 157
 ; --- Species Groups Phase 2: Johto batch 1 ---
-	const DEX_CYNDAQUIL   ; 158
-	const DEX_QUILAVA     ; 159
-	const DEX_TYPHLOSION  ; 160
-	const DEX_TOTODILE    ; 161
-	const DEX_CROCONAW    ; 162
-	const DEX_FERALIGATR  ; 163
-	const DEX_SENTRET     ; 164
-	const DEX_FURRET      ; 165
-	const DEX_HOOTHOOT    ; 166
-	const DEX_NOCTOWL     ; 167
+	const DEX_CYNDAQUIL  ; 155
+	const DEX_QUILAVA    ; 156
+	const DEX_TYPHLOSION ; 157
+	const DEX_TOTODILE   ; 158
+	const DEX_CROCONAW   ; 159
+	const DEX_FERALIGATR ; 160
+	const DEX_SENTRET    ; 161
+	const DEX_FURRET     ; 162
+	const DEX_HOOTHOOT   ; 163
+	const DEX_NOCTOWL    ; 164
 ; --- Species Groups Phase 2: Johto batch 2 ---
-	const DEX_LEDYBA      ; 168
-	const DEX_LEDIAN      ; 169
-	const DEX_SPINARAK    ; 170
-	const DEX_ARIADOS     ; 171
-	const DEX_CROBAT      ; 172
-	const DEX_CHINCHOU    ; 173
-	const DEX_LANTURN     ; 174
-	const DEX_TOGEPI      ; 175
-	const DEX_TOGETIC     ; 176
-	const DEX_NATU        ; 177
+	const DEX_LEDYBA     ; 165
+	const DEX_LEDIAN     ; 166
+	const DEX_SPINARAK   ; 167
+	const DEX_ARIADOS    ; 168
+	const DEX_CROBAT     ; 169
+	const DEX_CHINCHOU   ; 170
+	const DEX_LANTURN    ; 171
+	const DEX_TOGEPI     ; 172
+	const DEX_TOGETIC    ; 173
+	const DEX_NATU       ; 174
 ; --- Species Groups Phase 2: Johto batch 3 ---
-	const DEX_XATU        ; 178
-	const DEX_MAREEP      ; 179
-	const DEX_FLAAFFY     ; 180
-	const DEX_AMPHAROS    ; 181
-	const DEX_BELLOSSOM   ; 182
-	const DEX_MARILL      ; 183
-	const DEX_AZUMARILL   ; 184
-	const DEX_SUDOWOODO   ; 185
-	const DEX_POLITOED    ; 186
-	const DEX_HOPPIP      ; 187
+	const DEX_XATU       ; 175
+	const DEX_MAREEP     ; 176
+	const DEX_FLAAFFY    ; 177
+	const DEX_AMPHAROS   ; 178
+	const DEX_BELLOSSOM  ; 179
+	const DEX_MARILL     ; 180
+	const DEX_AZUMARILL  ; 181
+	const DEX_SUDOWOODO  ; 182
+	const DEX_POLITOED   ; 183
+	const DEX_HOPPIP     ; 184
 ; --- Species Groups Phase 2: Johto batch 4 ---
-	const DEX_SKIPLOOM    ; 188
-	const DEX_JUMPLUFF    ; 189
-	const DEX_AIPOM       ; 190
-	const DEX_SUNKERN     ; 191
-	const DEX_SUNFLORA    ; 192
-	const DEX_YANMA       ; 193
-	const DEX_WOOPER      ; 194
-	const DEX_QUAGSIRE    ; 195
-	const DEX_MURKROW     ; 196
-	const DEX_SLOWKING    ; 197
+	const DEX_SKIPLOOM   ; 185
+	const DEX_JUMPLUFF   ; 186
+	const DEX_AIPOM      ; 187
+	const DEX_SUNKERN    ; 188
+	const DEX_SUNFLORA   ; 189
+	const DEX_YANMA      ; 190
+	const DEX_WOOPER     ; 191
+	const DEX_QUAGSIRE   ; 192
+; Espeon and Umbreon are forms (DEX_FORM_*), not species: these two numbers are
+; reserved for their list rows. No species has them, their saved base flags are
+; never set by play, and DexCountCollection does not count them.
+DEF DEX_ESPEON  EQU const_value     ; 193
+DEF DEX_UMBREON EQU const_value + 1 ; 194
+DEF NUM_DEX_RESERVED EQU 2
+	const_skip 2
+	const DEX_MURKROW    ; 195
+	const DEX_SLOWKING   ; 196
 ; --- Species Groups Phase 2: Johto batch 5 ---
-	const DEX_MISDREAVUS  ; 198
-	const DEX_GIRAFARIG   ; 199
-	const DEX_PINECO      ; 200
-	const DEX_FORRETRESS  ; 201
-	const DEX_DUNSPARCE   ; 202
-	const DEX_GLIGAR      ; 203
-	const DEX_STEELIX     ; 204
-	const DEX_SNUBBULL    ; 205
-	const DEX_GRANBULL    ; 206
-	const DEX_QWILFISH    ; 207
+	const DEX_MISDREAVUS ; 197
+	const DEX_GIRAFARIG  ; 198
+	const DEX_PINECO     ; 199
+	const DEX_FORRETRESS ; 200
+	const DEX_DUNSPARCE  ; 201
+	const DEX_GLIGAR     ; 202
+	const DEX_STEELIX    ; 203
+	const DEX_SNUBBULL   ; 204
+	const DEX_GRANBULL   ; 205
+	const DEX_QWILFISH   ; 206
 ; --- Species Groups Phase 2: Johto batch 6 ---
-	const DEX_SCIZOR      ; 208
-	const DEX_SHUCKLE     ; 209
-	const DEX_HERACROSS   ; 210
-	const DEX_SNEASEL     ; 211
-	const DEX_TEDDIURSA   ; 212
-	const DEX_URSARING    ; 213
-	const DEX_SLUGMA      ; 214
-	const DEX_MAGCARGO    ; 215
-	const DEX_SWINUB      ; 216
-	const DEX_PILOSWINE   ; 217
+	const DEX_SCIZOR     ; 207
+	const DEX_SHUCKLE    ; 208
+	const DEX_HERACROSS  ; 209
+	const DEX_SNEASEL    ; 210
+	const DEX_TEDDIURSA  ; 211
+	const DEX_URSARING   ; 212
+	const DEX_SLUGMA     ; 213
+	const DEX_MAGCARGO   ; 214
+	const DEX_SWINUB     ; 215
+	const DEX_PILOSWINE  ; 216
 ; --- Species Groups Phase 2: Johto batch 7 ---
-	const DEX_CORSOLA     ; 218
-	const DEX_REMORAID    ; 219
-	const DEX_OCTILLERY   ; 220
-	const DEX_MANTINE     ; 221
-	const DEX_SKARMORY    ; 222
-	const DEX_HOUNDOUR    ; 223
-	const DEX_HOUNDOOM    ; 224
-	const DEX_KINGDRA     ; 225
-	const DEX_PHANPY      ; 226
-	const DEX_DONPHAN     ; 227
+	const DEX_CORSOLA    ; 217
+	const DEX_REMORAID   ; 218
+	const DEX_OCTILLERY  ; 219
+	const DEX_MANTINE    ; 220
+	const DEX_SKARMORY   ; 221
+	const DEX_HOUNDOUR   ; 222
+	const DEX_HOUNDOOM   ; 223
+	const DEX_KINGDRA    ; 224
+	const DEX_PHANPY     ; 225
+	const DEX_DONPHAN    ; 226
 ; --- Species Groups Phase 2: Johto batch 8 ---
-	const DEX_PORYGON2    ; 228
-	const DEX_STANTLER    ; 229
-	const DEX_HITMONTOP   ; 230
-	const DEX_MILTANK     ; 231
-	const DEX_BLISSEY     ; 232
-	const DEX_RAIKOU      ; 233
-	const DEX_ENTEI       ; 234
-	const DEX_SUICUNE     ; 235
-	const DEX_LARVITAR    ; 236
-	const DEX_PUPITAR     ; 237
+	const DEX_PORYGON2   ; 227
+	const DEX_STANTLER   ; 228
+	const DEX_HITMONTOP  ; 229
+	const DEX_MILTANK    ; 230
+	const DEX_BLISSEY    ; 231
+	const DEX_RAIKOU     ; 232
+	const DEX_ENTEI      ; 233
+	const DEX_SUICUNE    ; 234
+	const DEX_LARVITAR   ; 235
+	const DEX_PUPITAR    ; 236
 ; --- Species Groups Phase 2: Johto batch 9 ---
-	const DEX_TYRANITAR   ; 238
-	const DEX_LUGIA       ; 239
-	const DEX_HO_OH       ; 240
-	const DEX_CELEBI      ; 241
-	const DEX_ANNIHILAPE  ; 242
-	const DEX_LICKILICKY  ; 243
-	const DEX_SIRFETCHD   ; 244
-	const DEX_MAGNEZONE   ; 245
-	const DEX_TANGROWTH   ; 246
-	const DEX_RHYPERIOR   ; 247
-; --- Species Groups Phase 2: Johto batch 10 (final batch) ---
-	const DEX_KLEAVOR     ; 248
-	const DEX_MR_RIME     ; 249
-	const DEX_ELECTIVIRE  ; 250
-	const DEX_MAGMORTAR   ; 251
-	const DEX_PORYGON_Z   ; 252
+	const DEX_TYRANITAR  ; 237
+	const DEX_LUGIA      ; 238
+	const DEX_HO_OH      ; 239
+	const DEX_CELEBI     ; 240
+; --- Later evolutions, in National Dex order (save schema 30) ---
+	const DEX_MISMAGIUS  ; 241
+	const DEX_WEAVILE    ; 242
+	const DEX_MAGNEZONE  ; 243
+	const DEX_LICKILICKY ; 244
+	const DEX_RHYPERIOR  ; 245
+	const DEX_TANGROWTH  ; 246
+	const DEX_ELECTIVIRE ; 247
+	const DEX_MAGMORTAR  ; 248
+	const DEX_MAMOSWINE  ; 249
+	const DEX_PORYGON_Z  ; 250
+	const DEX_SIRFETCHD  ; 251
+	const DEX_MR_RIME    ; 252
+	const DEX_KLEAVOR    ; 253
+	const DEX_ANNIHILAPE ; 254
 
 DEF NUM_POKEMON EQU const_value - 1
 
@@ -345,7 +347,7 @@ DEF NUM_DEX_FORM_SLOTS EQU 56
 ASSERT NUM_DEX_FORMS <= NUM_DEX_FORM_SLOTS, "raise NUM_DEX_FORM_SLOTS (save layout change)"
 ASSERT NUM_DEX_FORM_SLOTS % 8 == 0
 ; Combined collection total; 16-bit everywhere it is counted or compared.
-DEF NUM_DEX_IDENTITIES EQU NUM_POKEMON + NUM_DEX_FORMS
+DEF NUM_DEX_IDENTITIES EQU NUM_POKEMON - NUM_DEX_RESERVED + NUM_DEX_FORMS
 
 ; Special collection (PC RECORDS, schema 19): the forms the Pokedex deliberately
 ; leaves out. Bit index in wSpecialCollected: SAVED, append only, never reorder.
@@ -388,4 +390,4 @@ DEF ADD_MON_DEX_SEEN_ONLY EQU $20
 ; Pokedex list row kinds (data/pokemon/dex_display_rows.asm, high byte of each dw).
 DEF DEX_ROW_SPECIES  EQU $0000 ; low byte = Pokedex number
 DEF DEX_ROW_REGIONAL EQU $0100 ; low byte = DEX_FORM_* id, unnumbered under its base
-DEF DEX_ROW_NUMBERED EQU $0200 ; low byte = DEX_FORM_* id, numbered NUM_POKEMON + 1..
+DEF DEX_ROW_NUMBERED EQU $0200 ; low byte = DEX_FORM_* id, with a number of its own (DexFormNumber)

@@ -878,6 +878,31 @@
       return null;
     },
 
+    // Schema 29 -> 30 (2026-12-24, Pokedex order): new 155-192 = old 158-195, new 195-240 = old
+    // 196-241, and the 14 later evolutions are 241-254 in National Dex order. 193-194 are reserved
+    // for Espeon and Umbreon, whose flags are form flags, so their base bits are clear. The base
+    // owned/seen flags are indexed by Pokedex number - 1; the form flags have ids of their own.
+    // The loss record holds a copy of the old flags, so it is cleared.
+    dexOrderChanged: function (bytes, from, to) {
+      var labels = ["wPokedexOwned", "wPokedexSeen"], src = new Uint8Array(bytes);
+      // Mismagius, Weavile, Magnezone, Lickilicky, Rhyperior, Tangrowth, Electivire, Magmortar,
+      // Mamoswine, Porygon-Z, Sirfetch'd, Mr. Rime, Kleavor, Annihilape: their old numbers.
+      var late = [157, 155, 245, 243, 247, 246, 250, 251, 156, 252, 244, 249, 248, 242];
+      for (var i = 0; i < labels.length; i++) {
+        var f = wramField(from, labels[i]), at = wramOffset(from, labels[i]);
+        if (!f || f.size !== 32 || at < 0 || wramOffset(to, labels[i]) !== at)
+          return "Pokedex layout not recognised";
+        for (var dex = 155; dex <= 254; dex++) {
+          var old = dex <= 192 ? dex + 3 : dex <= 194 ? 0 : dex <= 240 ? dex + 1 : late[dex - 241];
+          var on = old && src[at + ((old - 1) >> 3)] & (1 << ((old - 1) & 7));
+          var mask = 1 << ((dex - 1) & 7), n = at + ((dex - 1) >> 3);
+          bytes[n] = on ? bytes[n] | mask : bytes[n] & ~mask & 0xff;
+        }
+      }
+      recomputeChecksums(bytes, to, ["main"]);
+      return STEPS.lossRecoveryAdded(bytes, from, to);
+    },
+
     lossRecoveryAdded: function (bytes, from, to) {
       var names = ["sLossRecovery1", "sLossRecovery2", "sLossRecovery3", "sLossRecoveryCRC", "sLossRecoveryValid"];
       for (var i = 0; i < names.length; i++) {
