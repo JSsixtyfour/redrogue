@@ -138,7 +138,7 @@ class AIPlanMatrixTest(unittest.TestCase):
              ("RECOVERY",), "AI_VERY_STRONG"),
             ("sub poison", ["SUBSTITUTE", "TOXIC"], {"enemy_sub": True}, "SUB_STALL_PSN",
              ("POISON",), "AI_VERY_STRONG"),
-            # SubSetup 55+10 beats SwordsDance 35
+            # SubSetup 55 beats SwordsDance 35
             ("sub setup", ["SUBSTITUTE", "SWORDS_DANCE"], {}, "SUB_SETUP", ("SUB",), "AI_VERY_STRONG"),
             ("sub setup boosts behind it", ["SUBSTITUTE", "SWORDS_DANCE"], {"enemy_sub": True}, "SUB_SETUP",
              ("BOOST_SPD", "BOOST_ATK", "BOOST_SPC", "BOOST_DEF"), "AI_VERY_STRONG"),
@@ -158,7 +158,41 @@ class AIPlanMatrixTest(unittest.TestCase):
                 self.stage(moves, **kwargs)
                 self.assertPlan(plan, classes, magnitude=magnitude)
 
-    # --- execute-only branches: the plan is running, its fitness now refuses --
+    def test_substitute_plans_favor_the_faster_pokemon(self):
+        # Faster, the Substitute is up before this turn's hit. The bonus went to the
+        # slower Pokemon until 2026-12-23.
+        for label, moves, base in (("AIFit_SubStall", ["SUBSTITUTE", "RECOVER"], 50),
+                                   ("AIFit_SubSetup", ["SUBSTITUTE", "SWORDS_DANCE"], 55)):
+            for speed, bonus in ((SLOW, 0), (FAST, 10)):
+                with self.subTest(label, enemy_speed=speed):
+                    self.stage(moves, enemy_speed=speed)
+                    self.h.park_before_hijack()
+                    fitness = self.h.call_routine(
+                        label, limit=2000, capture=lambda hh: hh.pyboy.register_file.A)
+                    self.assertEqual(fitness, base + bonus)
+
+    def test_stall_plans_keep_running_to_heal_once_their_status_landed(self):
+        psn, brn, par = 1 << 3, 1 << 4, 1 << 6
+        toxic, chansey = ["TOXIC", "RECOVER"], ["THUNDER_WAVE", "SOFTBOILED"]
+        for name, moves, kwargs, plan in [
+                ("poisoned, low", toxic, {"player_status": psn, "enemy_hp": 70}, "TOXIC_STALL"),
+                ("burned, low", toxic, {"player_status": brn, "enemy_hp": 70}, "TOXIC_STALL"),
+                ("paralyzed, low", chansey, {"player_status": par, "enemy_hp": 70}, "CHANSEY_STALL"),
+                # controls: nothing to heal, another status, about to be KO'd
+                ("poisoned, healthy", toxic, {"player_status": psn}, None),
+                ("paralyzed, healthy", chansey, {"player_status": par}, None),
+                ("poison plan, player paralyzed", toxic, {"player_status": par, "enemy_hp": 70}, None),
+                ("paralysis plan, player poisoned", chansey, {"player_status": psn, "enemy_hp": 70}, None),
+                ("poisoned, KO coming", toxic,
+                 {"player_status": psn, "enemy_hp": 5, "player_moves": ("BODY_SLAM",)}, None)]:
+            with self.subTest(name):
+                self.stage(moves, **kwargs)
+                if plan:
+                    self.assertPlan(plan, ("RECOVERY",))
+                else:
+                    self.assertPlan("BRUISER", (), magnitude=None)
+
+    # --- execute-only branches, called directly --
     def test_stall_plans_heal_once_the_status_has_landed(self):
         poisoned, paralyzed = 1 << 3, 1 << 6
         for name, moves, status, label in [

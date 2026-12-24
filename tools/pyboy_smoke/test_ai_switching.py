@@ -708,7 +708,8 @@ class AIShouldSwitchTest(unittest.TestCase):
         self.assertFalse(plan >> 6 & 1, f"plan {plan:#04x}")
 
     # --- T3 generic bad-matchup case (AIBadMatchupRoll, $10 since 2026-11-18) -----------
-    def bad_matchup_rolls(self, player: str, move: str, calls: int = 16) -> tuple[int, int]:
+    def bad_matchup_rolls(self, player: str, move: str, calls: int = 16,
+                          active: tuple[str, ...] = ("TACKLE",)) -> tuple[int, int]:
         """(switches, roll reached) over repeated decisions on one board; the roll's Random
         draws advance between calls."""
         assert self.harness is not None
@@ -719,7 +720,7 @@ class AIShouldSwitchTest(unittest.TestCase):
             # was no better off than Starmie and the roll's 14/16 passes all stayed).
             # Venusaur resists Electric but is not immune, so free switch-in stays out of it.
             [self.mon(player, [move])],
-            [self.mon("STARMIE", ["TACKLE"]), self.mon("VENUSAUR", ["VINE_WHIP"])],
+            [self.mon("STARMIE", list(active)), self.mon("VENUSAUR", ["VINE_WHIP"])],
             trainer_class=self.trainers["COOLTRAINER_M"], ai_tier=3,
         )
         self.harness.boot_fight2(seed=1)
@@ -738,6 +739,17 @@ class AIShouldSwitchTest(unittest.TestCase):
         switches, rolls = self.bad_matchup_rolls("PIKACHU", "THUNDERSHOCK")
         self.assertEqual(rolls, 16)
         self.assertTrue(0 < switches < 16, f"{switches}/16 switched")
+
+    def test_t3_super_effective_status_move_does_not_block_the_roll(self) -> None:
+        # Grass into Starmie is x2. Its Toxic is listed as Poison, which is strong against
+        # Grass, but it does no typed damage.
+        switches, rolls = self.bad_matchup_rolls("TANGELA", "VINE_WHIP", active=("TACKLE", "TOXIC"))
+        self.assertEqual(rolls, 16)
+        self.assertTrue(0 < switches < 16, f"{switches}/16 switched")
+
+    def test_t3_super_effective_attack_blocks_the_roll(self) -> None:
+        # Control: Ice Beam into Tangela is a real reason to stay.
+        self.assertEqual(self.bad_matchup_rolls("TANGELA", "VINE_WHIP", active=("TACKLE", "ICE_BEAM")), (0, 0))
 
     def test_t3_neutral_matchup_never_switches(self) -> None:
         # Control: Normal into Starmie is neutral, so the roll is never drawn as a pass.

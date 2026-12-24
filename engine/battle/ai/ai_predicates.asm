@@ -2046,8 +2046,13 @@ AIScaleDamageForCrit::
 
 ; --- Switching support (Phase 4) -------------------------------------------
 
-; Carry SET if the enemy's active mon has at least one move that is
+; Carry SET if the enemy's active mon has at least one ATTACK that is
 ; super-effective against the player.
+;
+; Only moves whose damage the type chart scales count, the same list AI_TYPES
+; scores (AIMoveChoiceModification3): no status moves, fixed damage or Counter.
+; Until 2026-12-23 the listed type alone decided, so Snorlax's Rest or Amnesia
+; (PSYCHIC) kept it in against Machamp, and Thunder Wave against a Water type.
 ;
 ; Deliberately uses AIGetTypeEffectiveness - the same enemy-attacks-player check
 ; AI_TYPES already scores with - rather than PreviewTypeMatchup (player
@@ -2076,9 +2081,17 @@ AIHasSuperEffectiveMove::
 	jr z, .next
 	dec hl
 	ld a, [hli] ; the liveness test clobbered a; ReadMove wants the move id
+	cp COUNTER
+	jr z, .next
 	push hl
 	push bc
 	call ReadMove
+	ld a, [wEnemyMovePower]
+	and a
+	jr z, .notScaled ; status, called moves, Night Shade
+	ld a, [wEnemyMoveEffect]
+	cp SPECIAL_DAMAGE_EFFECT
+	jr z, .notScaled
 	callfar AIGetTypeEffectiveness
 	ld a, [wTypeEffectiveness]
 	pop bc
@@ -2088,6 +2101,9 @@ AIHasSuperEffectiveMove::
 	jr c, .next ; below neutral - resisted or immune
 	scf
 	ret
+.notScaled
+	pop bc
+	pop hl
 .next
 	dec b
 	jr nz, .loop

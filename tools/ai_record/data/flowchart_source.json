@@ -1,0 +1,32 @@
+{
+ "version": "AI 9",
+ "files": {
+  "engine/battle/trainer_ai.asm": "297cec6cff2515dc",
+  "constants/ai_constants.asm": "517f8fc58a78ad68",
+  "engine/battle/init_battle_variables.asm": "331ff0371b0458b7",
+  "engine/battle/ai/ai_accessors.asm": "aac1c7369d3f398c",
+  "engine/battle/ai/ai_boom_species.asm": "2e13a17a5dd24037",
+  "engine/battle/ai/ai_core.asm": "45ad34de63ae881b",
+  "engine/battle/ai/ai_crit.asm": "2d676657d4df977b",
+  "engine/battle/ai/ai_crit_species.asm": "9ff5012b50835d66",
+  "engine/battle/ai/ai_damage.asm": "8b5cf99613d7455b",
+  "engine/battle/ai/ai_fairplay.asm": "34ce5ce87dd1d951",
+  "engine/battle/ai/ai_guess_learnset.asm": "7bbd819fdd5a7bf8",
+  "engine/battle/ai/ai_para_hit.asm": "2260ec1bd1d0586b",
+  "engine/battle/ai/ai_plan.asm": "006ef3411f6fea14",
+  "engine/battle/ai/ai_plans.asm": "329c0f9e113c5593",
+  "engine/battle/ai/ai_postko.asm": "85da8a84d605139f",
+  "engine/battle/ai/ai_predicates.asm": "b0d570000a79dabc",
+  "engine/battle/ai/ai_redundant.asm": "2a094ae07222b4f5",
+  "engine/battle/ai/ai_risky.asm": "3f5e8b3eb1f66c2b",
+  "engine/battle/ai/ai_roster.asm": "bdfbaca7808cfe19",
+  "engine/battle/ai/ai_score_helpers.asm": "b3ef4ad5e68670c7",
+  "engine/battle/ai/ai_screen.asm": "340257b53bd8500a",
+  "engine/battle/ai/ai_setup_gate.asm": "76dd8e6962540e9f",
+  "engine/battle/ai/ai_smart.asm": "4330881b9c523b67",
+  "engine/battle/ai/ai_stalemate.asm": "d5b96b7b090c1d44",
+  "engine/battle/ai/ai_switching.asm": "007b5b5af4b2bf98",
+  "engine/battle/ai/ai_threat.asm": "ebca03b09bd1e040",
+  "engine/battle/ai/ai_turn_plan.asm": "9e31f44ea0a88317"
+ }
+}

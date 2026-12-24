@@ -67,12 +67,31 @@ class DeadSlotTest(unittest.TestCase):
 
     # --- AIHasSuperEffectiveMove --------------------------------------------
     def test_a_dead_super_effective_move_does_not_veto_the_switch(self) -> None:
+        self.h.write8("wEnemyMonMoves", self.moves["SUBMISSION"])
         self.prepare(FULL)
         self.assertTrue(self.carry("AIHasSuperEffectiveMove"))
         self.prepare((0, 10, 10, 10))
         self.assertFalse(self.carry("AIHasSuperEffectiveMove"))
         self.prepare(FULL, disabled=0x13)  # slot 1 disabled
         self.assertFalse(self.carry("AIHasSuperEffectiveMove"))
+
+    def test_only_an_attack_the_type_chart_scales_vetoes_the_switch(self) -> None:
+        # The listed type of a status, fixed-damage or Counter move changes nothing it does.
+        types = parse_rgbds_constants(ROOT / "constants/type_constants.asm")
+        for move, player_type, vetoes in (
+                ("THUNDERSHOCK", "WATER", True), ("THUNDER_WAVE", "WATER", False),
+                ("RAZOR_LEAF", "WATER", True), ("LEECH_SEED", "WATER", False),
+                ("PSYCHIC_M", "FIGHTING", True), ("REST", "FIGHTING", False),
+                ("SUBMISSION", "NORMAL", True), ("SEISMIC_TOSS", "NORMAL", False),
+                ("COUNTER", "NORMAL", False),
+                ("LICK", "GHOST", True), ("NIGHT_SHADE", "GHOST", False)):
+            with self.subTest(move=move, player_type=player_type):
+                self.prepare(FULL)
+                for slot, name in enumerate((move, "GROWL", "TACKLE", "SPLASH")):
+                    self.h.write8("wEnemyMonMoves", self.moves[name], offset=slot)
+                for label in ("wBattleMonType1", "wBattleMonType2"):
+                    self.h.write8(label, types[player_type])
+                self.assertEqual(self.carry("AIHasSuperEffectiveMove"), vetoes)
 
     # --- AIClassifyMoveset / AIPlanClassMoveLandsFar ------------------------
     def classify(self):

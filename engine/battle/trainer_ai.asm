@@ -1113,11 +1113,11 @@ AIMoveChoiceModification2:
 ; Light Screen was the most picked and most wasted boost: 69% of the time the mon
 ; fainted without acting again) and the single-stage self-boosts, Attack/Defense/
 ; Speed/Special +1 (56% wasted, against 18% for +2). They stay legal and are
-; still picked when nothing scores better; evasion, accuracy and stat drops keep
-; the bonus. a = this move's effect.
-; Since 2026-12-23 only real setup gets it: the vanilla range between the +1 and +2
-; boosts also held Swift, Pay Day and healing. Evasion +1 and Transform sit there too
-; and keep it.
+; still picked when nothing scores better. a = this move's effect.
+; Since 2026-12-23 only +2 boosts, evasion and Transform get it. The ranges above also
+; let through stat drops on the player, Haze, Conversion, Swift, Pay Day and healing.
+; The checks after .realSetup for screens, +1 boosts and Defense drops therefore never
+; match now; they are kept for when stat drops get a rule of their own.
 	cp EVASION_UP1_EFFECT
 	jr z, .realSetup
 	cp TRANSFORM_EFFECT

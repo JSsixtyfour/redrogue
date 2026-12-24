@@ -29,8 +29,8 @@
 SECTION "Trainer AI Switching", ROMX, BANK[$2C]
 
 ; OUTPUT: a = 1 << (input a). INPUT: a = a party slot index (0-5).
-; Shared by the anti-ping-pong marking in AISelectSendOut and the grace-period
-; check in AIShouldSwitch, so the bit<->slot mapping can only be defined once.
+; Shared by the arrival marking in AISelectSendOut and the first-decision check
+; in AIShouldSwitch, so the bit<->slot mapping can only be defined once.
 ; Clobbers b.
 AIPartySlotBit:
 	ld b, a
@@ -163,10 +163,9 @@ AISelectSendOut::
 
 .commit
 
-; Anti-ping-pong: mark the slot we are about to send in so AIShouldSwitch can
-; give it one full decision cycle before considering switching it away again -
-; see that routine's grace-period comment for why this matters specifically
-; when the whole party has a bad type matchup against the player.
+; Mark the slot we are about to send in, so AIShouldSwitch can tell that its next
+; decision is that mon's first (AI_JUST_ARRIVED_BIT). It no longer makes the mon
+; stay: AISwitchGate stops the A -> B -> A loop.
 	push af
 	call AIPartySlotBit
 	ld b, a

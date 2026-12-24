@@ -1,0 +1,91 @@
+version,date,commit,metric,scope,before,after,delta,low,high,unit,sample,player,compared,source
+AI 9,2026-12-23,,dV,T3 boards with a super effective status move,,,0.023,-0.011,0.056,team HP share,150 boards x 6,bot,status moves count as super effective vs not (B28),AI_AUDIT_HANDOFF/B26-B28/README.md
+AI 9,2026-12-23,,leaves_on_turn_1,T3 boards with a super effective status move,27,63,36,,,% of battles,150 boards x 6,bot,status moves count as super effective vs not (B28),AI_AUDIT_HANDOFF/B26-B28/README.md
+AI 9,2026-12-23,,dV,T3 carried party,,,-0.006,-0.0135,0.0003,team HP share,25 starts x 8,bot,status moves count as super effective vs not (B28),AI_AUDIT_HANDOFF/B26-B28/README.md
+AI 9,2026-12-23,,chosen_switches,T3 carried party,202,206,4,,,in 200 battles,25 starts x 8,bot,status moves count as super effective vs not (B28),AI_AUDIT_HANDOFF/B26-B28/README.md
+AI 9,2026-12-23,,dV,T3 Substitute boards,,,-0.005,-0.017,0.007,team HP share,160 boards x 6,bot,Substitute bonus to slower vs faster (B27),AI_AUDIT_HANDOFF/B26-B28/README.md
+AI 9,2026-12-23,,dV,T3 status and heal boards,,,0.016,0.004,0.028,team HP share,160 boards x 6,bot,outlast plans stop vs keep healing (B26),AI_AUDIT_HANDOFF/B26-B28/README.md
+AI 9,2026-12-23,,ai_win_rate,T3 status and heal boards,85,84,-1,,,%,160 boards x 6,bot,outlast plans stop vs keep healing (B26),AI_AUDIT_HANDOFF/B26-B28/README.md
+AI 9,2026-12-23,,battle_length,T3 status and heal boards,8.4,8.8,0.4,,,turns,160 boards x 6,bot,outlast plans stop vs keep healing (B26),AI_AUDIT_HANDOFF/B26-B28/README.md
+AI 9,2026-12-23,,dV,"T3 carried party, outlast healing",,,0.0008,-0.0011,0.003,team HP share,25 starts x 8,bot,outlast plans stop vs keep healing (B26),AI_AUDIT_HANDOFF/B26-B28/README.md
+AI 9,2026-12-23,,battles_changed,T3 carried party,,0,,,,of 200 battles,25 starts x 8,bot,Substitute bonus to slower vs faster (B27),AI_AUDIT_HANDOFF/B26-B28/README.md
+AI 9,2026-12-23,,battles_changed,T3 carried party,,9,,,,of 200 battles,25 starts x 8,bot,outlast plans stop vs keep healing (B26),AI_AUDIT_HANDOFF/B26-B28/README.md
+AI 9,2026-12-23,,heals_per_battle,T3 status and heal boards,0.14,0.44,0.3,,,heals,160 boards x 6,bot,outlast plans stop vs keep healing (B26),AI_AUDIT_HANDOFF/B26-B28/README.md
+AI 9,2026-12-23,c5c0bab4,dV,T1 carried party,,,0.031,0.007,0.054,team HP share,80 starts,bot,6ece05d3 vs tie build (same Tier 1 rules),AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,ai_win_rate,T1 carried party,18,19,1,,,%,80 starts,bot,6ece05d3 vs tie build (same Tier 1 rules),AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,dV,T1 new game,,,0.025,0.003,0.046,team HP share,77 starts,bot,6ece05d3 vs tie build (same Tier 1 rules),AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,ai_win_rate,T1 new game,25,25,0,,,%,77 starts,bot,6ece05d3 vs tie build (same Tier 1 rules),AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,dV,T2 carried party,,,-0.004,-0.029,0.021,team HP share,78 starts,bot,6ece05d3 vs final set,AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,ai_win_rate,T2 carried party,83,80,-3,,,%,78 starts,bot,6ece05d3 vs final set,AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,dV,T2 new game,,,0.011,-0.008,0.03,team HP share,26 starts,bot,6ece05d3 vs final set,AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,ai_win_rate,T2 new game,62,60,-2,,,%,26 starts,bot,6ece05d3 vs final set,AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,dV,T3 carried party,,,0.02,-0.004,0.044,team HP share,25 starts,bot,6ece05d3 vs final set,AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,ai_win_rate,T3 carried party,100,100,0,,,%,25 starts,bot,6ece05d3 vs final set,AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,weak_plain_attack,T2,0.8,0.3,-0.5,,,% of moves,ordinary battles,bot,6ece05d3 vs final set,AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,weak_plain_attack,T3,0.8,0.2,-0.6,,,% of moves,ordinary battles,bot,6ece05d3 vs final set,AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,swift_blaine_opening,T2,24,0,-24,,,% of picks,test board,bot,6ece05d3 vs final set,AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,swift_blaine_opening,T3,34,0,-34,,,% of picks,test board,bot,6ece05d3 vs final set,AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,paralysis_use_when_it_flips_speed,T2,27,41,14,,,% of chances,118 boards,bot,6ece05d3 vs final set,AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,paralysis_use_when_it_flips_speed,T3,68,87,19,,,% of chances,118 boards,bot,6ece05d3 vs final set,AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,same_opening_in_4_seeds,T2,53,84,31,,,% of starts,ordinary battles,bot,6ece05d3 vs final set,AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,same_opening_in_4_seeds,T3,48,88,40,,,% of starts,ordinary battles,bot,6ece05d3 vs final set,AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,heal_below_quarter_hp,T1,56,42,-14,,,% of chances,100 boards,bot,6ece05d3 vs tie build (same Tier 1 rules),AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,longest_wait_before_menu,all,15.94,16.02,0.08,,,frames,test boards,bot,6ece05d3 vs final set,AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,onix_40pct_hp_board_team_hp,T2,,,-9.7,,,points of team HP,test board,bot,6ece05d3 vs final set,AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,onix_40pct_hp_board_team_hp,T3,,,-5.4,,,points of team HP,test board,bot,6ece05d3 vs final set,AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 9,2026-12-23,c5c0bab4,level_equivalent,T1,,,0.4,,,enemy levels,,bot,6ece05d3 vs tie build (same Tier 1 rules),AI_AUDIT_HANDOFF/C6d-r1/C6D_REPORT.md
+AI 8,2026-11-21,,ai_win_rate,T2/T3 paralysis states,,,-0.65,-1.07,-0.23,points,,bot,40% paralysis rule vs always bonus,AI_REVIEW_OPUS_RESULTS_2026-11-21.md
+AI 8,2026-12-13,,tier_value_total,"T1 gym leaders, all rounds",,,3.1,,,enemy levels,,type_aware bot,T1 vs T0,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,tier_value_stats,"T1 gym leaders, all rounds",,,1.7,,,enemy levels,,type_aware bot,T1 vs T0,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,tier_value_play,"T1 gym leaders, all rounds",,,1.4,,,enemy levels,,type_aware bot,T1 vs T0,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,tier_value_total,"T1 gym leaders, all rounds",,,2.4,,,enemy levels,,switching bot,T1 vs T0,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,tier_value_total,"T2 gym leaders, all rounds",,,8.7,,,enemy levels,,type_aware bot,T2 vs T0,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,tier_value_stats,"T2 gym leaders, all rounds",,,2.4,,,enemy levels,,type_aware bot,T2 vs T0,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,tier_value_play,"T2 gym leaders, all rounds",,,6.3,,,enemy levels,,type_aware bot,T2 vs T0,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,tier_value_total,"T2 gym leaders, all rounds",,,8.7,,,enemy levels,,switching bot,T2 vs T0,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,tier_value_total,"T3 gym leaders, all rounds",,,10.0,,,enemy levels,,type_aware bot,T3 vs T0,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,tier_value_stats,"T3 gym leaders, all rounds",,,3.6,,,enemy levels,,type_aware bot,T3 vs T0,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,tier_value_play,"T3 gym leaders, all rounds",,,6.4,,,enemy levels,,type_aware bot,T3 vs T0,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,tier_value_total,"T3 gym leaders, all rounds",,,9.9,,,enemy levels,,switching bot,T3 vs T0,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,player_loss_rate,HARD gym leader 1,,70,,,,%,,type_aware bot,single measurement,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,player_loss_rate,HARD gym leader 2,,35,,,,%,,type_aware bot,single measurement,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,player_loss_rate,HARD gym leader 3,,60,,,,%,,type_aware bot,single measurement,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,player_loss_rate,HARD gym leader 4,,42,,,,%,,type_aware bot,single measurement,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,player_loss_rate,HARD gym leader 5,,38,,,,%,,type_aware bot,single measurement,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,player_loss_rate,HARD gym leader 6,,70,,,,%,,type_aware bot,single measurement,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,player_loss_rate,HARD gym leader 7,,85,,,,%,,type_aware bot,single measurement,AI_TIER_VALUE_2026-12-13.md
+AI 8,2026-12-13,,player_loss_rate,HARD gym leader 8,,92,,,,%,,type_aware bot,single measurement,AI_TIER_VALUE_2026-12-13.md
+AI 7,2026-11-17,54b9f1b7,team_hp_per_faint,replacement after a KO,,,0.03,0.013,0.047,team HP share,,bot,old vs new replacement choice,AI_T4_REGRET_PLAN_2026-11-14.md
+AI 7,2026-11-17,7ce27076,regret_per_decision,all,0.046,0.029,-0.017,,,team HP share,30 seeds,bot,stalemate breaker off vs on,AI_T4_REGRET_PLAN_2026-11-14.md
+AI 7,2026-11-17,7ce27076,regret_per_decision,"all, without one endless battle",0.031,0.03,-0.001,,,team HP share,29 seeds,bot,stalemate breaker off vs on,AI_T4_REGRET_PLAN_2026-11-14.md
+AI 7,2026-11-18,e729165c,champions,whole runs,41,37,-4,,,of 48 runs,48 runs a side,strong bot,learnset move guess off vs on,AI_T4_REGRET_PLAN_2026-11-14.md
+AI 7,2026-11-18,e729165c,switch_rate,T3,0.86,1.43,0.57,,,% of decisions,48 runs a side,strong bot,learnset move guess off vs on,AI_T4_REGRET_PLAN_2026-11-14.md
+AI 7,2026-11-18,e729165c,player_hp_lost,T3 per battle,11.7,12.9,1.2,,,%,48 runs a side,strong bot,learnset move guess off vs on,AI_T4_REGRET_PLAN_2026-11-14.md
+AI 7,2026-11-18,e729165c,player_kos,T3 per battle,0.15,0.174,0.024,,,KOs,48 runs a side,strong bot,learnset move guess off vs on,AI_T4_REGRET_PLAN_2026-11-14.md
+AI 6,2026-11-03,d2693e55,champions,whole runs,37,43,6,,,of 48 runs,48 runs a side,strong bot,lasting type guess off vs on,AI_GUESS_SWARM_2026-11-03.md
+AI 6,2026-11-03,d2693e55,player_hp_lost,T3 per battle,10.3,11.2,0.9,,,%,48 runs a side,strong bot,lasting type guess off vs on,AI_GUESS_SWARM_2026-11-03.md
+AI 6,2026-11-03,d2693e55,player_kos,T3 per battle,0.117,0.133,0.016,,,KOs,48 runs a side,strong bot,lasting type guess off vs on,AI_GUESS_SWARM_2026-11-03.md
+AI 6,2026-11-03,d2693e55,switch_rate,T2,0.12,0.33,0.21,,,% of decisions,48 runs a side,strong bot,lasting type guess off vs on,AI_GUESS_SWARM_2026-11-03.md
+AI 6,2026-11-03,d2693e55,switch_rate,T3,1.62,1.29,-0.33,,,% of decisions,48 runs a side,strong bot,lasting type guess off vs on,AI_GUESS_SWARM_2026-11-03.md
+AI 6,2026-11-13,,champions,whole runs,298,299,1,,,of 400 runs,400 runs a side,bot,review steps 1 to 6 off vs on,AI_REVIEW_PLAN_2026-11-12.md
+AI 6,2026-11-13,,player_hp_lost,T3 per battle,11.4,11.5,0.1,,,%,400 runs a side,bot,review steps 1 to 6 off vs on,AI_REVIEW_PLAN_2026-11-12.md
+AI 6,2026-11-13,,player_kos,T3 per battle,0.183,0.176,-0.007,,,KOs,400 runs a side,bot,review steps 1 to 6 off vs on,AI_REVIEW_PLAN_2026-11-12.md
+AI 6,2026-11-13,,champions,whole runs,301,295,-6,,,of 400 runs,400 runs a side,bot,review step 8 off vs on,AI_REVIEW_PLAN_2026-11-12.md
+AI 6,2026-11-13,,player_hp_lost,T3 per battle,11.2,11.7,0.5,,,%,400 runs a side,bot,review step 8 off vs on,AI_REVIEW_PLAN_2026-11-12.md
+AI 6,2026-11-13,,player_kos,T3 per battle,0.177,0.183,0.006,,,KOs,400 runs a side,bot,review step 8 off vs on,AI_REVIEW_PLAN_2026-11-12.md
+AI 6,2026-11-12,c28b02ba,ai_wins,T2,216,220,4,,,of 300 battles,300 battles a side,bot,setup rule off vs on,AI_SETUP_GATE_AND_PERF_2026-11-12.md
+AI 6,2026-11-12,c28b02ba,ai_wins,T3,235,230,-5,,,of 300 battles,300 battles a side,bot,setup rule off vs on,AI_SETUP_GATE_AND_PERF_2026-11-12.md
+AI 5,2026-10-22,fc49fb9a,champions,whole runs,31,30,-1,,,of 48 runs,48 runs a side,strong bot,deciding after vs before the menu,AI_TURNPLAN_SWARM_2026-10-22.md
+AI 5,2026-10-22,fc49fb9a,switch_rate,T2,0.18,0.76,0.58,,,% of decisions,48 runs a side,strong bot,deciding after vs before the menu,AI_TURNPLAN_SWARM_2026-10-22.md
+AI 5,2026-10-22,fc49fb9a,switch_rate,T3,1.19,1.9,0.71,,,% of decisions,48 runs a side,strong bot,deciding after vs before the menu,AI_TURNPLAN_SWARM_2026-10-22.md
+AI 5,2026-10-22,fc49fb9a,player_hp_lost,T3 per battle,15.2,13.7,-1.5,,,%,48 runs a side,strong bot,deciding after vs before the menu,AI_TURNPLAN_SWARM_2026-10-22.md
+AI 5,2026-10-22,fc49fb9a,player_kos,T3 per battle,0.227,0.23,0.003,,,KOs,48 runs a side,strong bot,deciding after vs before the menu,AI_TURNPLAN_SWARM_2026-10-22.md
+AI 5,2026-10-22,fc49fb9a,champions,whole runs,29.2,20.8,-8.4,,,%,"seeds 101 to 124, 2 runs each",varied bot,deciding after vs before the menu,AI_TURNPLAN_SWARM_2026-10-22.md
+AI 5,2026-10-22,fc49fb9a,switch_rate,T2,0.92,1.33,0.41,,,% of decisions,"seeds 101 to 124, 2 runs each",varied bot,deciding after vs before the menu,AI_TURNPLAN_SWARM_2026-10-22.md
+AI 5,2026-10-22,fc49fb9a,switch_rate,T3,1.61,1.99,0.38,,,% of decisions,"seeds 101 to 124, 2 runs each",varied bot,deciding after vs before the menu,AI_TURNPLAN_SWARM_2026-10-22.md
+AI 5,2026-10-22,fc49fb9a,player_hp_lost,T3 per battle,18.5,15.8,-2.7,,,%,"seeds 101 to 124, 2 runs each",varied bot,deciding after vs before the menu,AI_TURNPLAN_SWARM_2026-10-22.md
+AI 5,2026-10-22,fc49fb9a,player_kos,T3 per battle,0.5,0.61,0.11,,,KOs,"seeds 101 to 124, 2 runs each",varied bot,deciding after vs before the menu,AI_TURNPLAN_SWARM_2026-10-22.md
+AI 1,2026-08-26,d1c82a7c,player_wins,T0,,5,,,,of 5 battles,5 repeats of one setup,best_power bot,single measurement,AI_SYSTEM.md
+AI 1,2026-08-26,d1c82a7c,player_wins,T1,,0,,,,of 5 battles,5 repeats of one setup,best_power bot,single measurement,AI_SYSTEM.md
+AI 1,2026-08-26,d1c82a7c,player_wins,T2,,0,,,,of 5 battles,5 repeats of one setup,best_power bot,single measurement,AI_SYSTEM.md
+AI 1,2026-08-26,d1c82a7c,player_wins,T3,,0,,,,of 5 battles,5 repeats of one setup,best_power bot,single measurement,AI_SYSTEM.md

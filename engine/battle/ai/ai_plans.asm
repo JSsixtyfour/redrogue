@@ -78,7 +78,8 @@ DEF AI_FITNESS_PARA_FASTER EQU 15 ; the player is CURRENTLY faster - paralysis
 
 DEF AI_FITNESS_SUB_STALL EQU 50
 DEF AI_FITNESS_SUB_SETUP EQU 55
-DEF AI_FITNESS_SUB_FASTER EQU 10
+DEF AI_FITNESS_SUB_FASTER EQU 10 ; to the faster Pokemon. Until 2026-12-23 both
+                                 ; plans gave it to the slower one by mistake
 
 DEF AI_FITNESS_BOMB_TRADE EQU 50
 DEF AI_FITNESS_OHKO_FISH  EQU 30
@@ -665,8 +666,20 @@ AIPlanBoostSpcExecute:
 ; here needs to check for it explicitly since AICLASS_POISON already covers
 ; Toxic (POISON_EFFECT, see the effect->class table above) and the ramping
 ; damage is a property of the move the AI does not need to reason about.
+;
+; The plan has two halves, and fitness has to allow both: land the status on a
+; clean player, then heal below half HP while that status works. Until 2026-12-23
+; any status meant fitness 0, so the heal step never ran. Above half HP the second
+; half has nothing to do and leaves the turn to the other plans.
 
 AIFit_ToxicStall:
+	ld a, [wBattleMonStatus]
+	and (1 << PSN) | (1 << BRN)
+	jr z, .notLanded
+	farcall AIEnemyHPBelowHalf
+	jr nc, .no
+	jr .noKO
+.notLanded
 	ld de, AICLASS_POISON
 	call AIPlanClassMoveLands
 	ret nc
@@ -676,6 +689,7 @@ AIFit_ToxicStall:
 	ld a, [wPlayerBattleStatus2]
 	bit HAS_SUBSTITUTE_UP, a
 	jr nz, .no
+.noKO
 	farcall AIPlayerWouldKO
 	jr c, .no
 	ld a, AI_FITNESS_TOXIC_STALL
@@ -708,6 +722,13 @@ AIRun_ToxicStall:
 ; Electric, which AIPlanClassMoveLands' type-effectiveness check already
 ; covers with no special case required here.
 AIFit_ChanseyStall:
+	ld a, [wBattleMonStatus]
+	and 1 << PAR
+	jr z, .notLanded
+	farcall AIEnemyHPBelowHalf
+	jr nc, .no
+	jr .noKO
+.notLanded
 	ld de, AICLASS_PARALYZE
 	call AIPlanClassMoveLands
 	ret nc
@@ -717,6 +738,7 @@ AIFit_ChanseyStall:
 	ld a, [wPlayerBattleStatus2]
 	bit HAS_SUBSTITUTE_UP, a
 	jr nz, .no
+.noKO
 	farcall AIPlayerWouldKO
 	jr c, .no
 	ld a, AI_FITNESS_CHANSEY_STALL
@@ -807,8 +829,8 @@ AIFit_SubStall:
 	jr c, .no
 	farcall AIEnemyIsFaster ; farcall FIRST, then set a - a farcall clobbers a,
 	ld a, AI_FITNESS_SUB_STALL ; so the base fitness must load AFTER it, the
-	ret c                       ; same ordering AIFit_AgilityWrap uses
-	add AI_FITNESS_SUB_FASTER
+	ret nc                      ; same ordering AIFit_AgilityWrap uses
+	add AI_FITNESS_SUB_FASTER ; faster: the Substitute is up before the hit lands
 	ret
 .no
 	xor a
@@ -857,7 +879,7 @@ AIFit_SubSetup:
 	jr c, .no
 	farcall AIEnemyIsFaster ; farcall FIRST, then set a - see AIFit_SubStall
 	ld a, AI_FITNESS_SUB_SETUP
-	ret c
+	ret nc
 	add AI_FITNESS_SUB_FASTER
 	ret
 .no
