@@ -97,6 +97,9 @@ Neutral accuracy and evasion. Base accuracy values are the same as vanilla for e
 
 Direct sleep, poison, paralysis, confusion and stat-lowering moves, plus Mimic and Disable, say the attack missed when they miss. The “used” line stays up for at least half a second before a miss or failure message. A stat drop blocked by Mist still says “But, it failed!”
 
+An attack that lands but is resisted down to 0 damage says “didn't leave a scratch!” instead of claiming it
+missed. As in vanilla, this happens when a hit worth 2 or 3 damage is cut to a quarter (0.25x), and it does nothing.
+
 ## Stats, stages and badges
 
 | Change | Vanilla | Red Rogue | Tag |
@@ -196,6 +199,7 @@ The number is also dropped when you switch, so Counter cannot hit your replaceme
 | When the enemy decides | After you picked | **Before your menu opens.** It cannot react to your switch or item | RULE |
 | Next enemy Pokémon | First healthy one in party order | Chosen for the matchup | RULE |
 | Witch recoil and Life Orb | | Applied before the enemy faint check, so a knockout still costs you, as vanilla recoil does | RUN |
+| Turns you are locked into an attack | | Count as attacks for run effects: every turn of Thrash, Petal Dance, Wrap, Bind, Clamp and Fire Spin, and the turn Bide lets go. See [Run effects](#run-effects) | RUN |
 
 Quick Attack first, Counter last, then Speed, with a 50/50 tie: unchanged. The one exception to the
 enemy deciding first is a single postgame boss, which does read your choice.
@@ -362,7 +366,8 @@ Psychic. While your Pokémon is transformed it knows your moves, since they are 
 final boss knows everything.
 
 **Player-side effects in enemy hands.** Enemy teams can field forms, variants and special forms. Their
-Ghost variants have Ghost as their second type.
+Ghost variants have Ghost as their second type. A Cemetery's ghost boss gets its Ghost move in an empty slot, or
+else in place of its last move. If that last move is its only attack, it gives up its third move instead.
 
 **Traded or high-level Pokémon never disobey you** (RULE).
 
@@ -517,7 +522,8 @@ If you lose a battle on a spinner in the Facility, you return to your room witho
 | Shrink Ray (one Pokémon) | x1.125 Speed, x0.875 Attack, enters at +1 evasion |
 | Poison Ward / Immunity (one Pokémon) | Cannot be poisoned / cannot get any major status, which also blocks its own Rest |
 
-Fixed-damage moves, one-hit KOs and Counter are not boosted.
+Fixed-damage moves, one-hit KOs and Counter are not boosted. Repeat! covers the later turns of Thrash and Petal
+Dance, but not of trapping moves, whose damage is rolled once.
 
 ### Special forms (either side can have them)
 
@@ -550,8 +556,8 @@ x0.75 · your 2 to 5 hit moves always hit 4 or 5 times · +10% prize money · ra
 |---|---|
 | Slowed | Speed halved |
 | Double PP | Your moves cost 2 PP |
-| Same-move penalty | Lose 1/8 max HP for repeating a move |
-| Recoil (all / physical / special) | Lose 1/4 of the damage you deal |
+| Same-move penalty | Lose 1/8 max HP for repeating a move, including each later turn of Thrash, Petal Dance or a trapping move |
+| Recoil (all / physical / special) | Lose 1/4 of the damage you deal, on every turn you deal it |
 | Turn limit | After 6 + round turns, lose 1/16 max HP every turn |
 | No healing | No medicine outside battle |
 | Higher levels / rarer foes | Enemy levels about +10% / one rarity class higher |
@@ -618,6 +624,9 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-24 | - | **Being locked into a move no longer skips run effects.** After the first turn, Thrash, Petal Dance, Wrap, Bind, Clamp and Fire Spin were treated as if you had not attacked, and so was the turn Bide lets go. Those turns now pay the recoil challenge (1/4 of the damage) and Life Orb (1/10 max HP). Later turns of all but Bide also pay the same-move penalty (1/8 max HP), and Repeat! now gives its +15% to the later turns of Thrash and Petal Dance. |
+| 2026-12-24 | - | **A Cemetery's ghost boss keeps its only attack.** Its Ghost move replaced its last move even when that was the only one that dealt damage. One Mr. Mime was left with Barrier, Light Screen, Reflect and Confuse Ray. It now gives up its third move in that case. |
+| 2026-12-24 | - | **“Didn't leave a scratch!”** An attack that landed but was resisted down to 0 damage used to say it missed. The damage has not changed. |
 | 2026-12-23 | [`3a1681e6`](https://github.com/JSsixtyfour/redrogue/commit/3a1681e6) | **A wild area's boss no longer blows itself up for nothing.** It uses Explosion or Selfdestruct only when that is sure to knock out your last Pokémon, or when it has no other move left. Before, it acted as if it had teammates left, and could blow up once its HP was low. |
 | 2026-12-23 | [`3a1681e6`](https://github.com/JSsixtyfour/redrogue/commit/3a1681e6) | **Tier 2 and 3 trainers look past a sleeping Pokémon when they switch.** If their first choice was asleep or frozen they used to stay in. Now they consider their next best one. |
 | 2026-12-23 | [`3a1681e6`](https://github.com/JSsixtyfour/redrogue/commit/3a1681e6) | **Tier 3 trainers no longer stay in for a one-hit KO move, or for Dream Eater while you are awake.** Both used to count as a super effective attack. |

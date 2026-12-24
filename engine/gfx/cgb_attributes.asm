@@ -24,11 +24,9 @@
 ;   * The original's audio-lag compensation calls its Func_3082; the equivalent
 ;     here is Audio1_UpdateMusic via farcall (see home/audio.asm).
 ;   * The original's HandleBadgeFaceAttributes / HandlePartyHPBarAttributes
-;     post-passes are NOT ported. They hardcode shinpokered's trainer-card and
-;     party-menu tile coordinates and read its wTrainerCardBadgeAttributes,
-;     neither of which matches this fork. Porting them verbatim would write to
-;     the wrong tiles. The packet-number argument is still consumed the same way
-;     so they can be added later without changing the interface.
+;     post-passes are not in the loader. Their equivalents run after it, from
+;     LoadCGBScreenAttributesForBlkPacket: trainer_card_colors.asm, and
+;     LoadPartyHPBarAttributes below.
 ;
 ; Called by farcall, so the argument is in D (farcall expands to
 ; `ld b, BANK / ld hl, addr / call Bankswitch`, which destroys HL; Bankswitch
@@ -212,6 +210,8 @@ LoadCGBScreenAttributesForBlkPacket::
 .found
 	ld d, [hl]
 	ld a, d
+	cp BGMAP_ATTR_PARTY_MENU
+	jr z, LoadPartyHPBarAttributes
 	cp BGMAP_ATTR_TRAINER_CARD
 	jp nz, LoadBGMapAttributes
 	; The trainer card's slots change colour with what they hold, which a fixed
@@ -252,6 +252,59 @@ LoadCGBScreenAttributesForBlkPacket::
 	dw wTextBoxBuffer + (BillsPCPalPacketEnd - BillsPCPalPacket)
 	db BGMAP_ATTR_BILLS_PC
 	dw 0 ; terminator
+
+; The party menu: its fixed map, then each HP bar in its own colour (ShinRed's
+; HandlePartyHPBarAttributes). UpdatePartyMenuBlkPacket has already put each bar's
+; palette (1 green, 2 yellow, 3 red) in the packet; a row with no bar keeps 0, the
+; map's own value. Written to both BG maps, like the loader.
+DEF PARTY_HP_BAR_COL    EQU 5 ; the ATTR_BLK packet's columns 5-11
+DEF PARTY_HP_BAR_LENGTH EQU 7
+
+LoadPartyHPBarAttributes:
+	call LoadBGMapAttributes
+	ld de, wPartyMenuBlkPacket + 8 + 1 ; bar 0's palettes
+	ld hl, vBGMap0 + 1 * TILEMAP_WIDTH + PARTY_HP_BAR_COL
+	ld b, PARTY_LENGTH
+.bar
+	push bc
+	ld a, [de]
+	and %11
+	ld c, a
+	ld b, PARTY_HP_BAR_LENGTH
+.cell
+	di ; VBlank's tile map copy assumes VRAM bank 0
+	ld a, 1
+	ldh [rVBK], a
+.wait0
+	ldh a, [rSTAT]
+	and %10 ; modes 2 and 3
+	jr nz, .wait0
+	ld [hl], c
+	set 2, h ; vBGMap0 -> vBGMap1
+.wait1
+	ldh a, [rSTAT]
+	and %10
+	jr nz, .wait1
+	ld [hl], c
+	res 2, h
+	xor a
+	ldh [rVBK], a
+	ei
+	inc hl
+	dec b
+	jr nz, .cell
+	ld c, 2 * TILEMAP_WIDTH - PARTY_HP_BAR_LENGTH ; b = 0
+	add hl, bc
+	ld a, e
+	add 6 ; the next bar's ATTR_BLK_DATA
+	ld e, a
+	jr nc, .noCarry
+	inc d
+.noCarry
+	pop bc
+	dec b
+	jr nz, .bar
+	ret
 
 ; AnimationShakeEnemyHUD (engine/battle/animations.asm) parks a copy of tile map
 ; rows 7-17 at vBGMap1 row 0 and shows it through the window from screen row 7.

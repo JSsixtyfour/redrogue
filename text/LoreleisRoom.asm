@@ -1,8 +1,5 @@
 _LoreleisRoomLoreleiBeforeBattleText::
-	text "Welcome to"
-	line "#MON LEAGUE!"
-
-	para "I am LORELEI of"
+	text "I am LORELEI of"
 	line "the ELITE FOUR!"
 
 	para "No one can best"
@@ -30,10 +27,6 @@ _LoreleisRoomLoreleiAfterBattleText::
 	text "You're better"
 	line "than I thought!"
 	cont "Go on ahead!"
-
-	para "You only got a"
-	line "taste of #MON"
-	cont "LEAGUE power!"
 	done
 
 _LoreleisRoomLoreleiDontRunAwayText::

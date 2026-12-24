@@ -74,6 +74,31 @@ class CemeteryGhostMoveTest(unittest.TestCase):
         moves, _ = self.apply(["LICK", "NIGHT_SHADE", "CONFUSE_RAY", "TACKLE"], "LICK", converted=False)
         self.assertEqual(moves, self.ids(["LICK", "NIGHT_SHADE", "CONFUSE_RAY", "TACKLE"]))
 
+    def test_the_only_attack_is_kept(self) -> None:
+        # MR.MIME L27, playthrough 2026-12-24: CONFUSE_RAY took DOUBLESLAP's place.
+        moves, _ = self.apply(["BARRIER", "LIGHT_SCREEN", "REFLECT", "DOUBLESLAP"], "CONFUSE_RAY", converted=False)
+        self.assertEqual(moves, self.ids(["BARRIER", "LIGHT_SCREEN", "CONFUSE_RAY", "DOUBLESLAP"]))
+        # Dream Eater needs a sleeping target, so DOUBLESLAP is still the only attack.
+        moves, _ = self.apply(["BARRIER", "DREAM_EATER", "REFLECT", "DOUBLESLAP"], "LICK", converted=False)
+        self.assertEqual(moves, self.ids(["BARRIER", "DREAM_EATER", "LICK", "DOUBLESLAP"]))
+
+    def test_slot_4_still_goes_when_another_attack_stays(self) -> None:
+        for attack in ("TACKLE", "SEISMIC_TOSS"):  # SEISMIC_TOSS: fixed damage
+            for slot in range(3):
+                known = ["BARRIER", "LIGHT_SCREEN", "REFLECT", "DOUBLESLAP"]
+                known[slot] = attack
+                moves, _ = self.apply(known, "CONFUSE_RAY", converted=False)
+                self.assertEqual(moves, self.ids(known[:3] + ["CONFUSE_RAY"]), known)
+
+    def test_slot_4_goes_when_it_is_no_attack(self) -> None:
+        moves, _ = self.apply(["METRONOME", "BARRIER", "REFLECT", "GROWL"], "LICK", converted=False)
+        self.assertEqual(moves, self.ids(["METRONOME", "BARRIER", "REFLECT", "LICK"]))
+
+    def test_a_copy_with_the_ghost_move_in_slot_4_is_unchanged(self) -> None:
+        known = ["BARRIER", "LIGHT_SCREEN", "REFLECT", "NIGHT_SHADE"]
+        moves, _ = self.apply(known, "NIGHT_SHADE", converted=True)
+        self.assertEqual(moves, self.ids(known))
+
 
 if __name__ == "__main__":
     unittest.main()

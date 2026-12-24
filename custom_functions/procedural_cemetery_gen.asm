@@ -341,7 +341,8 @@ PCemRestoreBossSpecies::
 ; PCemApplyGhostBoss
 ; Flags the mon at [de] as the cemetery ghost boss: sets the ghost-variant bit
 ; (func_ghost_variant.asm), forces MON_TYPE2 = GHOST, and writes the rolled ghost
-; move (sProcCemeteryBossMove) into the first empty move slot, else slot 4. Takes
+; move (sProcCemeteryBossMove) into the first empty move slot, else slot 4 (slot 3 if
+; slot 4 is its only attack). Takes
 ; the struct base in DE (not HL), same reason IsGhostVariant takes de. Works for
 ; any mon struct (wEnemyMon / wPartyMonN / wBoxMonN): MON_MOVES/CATCH_RATE/TYPE2
 ; share offsets across all three.
@@ -380,12 +381,13 @@ PCemApplyGhostBoss::
 	ld [rBMODE], a
 	ASSERT RAMG_SRAM_DISABLE == BMODE_SIMPLE
 	ld [rRAMG], a
-	; the move goes in the first EMPTY slot, else slot 4. Always writing slot 4
+	; the move goes in the first EMPTY slot, else slot 4 (slot 3 if slot 4 is the
+	; only attack, see PCemGhostMoveSlot). Always writing slot 4
 	; hid it on a low-level boss with fewer than 3 moves: the move list stops
 	; at the first empty slot, so POUND/DOUBLESLAP/---/LICK showed two moves.
 	ld hl, MON_MOVES
 	add hl, de
-	ld b, NUM_MOVES - 1        ; slots checked before falling back to the last
+	ld b, NUM_MOVES
 .findSlot
 	ld a, [hl]
 	and a
@@ -398,6 +400,9 @@ PCemApplyGhostBoss::
 	inc hl
 	dec b
 	jr nz, .findSlot
+	push bc                       ; c = ghost move id
+	farcall PCemGhostMoveSlot     ; keeps de; hl -> the slot to overwrite
+	pop bc
 .gotSlot                       ; hl -> the chosen slot
 	ld [hl], c
 	push hl                    ; its PP byte is MON_PP - MON_MOVES further on

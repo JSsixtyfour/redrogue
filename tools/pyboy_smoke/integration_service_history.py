@@ -13,6 +13,10 @@ from purchase_scenario import snapshot
 from harness import RedRogueHarness
 from menu_save_journey import cold_continue, save_with_inputs
 
+# The clerk's 10 random items hold no potion about 1 visit in 140, but a drink heals too.
+DRINKS=('FRESH_WATER','SODA_POP','LEMONADE')
+UNAFFORDABLE='no affordable healing stock'
+
 
 class DirectedServiceAgent(autoplay.AutoplayAgent):
     def __init__(self,*args,**kwargs):
@@ -20,6 +24,8 @@ class DirectedServiceAgent(autoplay.AutoplayAgent):
         self.services=[]
         self.pending_service=None
         self.service_failures=[]
+        items=autoplay.parse_rgbds_constants(autoplay.ROOT/'constants/item_constants.asm')
+        self.healing_stock={*self.heal_amounts,*(items[name] for name in DRINKS)}
         self.h.register_hook('SubtractAmountPaidFromMoney',self.paid)
         self.h.register_hook('DisplayPokemartDialogue_.done',self.shop_closed)
         self.h.register_hook('AnimateHealingMachine',self.healed)
@@ -64,12 +70,13 @@ class DirectedServiceAgent(autoplay.AutoplayAgent):
         pending=self.pending_service
         if pending and pending['kind']=='clerk':
             if pending['payments']: return None
+            pending['stock']=list(stock)
             quantity=1 if pending['run_index']==1 else 2
             options=[(self.price(item),i,item) for i,item in enumerate(stock)
-                     if item in self.heal_amounts and 0<self.price(item)*quantity<=self.money()]
+                     if item in self.healing_stock and 0<self.price(item)*quantity<=self.money()]
             if not options:
                 pending['unaffordable']=True
-                self.service_failures.append({'run_index':pending['run_index'],'reason':'no affordable healing stock'})
+                self.service_failures.append({'run_index':pending['run_index'],'reason':UNAFFORDABLE})
                 return None
             price,index,item=min(options)
             pending['chosen']={'item':item,'quantity':quantity,'unit_price':price}
@@ -86,7 +93,7 @@ class DirectedServiceAgent(autoplay.AutoplayAgent):
                 chosen=pending['chosen']
                 if pending.get('unaffordable') and chosen is None:
                     # Nothing to buy; a payment here would still be a bug.
-                    issues.append('no affordable healing stock')
+                    issues.append(UNAFFORDABLE)
                     if pending['payments']: issues.append('payment without a chosen purchase')
                     if after['money']!=pending['before']['money']: issues.append('money changed without a purchase')
                 elif chosen is None or pending['payments']!=1:
@@ -116,7 +123,7 @@ class RunTooShort(Exception):
     clerk: try another seed."""
 
 
-SEEDS=(1,2,3,4)
+SEEDS=tuple(range(1,11))  # 5 of 12 seeds got through all three runs (2026-12-24); 4 seeds failed 1 night in 9
 
 
 class DirectedServiceHistoryIntegrationTest(unittest.TestCase):
@@ -199,8 +206,7 @@ class DirectedServiceHistoryIntegrationTest(unittest.TestCase):
             self.assertEqual(len(restarts),4)
             # What the clerk stocks and what the bot can pay are luck too: a clean visit with
             # nothing affordable means another seed. Any other failure fails at once.
-            unaffordable='no affordable healing stock'
-            if agent.service_failures and all(row==unaffordable or isinstance(row,dict) and row['reason']==unaffordable
+            if agent.service_failures and all(row==UNAFFORDABLE or isinstance(row,dict) and row['reason']==UNAFFORDABLE
                                               for row in agent.service_failures):
                 raise RunTooShort(agent.service_failures)
             self.assertEqual(agent.service_failures,[])
@@ -217,24 +223,30 @@ class DirectedServiceHistoryIntegrationTest(unittest.TestCase):
             for resource in resources: resource.close()
 
     def test_three_natural_runs_clerk_nurse_clerk_with_exact_transaction_deltas(self):
-        # How far the bot gets is luck, and any gameplay change moves it, so a short run alone
-        # means another seed. Any other gap fails at once.
+        # How far the bot gets and what the clerk stocks are luck, and any gameplay change moves
+        # them, so a short run or a clean visit with nothing to buy means another seed. Any other
+        # gap, and any transaction or save fault on any seed, fails at once.
         for seed in SEEDS:
             with patch.object(autoplay,'AutoplayAgent',DirectedServiceAgent):
                 data=autoplay.play(seed,new_game=True,runs=3,player='strong',difficulty='NORMAL',
                                    save_checks=True,max_frames=1_500_000)
             path=autoplay.ARTIFACTS/'directed_service_history.json'
             path.write_text(json.dumps(data,indent=2)+'\n')
+            services=[row['service'] for row in data['events'] if row['kind']=='directed_service']
+            faults=[row for row in services if set(row['issues'])-{UNAFFORDABLE}]
+            self.assertEqual(faults,[],f'seed {seed}')
+            self.assertEqual(data['save_checks']['findings'],[],f'seed {seed}')
             gaps=evaluate(data)['gaps']
-            if not gaps or any(not gap.endswith('meaningful progression quota unmet') for gap in gaps):
+            self.assertEqual([gap for gap in gaps if not gap.endswith('meaningful progression quota unmet')],
+                             [],evaluate(data))
+            retry=gaps+[f"run {row['run_index']}: {UNAFFORDABLE}" for row in services if row['issues']]
+            if not retry:
                 break
-            print(f'seed {seed}: {gaps}')
-        self.assertEqual(gaps,[],evaluate(data))
-        services=[row['service'] for row in data['events'] if row['kind']=='directed_service']
+            print(f'seed {seed}: {retry}')
+        else:
+            self.fail(f'a short run or an empty clerk visit on every seed {SEEDS}')
         self.assertEqual([(row['run_index'],row['kind']) for row in services],
                          [(1,'clerk'),(2,'nurse'),(3,'clerk')])
-        self.assertTrue(all(not row['issues'] for row in services),services)
-        self.assertEqual(data['save_checks']['findings'],[])
 
 
 if __name__=='__main__':

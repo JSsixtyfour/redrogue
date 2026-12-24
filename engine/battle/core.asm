@@ -3896,7 +3896,7 @@ CheckPlayerStatusConditions:
 	ld hl, wPlayerBattleStatus1
 	res STORING_ENERGY, [hl] ; not using bide any more
 	ld hl, UnleashedEnergyText
-	call PrintText
+	call PrintLockedMoveText
 	ld a, 1
 	ld [wPlayerMovePower], a
 	ld hl, wPlayerBideAccumulatedDamage + 1
@@ -3926,7 +3926,7 @@ CheckPlayerStatusConditions:
 	ld a, THRASH
 	ld [wPlayerMoveNum], a
 	ld hl, ThrashingAboutText
-	call PrintText
+	call PrintLockedMoveText
 	ld hl, wPlayerNumAttacksLeft
 	dec [hl] ; did Thrashing About counter hit 0?
 	ld hl, PlayerCalcMoveDamage ; skip DecrementPP
@@ -3947,7 +3947,7 @@ CheckPlayerStatusConditions:
 	bit USING_TRAPPING_MOVE, [hl] ; is mon using multi-turn move?
 	jp z, .RageCheck
 	ld hl, AttackContinuesText
-	call PrintText
+	call PrintLockedMoveText
 	ld a, [wPlayerNumAttacksLeft]
 	dec a
 	ld [wPlayerNumAttacksLeft], a
@@ -3977,6 +3977,15 @@ CheckPlayerStatusConditions:
 .checkPlayerStatusConditionsDone
 	ld a, $1
 	and a
+	ret
+
+; The player's locked-in attacks (Thrash and Petal Dance after the first turn, a
+; trapping move's later turns, Bide's release) skip PlayerCanExecuteMove, so they
+; publish the action here. Without it the witch's recoil and same-move penalty,
+; Life Orb and Repeat! took these turns for no attack at all.
+PrintLockedMoveText:
+	call PrintText
+	farcall BridgePrepareRepeatAction
 	ret
 
 FastAsleepText:
@@ -4116,17 +4125,12 @@ PrintMoveFailureText:
 	and EFFECTIVENESS_MASK
 	jr z, .gotTextToPrint
 	ld hl, AttackMissedText
-; WIP: NoScratchText miss-text feature, paused - overflows the _DEBUG build's
-; Battle Core bank by 1 byte with no further room to trim (see ROM_BIBLE.md,
-; 2026-09-02 entry). Cheapest thing to cut if this bank ever needs a byte back.
-IF 0
 	ld a, [wMoveMissed]
 	cp MOVE_MISSED_NO_DAMAGE
 	jr nz, .checkFailedOHKO
 	ld hl, NoScratchText
 	jr .gotTextToPrint
 .checkFailedOHKO
-ENDC
 	ld a, [wCriticalHitOrOHKO]
 	cp $ff
 	jr nz, .gotTextToPrint
@@ -4184,11 +4188,9 @@ AttackMissedText:
 	text_far _AttackMissedText
 	text_end
 
-IF 0 ; WIP: NoScratchText miss-text feature, paused - see ROM_BIBLE.md 2026-09-02 entry.
 NoScratchText:
 	text_far _NoScratchText
 	text_end
-ENDC
 
 KeptGoingAndCrashedText:
 	text_far _KeptGoingAndCrashedText
@@ -5900,9 +5902,7 @@ AdjustDamageForMoveType:
 	jr nz, .done
 ; if damage is 0, make the move miss
 ; this only occurs on an immunity, or if a move that would do 2 or 3 damage is 0.25x effective against the target
-; WIP: NoScratchText miss-text feature, paused - see ROM_BIBLE.md 2026-09-02 entry.
-; Resume by swapping this back to `ld a, MOVE_MISSED_NO_DAMAGE` once a byte is free.
-	inc a
+	ld a, MOVE_MISSED_NO_DAMAGE ; PrintMoveFailureText: "didn't leave a scratch!"
 	ld [wMoveMissed], a
 .done
 ; Two damage scalers share this single exit, split by whose turn it is. Hooked

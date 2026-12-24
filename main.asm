@@ -1021,6 +1021,8 @@ INCLUDE "custom_functions/cemetery_deep_floor.asm"
 ; (CEMETERY_RESURRECTION_NPC_SPEC.md). Pinned to $28 by its SECTION;
 ; farcall-only.
 INCLUDE "custom_functions/cemetery_resurrector.asm"
+; Which slot the Cemetery boss gives up for its ghost move. Pinned to $28 too.
+INCLUDE "custom_functions/cemetery_ghost_slot.asm"
 
 ; Route boss after-battle decision (reward menu vs. normal line vs. mini-boss
 ; line). Reached only by farcall from the route scripts, whose map
