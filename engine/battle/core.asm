@@ -5864,25 +5864,39 @@ AdjustDamageForMoveType:
 	ld a, c
 	cp EFFECTIVE * 2
 	jr z, .done ; neutral - leave damage untouched
-	ldh [hMultiplier], a
-	xor a
-	ldh [hMultiplicand], a
+; The multiplier is only ever 0, 1/4, 1/2, 2 or 4, so shift instead of calling
+; Multiply and Divide: same result, and the AI's damage estimates come through here
+; dozens of times per decision.
 	ld hl, wDamage
 	ld a, [hli]
-	ldh [hMultiplicand + 1], a
-	ld a, [hld]
-	ldh [hMultiplicand + 2], a
-	call Multiply
-	ld a, EFFECTIVE * 2
-	ldh [hDivisor], a
-	ld b, 4
-	call Divide
-	ldh a, [hQuotient + 2]
-	ld [hli], a
-	ld b, a
-	ldh a, [hQuotient + 3]
-	ld [hl], a
-	or b ; is damage 0?
+	ld l, [hl]
+	ld h, a ; hl = damage
+	ld a, c
+	cp EFFECTIVE * 2
+	jr c, .resisted
+	add hl, hl
+	cp EFFECTIVE * 8
+	jr nz, .store
+	add hl, hl
+	jr .store
+.resisted
+	and a
+	jr nz, .notImmune
+	ld h, a
+	ld l, a
+.notImmune
+	srl h
+	rr l
+	cp EFFECTIVE
+	jr z, .store
+	srl h
+	rr l
+.store
+	ld a, h
+	ld [wDamage], a
+	ld a, l
+	ld [wDamage + 1], a
+	or h ; is damage 0?
 	jr nz, .done
 ; if damage is 0, make the move miss
 ; this only occurs on an immunity, or if a move that would do 2 or 3 damage is 0.25x effective against the target
@@ -5908,17 +5922,9 @@ AdjustDamageForMoveType:
 	ldh a, [hWhoseTurn]
 	and a
 	jp nz, RogueWitchResistSuperEffective
-	call BridgeTrySuperEffectiveDamageBoost
-	farcall BridgeApplyCuteDamageBoost
-	farcall BridgeApplyRepeatDamageBoost
-	farcall BridgeApplyLifeOrbDamageBoost
-	farcall BridgeApplyCriticalDamageBoost
-	farcall RogueElementBoyDamageBoost
-	ret
-
-; Apply School Type Expert only when the complete dual-type matchup remains
-; genuinely super-effective after resistances and immunities are combined.
-BridgeTrySuperEffectiveDamageBoost:
+; School Type Expert applies only when the complete dual-type matchup remains
+; genuinely super-effective after resistances and immunities are combined, so
+; pass that multiplier along in e.
 	ld a, EFFECTIVE * 2
 	ld c, a
 	ld a, [wEnemyMonType]
@@ -5929,7 +5935,7 @@ BridgeTrySuperEffectiveDamageBoost:
 	ld b, a
 	call TypeMatchupLookup
 	ld e, c
-	farcall BridgeApplySuperEffectiveDamageBoost
+	farcall BridgeApplyDamageBoosts ; every player boost, in one bank switch
 	ret
 
 ; Read-only player move matchup preview.  This deliberately does not reuse

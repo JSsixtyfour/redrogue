@@ -163,6 +163,17 @@ BridgeApplyCuteDamageBoost::
 	ld a, 150
 	jp BridgeScaleDamage
 
+; Every boost to the player's damage after type effectiveness, in the order they
+; apply: each one scales wDamage as the one before it left it.
+; In: e = complete dual-type effectiveness multiplier from TypeEffectiveness.
+BridgeApplyDamageBoosts::
+	call BridgeApplySuperEffectiveDamageBoost
+	call BridgeApplyCuteDamageBoost
+	call BridgeApplyRepeatDamageBoost
+	call BridgeApplyLifeOrbDamageBoost
+	call BridgeApplyCriticalDamageBoost
+	jp RogueElementBoyDamageBoost
+
 ; In: e = complete dual-type effectiveness multiplier from TypeEffectiveness.
 BridgeApplySuperEffectiveDamageBoost::
 	ld a, [wCriticalHitOrOHKO]

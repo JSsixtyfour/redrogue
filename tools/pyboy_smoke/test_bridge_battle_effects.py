@@ -539,10 +539,19 @@ class BridgeBattleSourceContractTest(unittest.TestCase):
 
     def test_damage_bonus_order_places_life_orb_before_critical_mastery(self) -> None:
         core = (REPO_ROOT / "engine" / "battle" / "core.asm").read_text()
-        exit_path = core.split("BridgeTrySuperEffectiveDamageBoost:", 1)[0]
-        self.assertLess(
-            exit_path.rindex("farcall BridgeApplyLifeOrbDamageBoost"),
-            exit_path.rindex("farcall BridgeApplyCriticalDamageBoost"),
+        self.assertEqual(core.count("farcall BridgeApplyDamageBoosts"), 1)
+        bridge = (REPO_ROOT / "custom_functions" / "bridge_effects.asm").read_text()
+        body = bridge.split("BridgeApplyDamageBoosts::", 1)[1].split("\n\n", 1)[0]
+        self.assertEqual(
+            body.split(),
+            [
+                "call", "BridgeApplySuperEffectiveDamageBoost",
+                "call", "BridgeApplyCuteDamageBoost",
+                "call", "BridgeApplyRepeatDamageBoost",
+                "call", "BridgeApplyLifeOrbDamageBoost",
+                "call", "BridgeApplyCriticalDamageBoost",
+                "jp", "RogueElementBoyDamageBoost",
+            ],
         )
 
 

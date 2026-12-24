@@ -219,11 +219,6 @@ _DidntAffectText::
 	line "<TARGET>!"
 	prompt
 
-_IsUnaffectedText::
-	text "<TARGET>"
-	line "is unaffected!"
-	prompt
-
 _ParalyzedMayNotAttackText::
 	text "<TARGET>'s"
 	line "paralyzed! It may"

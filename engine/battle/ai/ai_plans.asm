@@ -312,39 +312,6 @@ AIPlanUnionMask::
 	ret
 
 ; ---------------------------------------------------------------------------
-; Finds a move belonging to a class.
-; INPUT:  de = class mask to search for.
-; OUTPUT: carry SET and a = the move id of the first slot carrying any class in
-;         the mask; carry clear and a undefined if no slot does.
-; Clobbers af, bc, hl.
-AIPlanFindClassMove:
-	ld hl, wBuffer + AI_BUF_PLANCLASS
-	ld b, 0 ; slot index
-.next
-	ld a, [hli]
-	and e
-	jr nz, .foundLowByte
-	ld a, [hli]
-	and d
-	jr nz, .found
-	inc b
-	ld a, b
-	cp NUM_MOVES
-	jr c, .next
-	and a ; clear carry: no slot carries this class
-	ret
-.foundLowByte
-	inc hl ; the high byte was not consumed on this path
-.found
-	ld hl, wEnemyMonMoves
-	ld c, b
-	ld b, 0
-	add hl, bc
-	ld a, [hl]
-	scf
-	ret
-
-; ---------------------------------------------------------------------------
 ; Carry SET if ANY move of the given class can legally affect the player's mon.
 ; INPUT: de = class mask.
 ; Clobbers af, bc, de, hl, and the wEnemyMove* block.

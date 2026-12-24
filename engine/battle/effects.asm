@@ -1485,10 +1485,6 @@ DidntAffectText:
 	text_far _DidntAffectText
 	text_end
 
-IsUnaffectedText:
-	text_far _IsUnaffectedText
-	text_end
-
 PrintMayNotAttackText:
 	ld hl, ParalyzedMayNotAttackText
 	jp PrintText
