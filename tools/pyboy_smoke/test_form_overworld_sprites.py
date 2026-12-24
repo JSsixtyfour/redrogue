@@ -182,7 +182,9 @@ class FormOverworldSpritesTest(unittest.TestCase):
                                 ('PINSIR', 'SPRITE_PINSIR'),
                                 ('POLIWAG', 'SPRITE_POLIWAG'),
                                 ('POLIWHIRL', 'SPRITE_POLIWAG'),  # shares Poliwag's sheet
-                                ('POLITOED', 'SPRITE_POLIWAG')]:
+                                ('POLITOED', 'SPRITE_POLIWAG'),
+                                ('CHARMANDER', 'SPRITE_CHARMANDER'),  # 2026-12-24
+                                ('CHARMELEON', 'SPRITE_CHARMANDER')]:  # shares Charmander's sheet
             for bits in (0, FORM_1, FORM_1 | 0b00001000, 0b00000010, 0b00001000):
                 with self.subTest(species=species, follower_bits=bits):
                     out = self.follower_picture(species, bits)
@@ -341,7 +343,7 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('HITMONTOP', 0, 'SPRITE_MONSTER'),
             ('LICKILICKY', 0, 'SPRITE_LICKITUNG'),   # family share 2026-12-16
             ('MAGMORTAR', 0, 'SPRITE_MONSTER'),
-            ('CHARMANDER', 0, 'SPRITE_MONSTER'),     # shares Skiploom's byte
+            ('CHARMANDER', 0, 'SPRITE_CHARMANDER'), # own sheet 2026-12-24 (was MONSTER)
             ('BUTTERFREE', 0, 'SPRITE_BUTTERFREE'),
             ('RATTATA', 0, 'SPRITE_RATTATA'),
             ('SLOWPOKE', 0, 'SPRITE_SLOWPOKE'),

@@ -132,7 +132,13 @@ CaveSubroomPlaceLadders::
 	or b
 	ld b, a
 	ld c, 5                         ; none, CLEFAIRY, MACHOP, MACHOKE, CUBONE
+	ld a, [sProcCavePalette]
+	dec a
+	jr nz, .rollLand
+	inc c                           ; a cold cave: or Delibird
+.rollLand
 	call Rangerandom
+.landRolled
 	swap a
 	or b
 	ld [CAVESUB_ROOM], a
@@ -937,7 +943,7 @@ CaveSubroomPatchSprites::
 .water ; indexed by the 2-bit field
 	db 0, SPRITE_LAPRAS, SPRITE_SEEL, 0
 .land ; indexed by the 3-bit field
-	db 0, SPRITE_CLEFAIRY, SPRITE_MACHOP, SPRITE_MACHOKE, SPRITE_CUBONE, 0, 0, 0
+	db 0, SPRITE_CLEFAIRY, SPRITE_MACHOP, SPRITE_MACHOKE, SPRITE_CUBONE, SPRITE_DELIBIRD, 0, 0
 
 ; Out: carry = this cave's subroom resident is the Super Nerd (else the
 ; Gambler). Clobbers a.

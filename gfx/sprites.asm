@@ -433,6 +433,12 @@ PinsirSprite:: ; full walking sheet (2026-12-23), every form
 PoliwagSprite:: ; full walking sheet (2026-12-23); also Poliwhirl and Politoed, not Poliwrath
 	INCBIN "gfx/sprites/poliwag.2bpp"
 	ASSERT @ - PoliwagSprite == 24 tiles
+CharmanderSprite:: ; full walking sheet (2026-12-24); also Charmeleon. Charizard has its own
+	INCBIN "gfx/sprites/charmander.2bpp"
+	ASSERT @ - CharmanderSprite == 24 tiles
+DelibirdSprite:: ; full walking sheet (2026-12-24); scenery on the cold cave subroom's mountain
+	INCBIN "gfx/sprites/delibird.2bpp"
+	ASSERT @ - DelibirdSprite == 24 tiles
 
 ; Character overworld sheets from Pokemon Crystal (2026-12-17). Pinned to $43 in
 ; layout.link. Reached only through SpriteSheetPointerTable, which carries BANK().

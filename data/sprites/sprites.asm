@@ -207,4 +207,6 @@ SpriteSheetPointerTable:
 	overworld_sprite BellsproutSprite,           12 ; SPRITE_BELLSPROUT
 	overworld_sprite PinsirSprite,               12 ; SPRITE_PINSIR
 	overworld_sprite PoliwagSprite,              12 ; SPRITE_POLIWAG
+	overworld_sprite CharmanderSprite,           12 ; SPRITE_CHARMANDER
+	overworld_sprite DelibirdSprite,             12 ; SPRITE_DELIBIRD
 	assert_table_length NUM_SPRITES

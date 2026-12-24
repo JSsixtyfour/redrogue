@@ -947,6 +947,8 @@ PCGetDedicatedPokemonSprite::
 	db POLIWAG, SPRITE_POLIWAG     ; 2026-12-23, shared by Poliwhirl and Politoed (Poliwrath keeps its category)
 	db POLIWHIRL, SPRITE_POLIWAG
 	db POLITOED, SPRITE_POLIWAG
+	db CHARMANDER, SPRITE_CHARMANDER ; 2026-12-24, shared by Charmeleon (Charizard has its own)
+	db CHARMELEON, SPRITE_CHARMANDER
 	; Chansey and Blissey reach SPRITE_CHANSEY through their own category.
 	; 2026-12-16: every native Ghost type without its own sheet (Gengar, Haunter
 	; and Gastly have one).

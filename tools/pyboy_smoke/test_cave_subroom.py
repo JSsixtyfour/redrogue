@@ -91,7 +91,8 @@ for _label, _nums in re.findall(r"^\tcave_subroom_room (\w+),((?:\s*\d+,){11}\s*
         "warps": (_n[2], _n[3]), "ladders": (WARPS[_n[2]], WARPS[_n[3]]), "resident": (_n[4], _n[5]),
         "ball": (_n[6], _n[7]), "water": (_n[8], _n[9]), "land": (_n[10], _n[11])})
 WATER_SPRITES = ("", "SPRITE_LAPRAS", "SPRITE_SEEL")
-LAND_SPRITES = ("", "SPRITE_CLEFAIRY", "SPRITE_MACHOP", "SPRITE_MACHOKE", "SPRITE_CUBONE")
+LAND_SPRITES = ("", "SPRITE_CLEFAIRY", "SPRITE_MACHOP", "SPRITE_MACHOKE", "SPRITE_CUBONE",
+                "SPRITE_DELIBIRD")  # Delibird: cold caves only
 _COLL = (ROOT / "data/tilesets/collision_tile_ids.asm").read_text(encoding="utf-8")
 WALKABLE = {int(t.strip().lstrip("$"), 16) for t in
             re.search(r"^Cavern_Coll::\s*\n\s*coll_tiles\s+([^\n;]+)", _COLL, re.M).group(1).split(",")}
@@ -375,6 +376,40 @@ class CaveSubroomTest(unittest.TestCase):
 
     def test_mountains1_room(self) -> None:
         self.ride(2, water=0, land=3)
+
+
+class CaveMountainRollTest(unittest.TestCase):
+    """Its own class: other suites borrow CaveSubroomTest with a forced palette."""
+
+    def roll(self, palette: int, outcomes: int) -> None:
+        # The mountain roll's number of outcomes, read where it is rolled, and the
+        # stored byte with its last outcome forced: Delibird is value 5.
+        h = RedRogueHarness(ROOT, ARTIFACTS)
+        try:
+            h.register_hook("OptionalCaveAssignEncounter", lambda _:
+                            h.pyboy.memory.__setitem__(h.address("sProcCavePalette"), palette))
+            seen = []
+            h.register_hook("CaveSubroomPlaceLadders.rollLand",
+                            lambda _: seen.append(h.pyboy.register_file.C))
+            h.register_hook("CaveSubroomPlaceLadders.landRolled",
+                            lambda _: setattr(h.pyboy.register_file, "A", seen[-1] - 1))
+            h.boot_to_lobby(battle_count=11, encounter_kind=4)
+            h.write8("wStageEvent", 0)
+            seen.clear()
+            h.preload_and_enter_wild_area(
+                parse_map_constants(ROOT / "constants/map_constants.asm")["PROCEDURAL_CAVE_1"], "cave")
+            self.assertEqual(seen, [outcomes])
+            room = h.read_sram_bytes("sProcCaveStagingBuffer", TAIL + 4, bank=0)[TAIL + 3]
+            self.assertEqual(room >> 4 & 7, outcomes - 1)
+            self.assertFalse(h.hook_errors, h.hook_errors)
+        finally:
+            h.close()
+
+    def test_a_plain_cave_never_rolls_delibird(self) -> None:
+        self.roll(palette=0, outcomes=5)
+
+    def test_a_cold_cave_can_roll_delibird(self) -> None:
+        self.roll(palette=1, outcomes=6)
 
 
 class CaveSubroomResidentTest(CaveSubroomTest):

@@ -48,6 +48,10 @@ class MapMonColorBase(unittest.TestCase):
             h.write8("wOptions2", options | ENHANCED if self.enhanced else options & ~ENHANCED)
 
         h.register_hook("FollowerPrepareMap", lead)
+        # Debug 2 gives the Facility its encounter on theme 1 only, and any ROM change
+        # moves the theme roll: always use theme 1 (its species is forced below).
+        h.register_hook("OptionalFacilityAssignEncounter", lambda _:
+                        h.pyboy.memory.__setitem__(h.address("sProcFacilityPalette"), 1))
         h.register_hook("SetMapMonColors", lambda _: self.force())
         h.preload_and_enter_wild_area(MAPS[self.map_name], self.kind)
         h.tick(120)

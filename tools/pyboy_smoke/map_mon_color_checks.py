@@ -25,6 +25,7 @@ SHOWN = {"MEW": (30, 17, 11), "BLUE": (16, 18, 31), "RED": (31, 17, 0), "CYAN": 
          "YELLOW": (31, 31, 0), "GRAY": (21, 14, 16)}
 SPECIES_COLOR = {m[2]: m[1] for m in re.finditer(
     r"PAL_(\w+?)MON\s*; (\w+)", (ROOT / "data/pokemon/palettes.asm").read_text())}
+SPECIES_COLOR["DELIBIRD"] = "RED"  # scenery only: a sheet with no species behind it
 ENHANCED = 1 << 6
 
 # map -> {slot: species, or "boss" / "optional" / "scenery"}
