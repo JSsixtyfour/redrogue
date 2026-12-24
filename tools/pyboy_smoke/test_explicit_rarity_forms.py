@@ -230,14 +230,10 @@ class ExplicitRarityFormsTest(unittest.TestCase):
                 self.h.pyboy.memory[0x4000] = 1
                 self.h.write8('sRogueSpeciesGroupsEnabled', mask)
                 self.h.pyboy.memory[0x0000] = 0
-                self.h.write8('hRandomAdd', seed * 7)
-                self.h.write8('hRandomSub', seed * 11)
+                self.h.seed_rng((seed, seed ^ 0xa5, 3, 7))
                 self.h.write8('wCurEnemyLevel', 50)
                 self.h.write8('wSpawnForm', 3)
-                self.h.pyboy.register_file.D = SPECIES['EEVEE']
-                self.h.pyboy.register_file.E = 0
-                self.h.call_routine('EvolvePoolMon')
-                regs = self.h.last_call_registers
+                regs = self.run_direct('EvolvePoolMon', D=SPECIES['EEVEE'], E=0)
                 self.assertIn((regs['D'], regs['E']), allowed, (mask, seed))
                 self.assertEqual(self.h.read8('wPendingEeveeForm'), 0)
                 self.assertEqual(self.h.read8('wSpawnForm'), 3)

@@ -24,8 +24,8 @@
   "engine/battle/ai/ai_screen.asm": "340257b53bd8500a",
   "engine/battle/ai/ai_setup_gate.asm": "76dd8e6962540e9f",
   "engine/battle/ai/ai_smart.asm": "4330881b9c523b67",
-  "engine/battle/ai/ai_stalemate.asm": "d5b96b7b090c1d44",
-  "engine/battle/ai/ai_switching.asm": "6bd9a01f30128705",
+  "engine/battle/ai/ai_stalemate.asm": "f39c21757c0609d5",
+  "engine/battle/ai/ai_switching.asm": "a18eeae9470e4d27",
   "engine/battle/ai/ai_threat.asm": "0c3febfe9614c8cd",
   "engine/battle/ai/ai_turn_plan.asm": "9e31f44ea0a88317"
  }

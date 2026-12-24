@@ -749,6 +749,10 @@ ENDC
 	dec b
 	jp nz, .statLoop
 
+; Walled (B33, 2026-12-24): nothing it can use takes even 1/8 of the player's HP.
+	farcall AIWalledSwitchTarget ; AI_BUF_BESTPARTYSLOT = the reserve
+	jp c, .switch
+
 ; --- Generic case: T3 only, and the ONE place this layer rolls a probability ---
 ; "Urgency x personality", scaled down to what this codebase actually has: Red
 ; Rogue does not carry Gen 2's per-trainer-class switch-probability profiles

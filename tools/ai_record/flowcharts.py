@@ -342,6 +342,7 @@ def c5():
         row("Can none of its usable moves deal damage?<br>(not while you take poison, burn or seed damage, or if it picked a status move that will land)", "Wants to switch if a reserve survives the hit and can hit back. If not, carries on below", kind="act", cite=["AIActiveCanDoNothing"]),
         row("Does it have a super effective attack?<br>(status moves, fixed damage, Counter and one-hit KO moves do not count; Dream Eater only while you sleep)", "Stays", cite=["AIHasSuperEffectiveMove"]),
         row("Has it raised any of its stats?", "Stays, to keep the boost", cite=["AIShouldSwitch.statLoop"]),
+        row("Would none of its usable moves take 1/8 of your current HP?<br>(same exceptions as the \"deal damage\" question above)", "Wants to switch if a reserve survives the hit and can hit back. If not, carries on below", kind="act", cite=["AIWalledSwitchTarget"]),
         row("Tier 2?", "Stays", tiers=[2]),
         row("Is a reserve immune to everything you are believed to have, and left with over half its HP?", go, kind="act", tiers=[3], cite=["AIFreeSwitchInTarget"]),
         row("Does your first type hit it super effectively?", "75% roll. If it passes and a better reserve survives your hit: wants to switch", kind="dice", tiers=[3], cite=["AIBadMatchupRoll"]),

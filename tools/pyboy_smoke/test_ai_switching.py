@@ -997,6 +997,77 @@ class AIShouldSwitchTest(unittest.TestCase):
                 start = self.ai["AI_BUF_THREATTYPES"]
                 self.assertEqual({t for t in got[start:start + 4] if t != 0xFF}, want)
 
+    # --- Walled: no attack takes 1/8 of the player's HP (AI_BACKLOG B33, 2026-12-24) ---
+    # AI study 3: Koffing used Acid on Geodude for 1, 2 and 2 damage and fainted with
+    # Horsea in reserve. Through the real turn plan, because the rule reads the damage
+    # estimates AI_DAMAGE leaves for that decision. Everyone at full HP.
+    def walled_plan(self, ai_tier: int = 3, moves: tuple[str, ...] = ("ACID",),
+                    reserve: tuple[str, str] = ("HORSEA", "WATER_GUN"), attack_stage: int = 7,
+                    poisoned: bool = False) -> int:
+        """The reserve slot the plan switches to, or 0 if Koffing stays."""
+        h = self.harness
+        assert h is not None
+
+        def at(level, species, names):
+            return self.mon(species, list(names)) | {"level": level}
+
+        geodude = at(20, "GEODUDE", ["TACKLE", "DEFENSE_CURL"])
+        h.inject_fight2_spec(
+            [geodude, geodude], [at(20, "KOFFING", moves), at(20, reserve[0], reserve[1:])],
+            trainer_class=self.trainers["COOLTRAINER_M"], ai_tier=ai_tier)
+
+        def board():
+            h.reveal_player_moves(0, [0, 1], clear=True)
+            h.write8("wEnemyMonAttackMod", attack_stage)
+            h.write8("wBattleMonStatus", 1 << 3 if poisoned else 0)
+        planned = h.hook_flag("AIPlanEnemyTurn", action=board)
+        h.boot_fight2(seed=1)
+        self.assertEqual(planned["count"], 1)
+        plan = h.read8("wAITurnPlan")
+        return (plan & 0b111) - 1 if plan >> 6 & 1 else 0
+
+    def test_walled_mon_switches_to_a_reserve_that_can_reply(self) -> None:
+        self.assertEqual(self.walled_plan(3), 1)
+
+    def test_walled_mon_switches_at_tier_2_too(self) -> None:
+        self.assertEqual(self.walled_plan(2), 1)
+
+    def test_walled_rule_is_not_used_at_tier_1(self) -> None:
+        self.assertEqual(self.walled_plan(1), 0)
+
+    def test_an_attack_worth_an_eighth_is_not_walled(self) -> None:
+        self.assertEqual(self.walled_plan(moves=("ACID", "FLAMETHROWER")), 0)
+
+    def test_walled_counts_every_hit_of_a_multi_hit_move(self) -> None:
+        # One Double Kick hit is under 1/8 of this Geodude's HP, both together are not.
+        h = self.harness
+        self.walled_plan()  # any walled board; the estimate is then set by hand
+        hp = h.read8("wBattleMonHP") * 256 + h.read8("wBattleMonHP", offset=1)
+        one_hit = (hp + 7) // 8 - 1
+        for move, walled in (("TACKLE", True), ("DOUBLE_KICK", False), ("TWINEEDLE", False),
+                             ("FURY_ATTACK", False)):
+            with self.subTest(move=move):
+                def set_board():
+                    for i in range(4):
+                        h.write8("wEnemyMonMoves", self.moves[move] if i == 0 else 0, offset=i)
+                    h.write8("wEnemyMonPP", 10)
+                    h.write8("wEnemySelectedMove", self.moves[move])
+                    h.write8("wAIEnemyEstimateCache", 0x80)
+                    h.write8("wAIEnemyEstimateCache", one_hit, offset=1)
+                set_board()
+                got = h.call_routine("AIWalledSwitchTarget", fresh_decision=False,
+                                     capture=lambda q: bool(q.pyboy.register_file.F & 0x10))
+                self.assertEqual(got, walled)
+
+    def test_walled_mon_with_a_raised_stat_stays(self) -> None:
+        self.assertEqual(self.walled_plan(attack_stage=8), 0)
+
+    def test_walled_mon_stays_while_poison_wears_the_player_down(self) -> None:
+        self.assertEqual(self.walled_plan(poisoned=True), 0)
+
+    def test_walled_mon_stays_without_a_reserve_that_can_reply(self) -> None:
+        self.assertEqual(self.walled_plan(reserve=("HORSEA", "LEER")), 0)
+
     def test_t3_switches_into_a_free_switch_in(self) -> None:
         self.assertEqual(self.free_in_decision(3), (True, 1, 1))
 

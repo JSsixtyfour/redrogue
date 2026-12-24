@@ -95,3 +95,13 @@ AI 9,2026-12-24,26153834,dV,T1 leader fights R1-R4,,,-0.0048,-0.0138,0.0042,team
 AI 9,2026-12-24,26153834,dV,T1 trainer fights R1-R4,,,-0.0026,-0.0081,0.0030,team HP share,825 fights,type_aware bot,resisted-attack rule vs without,AI_AUDIT_HANDOFF/T1-RESIST-12-24/README.md
 AI 9,2026-12-24,26153834,ai_wins,T1 leader fights R1-R4,55.4,55.5,0.1,,,% of battles,800 fights,type_aware bot,resisted-attack rule vs without,AI_AUDIT_HANDOFF/T1-RESIST-12-24/README.md
 AI 9,2026-12-24,26153834,ai_wins,T1 trainer fights R1-R4,14.5,14.3,-0.2,,,% of battles,825 fights,type_aware bot,resisted-attack rule vs without,AI_AUDIT_HANDOFF/T1-RESIST-12-24/README.md
+AI 9,2026-12-24,8cd65756,dV,T2 boards with a locked player,,,-0.003,-0.022,0.017,team HP share,100 boards x 3,type_aware bot,locked move is the only threat vs without (B32),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
+AI 9,2026-12-24,8cd65756,dV,T3 boards with a locked player,,,0.000,-0.027,0.028,team HP share,100 boards x 3,type_aware bot,locked move is the only threat vs without (B32),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
+AI 9,2026-12-24,8cd65756,dV,T2 ordinary battles,,,0.0002,-0.0087,0.0073,team HP share,104 starts x 3,best_power bot,locked move is the only threat vs without (B32),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
+AI 9,2026-12-24,8cd65756,dV,T3 ordinary battles,,,0.0014,-0.0168,0.0195,team HP share,25 starts x 3,best_power bot,locked move is the only threat vs without (B32),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
+AI 9,2026-12-24,,dV,T2 walled boards,,,0.096,0.055,0.136,team HP share,116 boards x 3,type_aware bot,walled switch vs without (B33),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
+AI 9,2026-12-24,,dV,T3 walled boards,,,0.048,0.012,0.084,team HP share,120 boards x 3,type_aware bot,walled switch vs without (B33),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
+AI 9,2026-12-24,,ai_wins,T2 walled boards,64,65,1,,,% of battles,116 boards x 3,type_aware bot,walled switch vs without (B33),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
+AI 9,2026-12-24,,ai_wins,T3 walled boards,72,72,0,,,% of battles,120 boards x 3,type_aware bot,walled switch vs without (B33),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
+AI 9,2026-12-24,,dV,T2 ordinary battles (only where a switch came first),,,0.006,-0.005,0.018,team HP share,104 starts x 3,best_power bot,walled switch vs without (B33),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
+AI 9,2026-12-24,,dV,T3 ordinary battles,,,0.0011,-0.0042,0.0070,team HP share,25 starts x 3,best_power bot,walled switch vs without (B33),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
