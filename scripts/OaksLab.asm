@@ -28,12 +28,14 @@ OaksLab_Script:
    farcall rogue_gift_randomized_batch
    ResetEvent EVENT_BRIDGE_RECEIVE_GIFT
    ResetEvent EVENT_BRIDGE_INTRO
-.bridgeReady
    ; Hide the intro-only rival. Preserve the starter-ball toggles: the
    ; unpicked ball stays in its original spot on later bridge visits.
+   ; Once per entry, never per pass: HideObject ends in UpdateSprites, and a
+   ; second sprite update per pass cuts the follower's walk animation short.
    ld a, TOGGLE_OAKS_LAB_RIVAL
    ld [wToggleableObjectIndex], a
    predef HideObject
+.bridgeReady
    farcall PatchBridgeExitAll   ; reroute EVERY exit onward (incl. the north REWARD_ROOM exit)
    jp EnableAutoTextBoxDrawing
 

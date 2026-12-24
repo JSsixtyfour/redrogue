@@ -203,6 +203,11 @@ DEF FOLLOWER_OBJ_PAL EQU 4
 DEF MAP_MON_OBJ_PAL  EQU 5 ; and 6
 DEF NUM_MAP_MON_OBJ_PALS EQU 2
 DEF NUM_OWN_OBJ_PALS EQU 3 ; 4-6: OBJ palettes a Pokemon's own color can fill
+; Bits 6-7 of those ids say how the walking sheet's light and mid shades are drawn.
+; Neither: white and the battle color.
+DEF BIT_OWN_PAL_LIGHT EQU 7 ; battle color and the palette's darker color
+DEF BIT_OWN_PAL_BODY  EQU 6 ; white and the palette's darker color
+DEF OWN_PAL_ID_MASK   EQU %00111111
 DEF wOwnObjPals EQUS "wFollowerColor" ; their ids as one array (ram/wram.asm)
 
 ; SpriteSheetPointerTable bank byte, bit 7: a 12-tile sheet with standing poses

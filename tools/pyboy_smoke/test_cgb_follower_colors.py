@@ -97,7 +97,7 @@ class EnhancedFollowerColorTest(FollowerColorBase):
         for species, flags, color in [("HYPNO", SHINY, BROWN),
                                       ("CHARIZARD", GHOST, PURPLE),
                                       ("HYPNO", GHOST | SHINY, PURPLE),  # ghost beats shiny, as in battle
-                                      ("LICKITUNG", 0, PINK),
+                                      ("CLEFAIRY", 0, PINK),
                                       ("HYPNO", 0, YELLOW)]:
             with self.subTest(species=species, flags=flags):
                 dex = self.h.read8("wPokedexNum")
@@ -128,9 +128,45 @@ class EnhancedFollowerColorTest(FollowerColorBase):
                 self.assert_follower(color)
                 self.assertEqual(h.read8("wPokedexNum"), dex)
         # Another pink species keeps its battle pink.
-        self.write_lead("LICKITUNG", 0)
+        self.write_lead("CLEFAIRY", 0)
         h.call_routine("FollowerResolveLeadPicture")
         self.assert_follower(PINK)
+
+    def test_sheet_shading(self):
+        # A sheet whose body is the light shade wears the battle color there, and
+        # the palette's darker color on the details (2026-12-24). A few white
+        # bodies only take the darker details. The rest stay white + battle color.
+        orange, dark_brown = (28, 14, 0), (17, 9, 5)
+        light = [("PIKACHU", 0, YELLOW, orange), ("RAICHU", 0, YELLOW, orange),
+                 ("DIGLETT", 0, BROWN, dark_brown), ("DUGTRIO", 0, BROWN, dark_brown),
+                 ("JIGGLYPUFF", 0, PINK, (31, 0, 6)), ("DROWZEE", 0, YELLOW, orange),
+                 ("SHUCKLE", 0, YELLOW, orange), ("HITMONCHAN", 0, BROWN, dark_brown),
+                 ("LICKITUNG", 0, PINK, (31, 0, 6)), ("LICKILICKY", 0, PINK, (31, 0, 6)),
+                 ("DRAGONITE", 0, BROWN, dark_brown), ("ZAPDOS", 0, YELLOW, orange),
+                 ("PIKACHU", SHINY, BROWN, dark_brown)]
+        body = [("MEOWTH", 0, WHITE, orange), ("ELECTRODE", 0, WHITE, (31, 0, 0)),
+                ("MEWTWO", 0, WHITE, (11, 5, 14)), ("PIDGEY", 0, WHITE, dark_brown)]
+        same = [("ARCANINE", 0, WHITE, (31, 17, 0)), ("CLEFAIRY", 0, WHITE, PINK),
+                ("PIKACHU", GHOST, WHITE, PURPLE),  # the ghost sheet, not Pikachu's
+                ("SNORLAX", 0, WHITE, TEAL), ("HYPNO", 0, WHITE, YELLOW)]
+        for species, flags, first, second in light + body + same:
+            with self.subTest(species=species, flags=flags):
+                self.write_lead(species, flags)
+                self.h.call_routine("FollowerResolveLeadPicture")
+                self.assertEqual(self.palette(4), [WHITE, first, second, BLACK])
+
+    def test_white_out_leaves_no_silhouette(self):
+        # Pikachu's light shade is yellow, but a white screen must be all white.
+        h = self.h
+        self.lead = ("PIKACHU", 0)
+        self.write_lead(*self.lead)
+        h.call_routine("FollowerResolveLeadPicture")
+        normal = self.palette(4)
+        self.assertEqual(normal[1], YELLOW)
+        h.park_before_hijack(idle=True)
+        self.assertEqual(h.call_routine("GBPalWhiteOut", capture=lambda _: self.palette(4)), [WHITE] * 4)
+        h.park_before_hijack(idle=True)
+        self.assertEqual(h.call_routine("GBPalNormal", capture=lambda _: self.palette(4)), normal)
 
     def test_white_out_then_normal_restores_follower(self):
         # GBPalNormal changes OBP0 but leaves OBP1 white. Inspect each return

@@ -5,6 +5,7 @@
 ; variant, ghost variant (purple) and shiny all count, because the id comes from
 ; the routine battle and the status screen use. One exception: base Snorlax
 ; walks in PAL_SNORLAX_FOLLOWER teal, not its pink battle color.
+; MonSheetShading (below) picks which of the palette's colors a sheet's shades use.
 ;
 ; Nothing here runs per frame. The per-frame part is wBallRarityPal slot 15 = 4,
 ; which PrepareOAMData already ORs into the sprite. Palette 4 itself is built
@@ -17,10 +18,20 @@
 
 SECTION "Follower Color Lookup", ROMX
 
-; DE = resolved party struct or zero for no lead. Update wFollowerColor
-; and the sprite slot's palette.
-; Clobbers af, bc, de, hl.
+; DE = resolved party struct or zero for no lead, [wMonColorScratch] = its
+; SPRITE_* sheet or zero. Update wFollowerColor and the sprite slot's palette.
+; Returns e = the sheet, carry = it is not zero.
+; Clobbers af, bc, d, hl.
 SetFollowerColor::
+	ld a, [wMonColorScratch] ; GetMonColor overwrites it
+	push af
+	call .set
+	pop af
+	ld e, a
+	add $ff ; carry unless zero
+	ret
+
+.set
 	ldh a, [hGBC]
 	and a
 	ret z ; DMG and SGB: wFollowerColor stays 0
@@ -32,6 +43,8 @@ SetFollowerColor::
 	ld [wFollowerColor], a
 	jr .resolved
 .resolve
+	ld a, [wMonColorScratch]
+	push af
 	ld a, [wPokedexNum]
 	push af
 	ld a, [de]
@@ -50,6 +63,8 @@ SetFollowerColor::
 .gotColor
 	pop af
 	ld [wPokedexNum], a
+	pop af
+	call AddSheetShading
 	ld a, e
 	ld [wFollowerColor], a
 .resolved
@@ -90,3 +105,41 @@ SetFollowerColor::
 	ret z
 	call UpdateGBCPal_OBP0
 	jp UpdateGBCPal_OBP1
+
+; a = SPRITE_* sheet, e = PAL_*MON id. Adds the sheet's shading bits to e.
+; Clobbers af, b, hl.
+AddSheetShading:
+	ld b, a
+	ld hl, MonSheetShading
+.loop
+	ld a, [hli]
+	and a
+	ret z
+	cp b
+	ld a, [hli]
+	jr nz, .loop
+	or e
+	ld e, a
+	ret
+
+; A sheet's light shade is normally drawn white, which suits a sheet whose body
+; is the mid shade. These differ (BIT_OWN_PAL_*, constants/sprite_constants.asm).
+MonSheetShading:
+	; the body is the light shade: it would walk around white
+	db SPRITE_PIKACHU,    1 << BIT_OWN_PAL_LIGHT
+	db SPRITE_RAICHU,     1 << BIT_OWN_PAL_LIGHT
+	db SPRITE_DIGLETT,    1 << BIT_OWN_PAL_LIGHT
+	db SPRITE_DUGTRIO,    1 << BIT_OWN_PAL_LIGHT
+	db SPRITE_JIGGLYPUFF, 1 << BIT_OWN_PAL_LIGHT
+	db SPRITE_DROWZEE,    1 << BIT_OWN_PAL_LIGHT
+	db SPRITE_SHUCKLE,    1 << BIT_OWN_PAL_LIGHT
+	db SPRITE_HITMONCHAN, 1 << BIT_OWN_PAL_LIGHT
+	db SPRITE_LICKITUNG,  1 << BIT_OWN_PAL_LIGHT ; Lickilicky too
+	db SPRITE_DRAGONITE,  1 << BIT_OWN_PAL_LIGHT
+	db SPRITE_ZAPDOS,     1 << BIT_OWN_PAL_LIGHT
+	; a white body is right, but the details read better darker
+	db SPRITE_MEOWTH,     1 << BIT_OWN_PAL_BODY
+	db SPRITE_ELECTRODE,  1 << BIT_OWN_PAL_BODY
+	db SPRITE_MEWTWO,     1 << BIT_OWN_PAL_BODY
+	db SPRITE_PIDGEY,     1 << BIT_OWN_PAL_BODY
+	db 0

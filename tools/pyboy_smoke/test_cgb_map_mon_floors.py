@@ -295,6 +295,20 @@ class ColorTableTest(unittest.TestCase):
         self.assertEqual(slots, {1: self.pal("YELLOW"), 13: self.pal("YELLOW")})
         self.assertEqual(ids[1], 0)
 
+    def test_sheet_shading_is_part_of_the_color(self):
+        # Drowzee's and Psyduck's sheets are both yellow but shaded differently, so
+        # they cannot share a palette; two light-shade yellows can.
+        light, body = 1 << 7, 1 << 6
+        yellow = self.pal("YELLOW")
+        room = {1: "SPRITE_DROWZEE", 13: "SPRITE_PSYDUCK"}
+        self.assertEqual(self.lookup("PROCEDURAL_FACILITY", room, "PSYDUCK", ("DROWZEE", 0))[0],
+                         {1: yellow | light, 13: yellow})
+        room = {1: "SPRITE_DROWZEE", 13: "SPRITE_PIKACHU"}
+        slots, ids = self.lookup("PROCEDURAL_FACILITY", room, "PIKACHU", ("DROWZEE", 0))
+        self.assertEqual((slots, ids[1]), ({1: yellow | light, 13: yellow | light}, 0))
+        self.assertEqual(self.lookup("PROCEDURAL_FOREST", {1: "SPRITE_MEOWTH"}, boss=("MEOWTH", 0))[0],
+                         {1: yellow | body})
+
     def test_regional_boss(self):
         for form, name in ((0, "GRAY"), (1, "PURPLE")):  # Marowak, Alolan Marowak
             slots, _ = self.lookup("PROCEDURAL_FOREST", {1: "SPRITE_MONSTER"}, boss=("MAROWAK", form))
@@ -309,7 +323,10 @@ class ColorTableTest(unittest.TestCase):
         for map_name, slots in FIXED.items():
             with self.subTest(map=map_name):
                 pictures = {slot: sprite for slot, (_, sprite) in slots.items()}
-                want = {slot: self.pal(colors.SPECIES_COLOR[mon]) for slot, (mon, _) in slots.items()}
+                light = {slot: 1 << 7 if colors.SPRITES[sprite] in colors.LIGHT_SHEETS else 0
+                         for slot, (_, sprite) in slots.items()}
+                want = {slot: self.pal(colors.SPECIES_COLOR[mon]) | light[slot]
+                        for slot, (mon, _) in slots.items()}
                 self.assertEqual(self.lookup(map_name, pictures)[0], want)
 
 

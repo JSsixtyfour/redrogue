@@ -500,6 +500,60 @@ class YellowFollowerRuntimeTest(unittest.TestCase):
                 self.harness.close()
                 self.harness = RedRogueHarness(ROOT, ARTIFACTS)
 
+    def test_bridge_rooms_update_sprites_once_per_pass(self) -> None:
+        """A bridge room script that calls ShowObject or HideObject on every pass
+        runs a second UpdateSprites, so the follower finishes each step in half
+        the passes and never reaches walk frame 3, the mirrored one. Mr. Fuji's
+        house and Oak's Lab both did."""
+        maps = parse_map_constants(ROOT / "constants" / "map_constants.asm")
+        toggles = parse_rgbds_constants(ROOT / "constants" / "toggle_constants.asm")
+        # map, toggle, hidden once the room is set up
+        rooms = (
+            ("MR_FUJIS_HOUSE", "TOGGLE_MR_FUJIS_HOUSE_MR_FUJI", False),
+            ("OAKS_LAB", "TOGGLE_OAKS_LAB_RIVAL", True),
+            ("VIRIDIAN_SCHOOL_HOUSE", None, None),  # control
+        )
+        for map_name, toggle, hidden in rooms:
+            with self.subTest(map=map_name):
+                self.harness.close()
+                self.harness = RedRogueHarness(ROOT, ARTIFACTS)
+                h = self.harness
+                h.boot_to_lobby(battle_count=1)
+                if toggle is not None:
+                    # Start from the wrong state: the room has to set it itself.
+                    index = toggles[toggle]
+                    flags = h.read8("wToggleableObjectFlags", index // 8)
+                    mask = 1 << (index % 8)
+                    h.write8(
+                        "wToggleableObjectFlags",
+                        flags & ~mask if hidden else flags | mask,
+                        index // 8,
+                    )
+                h.enter_stage_door1(maps[map_name], description=map_name)
+                if toggle is not None:
+                    self.assertEqual(
+                        bool(h.read8("wToggleableObjectFlags", index // 8) & mask),
+                        hidden,
+                    )
+
+                walk_frames = set()
+
+                def record() -> None:
+                    if h.read8("wSprite15StateData1MovementStatus") in (3, 5):
+                        walk_frames.add(h.read8("wSprite15StateData1AnimFrameCounter"))
+
+                passes = h.hook_flag("RunMapScript", record)
+                updates = h.hook_flag("_UpdateSprites")
+                h.tick(120)
+                self.assertGreater(passes["count"], 30)
+                self.assertLessEqual(abs(updates["count"] - passes["count"]), 1)
+                for direction in ("up", "down", "up", "down"):
+                    h.pyboy.button_press(direction)
+                    h.tick(70)
+                    h.pyboy.button_release(direction)
+                    h.tick(20)
+                self.assertIn(3, walk_frames, "the mirrored walk frame never showed")
+
     def test_dorm_spawns_and_follows_after_two_accepted_steps(self) -> None:
         maps = parse_map_constants(ROOT / "constants" / "map_constants.asm")
         sprites = parse_rgbds_constants(ROOT / "constants" / "sprite_constants.asm")

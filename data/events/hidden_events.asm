@@ -663,9 +663,13 @@ DEF ANY_FACING EQU $d0
 	; The Dorm TV (engine/events/dorm_tv.asm). Every cell a TV or its console
 	; can occupy, whichever furniture is placed; DormTVHiddenEvent checks the
 	; saved furniture and does nothing when no TV is on the checked cell.
+	; The last two are the front of the LONG DESK, whose dolls stand on its back
+	; step (engine/events/dorm_dolls.asm). The argument is the doll's object slot.
 	hidden_events_for SILPH_CO_DORM
 	hidden_event  5,  1, DormTVHiddenEvent, DORM_TV_ON_WALL
 	hidden_event  5,  2, DormTVHiddenEvent, DORM_TV_WALL_GAME
 	hidden_event  3,  4, DormTVHiddenEvent, DORM_TV_ON_TABLE
 	hidden_event  3,  5, DormTVHiddenEvent, DORM_TV_ON_TABLE
+	hidden_event  1,  1, DormDeskDollHiddenEvent, 7
+	hidden_event  2,  1, DormDeskDollHiddenEvent, 8
 	db -1 ; end

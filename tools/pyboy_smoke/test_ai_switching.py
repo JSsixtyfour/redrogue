@@ -912,6 +912,91 @@ class AIShouldSwitchTest(unittest.TestCase):
         )
         return switched, self.harness.read8("wBuffer", offset=19), hit["found"]["count"]
 
+    # --- The player is locked into an attack: that attack is the only threat ---------
+    # AI study 3 (2026-12-24): Lt. Surge's Magnemite stayed in against Geodude's Dig with
+    # Fearow in reserve, because Rock Throw made Fearow look no safer.
+    CHARGING, THRASHING, HIDDEN = 1 << 4, 1 << 1, 1 << 6
+
+    def lock_player(self, h, move: str | int, status1: int = 0, status2: int = 0) -> None:
+        h.write8("wPlayerBattleStatus1", status1)
+        h.write8("wPlayerBattleStatus2", status2)
+        h.write8("wPlayerSelectedMove", self.moves[move] if isinstance(move, str) else move)
+
+    def underground(self, ai_tier: int, locked: bool = True, board: str = "surge",
+                    reserves: list[str] | None = None) -> tuple[bool, int]:
+        """The study's boards: every enemy at full HP, Dig and Rock Throw both seen."""
+        def at(level, species, moves):
+            return self.mon(species, moves) | {"level": level}
+
+        player_level, active, bench = {
+            "surge": (23, at(20, "MAGNEMITE", ["SONICBOOM", "THUNDERSHOCK", "TACKLE", "SUPERSONIC"]),
+                      [at(23, "FEAROW", ["MIRROR_MOVE", "REST", "SWIFT", "FURY_ATTACK"]),
+                       at(26, "RAICHU", ["THUNDERSHOCK", "TAIL_WHIP", "GROWL", "SLAM"])]),
+            "rocker": (22, at(21, "PIKACHU", ["SLAM", "THUNDERSHOCK", "TAIL_WHIP", "GROWL"]),
+                       [at(18, "PIDGEOTTO", ["GUST", "WING_ATTACK", "DOUBLE_TEAM", "SAND_ATTACK"]),
+                        at(18, "DROWZEE", ["CONFUSION", "POUND", "DISABLE", "HYPNOSIS"])]),
+        }[board]
+        if reserves is not None:
+            bench = [at(20, name, ["TACKLE"]) for name in reserves]
+
+        def post_boot(h):
+            if locked:
+                self.lock_player(h, "DIG", self.CHARGING | self.HIDDEN)
+
+        switched = self.call_should_switch(
+            at(player_level, "GEODUDE", ["DIG", "DEFENSE_CURL", "ROCK_THROW", "STRENGTH"]),
+            [active, *bench], ai_tier=ai_tier, reveal=[0, 2, 3], post_boot=post_boot)
+        return switched, self.harness.read8("wBuffer", offset=19)  # AI_BUF_BESTPARTYSLOT
+
+    def test_dig_in_progress_sends_in_fearow_t3(self) -> None:
+        self.assertEqual(self.underground(3), (True, 1))
+
+    def test_dig_in_progress_sends_in_fearow_t2(self) -> None:
+        self.assertEqual(self.underground(2), (True, 1))
+
+    def test_dig_in_progress_sends_in_pidgeotto(self) -> None:
+        self.assertEqual(self.underground(3, board="rocker"), (True, 1))
+
+    def test_dig_not_yet_started_keeps_magnemite_in(self) -> None:
+        self.assertFalse(self.underground(3, locked=False)[0])
+
+    def test_dig_in_progress_with_no_safe_reserve_stays(self) -> None:
+        self.assertFalse(self.underground(3, reserves=["VOLTORB"])[0])
+
+    def test_locked_attack_is_the_only_threat_type(self) -> None:
+        assert self.harness is not None
+        self.harness.inject_fight2_spec(
+            [self.mon("GEODUDE", ["ROCK_THROW", "SURF"])], [self.mon("PIKACHU")],
+            trainer_class=self.trainers["COOLTRAINER_M"], ai_tier=3)
+        self.harness.boot_fight2(seed=1)
+        self.harness.reveal_player_moves(0, [0, 1], clear=True)
+        types = parse_rgbds_constants(REPO_ROOT / "constants" / "type_constants.asm")
+        both = {types["ROCK"], types["WATER"]}
+        rage = 1 << 6
+        cases = [
+            ("DIG", self.CHARGING | self.HIDDEN, 0, {types["GROUND"]}),
+            ("FLY", self.CHARGING | self.HIDDEN, 0, {types["FLYING"]}),
+            ("SOLARBEAM", self.CHARGING, 0, {types["GRASS"]}),
+            ("RAZOR_WIND", self.CHARGING, 0, {types["NORMAL"]}),
+            ("SKULL_BASH", self.CHARGING, 0, {types["NORMAL"]}),
+            ("SKY_ATTACK", self.CHARGING, 0, {types["FLYING"]}),
+            ("THRASH", self.THRASHING, 0, {types["NORMAL"]}),
+            ("PETAL_DANCE", self.THRASHING, 0, {types["GRASS"]}),
+            ("RAGE", 0, rage, {types["NORMAL"]}),
+            ("DIG", 0, 0, both),  # picked, not locked in: never read
+            ("BIDE", 1 << 0, 0, both),
+            ("WRAP", 1 << 5, 0, both),
+            (0xFF, self.CHARGING, 0, both),  # no valid move: fall back to the full list
+            (0, self.CHARGING, 0, both),
+        ]
+        for move, status1, status2, want in cases:
+            with self.subTest(move=move, status1=status1):
+                self.lock_player(self.harness, move, status1, status2)
+                got = self.harness.call_routine(
+                    "AIBuildPlayerThreatTypes", capture=lambda h: h.read_bytes("wBuffer", 30))
+                start = self.ai["AI_BUF_THREATTYPES"]
+                self.assertEqual({t for t in got[start:start + 4] if t != 0xFF}, want)
+
     def test_t3_switches_into_a_free_switch_in(self) -> None:
         self.assertEqual(self.free_in_decision(3), (True, 1, 1))
 

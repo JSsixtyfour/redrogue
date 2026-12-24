@@ -4,7 +4,7 @@
   "engine/battle/trainer_ai.asm": "8739bb0fc1555084",
   "constants/ai_constants.asm": "517f8fc58a78ad68",
   "engine/battle/init_battle_variables.asm": "331ff0371b0458b7",
-  "engine/battle/ai/ai_accessors.asm": "aac1c7369d3f398c",
+  "engine/battle/ai/ai_accessors.asm": "823dd5388fe07a08",
   "engine/battle/ai/ai_boom_species.asm": "2e13a17a5dd24037",
   "engine/battle/ai/ai_core.asm": "45ad34de63ae881b",
   "engine/battle/ai/ai_crit.asm": "2d676657d4df977b",
@@ -26,7 +26,7 @@
   "engine/battle/ai/ai_smart.asm": "4330881b9c523b67",
   "engine/battle/ai/ai_stalemate.asm": "d5b96b7b090c1d44",
   "engine/battle/ai/ai_switching.asm": "6bd9a01f30128705",
-  "engine/battle/ai/ai_threat.asm": "ebca03b09bd1e040",
+  "engine/battle/ai/ai_threat.asm": "0c3febfe9614c8cd",
   "engine/battle/ai/ai_turn_plan.asm": "9e31f44ea0a88317"
  }
 }

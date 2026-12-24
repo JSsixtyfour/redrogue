@@ -59,12 +59,43 @@ AIGetTargetStatus::
 	ld a, [wBattleMonStatus]
 	ret
 
+; The move the player can attack with THIS turn, for the KO scan and the switch and
+; send-out ranking. While the player is locked into an attack (the second turn of
+; Dig, Fly, Solar Beam and the other charge moves, Thrash, Petal Dance, Rage), that
+; attack is the only threat: slot 0 returns it and the others are empty. Otherwise
+; the same as AIGetPlayerMoveN. Not a peek at the player's choice: the lock was shown
+; on screen last turn. Burn and screen choices look past this turn and keep the full
+; list. Bide (no power of its own) and trapping moves (a switch ends them) are left out.
+; Same input, output and clobbers as AIGetPlayerMoveN.
+AIGetPlayerThreatMoveN::
+	ld c, a
+	ld a, [wPlayerBattleStatus1]
+	and (1 << THRASHING_ABOUT) | (1 << CHARGING_UP)
+	jr nz, .locked
+	ld a, [wPlayerBattleStatus2]
+	bit USING_RAGE, a
+	jr z, .free
+.locked
+	ld a, [wPlayerSelectedMove] ; still the locked move: no menu opened since
+	dec a
+	cp NUM_ATTACKS
+	jr nc, .free ; 0 or CANNOT_MOVE
+	inc a
+	inc c
+	dec c
+	ret z
+	xor a
+	ret
+.free
+	ld a, c
+	; fallthrough
+
 ; INPUT:  a = move slot 0-3
 ; OUTPUT: a = the move id the AI believes is in that slot, 0 if none/unknown.
 ; Clobbers bc, de, hl. No farcall: the whole decision is in this bank.
 ;
 ; Consumers: the damage-threat scans (_AIScanPlayerMovesForKO in ai_threat.asm,
-; AIPlayerBestHitByCategory in ai_screen.asm, and the predicates that estimate the
+; through AIGetPlayerThreatMoveN; AIPlayerBestHitByCategory in ai_screen.asm, and the predicates that estimate the
 ; player's best hit in ai_predicates.asm). That matters for the guesses below: a
 ; guessed move can only ever feed a damage estimate, never Disable/Mirror Move
 ; style logic that needs the player's REAL move.
@@ -355,7 +386,8 @@ DEF AI_GUESS_CRIT_TAKEN EQU $fe ; walk marker: an earlier slot already took the 
 ; Fills wBuffer + AI_BUF_THREATTYPES (one byte per move slot, $ff = none) with
 ; the types of the player's DAMAGING moves as the AI believes them - revealed,
 ; type-guessed, or the full moveset for an omniscient class, all through
-; AIGetPlayerMoveN. Power 0/1 moves are left out: status moves, and fixed-damage
+; AIGetPlayerThreatMoveN (only the locked move while the player is locked into one).
+; Power 0/1 moves are left out: status moves, and fixed-damage
 ; moves whose type does not scale their damage. Falls back to the player's first
 ; type when nothing damaging is believed, so a ranking always has an attacker.
 ; Farcall target for the send-out/switch ranking in bank $2C (no register
@@ -373,7 +405,7 @@ AIBuildPlayerThreatTypes::
 .nextSlot
 	push bc
 	ld a, c
-	call AIGetPlayerMoveN ; a = believed move id, 0 = none
+	call AIGetPlayerThreatMoveN ; a = believed move id, 0 = none
 	pop bc
 	and a
 	jr z, .advance

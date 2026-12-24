@@ -300,11 +300,13 @@ FollowerResolveActiveSpecies:
 ; OUTPUT: E = SPRITE_* picture ID and carry set, or E = 0 and carry clear.
 FollowerResolveLeadPicture:
 	call FollowerResolveActiveSpecies
-	push de
-	ld d, h
-	ld e, l
-	farcall SetFollowerColor
+	push hl
+	call .sheet
+	ld a, e
+	ld [wMonColorScratch], a
 	pop de
+	farjp SetFollowerColor ; the color depends on the sheet; returns e and carry
+.sheet
 	ld a, e
 	and a
 	ret z ; no lead, carry clear

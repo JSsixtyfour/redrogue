@@ -344,6 +344,10 @@ one leaves right away if your second attack would knock it out and it cannot win
 waiting. A Pokémon that is faster and can knock you out with Dig or Fly stays in to do it, unless you have shown a
 Swift that would knock it out, or it expects to be knocked out and either Pokémon has No Guard. Both can hit it while it hides.
 
+While your Pokémon is locked into an attack (the second turn of Dig, Fly, Solar Beam and other charging moves, Thrash,
+Petal Dance or Rage), tiers 2 and 3 count that attack as the only one you can use, both for "could you knock it out?" and
+for choosing who comes in. So a trainer can answer Dig with a Flying type, even one your other moves would beat.
+
 At tier 3 a Pokémon whose type is weak to yours also leaves three times out of four when a better one is
 waiting, unless it has a super effective attack or has raised a stat. Status moves, Counter, one-hit KO moves (such as
 Fissure) and moves that always do a set amount of damage (such as Seismic Toss) do not count as super effective
@@ -626,6 +630,7 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-24 | - | **Tier 2 and 3 trainers answer the move you are locked into.** During the second turn of Dig, Fly, Solar Beam and other charging moves, and during Thrash, Petal Dance and Rage, they used to weigh every move they thought you had. Lt. Surge kept a healthy Magnemite in against Geodude's Dig with Fearow, which Dig cannot hit, waiting, because Geodude's Rock Throw would have hurt Fearow. Now only the locked move counts. Trainers of every tier also use it when they choose who comes in after a faint. Bide and Wrap-type moves are not included. |
 | 2026-12-24 | - | **Battle music: a theme for the last trainer before a milestone.** The last trainer on each route (Victory Road included) and the last gym trainer before the leader now play a gym theme from Pokémon Diamond, Pearl and Platinum, in Kanto and Johto gyms alike. The rare PokéManiac in wild areas plays it too. They used to play the ordinary trainer theme for that point in the run. Rocket Grunts keep their own theme, and so does any team with a Mewtwo or Ho-Oh. The last Trading Card Game duel theme, unused since 2026-12-03, was removed. |
 | 2026-12-24 | [`26153834`](https://github.com/JSsixtyfour/redrogue/commit/26153834) | **Tier 1 trainers no longer favor status moves just because all their attacks are resisted.** A Pokémon with two or more types of attack, all of them resisted, used to pick a status move such as Growl every turn while one still worked. It now attacks about as often. A resisted Fly or Dig is no longer avoided when there is nothing better. In 1,625 test fights this made no measurable difference to how strong tier 1 is. |
 | 2026-12-24 | [`85c8bf09`](https://github.com/JSsixtyfour/redrogue/commit/85c8bf09) | **Being locked into a move no longer skips run effects.** After the first turn, Thrash, Petal Dance, Wrap, Bind, Clamp and Fire Spin were treated as if you had not attacked, and so was the turn Bide lets go. Those turns now pay the recoil challenge (1/4 of the damage) and Life Orb (1/10 max HP). Later turns of all but Bide also pay the same-move penalty (1/8 max HP), and Repeat! now gives its +15% to the later turns of Thrash and Petal Dance. |

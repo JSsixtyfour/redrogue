@@ -652,7 +652,7 @@ _AIScanPlayerMovesForKO:
 	ld a, [wBuffer + AI_BUF_SCANSLOT]
 	cp NUM_MOVES
 	jr nc, .noKO
-	call AIGetPlayerMoveN ; plain same-bank call: this accessor takes its
+	call AIGetPlayerThreatMoveN ; plain same-bank call: this accessor takes its
 	                      ; argument in a, which could not survive a farcall
 	and a
 	jr z, .emptySlot ; unrevealed (Phase 7 fair play) or a real gap - either

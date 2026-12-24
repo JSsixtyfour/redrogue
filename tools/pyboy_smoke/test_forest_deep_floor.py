@@ -579,9 +579,15 @@ class ForestDeepFloorTest(unittest.TestCase):
         beaten = h.read8("wWildGenericBeaten")
 
         self.assertEqual(self.toggle_bit("TOGGLE_WILD_AREA_POKEBALL_1"), 0, "floor 2's ball starts taken")
+        # Debug 2's bag starts with 99 RARE CANDY, FULL RESTORE and FULL HEAL, and
+        # the game refuses a ball whose stack is full. The ball's item is a random
+        # roll that moves with the build (2026-12-24: a FULL HEAL failed only clean
+        # builds), so leave every stack room for one more.
+        bag_size = h.address("wItemCountsEnd") - h.address("wRecoveryItemCounts")
+        for slot, count in enumerate(h.read_bytes("wRecoveryItemCounts", bag_size)):
+            h.write8("wRecoveryItemCounts", min(count, 98), offset=slot)
         self.take_ball(h, 2)
         self.assertEqual(self.toggle_bit("TOGGLE_WILD_AREA_POKEBALL_1"), 1, "the ball was not taken")
-        bag_size = h.address("wItemCountsEnd") - h.address("wRecoveryItemCounts")
         bag = h.read_bytes("wRecoveryItemCounts", bag_size)
         here = [h.read8("wYCoord"), h.read8("wXCoord")]
 

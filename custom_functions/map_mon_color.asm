@@ -165,7 +165,15 @@ SetMapMonColors::
 	pop af
 	ld [wPokedexNum], a
 	pop bc
-; The first palette that is free or already this color.
+	ld a, c
+	swap a
+	ld l, a
+	ld h, HIGH(wSpriteStateData1)
+	ld a, [hl] ; its sheet again
+	push bc
+	call AddSheetShading
+	pop bc
+; The first palette that is free or already this color and shading.
 	ld hl, wMapMonColors
 	ld b, MAP_MON_OBJ_PAL
 .palette

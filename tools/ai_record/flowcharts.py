@@ -353,7 +353,7 @@ def c5():
         row("4. Is it below 1/4 HP, or would the reserve lose half its HP or more?", "Stays and falls: the next one then comes in without taking a hit", cite=["AISacrificeBeatsSwitch"]),
         end(go, "act")])
     return page(f"5. Switch or stay {chips([2, 3])}", "Asked top to bottom until something decides. A switch takes your hit on the way in, so most answers are \"stay\".",
-        f'<div class="cols">{a}{b}</div>' + note("\"Could KO\" uses the moves it believes you have (chart 9) at full damage. \"Better\" means a lower matchup score than its own (chart 6). Every \"wants to switch\" still has to pass the last check in chart 6."),
+        f'<div class="cols">{a}{b}</div>' + note("\"Could KO\" uses the moves it believes you have (chart 9) at full damage, or only the locked move while you are locked into one. \"Better\" means a lower matchup score than its own (chart 6). Every \"wants to switch\" still has to pass the last check in chart 6."),
         key={"act": "wants to switch", "stay": "stays, or go to B", "dice": "random roll", "good": "takes the KO"})
 
 
@@ -371,7 +371,7 @@ def c6():
         row("After a KO, tier 0 or 1?", "The lowest matchup score", tiers=[0, 1], cite=["AIRankSendOutCandidates"], kind="act"),
         end("After a KO, tier 2 or 3: the best group (right), then matchup score, then damage", "act", cite=["AIRankPostKOSendOut"])])
     score = table("Matchup score (lower is better)", ["What", "Adds"], [
-        ["Your worst believed attack type on it", "0 immune, 5, 10 resisted, 20 neutral, 40, 80 super effective"],
+        ["Your worst believed attack type on it<br>(only the locked move while you are locked into one)", "0 immune, 5, 10 resisted, 20 neutral, 40, 80 super effective"],
         ["Its HP", "below 1/4: 15, below half: 5"],
         ["Its status", "frozen 40; asleep, paralyzed or burned 25; poisoned 10"],
         ["No attack with PP left", "ranked last"]], widths=["290px", "420px"]) + src("AIScoreSendOutMon")
@@ -446,6 +446,7 @@ def c9():
         + table("Which TMs it considers", ["Your badges", "TM classes"], [
             [f"0 to {K['AI_GUESS_ULTRA_BADGES'] - 1}", "Poke Ball and Great Ball TMs"], [f"{K['AI_GUESS_ULTRA_BADGES']}", "also Ultra Ball TMs"], [f"{K['AI_GUESS_MASTER_BADGES']} or more", "also Master Ball TMs"]],
             "It never looks at the TMs you own.", ["160px", "330px"])
+        + note("Locked into an attack (second turn of Dig, Fly or another charging move, Thrash, Petal Dance, Rage)? Then that attack is your only threat for \"could you KO it?\", switching and send-outs. Burn and screen choices still use all four slots." + src("AIGetPlayerThreatMoveN"))
         + note("Guesses only feed damage questions such as \"could you KO it?\". They are never used to counter or copy a specific move."),
         key={"act": "knows", "dice": "assumes", "stay": "nothing there"})
 

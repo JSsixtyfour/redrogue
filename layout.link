@@ -692,6 +692,7 @@ ROMX $44
 	; the section. No other bank had room for it without moving "Hidden Events 2".
 	; Cuttable if space is needed: engine/events/dorm_tv.asm lists what to remove.
 	"Dorm TV"
+	"Dorm Dolls"
 WRAM0
 	"Audio RAM"
 	; Read by the CGB palette builders while WRAM bank 2 is selected, so it must

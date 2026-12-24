@@ -641,6 +641,12 @@ SECTION "Dorm TV", ROMX
 INCLUDE "engine/events/dorm_tv.asm"
 
 
+; Reached only by far calls and jumps and the dba in the hidden event table.
+SECTION "Dorm Dolls", ROMX
+
+INCLUDE "engine/events/dorm_dolls.asm"
+
+
 ; Split from "Hidden Events 2" for the same reason (2026-11-12, FOLLOWUPS #61's
 ; AI growth in $0E). Keep this file whole: CardKeySuccessText and CardKeyFailText
 ; are text predefs (raw dw) printed by PrintCardKeyText, which bookshelves.asm

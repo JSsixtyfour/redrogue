@@ -276,8 +276,7 @@ RoomPC::
 	; player scrolled the map, and why opening any text box appeared to fix it
 	; (the window comes back up showing the correct wTileMap).
 	farcall RedrawMapView
-	call UpdateSprites
-	ret
+	rfarjp DormSettleDolls       ; places the dolls on the new furniture, then UpdateSprites
 
 .KeyItemsString:
 	db "KEY ITEMS@"

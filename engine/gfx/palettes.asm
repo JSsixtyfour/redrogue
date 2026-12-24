@@ -275,7 +275,8 @@ GetMonColor::
 	ret
 
 ; de = 0-3 for OBJ palettes 4-7. Z = an ordinary palette, else de = the battle
-; palette it holds. Safe with WRAM bank 2. Clobbers af, hl.
+; palette it holds and hl = its wOwnObjPals byte. Safe with WRAM bank 2.
+; Clobbers af, hl.
 OwnObjPalette:
 	ld a, [wFollowerColorLive]
 	and a
@@ -283,7 +284,7 @@ OwnObjPalette:
 	ld hl, wOwnObjPals
 	add hl, de
 	ld a, [hl]
-	and a
+	and OWN_PAL_ID_MASK
 	ret z
 	call GetGBCBasePalAddress ; returns Z
 	or 1
@@ -297,8 +298,10 @@ WriteOwnObjPals:
 	push de
 	call OwnObjPalette
 	jr z, .next
-	ld a, CONVERT_OBP0
-	call DMGPalToGBCPal
+	ld b, [hl]
+	ldh a, [rOBP0]
+	call OwnObjPattern
+	call ConvertDMGPal
 	pop de
 	push de
 	ld a, e
@@ -310,6 +313,21 @@ WriteOwnObjPals:
 	ld a, e
 	cp NUM_OWN_OBJ_PALS
 	jr c, .loop
+	ret
+
+; a = the OBP0 pattern, b = a wOwnObjPals byte. Returns a = the pattern that sheet
+; is drawn with. Only the normal pattern changes, so every fade step stays the
+; player's.
+OwnObjPattern:
+	cp %11010000 ; 3100
+	ret nz
+	bit BIT_OWN_PAL_LIGHT, b
+	ld a, %11100100 ; 3210
+	ret nz
+	bit BIT_OWN_PAL_BODY, b
+	ld a, %11100000 ; 3200
+	ret nz
+	ld a, %11010000 ; 3100
 	ret
 
 SetPal_Slots:
@@ -1078,7 +1096,9 @@ InitCGBPalettes:
 	ld a, [rOBP1]
 	ld [wLastOBP1], a
 .convert
-;"A" now holds the palette data
+	; fallthrough
+; a = palette data (a DMG palette register's value), de = as above.
+ConvertDMGPal:
 
 DEF NUM_COLORS = 4
 ;"A" now holds the palette data
@@ -1087,18 +1107,11 @@ DEF color_index = 0
 		ld b, a	;"B" now holds the palette data
 		and %11	;"A" now has just the value for the shade of palette color 0
 		call .GetColorAddress
-		push de
-		;get the palett color value in de
+		;copy the color that HL points to into wGBCPal offset by the loop
 		ld a, [hli]
-		ld e, a
-		ld a, [hl]
-		ld d, a
-		;now load the value that HL points to into wGBCPal offset by the loop
-		ld a, e
 		ld [wGBCPal + color_index * 2], a
-		ld a, d
+		ld a, [hl]
 		ld [wGBCPal + color_index * 2 + 1], a
-		pop de
 
 		IF color_index < (NUM_COLORS + -1)
 			ld a, b	;restore the palette data back into "A"
@@ -1818,11 +1831,14 @@ BufferAllPokeyellowColorsGBC:
 	ld d, 0
 	call OwnObjPalette
 	jr z, .notFollower
+	ld b, [hl]
 	ld h, d
 	ld l, e
 	pop de
 	dec de ; from the rOBP1 pattern to the rOBP0 one
-	jr .gotRow
+	ld a, [de]
+	call OwnObjPattern
+	jr .gotPattern
 .notFollower
 	ld a, c
 	and %00001100
@@ -1845,8 +1861,8 @@ BufferAllPokeyellowColorsGBC:
 	ld l, e
 
 	pop de ;get the pal pattern back
-.gotRow
 	ld a, [de]
+.gotPattern
 	;now put the pattern in E and make D zero
 	ld d, 0
 	ld e, a

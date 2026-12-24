@@ -1356,7 +1356,16 @@ IsSpriteInFrontOfPlayer2::
 	and $f0
 	inc a
 	ld l, a ; hl = x#SPRITESTATEDATA1_MOVEMENTSTATUS
+	; The Dorm's sprites are dolls, which always face down; only the follower turns.
+	ldh a, [hCurMap]
+	cp SILPH_CO_DORM
+	jr nz, .facePlayer
+	ld a, e
+	cp NUM_SPRITESTATEDATA_STRUCTS - 1
+	jr nz, .doll
+.facePlayer
 	set BIT_FACE_PLAYER, [hl]
+.doll
 	ld a, e
 	ldh [hTextID], a
 	ret

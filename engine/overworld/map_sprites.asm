@@ -207,11 +207,10 @@ LoadMapSpriteTilePatterns:
 	swap c ; 12 tiles
 	call CopyVideoData
 .skipFirstLoad
+	rfarcall SpriteNeedsWalkFrames ; before the pops: it takes hl
 	pop de
 	pop hl
-	ldh a, [hVRAMSlot]
-	cp 11 ; is it a 4-tile sprite?
-	jr nc, .skipSecondLoad ; if so, there is no second block
+	jr nc, .skipSecondLoad ; 4-tile sprite (no second block) or Dorm doll
 	push de
 	call ReadSpriteSheetData
 	push af

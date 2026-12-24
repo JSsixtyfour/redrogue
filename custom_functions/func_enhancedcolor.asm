@@ -1669,7 +1669,8 @@ BufferAllEnhancedColorsGBC:
 	add l
 	ld l, a
 	ld a, [hl]
-	and a
+	ld b, a ; its shading bits
+	and OWN_PAL_ID_MASK
 	jr z, .notFollower
 	cp PAL_SNORLAX_FOLLOWER
 	jr nz, .monRow
@@ -1679,13 +1680,15 @@ BufferAllEnhancedColorsGBC:
 	add a
 	add a
 	add a
-	pop de
-	dec de ; from the rOBP1 pattern to the rOBP0 one
-	push de
 	ld d, 0
 	ld e, a
 	ld hl, EnhMonPalettes
-	jr .gotSet
+	add hl, de
+	pop de
+	dec de ; from the rOBP1 pattern to the rOBP0 one
+	ld a, [de]
+	call EnhOwnObjPattern
+	jr .gotPattern
 .notFollower
 
 	; OBJ palettes 1-3 (colour indices 36-47) are the rarity Poke Ball rows,
@@ -1729,6 +1732,7 @@ BufferAllEnhancedColorsGBC:
 	add hl, de
 	pop de ;get the pal pattern back
 	ld a, [de]
+.gotPattern
 	;now put the pattern in E and make D zero
 	ld d, 0
 	ld e, a
@@ -1788,6 +1792,21 @@ BufferAllEnhancedColorsGBC:
 	ret
 
 	
+
+; a = the OBP0 pattern, b = a wOwnObjPals byte. Returns a = the pattern that sheet
+; is drawn with. Only the normal pattern changes, so every fade step stays the
+; player's.
+EnhOwnObjPattern:
+	cp %11010000 ; 3100
+	ret nz
+	bit BIT_OWN_PAL_LIGHT, b
+	ld a, %11100100 ; 3210
+	ret nz
+	bit BIT_OWN_PAL_BODY, b
+	ld a, %11100000 ; 3200
+	ret nz
+	ld a, %11010000 ; 3100
+	ret
 
 ; NZ = some OBJ palette 4-6 holds a Pokemon's own color. Clobbers af, hl.
 EnhAnyOwnObjPal:

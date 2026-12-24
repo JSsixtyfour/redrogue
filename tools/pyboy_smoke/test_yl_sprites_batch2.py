@@ -99,6 +99,26 @@ class BatchTwoRuntimeTest(unittest.TestCase):
             f"not parked in a VBlank context: PC=${pc:04x} bank ${bank:02x} ({name})",
         )
 
+    def load_sprites(self) -> None:
+        """InitMapSprites as any room but the Dorm runs it. The Dorm is the one map
+        boot_debug1 reaches, but its dolls load no walking frames (test_dorm_dolls),
+        so SpriteNeedsWalkFrames is shown another map number at its Dorm check."""
+        h = self.harness
+        bank, start = h.symbols.get("SpriteNeedsWalkFrames")
+        dorm = self.maps["SILPH_CO_DORM"]
+        check = next((address for address in range(start, start + 20)
+                      if list(h.pyboy.memory[bank, address:address + 2]) == [0xFE, dorm]), None)
+        self.assertIsNotNone(check, "no `cp SILPH_CO_DORM` in SpriteNeedsWalkFrames")
+
+        def other_map(_context) -> None:
+            h.pyboy.register_file.A = 0
+
+        h.pyboy.hook_register(bank, check, other_map, None)
+        try:
+            h.call_routine("InitMapSprites")
+        finally:
+            h.pyboy.hook_deregister(bank, check)
+
     def test_each_shape_loads_both_halves_from_its_own_sheet(self) -> None:
         h = self.harness
         ids = sprite_ids()
@@ -107,7 +127,7 @@ class BatchTwoRuntimeTest(unittest.TestCase):
         for slot, name in enumerate(chosen, start=1):
             h.write8(f"wSprite0{slot}StateData1", ids[name])
         self.park()
-        h.call_routine("InitMapSprites")
+        self.load_sprites()
         memory = h.pyboy.memory
         vram = h.address("vNPCSprites")
         for slot, name in enumerate(chosen, start=1):
@@ -136,7 +156,7 @@ class BatchTwoRuntimeTest(unittest.TestCase):
             for slot in range(1, 5):
                 h.write8(f"wSprite0{slot}StateData1", ids[chosen[slot - 1]] if slot <= len(chosen) else 0)
             self.park()
-            h.call_routine("InitMapSprites")
+            self.load_sprites()
             memory = h.pyboy.memory
             vram = h.address("vNPCSprites")
             for slot, name in enumerate(chosen, start=1):
@@ -162,7 +182,7 @@ class BatchTwoRuntimeTest(unittest.TestCase):
         for slot, name in enumerate(chosen, start=1):
             h.write8(f"wSprite0{slot}StateData1", ids[name])
         self.park()
-        h.call_routine("InitMapSprites")
+        self.load_sprites()
         memory = h.pyboy.memory
         vram = h.address("vNPCSprites")
         for slot, name in enumerate(chosen, start=1):

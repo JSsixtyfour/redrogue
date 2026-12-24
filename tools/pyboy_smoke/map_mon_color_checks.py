@@ -23,6 +23,14 @@ WHITE, BLACK = (31, 31, 31), (3, 3, 3)
 SHOWN = {"MEW": (30, 17, 11), "BLUE": (16, 18, 31), "RED": (31, 17, 0), "CYAN": (16, 26, 31),
          "PURPLE": (25, 15, 31), "BROWN": (29, 18, 10), "GREEN": (17, 31, 11), "PINK": (31, 15, 18),
          "YELLOW": (31, 31, 0), "GRAY": (21, 14, 16)}
+# Each palette's darker color, and the sheets that use it (2026-12-24).
+DARKER = {"MEW": (11, 5, 14), "BLUE": (0, 1, 25), "RED": (31, 0, 0), "CYAN": (0, 17, 31),
+          "PURPLE": (19, 0, 22), "BROWN": (17, 9, 5), "GREEN": (1, 22, 6), "PINK": (31, 0, 6),
+          "YELLOW": (28, 14, 0), "GRAY": (10, 9, 12)}
+LIGHT_SHEETS = {SPRITES["SPRITE_" + n] for n in (
+    "PIKACHU", "RAICHU", "DIGLETT", "DUGTRIO", "JIGGLYPUFF", "DROWZEE", "SHUCKLE", "HITMONCHAN",
+    "LICKITUNG", "DRAGONITE", "ZAPDOS")}
+BODY_SHEETS = {SPRITES["SPRITE_" + n] for n in ("MEOWTH", "ELECTRODE", "MEWTWO", "PIDGEY")}
 SPECIES_COLOR = {m[2]: m[1] for m in re.finditer(
     r"PAL_(\w+?)MON\s*; (\w+)", (ROOT / "data/pokemon/palettes.asm").read_text())}
 SPECIES_COLOR["DELIBIRD"] = "RED"  # scenery only: a sheet with no species behind it
@@ -58,6 +66,12 @@ def picture(h, slot):
     return h.read8("wSpriteStateData1", slot * 16)
 
 
+def shown_row(sheet, name):
+    if sheet in LIGHT_SHEETS:
+        return [WHITE, SHOWN[name], DARKER[name], BLACK]
+    return [WHITE, WHITE, DARKER[name] if sheet in BODY_SHEETS else SHOWN[name], BLACK]
+
+
 def species_color(h, slot, source):
     if source == "boss":
         assert h.read8("wRoguePokemonForm1") == 0, "give a regional boss its own test"
@@ -86,13 +100,14 @@ def check_map(test, h, slots=None):
             without.append((slot, name))
             continue
         test.assertIn(cache[slot], (5, 6), f"slot {slot}")
-        test.assertEqual(palette(h, cache[slot]), [WHITE, WHITE, SHOWN[name], BLACK],
+        test.assertEqual(palette(h, cache[slot]), shown_row(picture(h, slot), name),
                          f"slot {slot} should be {name}")
         seen[slot] = name
+    rows = {tuple(shown_row(picture(h, slot), name)) for slot, name in seen.items()}
     for slot, name in without:
         test.assertEqual(slot, 5, f"slot {slot} ({name}) has no color")
-        test.assertEqual(len(set(seen.values())), 2, "a color was free")
-        test.assertNotIn(name, seen.values(), "it could have shared a color")
+        test.assertEqual(len(rows), 2, "a color was free")
+        test.assertNotIn(tuple(shown_row(picture(h, slot), name)), rows, "it could have shared a color")
     for slot in range(1, 15):
         if slot not in slots:
             test.assertNotIn(cache[slot], (4, 5, 6), f"slot {slot} is not a listed Pokemon")
