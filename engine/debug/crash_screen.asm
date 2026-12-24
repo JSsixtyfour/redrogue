@@ -1,24 +1,23 @@
-; Debug build only: what a stray jump shows instead of a frozen screen.
+; Every build: what a stray jump shows instead of a frozen screen.
 ;
-; The debug ROM pads every unused byte with $FF (`rst $38`), and `rst $00` is
-; `rst $38` too, so a jump into padding or to NULL arrives at $0038. In the debug
-; build that vector switches to this bank and jumps here (home/header.asm); in
-; Red/Blue it is still the old hang. Nothing returns from here.
+; Every ROM pads its unused bytes with $FF (`rst $38`; the Makefile's -p), and
+; `rst $00` is `rst $38` too, so a jump into padding or to NULL arrives at $0038.
+; That vector switches to this bank and jumps here (home/header.asm). Nothing
+; returns from here.
 ;
 ; The screen shows where the CPU was (`PC bank:address`, BGB's form), the stack
 ; (the return address plus the six words above it, i.e. the call chain), the
 ; registers and the map, so a tester's screenshot is a measurement. Developers
 ; turn the numbers into labels with tools/crash_lookup.py and that build's .sym.
+; Line 3 is the build date in the debug ROM and GAME RED in the release ROM,
+; which has no date: both ROMs of one commit share a build ID.
 ;
 ; Contract with the vector: interrupts are off, this bank is in rROMB, A is
 ; lost, F/BC/DE/HL/SP are as they were, and hLoadedROMBank still names the bank
 ; mapped at the crash. Pinned beside "Build ID" (layout.link), whose strings it
-; reads by plain label. The section stays (empty) in release because
-; layout.link names it.
+; reads by plain label.
 
 SECTION "Crash Screen", ROMX
-
-IF DEF(_DEBUG)
 
 DEF CRASH_STACK_WORDS EQU 7 ; the return address, then six callers
 
@@ -157,7 +156,11 @@ CrashScreen::
 
 .values
 	ld hl, vBGMap0 + 2 * TILEMAP_WIDTH + 0
+IF DEF(_DEBUG)
 	ld de, BuildDateText
+ELSE
+	ld de, CrashGameText
+ENDC
 	call CrashPlaceString.from_de
 	ld hl, vBGMap0 + 3 * TILEMAP_WIDTH + 3
 	ld de, BuildIdText
@@ -315,6 +318,11 @@ CrashPrintHex:
 	ld [hli], a
 	ret
 
+IF !DEF(_DEBUG)
+CrashGameText:
+	db "GAME RED@"
+ENDC
+
 CrashPalette:
 	; white, light grey, dark grey, black: the font draws in colour 3
 	dw $7fff, $56b5, $294a, $0000
@@ -342,5 +350,3 @@ CrashTexts:
 	crash_text 0, 16, "SCREENSHOT THIS AND"
 	crash_text 0, 17, "SEND IT TO THE DEVS"
 	dw 0
-
-ENDC

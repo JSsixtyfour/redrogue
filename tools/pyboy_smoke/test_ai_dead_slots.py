@@ -84,13 +84,26 @@ class DeadSlotTest(unittest.TestCase):
                 ("PSYCHIC_M", "FIGHTING", True), ("REST", "FIGHTING", False),
                 ("SUBMISSION", "NORMAL", True), ("SEISMIC_TOSS", "NORMAL", False),
                 ("COUNTER", "NORMAL", False),
-                ("LICK", "GHOST", True), ("NIGHT_SHADE", "GHOST", False)):
+                ("LICK", "GHOST", True), ("NIGHT_SHADE", "GHOST", False),
+                ("DIG", "ROCK", True), ("FISSURE", "ROCK", False)):
             with self.subTest(move=move, player_type=player_type):
                 self.prepare(FULL)
                 for slot, name in enumerate((move, "GROWL", "TACKLE", "SPLASH")):
                     self.h.write8("wEnemyMonMoves", self.moves[name], offset=slot)
                 for label in ("wBattleMonType1", "wBattleMonType2"):
                     self.h.write8(label, types[player_type])
+                self.assertEqual(self.carry("AIHasSuperEffectiveMove"), vetoes)
+
+    def test_dream_eater_vetoes_the_switch_only_against_a_sleeper(self) -> None:
+        types = parse_rgbds_constants(ROOT / "constants/type_constants.asm")
+        for status, vetoes in ((0, False), (1 << 6, False), (2, True)):
+            with self.subTest(status=status):
+                self.prepare(FULL)
+                for slot, name in enumerate(("DREAM_EATER", "GROWL", "TACKLE", "SPLASH")):
+                    self.h.write8("wEnemyMonMoves", self.moves[name], offset=slot)
+                for label in ("wBattleMonType1", "wBattleMonType2"):
+                    self.h.write8(label, types["FIGHTING"])
+                self.h.write8("wBattleMonStatus", status)
                 self.assertEqual(self.carry("AIHasSuperEffectiveMove"), vetoes)
 
     # --- AIClassifyMoveset / AIPlanClassMoveLandsFar ------------------------

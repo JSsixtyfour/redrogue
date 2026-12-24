@@ -340,14 +340,14 @@ def c5():
         row("Held in your Wrap and slower?", "Stays if it has a sure KO. Otherwise wants to switch", kind="act", cite=["AIShouldSwitch.trappedAndSlower"]),
         row("Toxic has built up (2 turns, 1 if also seeded), or its accuracy was lowered, and it has no sure KO?", "Wants to switch if a reserve survives the hit and can hit back. If not, carries on below", kind="act", cite=["AIPushOutTerms"]),
         row("Can none of its usable moves deal damage?<br>(not while you take poison, burn or seed damage, or if it picked a status move that will land)", "Wants to switch if a reserve survives the hit and can hit back. If not, carries on below", kind="act", cite=["AIActiveCanDoNothing"]),
-        row("Does it have a super effective attack?<br>(status moves, fixed damage and Counter do not count)", "Stays", cite=["AIHasSuperEffectiveMove"]),
+        row("Does it have a super effective attack?<br>(status moves, fixed damage, Counter and one-hit KO moves do not count; Dream Eater only while you sleep)", "Stays", cite=["AIHasSuperEffectiveMove"]),
         row("Has it raised any of its stats?", "Stays, to keep the boost", cite=["AIShouldSwitch.statLoop"]),
         row("Tier 2?", "Stays", tiers=[2]),
         row("Is a reserve immune to everything you are believed to have, and left with over half its HP?", go, kind="act", tiers=[3], cite=["AIFreeSwitchInTarget"]),
         row("Does your first type hit it super effectively?", "75% roll. If it passes and a better reserve survives your hit: wants to switch", kind="dice", tiers=[3], cite=["AIBadMatchupRoll"]),
         end("Stays")])
     b = ladder("B. You could KO it this turn", [
-        row("1. Does its chosen move KO first, for sure?<br>(Fly and Dig count when it is faster)", "Stays and takes the KO", kind="good", cite=["AIEnemyHasReliableFirstKO"]),
+        row("1. Does its chosen move KO first, for sure?<br>(Fly and Dig count when it is faster and nothing that could KO it can hit it while it hides)", "Stays and takes the KO", kind="good", cite=["AIEnemyHasReliableFirstKO"]),
         row(f"2. Is one of its {K['AI_SENDOUT_FALLBACKS'] + 1} best-matched reserves better off, and does it survive your hit?", "Stays, unless it is held in your Wrap and slower: then it switches anyway", side="no", down="yes", cite=["AIReplacementIsBetterAndSurvives"]),
         row("3. Pick again which reserve goes in, by what it can do after taking the hit (chart 6)", None, tiers=[3], step=True, down="", cite=["AIRankVoluntaryTarget"]),
         row("4. Is it below 1/4 HP, or would the reserve lose half its HP or more?", "Stays and falls: the next one then comes in without taking a hit", cite=["AISacrificeBeatsSwitch"]),
@@ -362,7 +362,7 @@ def c6():
     if K["AI_SWITCH_COUNT_MAX"] != 6 or K["AI_SWITCH_STEP"] != 2:
         raise SystemExit("switch counter constants changed: rewrite chart 6")
     gate = ladder(f"A chosen switch: last check {chips([2, 3])}", [
-        row("Is the reserve asleep or frozen?", "Stays in instead", cite=["AISwitchGate"]),
+        row("Is every better reserve asleep or frozen?", "Stays in. Otherwise those are passed over for the next best", cite=["AISwitchGate"]),
         row("How many switches are still counted?", "<b>None</b>: switches<br><b>One</b>: 1 in 2<br><b>Two</b>: 1 in 4<br><b>Three</b>: stays", kind="dice", side="", down="", cite=["AISwitchGate.roll"]),
         end("Each turn in battle wins back half a switch; a half still counts in full. A free replacement after a KO clears the count", cite=["AISelectSendOut.faintReplacement"])])
     who = ladder("Which one goes in", [
@@ -391,7 +391,7 @@ def c7():
         ladder("May it blow up?", [
             row("Tier 0, or the themed Gambler?", "No rule: allowed", kind="good", tiers=[0], cite=["AIExplosionVetoMask"]),
             row("Are you behind a Substitute?", "Ruled out", kind="bad", cite=["AIExplosionWorthIt"]),
-            row("Is it the trainer's last Pokemon?", "Only with a sure KO on your last Pokemon. Otherwise ruled out, because the trainer would lose", kind="bad", cite=["AIEnemyOnLastMon"]),
+            row("Is it the trainer's last Pokemon, or a wild area's boss?", "Only with a sure KO on your last Pokemon. Otherwise ruled out, because the trainer would lose", kind="bad", cite=["AIEnemyOnLastMon"]),
             row("Tier 1?", "Allowed at half HP or less, otherwise ruled out", tiers=[1], cite=["AIExplosionWorthIt.notOurLast"]),
             row("Is it below 1/4 HP?", "Allowed", kind="good", tiers=[2, 3]),
             row("Could you KO it this turn?", "Allowed", kind="good", tiers=[2, 3], cite=["AIPlayerWouldKO"]),

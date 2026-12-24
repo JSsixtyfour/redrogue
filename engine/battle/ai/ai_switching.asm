@@ -460,8 +460,7 @@ AIMonHasDamagingPP:
 ; score is the ranking's bound, so pruning stops at the first proof either way.
 ; Clobbers af, bc, de, hl.
 AIReplacementIsBetter:
-	xor a
-	ld [wBuffer + AI_BUF_SENDOUT_SKIP], a ; a fresh ranking excludes no one (#88)
+	call AISkipSleepingReserves
 ; The #88 fallback's re-rank: the same, keeping the slots excluded so far.
 AIReplacementIsBetterKeepSkip:
 	farcall AIBuildPlayerThreatTypes
@@ -486,6 +485,15 @@ AIReplacementIsBetterKeepSkip:
 	call AIRankSendOutCandidatesBelow
 	ld a, [wBuffer + AI_BUF_BESTPARTYSLOT]
 	cp $ff ; carry iff a slot beat the active score (any slot < $ff)
+	ret
+
+; A chosen switch never brings in a sleeping or frozen mon: leave them out of the
+; ranking, so the next best reserve is considered instead (2026-12-23; before, a
+; sleeping first choice made the trainer stay). Clobbers af, bc, de, hl.
+AISkipSleepingReserves:
+	farcall AISleepingReserves ; e = their slot bits
+	ld a, e
+	ld [wBuffer + AI_BUF_SENDOUT_SKIP], a
 	ret
 
 ; AIReplacementIsBetter, and the chosen reserve also SURVIVES the believed
@@ -605,10 +613,9 @@ AIShouldSwitch::
 .notJustArrived
 
 ; --- Emergency triggers and winning-action veto, short-circuiting ---
-; No probability roll on any of these (contrast the generic case at the bottom,
-; which does roll): "sometimes forgets to flee certain death" reads as broken
-; AI to a player, not as personality. Texture belongs on the SOFT preference,
-; not the hard ones. Triggers 1 and 3 only fire when AIReplacementIsBetter says
+; None of these rolls by itself (the generic case at the bottom does), but recent
+; switches do hold them back: AISwitchGate has the last word on every switch, these
+; included, and lets a second one through half the time (2026-12-23). Triggers 1 and 3 only fire when AIReplacementIsBetter says
 ; the best reserve is strictly better off than the active mon, scored the same
 ; way AISelectSendOut ranks send-outs; switching into an equally bad reserve
 ; only spends the turn.
@@ -785,12 +792,18 @@ ENDC
 .switch
 	ld a, [wBuffer + AI_BUF_BESTPARTYSLOT]
 	inc a
-	call z, AIRankSendOutCandidates ; the trapped switch comes without a ranking
+	call z, .rankAwake ; the trapped switch comes without a ranking
 	farcall AISwitchGate ; carry = switch
 	ret
 .vanilla
 	scf
 	ret
+
+.rankAwake
+	farcall AIBuildPlayerThreatTypes
+	call AISkipSleepingReserves
+	ld a, $ff
+	jp AIRankSendOutCandidatesBelow
 
 ; Carry SET if the player holds us in a trapping move and we are slower.
 .trappedAndSlower

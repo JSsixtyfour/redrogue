@@ -1,10 +1,15 @@
-"""The debug build's crash screen (engine/debug/crash_screen.asm).
+"""The crash screen (engine/debug/crash_screen.asm), in the debug build and in
+the Red release build that players get.
 
 Each case crashes the ROM the way a real bug does: it maps a bank, plants a
 known stack and registers, and points PC at a $FF padding byte (or at NULL),
 so the CPU itself executes `rst $38`. The screen must then name exactly what
 was planted. test_cgb_crash_screen.py runs the same cases in CGB mode, with a
 foreign WRAM bank selected at the crash.
+
+Line 3 differs by build: the debug ROM prints its build date there, the release
+ROM prints GAME RED, since it carries no date and shares its build ID with the
+debug ROM.
 """
 
 from __future__ import annotations
@@ -39,7 +44,7 @@ def padding_address(rom: bytes) -> tuple[int, int]:
         tail = rom[(bank + 1) * BANK_SIZE - 64:(bank + 1) * BANK_SIZE]
         if tail == b"\xff" * 64:
             return bank, 0x7FD0
-    raise AssertionError("no $FF-padded bank tail in the debug ROM")
+    raise AssertionError("no $FF-padded bank tail in the ROM")
 
 
 class CrashScreenCases:
@@ -47,9 +52,11 @@ class CrashScreenCases:
 
     CGB = False
     WRAM_BANK = 1
+    ROM = "pokeblue_debug"
+    GAME_LINE = None  # release builds: line 3 names the game instead of a date
 
     def setUp(self) -> None:
-        self.harness = RedRogueHarness(REPO_ROOT, ARTIFACTS, cgb_mode=self.CGB)
+        self.harness = RedRogueHarness(REPO_ROOT, ARTIFACTS, cgb_mode=self.CGB, rom=self.ROM)
         self.harness.tick(240)
         self.chars = load_charmap()
 
@@ -79,9 +86,19 @@ class CrashScreenCases:
         line = "".join(self.chars.get(memory[TILEMAP + number * 32 + col], "?") for col in range(20))
         return line.rstrip()
 
+    def build_id(self) -> str:
+        """BuildIdText as the ROM holds it, up to its "@" ($50)."""
+        rom = self.harness.rom_path.read_bytes()
+        bank, address = self.harness.symbols.get("BuildIdText")
+        start = bank * BANK_SIZE + address - BANK_SIZE
+        return "".join(self.chars[byte] for byte in rom[start:rom.index(0x50, start)])
+
     def assert_common_rows(self, sp: int) -> None:
         self.assertEqual(self.row(0), "RED ROGUE CRASHED")
         self.assertTrue(self.row(3).startswith("ID "), self.row(3))
+        if self.GAME_LINE is not None:
+            self.assertEqual(self.row(2), self.GAME_LINE)
+            self.assertEqual(self.row(3), f"ID {self.build_id()}")
         self.assertEqual(self.row(6), f"SP  {sp:04X}   WRAM {self.WRAM_BANK:02X}")
         self.assertEqual(self.row(8), "STACK 1234 5678")
         self.assertEqual(self.row(9), "      9ABC DEF0")
@@ -106,6 +123,11 @@ class CrashScreenCases:
 
 class CrashScreenTest(CrashScreenCases, unittest.TestCase):
     pass
+
+
+class RedReleaseCrashScreenTest(CrashScreenCases, unittest.TestCase):
+    ROM = "pokered"
+    GAME_LINE = "GAME RED"
 
 
 if __name__ == "__main__":

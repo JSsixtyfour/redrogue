@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-r"""Turn a debug-build crash screen into labels.
+r"""Turn a crash screen into labels.
 
 The crash screen (engine/debug/crash_screen.asm) shows the build ID, the
 crashing PC as bank:address, and the stack. Type them in:
 
     python3 tools/crash_lookup.py 9dba3ff3 1F:5A3C 5A12 0C4E 39A0 21F3 0000 0000
 
+The release ROM's screen says GAME RED on line 3 where the debug ROM has its
+date. Pass that game, so the lookup uses that ROM's .sym:
+
+    python3 tools/crash_lookup.py --game red 9dba3ff3 1F:5A3C 5A12 0C4E
+
 or run it with no arguments and it asks for each line. From PowerShell:
 `py tools\crash_lookup.py`. README.md's "Crash screen" section has the walkthrough.
 
-The first argument picks the archived build in builds/ or builds/releases/
-(`9dba3ff3`, or with `-dirty`). If several archived builds share it, add the
+The first argument picks the archived build in builds/, builds/releases/ or a
+release package folder under it (`9dba3ff3`, or with `-dirty`). If several archived builds share it, add the
 screen's date and time (`--built "2026-10-01 13:10"`); otherwise the newest is
 used, with a warning. With --exact (what the playtest bot uses) an ambiguous ID
 is an error listing the candidates instead. Or pass a .sym path instead of an ID.
@@ -38,6 +43,9 @@ from typing import Dict, List, Optional, Tuple
 REPO = Path(__file__).resolve().parents[1]
 SYM_LINE = re.compile(r"^([0-9a-fA-F]{2}):([0-9a-fA-F]{4})\s+(\S+)$")
 BUILD_ID = re.compile(r"^[0-9a-f]{4,40}(-dirty)?$")
+# --game -> archived ROM stem. Each build archives <stem>_<date>_<time>_<id>[-dirty].
+GAME_STEMS = {"debug": "pokeblue_debug", "red": "pokered"}
+ARCHIVE_NAME = re.compile(r"^(?P<stem>[a-z_]+)_\d{4}-\d{2}-\d{2}_\d{6}_[0-9a-f]+(-dirty)?$")
 BUILT = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:?\d{2}(:?\d{2})?$")
 PC_TEXT = re.compile(r"^([0-9a-fA-F]{1,2}):([0-9a-fA-F]{4})$")
 WORD_TEXT = re.compile(r"^[0-9a-fA-F]{4}$")
@@ -85,14 +93,23 @@ def nearest(symbols: Dict[int, List[Tuple[int, str]]], bank: int, address: int) 
     return label if offset == 0 else f"{label}+${offset:x}"
 
 
-def candidates(build: str, built: Optional[str], builds_dir: Path, exact: bool = False) -> List[Path]:
-    """Archived debug .sym files matching a build ID (and the screen's date/time), oldest first.
-    builds/releases/ copies win over builds/ ones of the same name, so a pruned archive doesn't matter."""
+def candidates(build: str, built: Optional[str], builds_dir: Path, exact: bool = False,
+               game: str = "debug") -> List[Path]:
+    """Archived .sym files of `game` matching a build ID (and the screen's date/time), oldest first.
+    builds/releases/ copies win over builds/ ones of the same name, so a pruned archive doesn't matter.
+    Release ROMs carry no date, and two release builds of one clean commit are the same bytes, so
+    matches whose .sym files are identical count as one (the newest is kept)."""
     build = build.lower()
+    stem = GAME_STEMS[game]
     found = {}
-    for folder in (builds_dir, builds_dir / "releases"):
-        for m in folder.glob(f"pokeblue_debug_*_{build}*.sym"):
-            found[m.name] = m
+    folders = [builds_dir, builds_dir / "releases"]
+    if (builds_dir / "releases").is_dir():
+        folders += sorted(p for p in (builds_dir / "releases").iterdir() if p.is_dir())
+    for folder in folders:
+        for m in folder.glob(f"{stem}_*_{build}*.sym"):
+            name = ARCHIVE_NAME.match(m.stem)
+            if name and name.group("stem") == stem:  # the glob also finds pokeblue_debug_ball_colors_*
+                found[m.name] = m
     matches = sorted(found.values(), key=lambda m: m.name)
     # A clean ID also finds that commit's -dirty builds, except in exact mode.
     matches = [m for m in matches if m.stem.endswith("_" + build)
@@ -101,10 +118,16 @@ def candidates(build: str, built: Optional[str], builds_dir: Path, exact: bool =
         date, _, clock = built.partition(" ")
         stamp = f"{date}_{clock.replace(':', '')}"
         matches = [m for m in matches if f"_{stamp}" in m.stem]
+    if game != "debug":
+        newest_by_content = {}
+        for m in matches:
+            newest_by_content[_sha256(m)] = m
+        matches = sorted(newest_by_content.values(), key=lambda m: m.name)
     return matches
 
 
-def find_sym(build: str, built: Optional[str], builds_dir: Path, exact: bool = False) -> Path:
+def find_sym(build: str, built: Optional[str], builds_dir: Path, exact: bool = False,
+             game: str = "debug") -> Path:
     as_path = Path(build)
     if as_path.suffix == ".sym":
         if exact:
@@ -115,9 +138,9 @@ def find_sym(build: str, built: Optional[str], builds_dir: Path, exact: bool = F
         raise LookupError_(f"{build!r} isn't a build ID (like 9dba3ff3 or 9dba3ff3-dirty)")
     if built and not BUILT.match(built):
         raise LookupError_(f"--built must look like 2026-10-01 13:24, not {built!r}")
-    matches = candidates(build, built, builds_dir, exact)
+    matches = candidates(build, built, builds_dir, exact, game)
     if not matches:
-        raise LookupError_(f"no archived debug build matching {build!r}" + (f" built {built}" if built else "")
+        raise LookupError_(f"no archived {game} build matching {build!r}" + (f" built {built}" if built else "")
                            + " in builds/ or builds/releases/")
     if len(matches) > 1:
         names = [m.stem for m in matches]
@@ -229,11 +252,15 @@ def ask() -> List[str]:
     """No arguments: ask for each line of the crash screen in turn."""
     print("Copy these from the crash screen (or its screenshot).")
     build = input("ID line, e.g. 9dba3ff3-dirty: ").strip()
-    built = input("Date and time line, e.g. 2026-10-01 13:24 (Enter to skip): ").strip()
+    line3 = input("Line 3: the date and time (2026-10-01 13:24), or GAME RED "
+                  "on the release ROM (Enter to skip): ").strip()
     pc = input("PC line, e.g. 00:3E7C: ").strip()
     stack = input("The six STACK words, in order, spaces between: ").split()
     print()
-    return [build, pc, *stack] + (["--built", built] if built else [])
+    game = line3.upper().removeprefix("GAME").strip()
+    if game == "RED":
+        return [build, pc, *stack, "--game", "red"]
+    return [build, pc, *stack] + (["--built", line3] if line3 else [])
 
 
 class _Parser(argparse.ArgumentParser):
@@ -257,6 +284,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("pc", type=parse_pc, help="the PC line, bank:address")
     parser.add_argument("stack", nargs="*", type=parse_word, help="the STACK words, in screen order")
     parser.add_argument("--built", help='date and time from the screen, e.g. "2026-10-01 13:10"')
+    parser.add_argument("--game", choices=sorted(GAME_STEMS), default="debug",
+                        help="the ROM that crashed: line 3 of the release screen says GAME RED")
     parser.add_argument("--builds-dir", type=Path, default=REPO / "builds")
     parser.add_argument("--exact", action="store_true", help="refuse an ambiguous build instead of using the newest")
     parser.add_argument("--json", action="store_true", help="print the result as JSON")
@@ -265,7 +294,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         parser.error("at most 16 stack words")
 
     try:
-        sym = find_sym(args.build, args.built, args.builds_dir, exact=args.exact)
+        sym = find_sym(args.build, args.built, args.builds_dir, exact=args.exact, game=args.game)
     except LookupError_ as e:
         if args.json:
             print(json.dumps({"ok": False, "error": str(e), "candidates": e.candidates}))

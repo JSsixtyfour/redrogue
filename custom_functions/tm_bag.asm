@@ -462,7 +462,7 @@ PrintBagInfoText::
 	ret nz
 .continue
 	; The sell list switches pockets with LEFT/RIGHT like the bag: name the
-	; pocket on its box's top border (row 2, columns 5-18). The Player's PC
+	; pocket on the blank row inside its box (row 3, columns 5-18). The Player's PC
 	; lists share ITEMLISTMENU and keep a plain border (BIT_NO_MENU_BUTTON_SOUND
 	; is set for the whole PC session). Buying uses PRICEDITEMLISTMENU.
 	cp ITEMLISTMENU
@@ -471,7 +471,7 @@ PrintBagInfoText::
 	bit BIT_NO_MENU_BUTTON_SOUND, [hl]
 	jr nz, .described
 	call BagPocketLabel
-	hlcoord 5, 2
+	hlcoord 5, 3
 	call PlaceString
 .described
 	; The mart's buy and sell lists: describe the highlighted item in the

@@ -308,10 +308,10 @@ AIMoveIsReliableKO::
 AIEnemyHasReliableFirstKO::
 	ld a, [wEnemyMonStatus]
 	and (1 << FRZ) | (1 << PAR) | SLP_MASK
-	jr nz, .noKO
+	jp nz, .noKO
 	ld a, [wEnemyBattleStatus1]
 	and (1 << STORING_ENERGY) | (1 << THRASHING_ABOUT) | (1 << FLINCHED) | (1 << CHARGING_UP) | (1 << USING_TRAPPING_MOVE) | (1 << CONFUSED)
-	jr nz, .noKO
+	jp nz, .noKO
 	ld a, [wEnemyBattleStatus2]
 	and (1 << NEEDS_TO_RECHARGE) | (1 << USING_RAGE)
 	jr nz, .noKO
@@ -339,6 +339,14 @@ AIEnemyHasReliableFirstKO::
 	ld b, a
 	call AIEnemySlotIsLive ; trainer_ai.asm: disabled or out of PP (Struggle leaves the index stale)
 	jr z, .noKO
+	ld a, [wEnemySelectedMove]
+	cp DIG
+	jr z, .checkHiding
+	cp FLY
+	jr nz, .slotIsLive
+.checkHiding ; ahead of the save below: the KO scan reuses AI_BUF_MOVESAVE's bytes
+	call AIPlayerKOsThroughHiding
+	jr c, .noKO
 .slotIsLive
 
 	ld hl, wEnemyMoveNum
@@ -392,6 +400,39 @@ AIEnemyHasReliableFirstKO::
 	ld de, wEnemyMoveNum
 	ld bc, MOVE_LENGTH
 	jp CopyData
+; Carry SET if the player is believed to KO us on the turn Dig or Fly hides us. Only
+; two things reach a hidden mon (MoveHitTest): any move when a special form never
+; misses (either side), and Swift, which counts only once known and only if Swift
+; itself is the KO. Clobbers af, bc, de, hl and wBuffer + AI_BUF_MOVESAVE.
+AIPlayerKOsThroughHiding:
+	ld de, wBattleMon
+	farcall GetSpecialFormCaps
+	bit SF_NEVER_MISS, e
+	jp nz, AIPlayerWouldKO
+	ld de, wEnemyMon
+	farcall GetSpecialFormCaps
+	bit SF_ALWAYS_HIT, e
+	jp nz, AIPlayerWouldKO
+	call AIPlayerHasKnownSwift
+	ret nc
+	ld hl, wPlayerMoveNum
+	ld de, wBuffer + AI_BUF_MOVESAVE
+	ld bc, MOVE_LENGTH
+	call CopyData
+	ld a, SWIFT
+	call AIReadMoveIntoPlayerBlock
+	farcall AIEstimatePlayerMoveDamage
+	call AIAdjustPlayerDamageForPossibleDelivery
+	ld a, [wEnemyMonHP]
+	ld [wBuffer + AI_BUF_EFFHP], a
+	ld a, [wEnemyMonHP + 1]
+	ld [wBuffer + AI_BUF_EFFHP + 1], a
+	call AIDamageWouldKOEnemy
+	push af
+	call _AIScanPlayerMovesForKO.restorePlayerMove
+	pop af
+	ret
+
 ; Carry SET if the currently-estimated PLAYER move reaches the enemy HP total
 ; currently staged in wBuffer + AI_BUF_EFFHP. The mirror of AIMoveWouldKO, used
 ; by AI_THREAT to answer "am I about to die".
@@ -2049,10 +2090,11 @@ AIScaleDamageForCrit::
 ; Carry SET if the enemy's active mon has at least one ATTACK that is
 ; super-effective against the player.
 ;
-; Only moves whose damage the type chart scales count, the same list AI_TYPES
-; scores (AIMoveChoiceModification3): no status moves, fixed damage or Counter.
+; Only moves whose damage the type chart scales count: no status moves, fixed
+; damage, Counter or one-hit KO moves, and no Dream Eater into an awake target.
 ; Until 2026-12-23 the listed type alone decided, so Snorlax's Rest or Amnesia
 ; (PSYCHIC) kept it in against Machamp, and Thunder Wave against a Water type.
+; Two-turn moves count: AI_DAMAGE still picks them, at half their hit.
 ;
 ; Deliberately uses AIGetTypeEffectiveness - the same enemy-attacks-player check
 ; AI_TYPES already scores with - rather than PreviewTypeMatchup (player
@@ -2092,6 +2134,14 @@ AIHasSuperEffectiveMove::
 	ld a, [wEnemyMoveEffect]
 	cp SPECIAL_DAMAGE_EFFECT
 	jr z, .notScaled
+	cp OHKO_EFFECT
+	jr z, .notScaled
+	cp DREAM_EATER_EFFECT
+	jr nz, .scaled
+	ld a, [wBattleMonStatus]
+	and SLP_MASK
+	jr z, .notScaled ; it misses anyone awake
+.scaled
 	callfar AIGetTypeEffectiveness
 	ld a, [wTypeEffectiveness]
 	pop bc

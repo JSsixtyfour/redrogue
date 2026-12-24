@@ -360,7 +360,7 @@ earlier build still work, then:
    file, tool versions, check results, save compatibility, and manual acceptance: pending). A package
    is never overwritten with different bytes. The debug `.gbc`/`.sym` also stay directly in
    `builds/releases/` for crash lookups. `BUILD_KEEP` never prunes any of it.
-4. Sends the ROM and the manifest to the playtest bot through a Discord webhook. The bot checks the
+4. Sends the debug ROM, both ROMs' `.sym` and the manifest to the playtest bot through a Discord webhook. The bot checks the
    ROM against the manifest's hash, makes the patches, updates the patch page, marks reports Fixed
    from `Fixes RR-0012` commits, announces, and replies under the webhook's message in that channel.
    `sent.json` in the package records the message.
@@ -396,10 +396,12 @@ README.
 
 # Crash screen
 
-In the debug build, a crash shows a screen instead of freezing. It catches a jump into unused ROM
-or to `$0000`, which is how most of this project's bugs end. Release builds still just hang.
-`tools/crash_lookup.py` turns that screen into routine names, using the `.sym` that `builds/`
-archived for that exact build.
+A crash shows a screen instead of freezing, in the debug build and in the Red build that
+players get. It catches a jump into unused ROM or to `$0000`, which is how most of this project's
+bugs end. `tools/crash_lookup.py` turns that screen into routine names, using the `.sym` that
+`builds/` archived for that exact build. On the release ROM, line 3 says `GAME RED`
+instead of a date: give that to the lookup as `--game red` (it asks for line 3 when run with no
+arguments).
 
 **When a tester sends a crash screenshot**, open PowerShell in the repo folder (type `powershell` in
 File Explorer's address bar while in `redrogue`) and run:
@@ -413,7 +415,7 @@ It asks for four things, all copied from the screen:
 | It asks for | Where it is on the screen | Example |
 | --- | --- | --- |
 | ID line | line 4, after `ID` | `9dba3ff3-dirty` |
-| Date and time | line 3 (only needed if you built that commit more than once; Enter skips) | `2026-10-01 13:24` |
+| Line 3 | the date and time on a debug ROM (only needed if you built that commit more than once; Enter skips), or `GAME RED` on the release ROM | `2026-10-01 13:24` |
 | PC line | after `PC` | `00:3E7C` |
 | The six STACK words | the three `STACK` lines, left to right, top to bottom | `352B 01DC 2240 3733 3785 3070` |
 
@@ -436,7 +438,8 @@ Next step is the usual one: put a BGB breakpoint on the routine the stack names,
 **From Discord:** `/report crash id:RR-0012 build:9dba3ff3 pc:1F:5A3C stack:352B 01DC ...` does the
 same lookup on the bot's machine and posts it in the report's private thread. It uses `--exact`, so if
 two builds share that ID it lists them and asks for `built` (the screen's date line) rather than
-guessing. It works for builds sent with `make release` (the bot keeps their `.gbc` and `.sym`); the
+guessing. For a screen that says `GAME RED`, add `game:Red`.
+It works for builds sent with `make release` (the bot keeps the debug `.gbc` and both `.sym` files); the
 playtest bot's README has the one-time setup. `--json` prints the result as data.
 
 # Reproduction bundles

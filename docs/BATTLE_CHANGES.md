@@ -306,8 +306,8 @@ same as Hard on Very Hard (its higher-level enemies already pay more).
 |---|---|---|---|
 | 0 Novice | Avoids useless moves and immunities | Fixed 9/8/8/8, as vanilla trainers | 0 |
 | 1 Competent | Knows matchups. A setup or status move is as likely as an ordinary attack | Random, each 10 to 15 | Level x 64 |
-| 2 Skilled | Estimates damage, plans knockouts, switches out of bad matchups | Random, each 12 to 15 | Level x 128 |
-| 3 Expert | Weighs your threats, multi-turn plans, calculated risks | Random, each 14 to 15 | Level x 256 |
+| 2 Skilled | Estimates damage, plans knockouts, switches out when it expects to be knocked out or cannot fight back | Random, each 12 to 15 | Level x 128 |
+| 3 Expert | Also leaves bad type matchups, weighs your threats, multi-turn plans, calculated risks | Random, each 14 to 15 | Level x 256 |
 
 **Choosing a move.** Trainers score each move and use the best one. They pick at random only between moves with
 exactly the same score. At tiers 2 and 3:
@@ -325,6 +325,7 @@ exactly the same score. At tiers 2 and 3:
 **Explosion and Selfdestruct.** At tier 1 a trainer uses them at half HP or less. At tiers 2 and 3 it waits until it
 is below a quarter, you are about to knock it out, or the blast is sure to win the battle. A trainer's last Pokémon
 uses them only at tiers 2 and 3, when they are sure to knock out your last one, or when it has no other move left.
+A wild area's boss follows the same rule as a trainer's last Pokémon.
 Tier 0 has none of these limits.
 
 **Switching.** Tiers 2 and 3 switch for a reason. At tiers 0 and 1 only Jugglers, female Cooltrainers,
@@ -332,13 +333,15 @@ Agatha, Morty and Karen switch, at random.
 
 At tiers 2 and 3 each switch makes the next one less likely: half as likely after one, a quarter after two, and
 none after three. Two turns spent in battle make up for one switch, and replacing a fainted Pokémon starts the
-count again. They never choose to switch to a Pokémon that is asleep or frozen. A Pokémon that replaces a fainted
+count again. They never choose to switch to a Pokémon that is asleep or frozen, and look at their next best one instead. A Pokémon that replaces a fainted
 one leaves right away if your second attack would knock it out and it cannot win first, provided a better one is
-waiting. A Pokémon that is faster and can knock you out with Dig or Fly stays in to do it.
+waiting. A Pokémon that is faster and can knock you out with Dig or Fly stays in to do it, unless you have shown a
+Swift that would knock it out, or it expects to be knocked out and either Pokémon has No Guard. Both can hit it while it hides.
 
 At tier 3 a Pokémon whose type is weak to yours also leaves three times out of four when a better one is
-waiting, unless it has a super effective attack or has raised a stat. Status moves, Counter and moves that always do
-a set amount of damage (such as Seismic Toss) do not count as super effective attacks.
+waiting, unless it has a super effective attack or has raised a stat. Status moves, Counter, one-hit KO moves (such as
+Fissure) and moves that always do a set amount of damage (such as Seismic Toss) do not count as super effective
+attacks. Dream Eater counts only while you are asleep.
 
 **Wearing you down.** A tier 3 Pokémon that has a healing move and either a poison or a paralysis move tries to land the
 status first. Once you are poisoned or burned (or paralyzed), it leans toward healing when it is below half HP and you are not about
@@ -615,14 +618,18 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-23 | - | **Tier 3 trainers no longer stay in because of a “super effective” status move.** Snorlax with Rest used to stay in against Machamp because Rest is a Psychic move, and so did a Pokémon with Thunder Wave against a Water type. Only attacks count now, and not Counter, Seismic Toss or Night Shade, whose damage ignores type. In 150 test positions of that kind, the first switch came on turn 1 in 63% of battles, up from 27%. |
-| 2026-12-23 | - | **Tier 3 trainers favor Substitute plans on the faster Pokémon.** The bonus for being faster went to the slower one by mistake. A faster Pokémon has its Substitute up before your attack lands. |
-| 2026-12-23 | - | **Tier 3 trainers that poison or paralyze you now keep healing to outlast you.** They used to drop that plan as soon as the status landed. Now, below half HP, a Pokémon with Recover, Softboiled or Rest leans toward healing while you are poisoned, burned or paralyzed, unless you are about to knock it out. In 160 test positions it healed 0.44 times a battle, up from 0.14, and battles lasted 8.8 turns, up from 8.4. |
+| 2026-12-23 | - | **A wild area's boss no longer blows itself up for nothing.** It uses Explosion or Selfdestruct only when that is sure to knock out your last Pokémon, or when it has no other move left. Before, it acted as if it had teammates left, and could blow up once its HP was low. |
+| 2026-12-23 | - | **Tier 2 and 3 trainers look past a sleeping Pokémon when they switch.** If their first choice was asleep or frozen they used to stay in. Now they consider their next best one. |
+| 2026-12-23 | - | **Tier 3 trainers no longer stay in for a one-hit KO move, or for Dream Eater while you are awake.** Both used to count as a super effective attack. |
+| 2026-12-23 | - | **Tier 2 and 3 trainers know what can hit them during Dig and Fly.** They no longer stay in to use one when you have shown a Swift that would knock them out, or when they expect to be knocked out and either Pokémon has No Guard. |
+| 2026-12-23 | [`ffd13048`](https://github.com/JSsixtyfour/redrogue/commit/ffd13048) | **Tier 3 trainers no longer stay in because of a “super effective” status move.** Snorlax with Rest used to stay in against Machamp because Rest is a Psychic move, and so did a Pokémon with Thunder Wave against a Water type. Only attacks count now, and not Counter, Seismic Toss or Night Shade, whose damage ignores type. In 150 test positions of that kind, the first switch came on turn 1 in 63% of battles, up from 27%. |
+| 2026-12-23 | [`ffd13048`](https://github.com/JSsixtyfour/redrogue/commit/ffd13048) | **Tier 3 trainers favor Substitute plans on the faster Pokémon.** The bonus for being faster went to the slower one by mistake. A faster Pokémon has its Substitute up before your attack lands. |
+| 2026-12-23 | [`ffd13048`](https://github.com/JSsixtyfour/redrogue/commit/ffd13048) | **Tier 3 trainers that poison or paralyze you now keep healing to outlast you.** They used to drop that plan as soon as the status landed. Now, below half HP, a Pokémon with Recover, Softboiled or Rest leans toward healing while you are poisoned, burned or paralyzed, unless you are about to knock it out. In 160 test positions it healed 0.44 times a battle, up from 0.14, and battles lasted 8.8 turns, up from 8.4. |
 | 2026-12-23 | [`c5c0bab4`](https://github.com/JSsixtyfour/redrogue/commit/c5c0bab4) | **Trainers switch with more sense (tiers 2 and 3).** Each switch makes the next less likely: half, then a quarter, then none after three. Two turns in battle make up for one switch. This replaces the old rule that a Pokémon always stayed for its first turn, so one that has to leave now goes at once instead of taking a hit first. In a test fight where a Jynx came in against a Magmar, it left at once 64 times out of 64. Trainers no longer choose to switch to a Pokémon that is asleep or frozen, and a faster Pokémon that can knock you out with Dig or Fly stays in to do it. |
 | 2026-12-23 | [`c5c0bab4`](https://github.com/JSsixtyfour/redrogue/commit/c5c0bab4) | **Tier 2 and 3 trainers pick weaker moves less often.** They used to choose at random between their best move and one scored a point lower; now only between exact ties. Swift, Pay Day, healing moves, Haze, Conversion and moves that lower your stats (such as Growl or Screech) no longer count as setup on a Pokémon's first turn out. In a test of one of Blaine's openings, Swift went from 24% (tier 2) and 34% (tier 3) of first moves to none. They also stop favoring slow setup, such as Swords Dance or Agility, when you are about to knock them out. The same opening now comes up more often in a repeated fight. |
 | 2026-12-23 | [`c5c0bab4`](https://github.com/JSsixtyfour/redrogue/commit/c5c0bab4) | **Tier 2 and 3 trainers favor paralysis more when it lets them move first.** This covers Thunder Wave, Stun Spore and Glare. In 118 test positions of that kind, tier 2 used one 41% of the time, up from 27%. |
 | 2026-12-23 | [`c5c0bab4`](https://github.com/JSsixtyfour/redrogue/commit/c5c0bab4) | **Tier 1 trainers no longer favor setup and status moves on a Pokémon's first turn out.** They are now as likely as an ordinary attack. In 64 test fights at the 1st gym, Mr. Mime used to open with Barrier every time; now it does so in about half and attacks in the rest. |
-| 2026-12-23 | [`c5c0bab4`](https://github.com/JSsixtyfour/redrogue/commit/c5c0bab4) | **A trainer's last Pokémon no longer blows itself up for nothing.** From tier 1 up it uses Explosion or Selfdestruct only when that is sure to knock out your last Pokémon, or when it has no other move left. |
+| 2026-12-23 | [`c5c0bab4`](https://github.com/JSsixtyfour/redrogue/commit/c5c0bab4) | **A trainer's last Pokémon no longer blows itself up for nothing.** From tier 1 up it uses Explosion or Selfdestruct only when it has no other move left. At tiers 2 and 3 it also does when that is sure to knock out your last Pokémon. |
 | 2026-12-23 | [`c5c0bab4`](https://github.com/JSsixtyfour/redrogue/commit/c5c0bab4) | **Better guesses about moves you have not shown.** Trainers now count TM moves your Pokémon could already have below the level it learns them, such as Water Gun on a level 10 Squirtle. They expect the rarest TMs from 3 badges, down from 5. |
 | 2026-12-23 | [`f98494fb`](https://github.com/JSsixtyfour/redrogue/commit/f98494fb) | **Battle music: the Cup Lass plays the Pokémon Stadium Kids Club Medley,** the theme the Gambler's Money Match uses. She used to play the ordinary trainer theme for that point in the run. Lasses on routes and in gyms keep their usual music. |
 | 2026-12-22 | [`196e3367`](https://github.com/JSsixtyfour/redrogue/commit/196e3367) | **Wild-area bosses from round 5 start with raised stats.** On Hard and Very Hard, the round 5 and 6 bosses start one stage up in Speed and in their higher attacking stat (Attack or Special), and the round 8 boss in its higher attacking stat. On Normal every boss from round 5 gets the attacking stat only. Easy and Very Easy are unchanged. Levels are unchanged. In 200 Hard fights each with the same teams, a computer player lost 13%, 12% and 24% to the round 5, 6 and 8 bosses (was 4%, 6% and 11%). **Bosses are also rarer:** a common (Poké Ball class) boss is now 27% in round 2 and 8% in round 8 (was 37% and 18%). The chance of a Master Ball class boss is unchanged. |

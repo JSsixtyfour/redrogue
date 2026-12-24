@@ -85,6 +85,27 @@ class Lookup(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertTrue(cl.find_sym("abcd1234", None, self.builds).stem.endswith("-dirty"))
 
+    def test_release_game_uses_that_roms_sym_and_identical_rebuilds_are_one(self):
+        package = self.builds / "releases" / "pokeblue_debug_2026-10-03_100000_beef5678"
+        package.mkdir()
+        red_sym = SYM.replace("BankRoutine", "RedRoutine")
+        for folder, name in ((self.builds, "pokered_2026-10-03_100000_beef5678"),
+                             (self.builds, "pokered_2026-10-04_110000_beef5678"),
+                             (package, "pokered_2026-10-03_100000_beef5678")):
+            (folder / f"{name}.sym").write_text(red_sym)
+            (folder / f"{name}.gbc").write_bytes(make_rom())
+        (self.builds / "pokeblue_debug_ball_colors_2026-10-05_100000_beef5678.sym").write_text(red_sym)
+        (self.builds / "pokeblue_debug_2026-10-03_100000_beef5678.sym").write_text(SYM)
+        code, doc = self.run_json("beef5678", "1F:5A3C", "4123", "--exact", "--game", "red")
+        self.assertEqual(code, 0)
+        self.assertTrue(doc["build"].startswith("pokered_"))
+        self.assertEqual(doc["stack"][0]["label"], "RedRoutine")
+        debug = cl.find_sym("beef5678", None, self.builds, exact=True)  # not the ball colors workbench
+        self.assertEqual(debug.stem, "pokeblue_debug_2026-10-03_100000_beef5678")
+        code, doc = self.run_json("abcd1234", "1F:5A3C", "--exact", "--game", "red")
+        self.assertEqual(code, 2)
+        self.assertIn("no archived red build", doc["error"])
+
     def test_malformed_input_is_rejected(self):
         for argv in (["abcd1234", "1F5A3C"], ["abcd1234", "80:4000"], ["abcd1234", "1F:5A3"],
                      ["abcd1234", "1F:5A3C", "12345"], ["abcd1234", "1F:5A3C", "zz00"],

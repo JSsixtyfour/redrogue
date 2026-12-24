@@ -1648,14 +1648,13 @@ SECTION "AI Switch Gate", ROMX
 AISwitchGate::
 	ld a, [wBuffer + AI_BUF_BESTPARTYSLOT]
 	cp PARTY_LENGTH
-	jr nc, .awake ; none ranked: the caller's own fallback decides
+	jr nc, .no ; none ranked: every reserve is asleep or frozen
 	ld hl, wEnemyMon1Status
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
 	ld a, [hl]
 	and SLP_MASK | (1 << FRZ)
 	jr nz, .no
-.awake
 	ld a, [wAISwitchState]
 	and AI_SWITCH_COUNT_MASK
 	inc a
@@ -1678,6 +1677,27 @@ AISwitchGate::
 	ret
 .no
 	and a
+	ret
+
+; OUTPUT: e = the enemy party slots (bit n = slot n) that are asleep or frozen. Slots
+; past the party's end may be set too. Clobbers af, bc, d, hl.
+AISleepingReserves::
+	ld hl, wEnemyMon1Status
+	ld bc, PARTYMON_STRUCT_LENGTH
+	ld d, PARTY_LENGTH
+.slot
+	ld a, [hl]
+	add hl, bc
+	and SLP_MASK | (1 << FRZ) ; clears carry
+	jr z, .awake
+	scf
+.awake
+	rr e ; slot 0 ends in bit 8 - PARTY_LENGTH
+	dec d
+	jr nz, .slot
+	ASSERT PARTY_LENGTH == 6
+	srl e
+	srl e
 	ret
 
 ; Carry SET if a mon that has just replaced a fainted one, with no switch counted,

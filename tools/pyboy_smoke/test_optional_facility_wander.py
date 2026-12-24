@@ -26,7 +26,17 @@ def seeds(count):
         yield (23 + i * 7 & 255, 201 - i * 11 & 255, 77 + i * 3 & 255, 9 + i * 5 & 255 | 1)
 
 
+GENERIC_TRAINER = 14  # ProceduralFacility's Scientist, one slot past the wandering mon
+
+
 class WanderRiskBase(FacilityTripBase):
+    def enter(self, *args, **kwargs):
+        """The generic trainer walks up to a player in his sight, which would interrupt
+        a planned route, so he counts as beaten (as in test_facility_spinner_room)."""
+        super().enter(*args, **kwargs)
+        h = self.h
+        h.write8("wWildGenericBeaten", h.read8("wWildGenericBeaten") | 1 << (GENERIC_TRAINER % 8))
+
     def put_mon(self, tile, facing):
         """Frozen on `tile`. Collision reads pixels, and the engine only re-seats a sprite
         from its map tile when it is on screen and the player is still."""
@@ -79,6 +89,9 @@ class WanderRiskBase(FacilityTripBase):
         ex, ey, ew, eh = h.read_sram_bytes("sProcFacilityGenScratch", 72)[66:70]
         cells -= {(x, y) for y in range(2 * (ey - 1), 2 * (ey + eh + 1)) for x in range(2 * (ex - 1), 2 * (ex + ew + 1))}
         warps = h.warp_entries()
+        if h.read8(f"wSprite{GENERIC_TRAINER}StateData1"):  # beaten, he still stands there
+            cells -= {(h.read8(f"wSprite{GENERIC_TRAINER}StateData2MapX") - 4,
+                       h.read8(f"wSprite{GENERIC_TRAINER}StateData2MapY") - 4)}
         return cells - {(w[1], w[0]) for w in warps[FIRST_PAD_WARP:] if w[0] != PAD_NONE}
 
     def reached(self, cells, avoid):

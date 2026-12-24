@@ -10,6 +10,7 @@
 *.pic
 *.lz
 *.dim
+gfx/fullscreen/*.tilemap
 
 # compiled roms
 *.gbc

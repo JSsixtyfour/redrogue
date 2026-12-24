@@ -14,5 +14,13 @@ class CgbCrashScreenTest(CrashScreenCases, unittest.TestCase):
     WRAM_BANK = 3
 
 
+class CgbRedReleaseCrashScreenTest(CrashScreenCases, unittest.TestCase):
+    """Most players run the release Red ROM on a colour system or emulator."""
+    CGB = True
+    WRAM_BANK = 3
+    ROM = "pokered"
+    GAME_LINE = "GAME RED"
+
+
 if __name__ == "__main__":
     unittest.main()

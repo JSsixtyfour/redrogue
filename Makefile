@@ -108,7 +108,8 @@ clean: tidy
 	        -o -iname '*.pic' \
 	        -o -iname '*.lz' \
 	        -o -iname '*.dim' \
-	        -o -iname '*.sgb.tilemap' \) \
+	        -o -iname '*.sgb.tilemap' \
+	        -o -ipath 'gfx/fullscreen/*.tilemap' \) \
 	     -delete
 
 tidy:
@@ -329,17 +330,22 @@ endif
 
 
 RGBLINKFLAGS += -d
-pokered.gbc:        RGBLINKFLAGS += -p 0x00
+# Red pads with $$FF like the debug ROM, so a stray jump into unused ROM runs
+# `rst $$38` and opens the crash screen instead of sliding through $$00 (nop) into
+# whatever code comes next. It also keeps release padding the same as the debug
+# ROM that most automated tests play. The VC ROM must match Red: pokered.patch
+# is their difference.
+pokered.gbc:        RGBLINKFLAGS += -p 0xff
 pokeblue_debug.gbc: RGBLINKFLAGS += -p 0xff
 pokeblue_debug_ball_colors.gbc: RGBLINKFLAGS += -p 0xff
-pokered_vc.gbc:     RGBLINKFLAGS += -p 0x00
+pokered_vc.gbc:     RGBLINKFLAGS += -p 0xff
 
 # The CGB flag leaves 15 bytes for the cartridge title.
 RGBFIXFLAGS += -cjsv -n 0 -k 01 -l 0x33 -m MBC3+RAM+BATTERY -r 03 -t "POKEMONREDROGUE"
-pokered.gbc:        RGBFIXFLAGS += -p 0x00
+pokered.gbc:        RGBFIXFLAGS += -p 0xff
 pokeblue_debug.gbc: RGBFIXFLAGS += -p 0xff
 pokeblue_debug_ball_colors.gbc: RGBFIXFLAGS += -p 0xff
-pokered_vc.gbc:     RGBFIXFLAGS += -p 0x00
+pokered_vc.gbc:     RGBFIXFLAGS += -p 0xff
 
 # Every linked ROM is also archived to $(BUILD_DIR) as <rom>_<date>_<time>_<git hash>[-dirty].gbc,
 # with its matching .sym so BGB auto-loads symbols. The canonical pokered.gbc etc. stay in place
@@ -348,9 +354,9 @@ pokered_vc.gbc:     RGBFIXFLAGS += -p 0x00
 BUILD_DIR   ?= builds
 BUILD_KEEP  ?= 20
 #
-# In the debug ROM only, the same date and ID are assembled in (buildid.asm) and shown on the
-# debug menu, the options screens and Debug 2. That object is assembled here rather than by a
-# normal rule so it only changes when a link actually happens.
+# The ID is also assembled into both ROMs (buildid.asm) for the crash screen. The debug ROM
+# adds the date and shows both on the debug menu, the options screens and Debug 2. That object
+# is assembled here rather than by a normal rule so it only changes when a link actually happens.
 # Evaluate once, on the first link, and share the result across parallel jobs.
 BUILD_TIME  = $(eval BUILD_TIME := $(shell date '+%Y-%m-%d %H %M %S'))$(BUILD_TIME)
 BUILD_STAMP = $(word 1,$(BUILD_TIME))_$(word 2,$(BUILD_TIME))$(word 3,$(BUILD_TIME))$(word 4,$(BUILD_TIME))
@@ -401,6 +407,12 @@ gfx/tilesets/reds_house.2bpp: tools/gfx += --preserve=0x48
 gfx/tilesets/dorm.2bpp: tools/gfx += --preserve=0x78
 
 gfx/trade/game_boy.2bpp: tools/gfx += --remove-duplicates
+
+# Full-screen pictures: all frames of one picture are stacked in one PNG, so
+# they share one deduplicated tile set, and rgbgfx writes the tilemap (one
+# 20x18 screen per frame) beside the tiles.
+gfx/fullscreen/%.2bpp: RGBGFXFLAGS += --unique-tiles --tilemap $(@:.2bpp=.tilemap)
+gfx/fullscreen/%.tilemap: gfx/fullscreen/%.2bpp ;
 
 ### Catch-all graphics rules
 

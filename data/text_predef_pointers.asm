@@ -69,3 +69,4 @@ TextPredefs::
 	add_tx_pre ElevatorText                         ; 41
 	add_tx_pre PokemonStuffText                     ; 42
 	add_tx_pre SlotsNoPullsLeftText                 ; 43 Credit Exchange slot gate
+	add_tx_pre DormTVText                           ; 44

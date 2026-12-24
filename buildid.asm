@@ -7,9 +7,10 @@
 ;
 ; Pinned to bank $3A beside "Options Menu", which reads these by plain label.
 ;
-; Only debug builds display the stamp, so only they carry the strings. The
-; section itself stays in every build (empty in release) because layout.link
-; names it.
+; Every build carries the ID, which the crash screen prints. Only debug builds
+; carry the date, because they alone show it (options screens, Debug 2) and
+; because a date would make two release builds of one commit differ, where
+; now a clean commit always rebuilds the same release ROM byte for byte.
 
 IF !DEF(BUILD_DATE_TEXT)
 	DEF BUILD_DATE_TEXT EQUS "unknown"
@@ -23,6 +24,7 @@ SECTION "Build ID", ROMX
 IF DEF(_DEBUG)
 BuildDateText::
 	db "{BUILD_DATE_TEXT}@"
+ENDC
 
 ; Fixed width: a clean build ("1100c800") and a dirty one ("1100c800-dirty")
 ; would otherwise differ by 6 bytes and shift every later section in this
@@ -33,4 +35,3 @@ BuildIdText::
 	db "{BUILD_ID_TEXT}@"
 	ASSERT @ - BuildIdText <= BUILD_ID_FIELD, "build id is longer than BUILD_ID_FIELD"
 	ds BUILD_ID_FIELD - (@ - BuildIdText), 0 ; never read: the text ends at its "@"
-ENDC

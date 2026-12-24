@@ -351,10 +351,19 @@ OptionsMenuEngine:
 	call OptDrawCursor
 	jp .loop
 
+.selectPressed
+IF DEF(_DEBUG)
+; Debug builds: SELECT opens the item screen (engine/debug/debug_item_menu.asm)
+; from every option screen except the title's, which has no game behind it.
+	ld a, [wOptionsMenuPageSet]
+	cp LOW(OptionsPageSetTitle)
+	jp z, .loop
+	farcall DebugItemMenu
+	jp .redrawPage
+ELSE
 ; Page switching is intact but currently unreachable: both page sets below
 ; declare a single page while the second page is shelved. Reviving that page is
-; enough to bring SELECT back.
-.selectPressed
+; enough to bring SELECT back (debug builds use SELECT for the item screen).
 	call OptGetPageCount
 	cp 2
 	jp c, .loop
@@ -372,11 +381,13 @@ OptionsMenuEngine:
 	xor a
 	ld [wOptionsMenuRow], a
 	jp .redrawPage
+ENDC
 
 ; ============================================================================
 ; Table walking
 ; ============================================================================
 
+IF !DEF(_DEBUG)
 ; Returns a = the current page set's page count. Clobbers af, hl.
 OptGetPageCount:
 	ld a, [wOptionsMenuPageSet]
@@ -385,6 +396,7 @@ OptGetPageCount:
 	ld h, a
 	ld a, [hl]
 	ret
+ENDC
 
 ; Returns hl = the current page's descriptor. Clobbers af. Preserves bc, de.
 OptGetPage:
@@ -584,6 +596,16 @@ IF DEF(_DEBUG)
 	ld de, BuildIdText
 	call PlaceString
 	ASSERT BANK(BuildDateText) == BANK(OptDrawPage), "Build ID must share the Options Menu bank"
+; The item screen's button, beside CANCEL (row 15 on every page).
+	ld a, [wOptionsMenuPageSet]
+	cp LOW(OptionsPageSetTitle)
+	jr z, .noItemHint
+	hlcoord 10, 15
+	ld de, OptTextItemHint
+	call PlaceString
+.noItemHint
+	ASSERT LOW(OptionsPageSetTitle) != LOW(OptionsPageSetInGame)
+	ASSERT LOW(OptionsPageSetTitle) != LOW(Debug2PageSet)
 ENDC
 	jp OptDrawCursor
 
@@ -1238,6 +1260,9 @@ OptTextCheatBoth:  db "WARP/JOHTO@"
 OptTextCheatEverything: db "EVERYTHING@"
 
 OptTextCancel: db "CANCEL@"
+IF DEF(_DEBUG)
+OptTextItemHint: db "SEL:ITEMS@"
+ENDC
 
 ; Shelved with the second page above. 14 characters, centred at column 3.
 ; OptTextPage2Prompt: db "SELECT: PAGE 2@"

@@ -24,8 +24,12 @@ CheckForHiddenEventOrBookshelfOrCardKeyDoor::
 	push de
 	jp hl
 .returnAddress
-	xor a
-	jr .done
+	; CheckForHiddenEvent cleared hItemAlreadyFound. A function that finds
+	; nothing on its cell sets it to report the cell empty, so the bookshelf,
+	; follower, sprite and sign checks still run there.
+	ldh a, [hItemAlreadyFound]
+	and a
+	jr z, .done
 .hiddenEventNotFound
 	rfarcall PrintBookshelfText
 	ldh a, [hInteractedWithBookshelf]

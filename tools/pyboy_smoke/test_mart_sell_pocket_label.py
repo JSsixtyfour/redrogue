@@ -3,7 +3,8 @@
 LEFT and RIGHT switch pockets there as in the bag, but nothing said so: a
 playtester read "Sell at a mart" on a BIG PEARL and could not find it in the
 list. PrintBagInfoText now prints the pocket's label, arrows included, on the
-sell box's top border. The BUY list (PRICEDITEMLISTMENU) keeps a plain border.
+blank row inside the sell box, so the box's top border stays whole. The BUY list
+(PRICEDITEMLISTMENU) shows no label.
 """
 
 from __future__ import annotations
@@ -42,8 +43,13 @@ class MartSellPocketLabelTest(unittest.TestCase):
     def tearDown(self) -> None:
         self.h.close()
 
-    def border(self) -> str:
-        return tile_text(self.h.read_bytes("wTileMap", SCREEN_WIDTH, 2 * SCREEN_WIDTH))
+    def label_row(self) -> str:
+        return tile_text(self.h.read_bytes("wTileMap", SCREEN_WIDTH, 3 * SCREEN_WIDTH))
+
+    def assert_border_whole(self) -> None:
+        # The list box's top border: corner, 14 horizontal tiles, corner.
+        row = bytes(self.h.read_bytes("wTileMap", 16, 2 * SCREEN_WIDTH + 4))
+        self.assertEqual(row, bytes([0x79] + [0x7A] * 14 + [0x7B]))
 
     def test_sell_names_each_pocket(self) -> None:
         h = self.h
@@ -53,7 +59,8 @@ class MartSellPocketLabelTest(unittest.TestCase):
         h.tick(150)
         seen = []
         for _ in range(len(LABELS) + 1):
-            seen.append(self.border())
+            seen.append(self.label_row())
+            self.assert_border_whole()
             h.tap("right")
             h.tick(40)
         names = [next((label for label in LABELS if label in row), row) for row in seen]
@@ -62,12 +69,29 @@ class MartSellPocketLabelTest(unittest.TestCase):
         self.assertEqual(names, [LABELS[(start + n) % len(LABELS)] for n in range(len(LABELS) + 1)], seen)
         self.assertTrue(all(row.count("◀") == 1 and row.count("▶") == 1 for row in seen), seen)
 
-    def test_buy_keeps_a_plain_border(self) -> None:
+    def test_label_survives_scrolling(self) -> None:
+        h = self.h
+        h.write8("wBagPocketsFlags", 0)
+        for offset in range(5):
+            h.write8("wRecoveryItemCounts", 2, offset=offset)
+        h.tap("down")
+        h.tick(20)
+        h.tap("a")
+        h.tick(150)
+        for _ in range(4):
+            h.pyboy.button("down", 4)
+            for _ in range(30):              # every frame: no blink on a redraw
+                h.tick(1)
+                self.assertIn("RECOVERY", self.label_row())
+        self.assertGreater(h.read8("wListScrollOffset"), 0)
+
+    def test_buy_shows_no_label(self) -> None:
         h = self.h
         h.tap("a")
         h.tick(150)
-        row = self.border()
+        row = self.label_row()
         self.assertFalse(any(label in row for label in LABELS), row)
+        self.assert_border_whole()
 
     def test_sale_requires_room_for_the_entire_quote(self) -> None:
         h = self.h

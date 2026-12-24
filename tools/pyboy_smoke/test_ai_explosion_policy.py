@@ -8,7 +8,8 @@ the trade is worth it:
   T2/T3  enemy HP below 1/4, OR the player threatens a KO this turn, OR this slot
          reliably KOs and the player has no other live mon (the KO wins the battle)
   any    never into a Substitute; and a trainer's own last mon only when this slot
-         reliably KOs the player's last one (2026-12-23: anything else loses the battle)
+         reliably KOs the player's last one (2026-12-23: anything else loses the battle).
+         A wild boss is always on its last mon.
 An unworthy slot scores AI_SCORE_MAX (79) and loses its reliable-KO bit. T0 is
 untouched. The same ROM is A/B'd with the mask made to return 0 at once (the
 PC-redirect hook below), which reproduces the pre-veto behaviour.
@@ -134,6 +135,8 @@ class PolicyBase(unittest.TestCase):
         h.write8("wBattleMonStatus", player_status)
         for slot, value in enumerate(pp or ()):
             h.write8("wEnemyMonPP", value, offset=slot)
+        if getattr(self, "wild", False):
+            h.write8("hIsInBattle", 1)
         type(self).post = type(self).plan_ko = None
         h.call_routine("AIEnemyTrainerChooseMoves", limit=12000)
         picks = h.read_bytes("wBuffer", 4)
@@ -226,6 +229,22 @@ class GolemOwnLastMonTest(PolicyBase):
 
     def test_t0_is_untouched(self) -> None:
         self.assertEqual(self.run_board(0, enemy_hp=0.2), self.run_board(0, enemy_hp=0.2, skip=True))
+
+
+class WildBossTest(PolicyBase):
+    """A wild boss is alone, whatever the last trainer battle left in the enemy party
+    bytes (here a live second mon): exploding would only hand the player the win."""
+
+    def test_a_boss_is_on_its_last_mon(self) -> None:
+        for tier, enemy_hp in ((1, 0.4), (2, 0.2), (3, 0.2)):
+            with self.subTest(tier=tier):
+                self.wild = False
+                scores, _, _ = self.run_board(tier, enemy_hp=enemy_hp)
+                self.assertLess(scores[BOOM], MAX_SCORE)  # control: a trainer with a reserve
+                self.wild = True
+                scores, _, picks = self.run_board(tier, enemy_hp=enemy_hp)
+                self.assertEqual(scores[BOOM], MAX_SCORE)
+                self.assertNotIn(BOOM, picks)
 
 
 class GolemOwnLastMonThreatenedTest(PolicyBase):

@@ -50,8 +50,8 @@ class Tree(unittest.TestCase):
             self.addCleanup(p.stop)
         self.sent = []
         p = mock.patch.object(release, "send",
-                              lambda url, rom, meta, sym=None, converter=None:
-                              self.sent.append((rom, meta, sym, converter)) or {"id": "1"})
+                              lambda url, rom, meta, sym=None, converter=None, red_sym=None:
+                              self.sent.append((rom, meta, sym, converter, red_sym)) or {"id": "1"})
         p.start()
         self.addCleanup(p.stop)
 
@@ -98,7 +98,8 @@ class ReleaseFlow(Tree):
     def test_release_packages_everything_and_sends_the_debug_rom(self):
         with self.fake_build():
             self.assertEqual(release.release(args()), 0)
-        [(rom, meta, sym, converter)] = self.sent
+        [(rom, meta, sym, converter, red_sym)] = self.sent
+        self.assertEqual(red_sym.name, f"pokered_{STAMP}_{SHORT}.sym")
         self.assertEqual(rom.name, f"pokeblue_debug_{STAMP}_{SHORT}.gbc")
         self.assertEqual(sym.name, f"pokeblue_debug_{STAMP}_{SHORT}.sym")
         pkg = self.repo / "builds" / "releases" / f"pokeblue_debug_{STAMP}_{SHORT}"

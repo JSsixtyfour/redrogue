@@ -353,6 +353,40 @@ class AIShouldSwitchTest(unittest.TestCase):
     def test_charge_turn_damage_does_not_veto_emergency_switch(self) -> None:
         self.assertTrue(self.call_lethal_exchange("SOLARBEAM"))
 
+    # A faster mon that KOs with Dig stays in, unless something reaches it on the
+    # hidden turn and KOs it there (2026-12-23 review). HP is a share of the player's
+    # biggest hit: Body Slam KOs at every share below, Swift (60 power to 85) only at 0.5.
+    def dig_board(self, share: float, reveal: list[int], *, no_guard: bool = False) -> bool:
+        def post_boot(h):
+            hit = self.reserve_slot_hit(h, 1)
+            maximum = int.from_bytes(bytes(h.read_bytes("wEnemyMonMaxHP", 2)), "big")
+            hp = int(hit * share)
+            self.assertTrue(maximum // 4 < hp < maximum, (hp, maximum))
+            for label, value in (("wEnemyMonHP", hp), ("wBattleMonHP", 5)):
+                h.write8(label, value >> 8)
+                h.write8(label, value & 255, offset=1)
+            h.write8("wEnemySelectedMove", self.moves["DIG"])
+            h.write8("wEnemyMoveListIndex", 0)
+            if no_guard:  # the form whose moves never miss; stats and moves stay Snorlax's
+                h.write8("wBattleMonSpecies", self.species["MACHAMP"])
+                h.write8("wBattleMonCatchRate", 1 << 3)  # BIT_SPECIAL_FORM
+        return self.call_should_switch(
+            self.mon("SNORLAX", ["BODY_SLAM", "SWIFT"]),
+            [self.mon("ELECTRODE", ["DIG"]), self.mon("GEODUDE")],
+            ai_tier=2, reveal=reveal, post_boot=post_boot)
+
+    def test_dig_that_kos_stays_in(self) -> None:
+        self.assertFalse(self.dig_board(0.5, [0]))
+
+    def test_dig_does_not_hide_from_a_known_swift_that_kos(self) -> None:
+        self.assertTrue(self.dig_board(0.5, [0, 1]))
+
+    def test_dig_still_stays_when_the_known_swift_cannot_ko(self) -> None:
+        self.assertFalse(self.dig_board(0.9, [0, 1]))
+
+    def test_dig_does_not_hide_from_no_guard(self) -> None:
+        self.assertTrue(self.dig_board(0.5, [0], no_guard=True))
+
     def test_zero_power_fixed_damage_can_veto_emergency_switch(self) -> None:
         self.assertFalse(self.call_lethal_exchange("NIGHT_SHADE"))
 
@@ -1193,7 +1227,8 @@ class AIShouldSwitchTest(unittest.TestCase):
 
     # --- AISwitchGate (2026-12-23): recent switches, not a one-turn stay, stop
     # the A -> B -> A loop (review F5). Board: a frozen Pikachu always wants out.
-    def frozen_board(self, state: int, *, arrived: bool = False, reserve_status: int = 0) -> bool:
+    def frozen_board(self, state: int, *, arrived: bool = False, reserve_status: int = 0,
+                     asks: int = 1) -> bool:
         switched = self.call_should_switch(
             self.mon("SNORLAX", ["SPLASH"]),
             [self.mon("PIKACHU"), self.mon("GEODUDE")],
@@ -1201,7 +1236,7 @@ class AIShouldSwitchTest(unittest.TestCase):
             prime={"wEnemyMonStatus": 1 << 5, "wAISwitchedFlags": int(arrived),
                    "wAISwitchState": state, "wEnemyMon2Status": reserve_status},
         )
-        self.assertEqual(self.wanted["count"], 1, "the board must ask for the switch")
+        self.assertEqual(self.wanted["count"], asks, "whether the board asks for the switch")
         return switched
 
     def test_a_mon_that_just_came_in_may_leave_at_once(self) -> None:
@@ -1221,10 +1256,43 @@ class AIShouldSwitchTest(unittest.TestCase):
         self.assertFalse(self.frozen_board(5, arrived=True))
 
     def test_never_into_a_sleeping_reserve(self) -> None:
-        self.assertFalse(self.frozen_board(0, reserve_status=3))
+        self.assertFalse(self.frozen_board(0, reserve_status=3, asks=0))
 
     def test_never_into_a_frozen_reserve(self) -> None:
-        self.assertFalse(self.frozen_board(0, reserve_status=1 << 5))
+        self.assertFalse(self.frozen_board(0, reserve_status=1 << 5, asks=0))
+
+    # A sleeping first choice gives way to the next reserve (2026-12-23 review).
+    # Geodude resists the Normal attack, so awake it is always the pick.
+    def nothing_ranked(self, h) -> None:  # as AIDecideEnemyTurn leaves it for AIShouldSwitch
+        h.write8("wBuffer", 0xFF, offset=self.ai["AI_BUF_BESTPARTYSLOT"])
+
+    def second_choice(self, status: int, *, trapped: bool = False) -> tuple[bool, int]:
+        prime = {"wEnemyMon2Status": status, "wAISwitchState": 0}
+        if trapped:
+            player, active = self.mon("ELECTRODE", ["SPLASH"]), "SLOWPOKE"
+            prime["wPlayerBattleStatus1"] = 1 << 5  # USING_TRAPPING_MOVE
+        else:
+            player, active = self.mon("SNORLAX", ["TACKLE"]), "PIKACHU"
+            prime["wEnemyMonStatus"] = 1 << 5  # frozen
+        switched = self.call_should_switch(
+            player, [self.mon(active), self.mon("GEODUDE"), self.mon("RATTATA")],
+            ai_tier=2, prime=prime, reveal=[0], post_boot=self.nothing_ranked)
+        return switched, self.harness.read8("wBuffer", offset=self.ai["AI_BUF_BESTPARTYSLOT"])
+
+    def test_an_awake_first_choice_comes_in(self) -> None:
+        self.assertEqual(self.second_choice(0), (True, 1))
+
+    def test_a_sleeping_first_choice_gives_way_to_the_next(self) -> None:
+        self.assertEqual(self.second_choice(3), (True, 2))
+
+    def test_a_trapped_mon_also_passes_over_a_sleeper(self) -> None:
+        self.assertEqual(self.second_choice(3, trapped=True), (True, 2))
+
+    def test_trapped_with_only_sleepers_behind_stays(self) -> None:
+        self.assertFalse(self.call_should_switch(
+            self.mon("ELECTRODE", ["SPLASH"]), [self.mon("SLOWPOKE"), self.mon("RATTATA")],
+            ai_tier=2, prime={"wPlayerBattleStatus1": 1 << 5, "wEnemyMon2Status": 1 << 5},
+            post_boot=self.nothing_ranked))
 
     def test_a_paralysed_reserve_may_come_in(self) -> None:
         self.assertTrue(self.frozen_board(0, reserve_status=1 << 6))

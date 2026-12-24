@@ -115,6 +115,9 @@ INCLUDE "engine/debug/debug_fight2.asm"
 ; floating ROMX sections, so that edge is a farcall too. Kept out of bank1 for
 ; the usual reason: bank1 has no slack.
 INCLUDE "engine/debug/debug2_config.asm"
+; Debug item screen, opened with SELECT from the option screens. Its own
+; _DEBUG-gated section, pinned to $44 in the file; farcall-only.
+INCLUDE "engine/debug/debug_item_menu.asm"
 INCLUDE "engine/debug/debug_ball_colors.asm"
 
 ; The debug build's crash screen, entered from the $38 vector (home/header.asm).
@@ -628,6 +631,14 @@ INCLUDE "engine/events/bridge_gift_menu.asm"
 SECTION "School Notebooks", ROMX
 
 INCLUDE "engine/events/hidden_events/school_notebooks.asm"
+
+
+; The Dorm TV picture and its hidden event. Keep this file whole: DormTVText is
+; a text predef (raw dw, data/text_predef_pointers.asm), so it must share a bank
+; with DormTVHiddenEvent, which the hidden event table reaches by dba.
+SECTION "Dorm TV", ROMX
+
+INCLUDE "engine/events/dorm_tv.asm"
 
 
 ; Split from "Hidden Events 2" for the same reason (2026-11-12, FOLLOWUPS #61's

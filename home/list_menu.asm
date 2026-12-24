@@ -417,8 +417,10 @@ GetListEntryPrice::
 	rfarjp GetTutorMovePrice
 
 PrintListMenuEntries::
-	hlcoord 5, 3
-	ld b, 9
+	; Row 3 is never an entry. The mart's sell list keeps its pocket label there,
+	; so leave it alone: clearing it would blink the label on every scroll.
+	hlcoord 5, 4
+	ld b, 8
 	ld c, 14
 	call ClearScreenArea
 	ld a, [wListPointer]

@@ -24,7 +24,7 @@ In order, stopping at the first failure (nothing is sent after a failure):
    schema (save/save-convert-<hash>.js). A package that already exists with different bytes is never
    overwritten. The debug .gbc/.sym also stay directly in builds/releases/,
    where tools/crash_lookup.py looks.
-5. Posts the debug ROM, its .sym, the save converter and a release.json (notes plus the manifest) to the
+5. Posts the debug ROM, both ROMs' .sym, the save converter and a release.json (notes plus the manifest) to the
    Discord webhook in RELEASE_WEBHOOK_URL (environment or this repo's untracked
    .env). The bot checks the ROM against the manifest's hash, releases it like
    /build set-current, and replies under it. sent.json in the package records it.
@@ -317,9 +317,11 @@ def multipart(fields: list[tuple[str, str, bytes, str | None]]) -> tuple[bytes, 
     return bytes(body), f"multipart/form-data; boundary={boundary}"
 
 
-def send(url: str, rom: Path, meta: dict, sym: Path | None = None, converter: Path | None = None) -> dict:
-    """POST the ROM, release.json, the ROM's .sym (so the bot can look up crash
-    screens) and the save converter to the webhook; returns Discord's message object."""
+def send(url: str, rom: Path, meta: dict, sym: Path | None = None, converter: Path | None = None,
+         red_sym: Path | None = None) -> dict:
+    """POST the ROM, release.json, the ROM's and Red's .sym (so the bot can look up
+    crash screens from either) and the save converter to the webhook; returns
+    Discord's message object. The Red ROM stays out: the bot expects one ROM."""
     payload = {"content": f"Release request from `make release`: **{rom.name}**",
                "allowed_mentions": {"parse": []}}
     body, ctype = multipart([
@@ -328,6 +330,7 @@ def send(url: str, rom: Path, meta: dict, sym: Path | None = None, converter: Pa
         ("files[1]", "release.json", json.dumps(meta).encode(), "application/json"),
         *([("files[2]", sym.name, sym.read_bytes(), "text/plain")] if sym is not None else []),
         *([("files[3]", converter.name, converter.read_bytes(), "text/javascript")] if converter is not None else []),
+        *([("files[4]", red_sym.name, red_sym.read_bytes(), "text/plain")] if red_sym is not None else []),
     ])
     request = urllib.request.Request(url + ("&" if "?" in url else "?") + "wait=true", data=body, method="POST",
                                      headers={"Content-Type": ctype, "User-Agent": "redrogue-release (tools/release.py)"})
@@ -378,7 +381,8 @@ def release(args) -> int:
         print(f"\nDry run: would send {rom.name} (sha256 {manifest['artifacts'][ROM]['gbc']['sha256'][:16]}...), "
               f"save compatibility {save['status']}. Nothing was sent.")
         return 0
-    message = send(url, rom, meta, artifacts[ROM]["sym"], pkg / manifest["save"]["converter"])
+    message = send(url, rom, meta, artifacts[ROM]["sym"], pkg / manifest["save"]["converter"],
+                   artifacts["pokered"]["sym"])
     (pkg / "sent.json").write_text(json.dumps({"sent_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                                                "message_id": message.get("id"),
                                                "channel_id": message.get("channel_id")}, indent=2) + "\n",

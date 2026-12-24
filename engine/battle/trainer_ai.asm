@@ -408,20 +408,22 @@ AIExplosionVetoMask:
 ; mon. That last one wins the battle outright: HandlePlayerMonFainted
 ; (core.asm) blacks the player out before it ever looks at our HP. Never into a
 ; Substitute at any tier: the blast stops at the sub and the user still faints
-; (ExplodeEffect zeroes our HP unconditionally). A trainer's own last mon only trades
-; when this slot reliably KOs the player's last one: anything else just loses the
-; battle (2026-12-23). Clobbers af, bc, de, hl.
+; (ExplodeEffect zeroes our HP unconditionally). A trainer's own last mon, and a wild
+; boss, only trade when this slot reliably KOs the player's last one: anything else
+; just loses the battle (2026-12-23). T1 never knows of a reliable KO, so there they
+; never trade. Clobbers af, bc, de, hl.
 AIExplosionWorthIt:
 	ld a, [wPlayerBattleStatus2]
 	bit HAS_SUBSTITUTE_UP, a
 	jr nz, .no
 	ldh a, [hIsInBattle]
 	cp 2
-	jr nz, .notOurLast ; a wild boss has no party to count
+	jr nz, .ourLast ; a wild boss is alone; its party bytes are stale, so do not count them
 	push bc
 	call AIEnemyOnLastMon
 	pop bc
 	jr nc, .notOurLast
+.ourLast
 	ld a, [wAIReliableKOFound]
 	and c
 	ret z ; not a reliable KO (and carry clear)

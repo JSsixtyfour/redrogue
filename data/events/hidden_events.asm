@@ -107,6 +107,7 @@ HiddenEventMaps:
 	hidden_event_map OLIVINE_GYM
 	hidden_event_map MAHOGANY_GYM
 	hidden_event_map BLACKTHORN_GYM
+	hidden_event_map SILPH_CO_DORM
 	db -1 ; end
 
 HiddenEventPointers:
@@ -657,4 +658,14 @@ DEF ANY_FACING EQU $d0
 	hidden_event  7,  9, GymStatues, SPRITE_FACING_UP
 	hidden_event  3, 11, GymStatues, SPRITE_FACING_UP
 	hidden_event  6, 11, GymStatues, SPRITE_FACING_UP
+	db -1 ; end
+
+	; The Dorm TV (engine/events/dorm_tv.asm). Every cell a TV or its console
+	; can occupy, whichever furniture is placed; DormTVHiddenEvent checks the
+	; saved furniture and does nothing when no TV is on the checked cell.
+	hidden_events_for SILPH_CO_DORM
+	hidden_event  5,  1, DormTVHiddenEvent, DORM_TV_ON_WALL
+	hidden_event  5,  2, DormTVHiddenEvent, DORM_TV_WALL_GAME
+	hidden_event  3,  4, DormTVHiddenEvent, DORM_TV_ON_TABLE
+	hidden_event  3,  5, DormTVHiddenEvent, DORM_TV_ON_TABLE
 	db -1 ; end
