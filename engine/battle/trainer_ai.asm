@@ -1267,7 +1267,7 @@ AIOwnsPhysicalMove:
 
 ; All tiers heavily discourage type-immune attacks. T1+ also encourage effective
 ; attacks and mildly discourage resisted ones when another damaging type is
-; available. Status (power 0) moves are skipped. Fixed-damage, called moves and Counter bypass this layer.
+; available (at T1, only one that is not itself resisted or immune). Status (power 0) moves are skipped. Fixed-damage, called moves and Counter bypass this layer.
 AIMoveChoiceModification3:
 	ld hl, wBuffer - 1 ; temp move selection array (-1 byte offset)
 	ld de, wEnemyMonMoves ; enemy moves
@@ -1385,15 +1385,31 @@ AIMoveChoiceModification3:
 	cp SPECIAL_DAMAGE_EFFECT
 	jr z, .betterMoveFound ; any special damage moves are considered to be better moves
 	cp FLY_EFFECT
-	jr z, .betterMoveFound ; Fly is considered to be a better move
+	jr z, .checkBetter ; Fly is considered to be a better move (T1: unless it is resisted)
 	ld a, [wEnemyMoveType]
 	cp d
 	jr z, .loopMoves
 	ld a, [wEnemyMovePower]
 	and a
-	jr nz, .betterMoveFound ; damaging moves of a different type are considered to be better moves
-	jr .loopMoves
-.betterMoveFound
+	jr z, .loopMoves ; damaging moves of a different type are considered to be better moves
+.checkBetter
+; T1: not if that move is itself resisted or does nothing. Otherwise a mon with only
+; resisted attacks always preferred a status move, which this layer never marks down.
+; T2/T3 keep the plain test: AI_DAMAGE ranks their attacks by real damage.
+	ld a, [wAITier] ; cached tier + 1
+	cp AI_TIER_COMPETENT + 1
+	jr nz, .betterMoveFound
+	push hl
+	push bc
+	push de
+	callfar AIGetTypeEffectiveness ; of the move ReadMove loaded above
+	pop de
+	pop bc
+	pop hl
+	ld a, [wTypeEffectiveness]
+	cp EFFECTIVE
+	jr c, .loopMoves
+.betterMoveFound ; a is nonzero on every path here
 	ld c, a
 .done
 	ld a, c

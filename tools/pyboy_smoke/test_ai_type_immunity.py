@@ -61,6 +61,43 @@ class TypeImmunityTest(gaps._MoveLayerGapsBase):
         self.assertEqual(self.scores(('ROCK', 'ROCK'), ['HYPER_BEAM', 'SURF'], tier=0)[:2],
                          [self.ai['AI_SCORE_BASE']] * 2)
 
+    # Every attack is resisted or does nothing: (types, moves, T1 scores, T2/T3 scores),
+    # as offsets from AI_SCORE_BASE. None = immune, saturated to AI_SCORE_MAX.
+    NO_BETTER_ATTACK = [
+        (('ROCK', 'FLYING'), ['EMBER', 'TACKLE', 'SMOKESCREEN'], [0, 0, 0], [1, 1, 0]),
+        (('ROCK', 'FLYING'), ['EMBER', 'EARTHQUAKE', 'GROWL'], [0, None, 0], [1, None, 0]),
+        (('ROCK', 'ELECTRIC'), ['FLY', 'GROWL'], [0, 0], [1, 0]),
+        (('ROCK', 'ELECTRIC'), ['HYPER_BEAM', 'FLY', 'GROWL'], [0, 0, 0], [1, 1, 0]),
+    ]
+
+    def expected(self, offsets):
+        return [self.ai['AI_SCORE_MAX'] if o is None else self.ai['AI_SCORE_BASE'] + o * self.ai['AI_NUDGE']
+                for o in offsets]
+
+    def test_competent_ties_resisted_attacks_with_status(self):
+        for types, moves, competent, _ in self.NO_BETTER_ATTACK:
+            with self.subTest(types=types, moves=moves):
+                self.assertEqual(self.scores(types, moves, tier=1)[:len(moves)], self.expected(competent))
+
+    def test_competent_still_marks_down_when_a_better_attack_exists(self):
+        for moves, offsets in [(['HYPER_BEAM', 'PSYCHIC_M', 'GROWL'], [1, 0, 0]),
+                               (['HYPER_BEAM', 'SURF', 'GROWL'], [1, -1, 0]),
+                               (['HYPER_BEAM', 'SEISMIC_TOSS', 'GROWL'], [1, 0, 0])]:
+            with self.subTest(moves=moves):
+                self.assertEqual(self.scores(('ROCK', 'ROCK'), moves, tier=1)[:3], self.expected(offsets))
+
+    def test_other_tiers_keep_their_resistance_rule(self):
+        for types, moves, _, skilled in self.NO_BETTER_ATTACK:
+            for tier in (0, 2, 3):
+                offsets = [None if o is None else 0 for o in skilled] if tier == 0 else skilled
+                with self.subTest(types=types, moves=moves, tier=tier):
+                    self.assertEqual(self.scores(types, moves, tier=tier)[:len(moves)], self.expected(offsets))
+
+    def test_competent_full_selection_keeps_resisted_attacks(self):
+        names = ['EMBER', 'TACKLE', 'SMOKESCREEN']
+        result = self.scores(('ROCK', 'FLYING'), names, full=True, tier=1)
+        self.assertEqual(result[:3], [self.moves[name] for name in names])
+
 
 if __name__ == '__main__':
     unittest.main()
