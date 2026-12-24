@@ -4560,8 +4560,9 @@ PCAbs:
 ;
 ; Pass 1: 60/61 (~1-in-40 chance) on any cell STILL plain fill (25) at this
 ; point. PCAutotilePass would already have converted anything with a real
-; floor neighbor, so anything still 25 here is guaranteed genuinely
-; isolated - these can never end up adjacent to the cave structure at all.
+; floor to its N/E/S/W, but a 25 can still touch floor diagonally, inside a
+; cliff corner. The southeast one is skipped: the decoration's ladder would
+; stand in that corner looking like a real one (player report, 2026-12-23).
 ;
 ; Pass 2: 117 (~1-in-40 chance) replacing an ALREADY-PLACED 21. Reframed as
 ; a decorative variant of that one wall type specifically, never placed as
@@ -4618,7 +4619,18 @@ PCDecorateLast:
 	add hl, bc
 	ld a, [hl]
 	pop hl
-	ld [hl], a
+	; The ladder is the block's bottom-right quadrant: when the block to the
+	; southeast is not plain fill, it would sit wedged into a cliff corner.
+	; Checked after both draws, so the seeded stream is unchanged.
+	push hl
+	ld bc, PC_STRIDE + 1
+	add hl, bc
+	ld b, a
+	ld a, [hl]
+	pop hl
+	cp 25
+	jr nz, .fillSkipCell
+	ld [hl], b
 .fillSkipCell
 	inc hl
 	inc e
