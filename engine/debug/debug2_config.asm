@@ -1071,6 +1071,7 @@ DebugSoundHelp:
 
 ; In MUSIC_* order from MUSIC_MEET_JESSIE_JAMES (constants/music_constants.asm).
 ASSERT MUSIC_JOHTO_GYM_BATTLE == MUSIC_MEET_JESSIE_JAMES + 2
+ASSERT MUSIC_DPPT_GYM == MUSIC_MEET_JESSIE_JAMES + 3
 ASSERT MUSIC_CYNTHIA_BATTLE == MUSIC_MEET_JESSIE_JAMES + 4
 ASSERT MUSIC_SUICUNE_BATTLE == MUSIC_MEET_JESSIE_JAMES + 8
 ASSERT MUSIC_LOOK_ROCKET == MUSIC_MEET_JESSIE_JAMES + 9
@@ -1081,7 +1082,7 @@ ASSERT MUSIC_PRIME_CUP_BATTLE == MUSIC_MEET_JESSIE_JAMES + 15
 ASSERT MUSIC_MAGIKARP == MUSIC_MEET_JESSIE_JAMES + 16
 ASSERT MUSIC_POKE_CUP13_BATTLE == MUSIC_MEET_JESSIE_JAMES + 17
 DebugSongNames:
-	dw .jessieJames, .johtoGameCorner, .johtoGym, .tcgClub, .cynthia
+	dw .jessieJames, .johtoGameCorner, .johtoGym, .dpptGym, .cynthia
 	dw .johtoTrainer, .champion, .rocket, .suicune, .lookRocket
 	dw .mewtwo, .hoOh, .pokeCup, .petitCup, .pikaCup
 	dw .primeCup, .magikarp, .pokeCup13
@@ -1089,7 +1090,7 @@ DebugSongNames:
 .jessieJames:  db "MEET JESSIE JAMES@"
 .johtoGameCorner:  db "JOHTO GAME CORNER@"
 .johtoGym:     db "JOHTO GYM LEADER@"
-.tcgClub:      db "TCG CLUB MASTER@"
+.dpptGym:      db "DPPT GYM@"
 .cynthia:      db "CYNTHIA BATTLE@"
 .johtoTrainer: db "JOHTO TRAINER@"
 .champion:     db "CHAMPION BATTLE@"

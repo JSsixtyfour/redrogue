@@ -19,8 +19,7 @@
 	const BMUSIC_ROCKET         ; ROCKET, EVENT_JOHTO_ACTIVATED set
 	const BMUSIC_HO_OH          ; a wild Ho-Oh, or a trainer whose party has one
 	const BMUSIC_KANTO_ROCKET   ; GIOVANNI_MINIBOSS always; ROCKET with Johto off
-	const BMUSIC_FINAL_ROUTE    ; a round's last route trainer (FINAL_ROUTE_STEP)
-	const BMUSIC_FINAL_GYM      ; the last gym trainer before the leader (FINAL_GYM_TRAINER_STEP)
+	const BMUSIC_FINAL_TRAINER  ; a round's last route trainer, the last gym trainer before the leader, the PokeManiac
 	const BMUSIC_MONEY_MATCH    ; the forest rest house Gambler's bet and the Cup Lass (not the other no-bet fights)
 	const BMUSIC_FINAL_AI       ; FINAL_AI, the player's own archived Champion team; Cynthia, both roles
 DEF NUM_BMUSIC_CATEGORIES EQU const_value
@@ -242,17 +241,15 @@ GetBaseBattleMusicCategory:
 	jr z, .rocket
 	cp OPP_GIOVANNI_MINIBOSS
 	jr z, .rocket
-	; A round's last route trainer and last gym trainer have their own themes.
+	; A round's last route trainer and last gym trainer have their own theme.
 	; GetRandRoster sets BIT_ROGUE_FINAL_TRAINER for exactly those two steps
 	; (and for the PokeManiac, who fights as the route's last trainer), and
 	; ReadTrainer clears it for authored teams, so the Elite Four (whose third
-	; member falls on step FINAL_GYM_TRAINER_STEP) never match. The step says
-	; which of the two this is. Rocket grunts keep their own theme (above).
-	; Disabled 2026-12-03: the two TCG duel themes are off, so these trainers
-	; play the ordinary (or Johto gym) trainer theme. Uncomment to restore.
-	; ld a, [wRogueFlagsBitfield]
-	; bit BIT_ROGUE_FINAL_TRAINER, a
-	; jr nz, .finalTrainer ; at the end: the jr to .finalBattle above must stay in range
+	; member falls on step FINAL_GYM_TRAINER_STEP) never match. Rocket
+	; grunts keep their own theme (above).
+	ld a, [wRogueFlagsBitfield]
+	bit BIT_ROGUE_FINAL_TRAINER, a
+	jr nz, .finalTrainer ; at the end: the jr to .finalBattle above must stay in range
 .johtoGymCheck
 	; Johto gym trainers by map: they are ordinary classes. Janine's Fuchsia
 	; Gym is a Kanto map, so its trainers keep the Kanto theme.
@@ -329,14 +326,9 @@ GetBaseBattleMusicCategory:
 	ret z
 	ld a, BMUSIC_JOHTO_BOSS
 	ret
-; Disabled 2026-12-03 with the BIT_ROGUE_FINAL_TRAINER check above.
-; .finalTrainer
-; 	call GetRunRoundStep ; a = step within the round
-; 	cp FIRST_GYM_STEP
-; 	ld a, BMUSIC_FINAL_ROUTE
-; 	ret c
-; 	ld a, BMUSIC_FINAL_GYM
-; 	ret
+.finalTrainer
+	ld a, BMUSIC_FINAL_TRAINER
+	ret
 
 ; Out: carry = this wild battle is a procedural stage's boss.
 ; The cemetery boss is started by its map script and flags itself
@@ -401,8 +393,7 @@ BattleMusicRamps:
 	dw BattleMusicRampRocket
 	dw BattleMusicRampHoOh
 	dw BattleMusicRampKantoRocket
-	dw BattleMusicRampFinalRoute
-	dw BattleMusicRampFinalGym
+	dw BattleMusicRampFinalTrainer
 	dw BattleMusicRampMoneyMatch
 	dw BattleMusicRampFinalAI
 	assert_table_length NUM_BMUSIC_CATEGORIES
@@ -462,11 +453,8 @@ BattleMusicRampHoOh:
 BattleMusicRampKantoRocket:
 	db 0, MUSIC_POKE_CUP_BATTLE
 	db -1
-BattleMusicRampFinalRoute:
-	db 0, MUSIC_TCG_CLUB_MASTER_DUEL
-	db -1
-BattleMusicRampFinalGym: ; disabled (see .finalTrainer); its TCG2 song gave its slot to Cynthia
-	db 0, MUSIC_TCG_CLUB_MASTER_DUEL
+BattleMusicRampFinalTrainer:
+	db 0, MUSIC_DPPT_GYM
 	db -1
 BattleMusicRampMoneyMatch:
 	db 0, MUSIC_MAGIKARP

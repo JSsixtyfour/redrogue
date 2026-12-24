@@ -229,9 +229,13 @@ INCLUDE "crysaudio/music/RBY/meetrival.asm"
 INCLUDE "crysaudio/music/RBY/museumguy.asm"
 INCLUDE "crysaudio/music/RBY/routes3.asm"
 INCLUDE "crysaudio/music/RBY/ssanne.asm"
-INCLUDE "crysaudio/music/TCG/dueltheme2.asm"
 INCLUDE "crysaudio/music/johtogymbattle.asm"
 INCLUDE "crysaudio/music/johtogamecorner.asm"
+; Free: the TCG Club Master duel (removed 2026-12-24) held 1525 bytes here. "Song
+; DpptGym", pinned right after this section, took 898 of them; the rest is kept
+; reserved so the floating sections after it in this bank stay put. If that song
+; grows or shrinks, change this by the opposite amount.
+	ds 627
 
 
 SECTION "Songs 3", ROMX ; $33, ~6133 B of 8076
@@ -305,3 +309,7 @@ INCLUDE "crysaudio/music/imported/pokecup13battle.asm"
 SECTION "Song CynthiaBattle", ROMX
 
 INCLUDE "crysaudio/music/imported/cynthiabattle.asm"
+
+SECTION "Song DpptGym", ROMX
+
+INCLUDE "crysaudio/music/imported/dpptgym.asm"

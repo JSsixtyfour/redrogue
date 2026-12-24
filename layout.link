@@ -71,6 +71,7 @@ ROMX $7
 	"Pics 9"
 ROMX $8
 	"Songs 2" ; Crystal audio port, song data
+	"Song DpptGym" ; imported song; took the TCG duel's space, see the `ds` ending "Songs 2"
 ROMX $9
 	"Pics 1"
 	"Battle Engine 3"

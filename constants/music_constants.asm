@@ -61,12 +61,12 @@
 ; Every song above is Red/Yellow data and plays with Red's effect timing (crysaudio
 ; IsRedStream): no vibrato or pitch-slide step on a note's first frame, effects frozen
 ; while the channel's sound effect plays, and a repeated vibrato command keeps its
-; direction. Songs below keep Crystal's timing: they are Crystal/TCG/Stadium data or
+; direction. Songs below keep Crystal's timing: they are Crystal/Stadium data or
 ; composer imports auditioned on that timing. A new Red-format song goes above this line.
 DEF NUM_RED_TIMING_SONGS EQU const_value
 	const MUSIC_JOHTO_GAME_CORNER ; Crystal: Game Corner (Reward Room)
 	const MUSIC_JOHTO_GYM_BATTLE    ; Crystal: Johto Gym Leader battle
-	const MUSIC_TCG_CLUB_MASTER_DUEL ; TCG: Club Master (club leader) duel
+	const MUSIC_DPPT_GYM ; imported: dppt gym.mid, 2026-12-24 (a round's last route and last gym trainer, the PokeManiac); took the TCG Club Master duel's slot
 	const MUSIC_CYNTHIA_BATTLE ; imported: cynthia.mid, 2026-12-19 (FINAL_AI battle); took the TCG2 GR Leader duel's slot
 	const MUSIC_JOHTO_TRAINER_BATTLE ; imported: johtotrainerbattle.asm
 	const MUSIC_CHAMPION_BATTLE ; imported: championbattle.asm

@@ -6,7 +6,7 @@ HandleTrackVibrato also runs on the note frame, so its first change can come
 after exactly `delay` frames. Measured against the pre-port engine on the intro and
 title screen, Red songs on Crystal timing wobbled a frame early on every note
 (YUME_UPSTREAM_REVIEW_2026-12-04.md). Songs below NUM_RED_TIMING_SONGS now skip the
-note frame; Crystal, TCG, Stadium and composer songs keep their own timing.
+note frame; Crystal, Stadium and composer songs keep their own timing.
 
 Mutation check: fails on a ROM without the skip (Red song reaches `delay`), and on
 one that skips it for every song (Crystal song never reaches `delay`).

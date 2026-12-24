@@ -308,31 +308,34 @@ class BattleMusicRoutingTest(HarnessTestCase):
                          MUSIC["MUSIC_GYM_LEADER_BATTLE"])
 
     def test_final_route_and_final_gym_trainers(self) -> None:
-        """The TCG duel themes for a round's last route trainer and last gym
-        trainer are disabled (2026-12-03): BIT_ROGUE_FINAL_TRAINER no longer
-        changes the song, so those trainers play what any trainer at that step
-        would, and neither TCG song is ever picked."""
-        tcg = {MUSIC["MUSIC_TCG_CLUB_MASTER_DUEL"]}  # the TCG2 song gave its slot to Cynthia
-        cases = []
+        """A round's last route trainer and the last gym trainer before the
+        leader (GetRandRoster's BIT_ROGUE_FINAL_TRAINER) play the DPPt gym theme."""
+        gym = MUSIC["MUSIC_DPPT_GYM"]
         for rnd in (0, 2, 4, 7):
-            cases.append(dict(opponent=OPP["YOUNGSTER"],
-                              battle_count=rnd * ROUND_BATTLES + FINAL_ROUTE_STEP))
-            cases.append(dict(opponent=OPP["COOLTRAINER_M"],
-                              battle_count=rnd * ROUND_BATTLES + FINAL_GYM_TRAINER_STEP))
-        cases.append(dict(opponent=OPP["COOLTRAINER_M"], map_name="VIOLET_GYM", johto=True,
-                          battle_count=FINAL_GYM_TRAINER_STEP))
-        cases.append(dict(opponent=OPP["YOUNGSTER"], depth=2, battle_count=FINAL_ROUTE_STEP))
-        for case in cases:
-            with self.subTest(**case):
-                with_bit = self.song(final=True, **case)
-                self.assertNotIn(with_bit, tcg)
-                if case.get("depth", 0) == 0:  # Endless may roll a different row
-                    self.assertEqual(with_bit, self.song(**case))
-        self.assertEqual(self.song(opponent=OPP["YOUNGSTER"], battle_count=FINAL_ROUTE_STEP,
-                                   final=True), MUSIC["MUSIC_TRAINER_BATTLE"])
+            for step in (FINAL_ROUTE_STEP, FINAL_GYM_TRAINER_STEP):
+                with self.subTest(round=rnd, step=step):
+                    self.assertEqual(self.song(opponent=OPP["COOLTRAINER_M"], final=True,
+                                               battle_count=rnd * ROUND_BATTLES + step), gym)
+        # Johto mode and a Johto gym: the final gym trainer still gets it
         self.assertEqual(self.song(opponent=OPP["COOLTRAINER_M"], map_name="VIOLET_GYM",
-                                   battle_count=FINAL_GYM_TRAINER_STEP, final=True),
+                                   johto=True, battle_count=FINAL_GYM_TRAINER_STEP, final=True), gym)
+        # Endless: a one-row category, so the same song
+        self.assertEqual(self.song(opponent=OPP["YOUNGSTER"], depth=2,
+                                   battle_count=FINAL_ROUTE_STEP, final=True), gym)
+        # without the bit the same steps keep the ordinary themes
+        self.assertEqual(self.song(opponent=OPP["YOUNGSTER"], battle_count=FINAL_ROUTE_STEP),
+                         MUSIC["MUSIC_TRAINER_BATTLE"])
+        self.assertEqual(self.song(opponent=OPP["COOLTRAINER_M"], map_name="VIOLET_GYM",
+                                   battle_count=FINAL_GYM_TRAINER_STEP),
                          MUSIC["MUSIC_JOHTO_TRAINER_BATTLE"])
+        # the wild-area PokeManiac resident carries the bit at any step; the Cup
+        # Lass carries it too but keeps her medley
+        resident = MONEY_MATCH_ACTIVE | MONEY_MATCH_NO_PAYOUT
+        self.assertEqual(self.song(opponent=OPP["POKEMANIAC"], money_match=resident,
+                                   map_name="PROCEDURAL_FACILITY_SUBROOM", final=True), gym)
+        self.assertEqual(self.song(opponent=OPP["LASS"], money_match=resident,
+                                   map_name="PROCEDURAL_CAVE_1", final=True),
+                         MUSIC["MUSIC_MAGIKARP"])
         # the third Elite Four member lands on the final gym step; authored teams
         # never carry the bit, so the E4 keep their themes
         e4_third = ROUND["E4_FIRST_BATTLECOUNT"] + 2
