@@ -91,3 +91,7 @@ AI 1,2026-08-26,d1c82a7c,player_wins,T2,,0,,,,of 5 battles,5 repeats of one setu
 AI 1,2026-08-26,d1c82a7c,player_wins,T3,,0,,,,of 5 battles,5 repeats of one setup,best_power bot,single measurement,AI_SYSTEM.md
 AI 9,2026-12-23,3a1681e6,dV,T2 ordinary battles,,,0.0017,-0.0011,0.0047,team HP share,104 starts x 3,best_power bot,review fixes vs without,AI_AUDIT_HANDOFF/REVIEW-12-23/README.md
 AI 9,2026-12-23,3a1681e6,dV,T3 ordinary battles,,,0.0014,-0.0006,0.0049,team HP share,25 starts x 3,best_power bot,review fixes vs without,AI_AUDIT_HANDOFF/REVIEW-12-23/README.md
+AI 9,2026-12-24,26153834,dV,T1 leader fights R1-R4,,,-0.0048,-0.0138,0.0042,team HP share,800 fights,type_aware bot,resisted-attack rule vs without,AI_AUDIT_HANDOFF/T1-RESIST-12-24/README.md
+AI 9,2026-12-24,26153834,dV,T1 trainer fights R1-R4,,,-0.0026,-0.0081,0.0030,team HP share,825 fights,type_aware bot,resisted-attack rule vs without,AI_AUDIT_HANDOFF/T1-RESIST-12-24/README.md
+AI 9,2026-12-24,26153834,ai_wins,T1 leader fights R1-R4,55.4,55.5,0.1,,,% of battles,800 fights,type_aware bot,resisted-attack rule vs without,AI_AUDIT_HANDOFF/T1-RESIST-12-24/README.md
+AI 9,2026-12-24,26153834,ai_wins,T1 trainer fights R1-R4,14.5,14.3,-0.2,,,% of battles,825 fights,type_aware bot,resisted-attack rule vs without,AI_AUDIT_HANDOFF/T1-RESIST-12-24/README.md

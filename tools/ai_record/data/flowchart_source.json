@@ -1,7 +1,7 @@
 {
  "version": "AI 9",
  "files": {
-  "engine/battle/trainer_ai.asm": "9f0e2178bdb0d17f",
+  "engine/battle/trainer_ai.asm": "8739bb0fc1555084",
   "constants/ai_constants.asm": "517f8fc58a78ad68",
   "engine/battle/init_battle_variables.asm": "331ff0371b0458b7",
   "engine/battle/ai/ai_accessors.asm": "aac1c7369d3f398c",
@@ -14,7 +14,7 @@
   "engine/battle/ai/ai_guess_learnset.asm": "7bbd819fdd5a7bf8",
   "engine/battle/ai/ai_para_hit.asm": "2260ec1bd1d0586b",
   "engine/battle/ai/ai_plan.asm": "006ef3411f6fea14",
-  "engine/battle/ai/ai_plans.asm": "329c0f9e113c5593",
+  "engine/battle/ai/ai_plans.asm": "80978b97e3e2e9f7",
   "engine/battle/ai/ai_postko.asm": "6d465cfdc4f4d23d",
   "engine/battle/ai/ai_predicates.asm": "24053d717b91585e",
   "engine/battle/ai/ai_redundant.asm": "2a094ae07222b4f5",

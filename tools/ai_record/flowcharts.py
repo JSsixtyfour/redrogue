@@ -242,7 +242,7 @@ def c2():
 LAYERS = [
     ("AI_REDUNDANT", "Rule out useless moves", f"{NEVER}: moves that would do nothing right now. Examples: Thunder Wave on a statused, Ground-type or Substitute target, a boost at +6, healing at full HP, a second Reflect, a one-hit KO move while slower", "AILayerRedundant"),
     ("AI_BASIC", "Don't re-status", f"{pt('AI_HEAVY', '-')} for a sleep, poison or paralysis move into a statused Pokemon", "AIMoveChoiceModification1"),
-    ("AI_TYPES", "Type chart (attacks only)", f"{NEVER} if immune. From tier 1: super effective {pt('AI_NUDGE')}, resisted {pt('AI_NUDGE', '-')} if it has another useful attack. Fixed damage, Super Fang, Counter, Metronome and Mirror Move are skipped", "AIMoveChoiceModification3"),
+    ("AI_TYPES", "Type chart (attacks only)", f"{NEVER} if immune. From tier 1: super effective {pt('AI_NUDGE')}, resisted {pt('AI_NUDGE', '-')} if it has another useful attack (tier 1: one that is not resisted or immune). Fixed damage, Super Fang, Counter, Metronome and Mirror Move are skipped", "AIMoveChoiceModification3"),
     ("AI_SETUP", "First turn out: set up", f"{pt('AI_STRONG')} for a two-stage boost, Double Team, Minimize or Transform. Swords Dance needs a physical attack; Agility is skipped if already faster", "AIMoveChoiceModification2"),
     ("AI_SMART", "Move by move sense", "Chart 4, left side", "AILayerSmart"),
     ("AI_DAMAGE", "How much would it hurt?", "Chart 4, right side", "AILayerDamage"),

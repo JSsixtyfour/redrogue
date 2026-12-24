@@ -314,7 +314,9 @@ same as Hard on Very Hard (its higher-level enemies already pay more).
 | 3 Expert | Also leaves bad type matchups, weighs your threats, multi-turn plans, calculated risks | Random, each 14 to 15 | Level x 256 |
 
 **Choosing a move.** Trainers score each move and use the best one. They pick at random only between moves with
-exactly the same score. At tiers 2 and 3:
+exactly the same score. From tier 1 they prefer super effective attacks, and avoid a resisted attack if they have
+a better one. At tier 1, a resisted or useless attack does not count as better, so a Pokémon with only resisted
+attacks still uses them about as often as its status moves. At tiers 2 and 3:
 
 - An attack scores by whether it knocks you out, takes at least half of your remaining HP, or at least a quarter.
 - Two-stage boosts (such as Swords Dance or Agility), Double Team, Minimize and Transform score extra on a
@@ -624,9 +626,10 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-24 | - | **Being locked into a move no longer skips run effects.** After the first turn, Thrash, Petal Dance, Wrap, Bind, Clamp and Fire Spin were treated as if you had not attacked, and so was the turn Bide lets go. Those turns now pay the recoil challenge (1/4 of the damage) and Life Orb (1/10 max HP). Later turns of all but Bide also pay the same-move penalty (1/8 max HP), and Repeat! now gives its +15% to the later turns of Thrash and Petal Dance. |
-| 2026-12-24 | - | **A Cemetery's ghost boss keeps its only attack.** Its Ghost move replaced its last move even when that was the only one that dealt damage. One Mr. Mime was left with Barrier, Light Screen, Reflect and Confuse Ray. It now gives up its third move in that case. |
-| 2026-12-24 | - | **“Didn't leave a scratch!”** An attack that landed but was resisted down to 0 damage used to say it missed. The damage has not changed. |
+| 2026-12-24 | [`26153834`](https://github.com/JSsixtyfour/redrogue/commit/26153834) | **Tier 1 trainers no longer favor status moves just because all their attacks are resisted.** A Pokémon with two or more types of attack, all of them resisted, used to pick a status move such as Growl every turn while one still worked. It now attacks about as often. A resisted Fly or Dig is no longer avoided when there is nothing better. In 1,625 test fights this made no measurable difference to how strong tier 1 is. |
+| 2026-12-24 | [`85c8bf09`](https://github.com/JSsixtyfour/redrogue/commit/85c8bf09) | **Being locked into a move no longer skips run effects.** After the first turn, Thrash, Petal Dance, Wrap, Bind, Clamp and Fire Spin were treated as if you had not attacked, and so was the turn Bide lets go. Those turns now pay the recoil challenge (1/4 of the damage) and Life Orb (1/10 max HP). Later turns of all but Bide also pay the same-move penalty (1/8 max HP), and Repeat! now gives its +15% to the later turns of Thrash and Petal Dance. |
+| 2026-12-24 | [`85c8bf09`](https://github.com/JSsixtyfour/redrogue/commit/85c8bf09) | **A Cemetery's ghost boss keeps its only attack.** Its Ghost move replaced its last move even when that was the only one that dealt damage. One Mr. Mime was left with Barrier, Light Screen, Reflect and Confuse Ray. It now gives up its third move in that case. |
+| 2026-12-24 | [`85c8bf09`](https://github.com/JSsixtyfour/redrogue/commit/85c8bf09) | **“Didn't leave a scratch!”** An attack that landed but was resisted down to 0 damage used to say it missed. The damage has not changed. |
 | 2026-12-23 | [`3a1681e6`](https://github.com/JSsixtyfour/redrogue/commit/3a1681e6) | **A wild area's boss no longer blows itself up for nothing.** It uses Explosion or Selfdestruct only when that is sure to knock out your last Pokémon, or when it has no other move left. Before, it acted as if it had teammates left, and could blow up once its HP was low. |
 | 2026-12-23 | [`3a1681e6`](https://github.com/JSsixtyfour/redrogue/commit/3a1681e6) | **Tier 2 and 3 trainers look past a sleeping Pokémon when they switch.** If their first choice was asleep or frozen they used to stay in. Now they consider their next best one. |
 | 2026-12-23 | [`3a1681e6`](https://github.com/JSsixtyfour/redrogue/commit/3a1681e6) | **Tier 3 trainers no longer stay in for a one-hit KO move, or for Dream Eater while you are awake.** Both used to count as a super effective attack. |
