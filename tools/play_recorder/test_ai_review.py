@@ -53,8 +53,15 @@ class PacketTest(unittest.TestCase):
     def test_only_moves_already_shown_are_named(self):
         self.assertNotIn("BODY_SLAM", ai_review.packet("1.1", battle(), 0))
         second = ai_review.packet("1.2", battle(), 1)
-        self.assertIn("BODY_SLAM (40% of your HP now)", second)
+        self.assertIn("BODY_SLAM (about 34-40% of your HP now, accuracy 100)", second)
         self.assertNotIn("REST", second)
+
+    def test_an_old_score_becomes_the_damage_of_a_hit(self):
+        self.assertEqual(ai_review.hit_text({"move": "EXPLOSION", "pct": 10}, "their"),
+                         "about 68-80% of their HP now, the user faints, accuracy 100")
+        self.assertEqual(ai_review.hit_text({"move": "EXPLOSION", "pct": 10, "hit": [70, 82]}, "their"),
+                         "70-82% of their HP now, the user faints, accuracy 100")
+        self.assertEqual(ai_review.hit_text({"move": "REST", "pct": 0}, "their"), "no damage")
 
     def test_choices(self):
         first = battle()["turns"][0]

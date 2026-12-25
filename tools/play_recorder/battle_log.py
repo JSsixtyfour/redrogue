@@ -22,6 +22,7 @@ if not any(Path(entry, "ai_telemetry.py").exists() for entry in sys.path):  # a 
     sys.path.insert(0, str(ROOT / "tools/pyboy_smoke"))
 
 import benchmark_policies as policies  # noqa: E402
+import hit_damage  # noqa: E402
 from ai_telemetry import BattleAITelemetry  # noqa: E402
 from source_constants import (  # noqa: E402
     names_by_value, parse_map_constants, parse_rgbds_constants, parse_trainer_constants,
@@ -115,6 +116,11 @@ class BattleLog:
         effects = [name for number, names in enumerate(VOLATILE, 1)
                    for bit, name in names.items()
                    if self.h.read8(f"w{prefix}BattleStatus{number}") >> bit & 1]
+        def hit(number: int) -> tuple[int, int]:
+            if prefix == "Player":
+                return hit_damage.player_range(self.h, self.rules, number, mon, foe)
+            return hit_damage.damage_range(self.rules, number, mon, foe)
+
         return {
             "name": self.text(f"{label}Nick"), "species": self.species.get(self.h.read8(f"{label}Species")),
             "types": [self.types.get(number, str(number)) for number in dict.fromkeys(mon.types)],
@@ -122,10 +128,12 @@ class BattleLog:
             "status": self.status(mon.status), "effects": effects,
             "stages": {name: value - policies.STAT_NEUTRAL for name, value in zip(STAGES, mon.stat_mods)
                        if value != policies.STAT_NEUTRAL},
-            # Expected damage (top roll times accuracy) as a share of the target's HP now: a neutral
-            # yardstick for both sides, not what the AI computed.
+            # Shares of the target's HP now, neither of them what the AI computed. pct: the test bots'
+            # score (accuracy in, self-KO and two-turn moves marked down). hit: the lowest and highest
+            # real damage of a hit.
             "moves": [{"move": self.move(number), "pp": pp & 0x3F, "pct": round(
-                100 * policies.expected_damage(self.rules, number, mon, foe) / max(1, foe.hp))}
+                100 * policies.expected_damage(self.rules, number, mon, foe) / max(1, foe.hp)),
+                "hit": hit_damage.percent(hit(number), foe.hp)}
                 for number, pp in zip(mon.moves, mon.pp) if number],
         }
 

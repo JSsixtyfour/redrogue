@@ -13,7 +13,11 @@ import argparse
 import json
 import sys
 from collections import Counter
+from functools import cache
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hit_damage  # noqa: E402
 
 SWITCH_TIER = 2  # AIShouldSwitch (ai_switching.asm): lower tiers never choose to switch
 
@@ -60,6 +64,26 @@ def describe(mon: dict) -> str:
             + (f" [{', '.join(extra)}]" if extra else ""))
 
 
+@cache
+def move_rules():
+    return hit_damage.policies.load_rules(Path(__file__).resolve().parents[2])
+
+
+def hit_text(move: dict, whose: str) -> str:
+    """What a hit of this move does. A log made before 2026-12-24 holds only the bots' score: about right."""
+    rules = move_rules()
+    number = rules.move_ids.get(move["move"])
+    if number not in rules.moves:
+        return f"{move['pct']}% of {whose} HP now"
+    low, high = move["hit"] if "hit" in move else hit_damage.from_score(rules, number, move["pct"])
+    if not high:
+        return "no damage"
+    note = hit_damage.note(rules, number)
+    return (f"{'' if 'hit' in move else 'about '}{low}-{high}% of {whose} HP now"
+            + (f" {note}" if note.startswith("a hit") else f", {note}" if note else "")
+            + f", accuracy {rules.moves[number].accuracy}")
+
+
 def packet(ident: str, battle: dict, index: int) -> str:
     turn = battle["turns"][index]
     you, foe = turn["you"], turn["foe"]
@@ -68,7 +92,7 @@ def packet(ident: str, battle: dict, index: int) -> str:
     if index:
         lines.append("  Last turn: " + " / ".join(battle["turns"][index - 1]["text"]))
     lines.append(f"  Your active: {describe(foe)}. Faster: {faster}.")
-    lines += [f"    {move['move']} ({move['pp']} PP): {move['pct']}% of their HP now" for move in foe["moves"]]
+    lines += [f"    {move['move']} ({move['pp']} PP): {hit_text(move, 'their')}" for move in foe["moves"]]
     reserves = [f"{mon['species']} L{mon['level']} {now['hp']}/{mon['max_hp']}"
                 + (f" {now['status']}" if now["status"] else "") + f" ({', '.join(mon['moves'])})"
                 for slot, (mon, now) in enumerate(zip(battle["enemy_party"], turn["foe_party"]))
@@ -76,7 +100,7 @@ def packet(ident: str, battle: dict, index: int) -> str:
     lines.append("  Your reserves: " + ("; ".join(reserves) or "none"))
     lines.append(f"  Their active: {describe(you)}. They have {turn['you_alive']} left.")
     shown = shown_moves(battle, index)
-    seen = [f"{move['move']} ({move['pct']}% of your HP now)" for move in you["moves"] if move["move"] in shown]
+    seen = [f"{move['move']} ({hit_text(move, 'your')})" for move in you["moves"] if move["move"] in shown]
     lines.append("  Moves it has shown: " + (", ".join(seen) or "none"))
     lines.append("  Choices: " + " | ".join(options(battle, turn)))
     return "\n".join(lines)

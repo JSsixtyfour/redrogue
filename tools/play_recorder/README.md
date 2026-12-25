@@ -82,3 +82,10 @@ before it. A disagreement is an idea to test, not proof.
     python -m unittest discover -s tools/play_recorder
 
 They need `pokered.gbc`, `pokeblue_debug.gbc` and the environment above. No window opens.
+
+## Damage shown for a move
+
+`hit_damage.py` gives the lowest and highest damage of a hit, by the game's own arithmetic (special forms counted,
+bridge gifts not). `test_hit_damage.py` checks it against the ROM. In `battles.jsonl` it is `hit`; `pct` is the test
+bots' ranking score, which marks self-KO and two-turn moves down, so do not read it as damage. A log without `hit`
+is converted for the review, and those numbers say "about".
