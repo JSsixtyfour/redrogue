@@ -33,6 +33,7 @@ DECISIONS = {
     "AISwitchGate": "recent switches and sleeping reserves hold a voluntary switch back",
     "AILookAheadWantsOut": "a doomed free replacement leaves at once",
     "AIDangerSetupYields": "no slow setup when about to be KO'd",
+    "AIThawingMoveYields": "no thawing Fire move into a frozen target",
     # Threat model
     "AIPlayerWouldKO": "one-decision KO answer (THREAT, RISKY, plans)",
     "AIHealWouldStillDie": "heal-move futility",

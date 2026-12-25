@@ -1748,6 +1748,26 @@
     ]
    }
   },
+  "AIThawingMoveYields": {
+   "summary": "T2/T3: a Fire move that would thaw a frozen player goes last when another attack is worth using.",
+   "positive": {
+    "requirement": "every move that thaws goes last at both tiers",
+    "tests": [
+     "test_ai_thawing_move.ThawingMoveTest.test_every_thawing_move_goes_last",
+     "test_ai_thawing_move.ThawingMoveTest.test_two_thawing_moves_both_go_last"
+    ]
+   },
+   "negative": {
+    "requirement": "not frozen, a Substitute, a sure KO, a lower tier or no other good attack: unchanged",
+    "tests": [
+     "test_ai_thawing_move.ThawingMoveTest.test_only_a_frozen_target_counts",
+     "test_ai_thawing_move.ThawingMoveTest.test_a_substitute_stops_the_thaw",
+     "test_ai_thawing_move.ThawingMoveTest.test_a_sure_ko_keeps_its_score",
+     "test_ai_thawing_move.ThawingMoveTest.test_t0_and_t1_are_untouched",
+     "test_ai_thawing_move.ThawingMoveTest.test_the_other_attack_must_take_an_eighth"
+    ]
+   }
+  },
   "AIDangerSetupYields": {
    "summary": "T2/T3: about to be KO'd and no Substitute, encouraged setup that pays off later goes back to neutral.",
    "positive": {

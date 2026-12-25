@@ -358,6 +358,10 @@ turn, so they no longer blow themselves up or give up on setting up moves becaus
 or recharging they may still use that free turn to switch: when your next hit would knock their Pokémon out, it cannot
 knock yours out first (with this hit, or with this one and the next if it is faster), and a better one would survive.
 
+While your Pokémon is frozen, tiers 2 and 3 avoid the Fire moves that would thaw it (Ember, Fire Punch, Flamethrower and Fire
+Blast). They still use one if it is a sure knockout, or if none of their other attacks would take at least 1/8 of your current
+HP. A Substitute stops the thaw, so they do not hold back then. Tiers 0 and 1 do not think of this.
+
 At tier 3 a Pokémon whose type is weak to yours also leaves three times out of four when a better one is
 waiting, unless it has a super effective attack, has raised a stat, or yours is asleep, frozen or recharging. Status moves, Counter, one-hit KO moves (such as
 Fissure) and moves that always do a set amount of damage (such as Seismic Toss) do not count as super effective
@@ -640,6 +644,7 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-25 | - | **Tier 2 and 3 trainers no longer thaw your frozen Pokémon with a Fire move** when they have another useful attack. Frozen Pokémon never thaw on their own, so a Flamethrower often set yours free for a little extra damage. They still use it for a sure knockout, or when nothing else would take 1/8 of your current HP. In test battles built around this, trainers did better by about 14% of a team's HP at tier 2 and 16% at tier 3, against a player who never switched the frozen Pokémon out. |
 | 2026-12-25 | [`33c9fc6a`](https://github.com/JSsixtyfour/redrogue/commit/33c9fc6a) | **Tier 2 and 3 trainers no longer fear a Pokémon that cannot act: asleep, frozen or recharging after Hyper Beam.** They used to expect a knockout from attacks it could not use. A Champion's Nidoking at full HP switched out of a frozen Alakazam that its Earthquake would have knocked out. Against a sleeping or recharging Pokémon they can still take the free switch, but only when your next hit would knock theirs out, it cannot win first (with one hit, or two if it is faster), and a better one would survive. In test battles they were not clearly stronger or weaker overall. |
 | 2026-12-24 | [`f3ad23d3`](https://github.com/JSsixtyfour/redrogue/commit/f3ad23d3) | **Tier 2 and 3 trainers no longer leave a Pokémon in that can barely hurt yours.** If none of its attacks would take at least 1/8 of your current HP, it now switches to a reserve that survives your hit and can hit back. Before, any damage at all was enough to stay: a Koffing used Acid on Geodude for 1, 2 and 2 damage and fainted while Horsea waited. The usual limit on repeated switches applies. In test battles built around this, trainers did better by about 10% of a team's HP at tier 2 and 5% at tier 3, but won hardly any more often. |
 | 2026-12-24 | [`8cd65756`](https://github.com/JSsixtyfour/redrogue/commit/8cd65756) | **Tier 2 and 3 trainers answer the move you are locked into.** During the second turn of Dig, Fly, Solar Beam and other charging moves, and during Thrash, Petal Dance and Rage, they used to weigh every move they thought you had. Lt. Surge kept a healthy Magnemite in against Geodude's Dig with Fearow, which Dig cannot hit, waiting, because Geodude's Rock Throw would have hurt Fearow. Now only the locked move counts. Trainers of every tier also use it when they choose who comes in after a faint. Bide and Wrap-type moves are not included. |

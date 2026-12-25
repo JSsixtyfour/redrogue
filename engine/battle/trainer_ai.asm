@@ -100,6 +100,7 @@ AIEnemyTrainerChooseMoves:
 	call AIExplosionTradeVeto
 	call AIReliableKOWins
 	call AIDangerSetupYields
+	call AIThawingMoveYields
 ; Find the minimum among legal, existing slots. Legality is checked here even
 ; if a personality layer wrote scores directly, bypassing the score helpers.
 	ld hl, wBuffer
@@ -289,6 +290,105 @@ AIDangerSetupYields:
 	db SPEED_UP1_EFFECT, SPEED_UP2_EFFECT, SPEED_DOWN1_EFFECT, SPEED_DOWN2_EFFECT
 	db CONVERSION_EFFECT, TRANSFORM_EFFECT
 	db 0
+
+; T2/T3: a Fire move with a burn chance thaws a frozen target (CheckDefrost), which
+; otherwise never thaws by itself. So while the player is frozen, such a move goes last
+; unless it is a reliable KO or no other live attack takes 1/8 of the player's current
+; HP (2026-12-25). Not when nothing would thaw: a Substitute stops the effect, and Fire
+; Spin has another one. Moves that KO their user, seldom hit or need a sleeper do not
+; count as the other attack. Clobbers af, bc, de, hl.
+AIThawingMoveYields:
+	ld a, [wAITier]
+	cp AI_TIER_SKILLED + 1
+	ret c
+	ld a, [wBattleMonStatus]
+	bit FRZ, a
+	ret z
+	ld a, [wPlayerBattleStatus2]
+	bit HAS_SUBSTITUTE_UP, a
+	ret nz
+	call AIIsThemedGambler ; clobbers only a
+	ret z
+	lb bc, 1, 1 ; b = slot 1-4, c = its bit
+	ld de, 0 ; d = the thawing slots, e = 1 once another good attack is found
+.slot
+	call AIEnemySlotIsLive ; preserves bc, de, hl
+	jr z, .next
+	ld hl, wEnemyMonMoves - 1
+	call .indexSlot
+	ld a, [hl]
+	call ReadMove ; preserves bc, de, hl
+	ld a, [wEnemyMoveEffect]
+	cp BURN_SIDE_EFFECT1
+	jr z, .thaws
+	cp BURN_SIDE_EFFECT2
+	jr z, .thaws
+	cp EXPLODE_EFFECT
+	jr z, .next
+	cp OHKO_EFFECT
+	jr z, .next
+	cp DREAM_EATER_EFFECT
+	jr z, .next
+	ld hl, wAIEnemyEstimateCache - 2
+	call .indexSlot
+	call .indexSlot ; two bytes per slot
+	ld a, [hli]
+	bit AI_ESTIMATE_VALID_BIT, a
+	jr z, .next
+	and ~(1 << AI_ESTIMATE_VALID_BIT)
+	ld l, [hl]
+	ld h, a
+	or l
+	jr z, .next
+	add hl, hl
+	add hl, hl
+	add hl, hl ; the estimate is capped at 999
+	ld a, [wBattleMonHP + 1]
+	push de
+	ld e, a
+	ld a, [wBattleMonHP]
+	ld d, a
+	ld a, l
+	sub e
+	ld a, h
+	sbc d
+	pop de
+	jr c, .next
+	ld e, 1
+	jr .next
+.thaws
+	ld a, [wAIReliableKOFound]
+	and c
+	jr nz, .next ; it KOs instead
+	ld a, d
+	or c
+	ld d, a
+.next
+	sla c
+	inc b
+	ld a, b
+	cp NUM_MOVES + 1
+	jr nz, .slot
+	dec e
+	ret nz ; nothing else is worth using
+	ld hl, wBuffer
+	ld b, NUM_MOVES
+.score
+	srl d ; carry = this slot thaws
+	jr nc, .keep
+	ld [hl], AI_SCORE_MAX
+.keep
+	inc hl
+	dec b
+	jr nz, .score
+	ret
+.indexSlot ; hl += b
+	ld a, l
+	add b
+	ld l, a
+	ret nc
+	inc h
+	ret
 
 ; A Struggle turn is a decision too (S3, 2026-10-21). ChooseEnemyMove's Struggle
 ; exit (enemy_move_pp.asm, bank $2C) skips AIEnemyTrainerChooseMoves, so without

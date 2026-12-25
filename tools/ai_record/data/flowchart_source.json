@@ -1,7 +1,7 @@
 {
  "version": "AI 9",
  "files": {
-  "engine/battle/trainer_ai.asm": "8739bb0fc1555084",
+  "engine/battle/trainer_ai.asm": "c212f95333b9b54e",
   "constants/ai_constants.asm": "517f8fc58a78ad68",
   "engine/battle/init_battle_variables.asm": "331ff0371b0458b7",
   "engine/battle/ai/ai_accessors.asm": "823dd5388fe07a08",

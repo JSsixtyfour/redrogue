@@ -117,3 +117,9 @@ AI 9,2026-12-25,,dV,T3 boards on the player recharge turn (KO expected; first lo
 AI 9,2026-12-25,,dV,T3 boards on the player recharge turn (matchup switch),,,0.035,0.002,0.068,team HP share,86 boards x 3,type_aware bot,free-turn rule vs before,AI_AUDIT_HANDOFF/RECHARGE-12-25/RESULTS.md
 AI 9,2026-12-25,,dV,T2 boards with a sleeping player,,,0.006,-0.027,0.034,team HP share,80 boards x 4,type_aware bot,free-turn rule vs the B34 sleep fix,AI_AUDIT_HANDOFF/RECHARGE-12-25/RESULTS.md
 AI 9,2026-12-25,,dV,T3 boards with a sleeping player,,,0.012,-0.029,0.045,team HP share,80 boards x 4,type_aware bot,free-turn rule vs the B34 sleep fix,AI_AUDIT_HANDOFF/RECHARGE-12-25/RESULTS.md
+AI 9,2026-12-25,,dV,T2 boards with a frozen player and a Fire user,,,0.138,0.079,0.205,team HP share,100 boards x 3,type_aware bot,no thawing a frozen player vs before,AI_AUDIT_HANDOFF/FROZEN-12-25/RESULTS.md
+AI 9,2026-12-25,,dV,T3 boards with a frozen player and a Fire user,,,0.164,0.106,0.223,team HP share,100 boards x 3,type_aware bot,no thawing a frozen player vs before,AI_AUDIT_HANDOFF/FROZEN-12-25/RESULTS.md
+AI 9,2026-12-25,,ai_wins,T2 boards with a frozen player and a Fire user,70,79,9,,,% of battles,100 boards x 3,type_aware bot,no thawing a frozen player vs before,AI_AUDIT_HANDOFF/FROZEN-12-25/RESULTS.md
+AI 9,2026-12-25,,ai_wins,T3 boards with a frozen player and a Fire user,77,85,8,,,% of battles,100 boards x 3,type_aware bot,no thawing a frozen player vs before,AI_AUDIT_HANDOFF/FROZEN-12-25/RESULTS.md
+AI 9,2026-12-25,,dV,T2 ordinary battles,,,-0.0036,-0.0121,0.0051,team HP share,104 starts x 3,best_power bot,no thawing a frozen player vs before,AI_AUDIT_HANDOFF/FROZEN-12-25/RESULTS.md
+AI 9,2026-12-25,,dV,T3 ordinary battles,,,-0.0053,-0.0161,0.0054,team HP share,25 starts x 3,best_power bot,no thawing a frozen player vs before,AI_AUDIT_HANDOFF/FROZEN-12-25/RESULTS.md
