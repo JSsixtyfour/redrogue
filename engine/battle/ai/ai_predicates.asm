@@ -403,8 +403,16 @@ AIEnemyHasReliableFirstKO::
 ; Carry SET if the player is believed to KO us on the turn Dig or Fly hides us. Only
 ; two things reach a hidden mon (MoveHitTest): any move when a special form never
 ; misses (either side), and Swift, which counts only once known and only if Swift
-; itself is the KO. Clobbers af, bc, de, hl and wBuffer + AI_BUF_MOVESAVE.
+; itself is the KO. Neither while the player cannot act this turn (2026-12-25): asleep,
+; frozen or recharging, as in AIPlayerWouldKO.
+; Clobbers af, bc, de, hl and wBuffer + AI_BUF_MOVESAVE.
 AIPlayerKOsThroughHiding:
+	ld a, [wBattleMonStatus]
+	and SLP_MASK | (1 << FRZ) ; clears carry
+	ret nz
+	ld a, [wPlayerBattleStatus2]
+	bit NEEDS_TO_RECHARGE, a ; keeps carry clear
+	ret nz
 	ld de, wBattleMon
 	farcall GetSpecialFormCaps
 	bit SF_NEVER_MISS, e

@@ -387,6 +387,20 @@ class AIShouldSwitchTest(unittest.TestCase):
     def test_dig_does_not_hide_from_no_guard(self) -> None:
         self.assertTrue(self.dig_board(0.5, [0], no_guard=True))
 
+    def test_dig_hides_from_swift_while_the_player_cannot_act(self) -> None:
+        # Asked directly: a KO with Dig is sure unless the known Swift can be used this turn.
+        self.dig_board(0.5, [0, 1])
+        h = self.harness
+        assert h is not None
+        h.write8("wEnemySelectedMove", self.moves["DIG"])
+        h.write8("wEnemyMoveListIndex", 0)
+        for state, sure in ((0, False), (1 << 6, False), (1, True), (3, True), (1 << 5, True), ("recharge", True)):
+            with self.subTest(state=state):
+                self.set_player_state(h, state)
+                self.assertEqual(sure, h.call_routine(
+                    "AIEnemyHasReliableFirstKO",
+                    capture=lambda hh: bool(hh.pyboy.register_file.F & 0x10)))
+
     def test_zero_power_fixed_damage_can_veto_emergency_switch(self) -> None:
         self.assertFalse(self.call_lethal_exchange("NIGHT_SHADE"))
 
