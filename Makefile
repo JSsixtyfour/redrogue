@@ -24,7 +24,10 @@ pokeblue_debug_obj := $(rom_obj:.o=_blue_debug.o)
 # Optional workbench: only main.asm differs; keep its object and ROM separate
 # so building this can never leave the tuner in an ordinary debug build.
 pokeblue_debug_ball_colors_obj := $(subst main_blue_debug.o,main_blue_debug_ball_colors.o,$(pokeblue_debug_obj))
-optional_roms := pokeblue_debug_ball_colors.gbc
+# The release Red ROM with Palm's three starter key items drawn at random; only
+# maps.asm differs (engine/events/random_key_items.asm). Not in the default build.
+pokerandom_obj := $(subst maps_red.o,maps_red_random.o,$(pokered_obj))
+optional_roms := pokeblue_debug_ball_colors.gbc pokerandom.gbc
 pokered_vc_obj     := $(rom_obj:.o=_red_vc.o)
 retired_blue := pokeblue.gbc pokeblue.sym pokeblue.map pokeblue_buildid.o \
 	pokeblue.patch pokeblue_vc.gbc pokeblue_vc.sym pokeblue_vc.map pokeblue_vc_buildid.o \
@@ -65,6 +68,8 @@ RGBGFXFLAGS  ?= -Weverything
 	blue_debug \
 	ball_colors \
 	test_ball_colors \
+	randomitem \
+	test_randomitem \
 	red_vc \
 	clean \
 	tidy \
@@ -99,6 +104,9 @@ blue_debug: pokeblue_debug.gbc
 ball_colors: pokeblue_debug_ball_colors.gbc
 test_ball_colors: pokeblue_debug_ball_colors.gbc
 	REDROGUE_BALL_COLORS_ROM=pokeblue_debug_ball_colors python3 tools/pyboy_smoke/test_debug_ball_colors.py
+randomitem: pokerandom.gbc
+test_randomitem: pokerandom.gbc
+	REDROGUE_RANDOM_ITEM_ROM=pokerandom python3 tools/pyboy_smoke/test_random_key_items.py
 red_vc:     pokered.patch
 
 clean: tidy
@@ -127,7 +135,7 @@ tidy:
 	      $(retired_blue) \
 	      $(roms:.gbc=_buildid.o) \
 	      $(optional_roms) $(optional_roms:.gbc=.sym) $(optional_roms:.gbc=.map) \
-	      $(optional_roms:.gbc=_buildid.o) main_blue_debug_ball_colors.o \
+	      $(optional_roms:.gbc=_buildid.o) main_blue_debug_ball_colors.o maps_red_random.o \
 	      $(patches:.patch=_vc_buildid.o) \
 	      $(depfiles) \
 	      rgbdscheck.o
@@ -289,6 +297,7 @@ endif
 $(pokered_obj):        RGBASMFLAGS += -D _RED
 $(pokeblue_debug_obj): RGBASMFLAGS += -D _BLUE -D _DEBUG
 main_blue_debug_ball_colors.o: RGBASMFLAGS += -D _BLUE -D _DEBUG -D _BALL_COLORS
+maps_red_random.o:     RGBASMFLAGS += -D _RED -D _RANDOM_ITEMS
 $(pokered_vc_obj):     RGBASMFLAGS += -D _RED -D _RED_VC
 
 %.patch: %_vc.gbc %.gbc vc/%.patch.template
@@ -324,6 +333,7 @@ endef
 $(foreach obj, $(pokered_obj), $(eval $(call DEP,$(obj),$(obj:_red.o=.asm))))
 $(foreach obj, $(pokeblue_debug_obj), $(eval $(call DEP,$(obj),$(obj:_blue_debug.o=.asm))))
 $(eval $(call DEP,main_blue_debug_ball_colors.o,main.asm))
+$(eval $(call DEP,maps_red_random.o,maps.asm))
 $(foreach obj, $(pokered_vc_obj), $(eval $(call DEP,$(obj),$(obj:_red_vc.o=.asm))))
 
 endif
@@ -338,6 +348,7 @@ RGBLINKFLAGS += -d
 pokered.gbc:        RGBLINKFLAGS += -p 0xff
 pokeblue_debug.gbc: RGBLINKFLAGS += -p 0xff
 pokeblue_debug_ball_colors.gbc: RGBLINKFLAGS += -p 0xff
+pokerandom.gbc:     RGBLINKFLAGS += -p 0xff
 pokered_vc.gbc:     RGBLINKFLAGS += -p 0xff
 
 # The CGB flag leaves 15 bytes for the cartridge title.
@@ -345,6 +356,7 @@ RGBFIXFLAGS += -cjsv -n 0 -k 01 -l 0x33 -m MBC3+RAM+BATTERY -r 03 -t "POKEMONRED
 pokered.gbc:        RGBFIXFLAGS += -p 0xff
 pokeblue_debug.gbc: RGBFIXFLAGS += -p 0xff
 pokeblue_debug_ball_colors.gbc: RGBFIXFLAGS += -p 0xff
+pokerandom.gbc:     RGBFIXFLAGS += -p 0xff
 pokered_vc.gbc:     RGBFIXFLAGS += -p 0xff
 
 # Every linked ROM is also archived to $(BUILD_DIR) as <rom>_<date>_<time>_<git hash>[-dirty].gbc,

@@ -1705,23 +1705,31 @@ AISleepingReserves::
 ; KO it, two of them (the first at 15/16) would, and it cannot win that race. Without
 ; this it took a free hit, then left anyway. Only valid right after AIPlayerWouldKO
 ; answered no: that scan leaves the largest hit in wAIPlayerKOMaxDamage.
+;
+; Free turn (2026-12-25): asleep or recharging, the player cannot act, so any mon may
+; switch without taking a hit. Carry SET then if one believed hit would KO it next turn
+; and it cannot KO first: with this hit, or this one and the next if it is faster.
+; A frozen player never thaws by itself, so nothing is gained by leaving.
 ; Clobbers af, bc, de, hl.
 AILookAheadWantsOut::
+	ld a, [wPlayerBattleStatus2]
+	bit NEEDS_TO_RECHARGE, a
+	jr nz, .freeTurn
+	ld a, [wBattleMonStatus]
+	bit FRZ, a
+	jr nz, .no
+	and SLP_MASK
+	jr nz, .freeTurn
 	ld a, [wAISwitchState]
 	add a
 	jr nc, .no ; not a fresh arrival
 	jr nz, .no ; it came in by a switch
 	ASSERT AI_JUST_ARRIVED_BIT == 7
-	ld hl, wAIPlayerKOMaxDamage
-	ld a, [hli]
-	ld e, [hl]
-	bit AI_KO_MAX_VALID_BIT, a
-	jr z, .no
-	and LOW(~((1 << AI_KO_MAX_VALID_BIT) | (1 << AI_KO_MAX_PARTIAL_BIT)))
-	ld d, a ; de = the largest hit M
-	ld hl, wEnemyMonHP
+	call .largestHit
+	ret nc
 	call .twoHitsReach
 	ret nc ; a second hit would not KO either
+.ourHits
 ; the selected move's hit, 0 if it deals no damage
 	ld de, 0
 	ld a, [wEnemySelectedMove]
@@ -1751,6 +1759,26 @@ AILookAheadWantsOut::
 	call .oneHitReaches ; slower: only one does
 .race
 	ccf ; we win the race: stay
+	ret
+
+.freeTurn
+	call .largestHit
+	ret nc
+	call .oneHitReaches
+	ret nc ; its next hit would not KO
+	jr .ourHits
+
+; Carry SET if the scan left a largest hit: de = that hit, hl = our HP.
+.largestHit
+	ld hl, wAIPlayerKOMaxDamage
+	ld a, [hli]
+	ld e, [hl]
+	ld hl, wEnemyMonHP
+	bit AI_KO_MAX_VALID_BIT, a
+	jr z, .no
+	and LOW(~((1 << AI_KO_MAX_VALID_BIT) | (1 << AI_KO_MAX_PARTIAL_BIT)))
+	ld d, a
+	scf
 	ret
 .no
 	and a

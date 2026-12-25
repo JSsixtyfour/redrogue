@@ -527,6 +527,65 @@ class AIShouldSwitchTest(unittest.TestCase):
         self.call_ai_should_switch()
         self.assertEqual((switch["count"], stay["count"]), (1, 0))
 
+    # --- AI_BACKLOG B34: a sleeping or frozen player mon cannot KO anything ------
+    HELPLESS = (("asleep", 3), ("about to wake", 1), ("frozen", 1 << 5), ("recharging", "recharge"))
+
+    def set_player_state(self, h, state) -> None:
+        """A status byte, or "recharge" for the turn after Hyper Beam."""
+        recharge = state == "recharge"
+        h.write8("wBattleMonStatus", 0 if recharge else state)
+        h.write8("wPlayerBattleStatus2", 1 << 5 if recharge else 0)
+
+    def fresh(self) -> None:
+        """A new game: boot_fight2 runs once per harness."""
+        self.tearDown()
+        self.setUp()
+
+    def test_a_helpless_player_mon_is_not_a_ko_threat(self) -> None:
+        # The board of test_emergency_player_would_ko_forces_switch. Its next hit would
+        # KO, so the free turn is used to leave, except against a frozen mon.
+        for name, status, expected, threat in (
+            ("awake", 0, True, 2), ("paralyzed", 1 << 6, True, 2),
+            *((n, s, n != "frozen", 1) for n, s in self.HELPLESS)):
+            with self.subTest(name):
+                self.fresh()
+                def board(h, status=status):
+                    self.prime_lethal_hp()
+                    self.set_player_state(h, status)
+                self.assertEqual(expected, self.call_should_switch(
+                    self.mon("SNORLAX", ["BODY_SLAM"]), [self.mon("PIKACHU"), self.mon("GEODUDE")],
+                    ai_tier=2, reveal=[0], post_boot=board))
+                h = self.harness
+                self.assertEqual(h.read8("wAIPlayerKOCache"), threat)
+                hp = int.from_bytes(bytes(h.read_bytes("wEnemyMonHP", 2)), "big")
+                largest = int.from_bytes(bytes(h.read_bytes("wAIPlayerKOMaxDamage", 2)), "big")
+                self.assertGreaterEqual(largest & 0x1FFF, hp, "the hit itself is still measured")
+                self.assertTrue(largest & 0x8000)
+
+    def test_tier_3_does_not_leave_a_frozen_mon_over_a_bad_matchup(self) -> None:
+        # AI study 6, turn 87.1: a full HP Nidoking fled a frozen Alakazam.
+        for name, status, rolls in (("awake", 0, 1), *((n, s, 0) for n, s in self.HELPLESS)):
+            with self.subTest(name):
+                self.fresh()
+                calls = {}
+
+                def board(h, status=status):
+                    self.set_player_state(h, status)
+                    calls["roll"] = h.hook_flag("AIBadMatchupRoll")
+                switched = self.call_should_switch(
+                    self.mon("ALAKAZAM", ["REFLECT"]),
+                    [self.mon("NIDOKING", ["BODY_SLAM"]), self.mon("EXEGGUTOR")],
+                    ai_tier=3, reveal=[0], post_boot=board)
+                self.assertEqual(calls["roll"]["count"], rolls)
+                if status:
+                    self.assertFalse(switched)
+
+    def test_a_free_replacement_stays_against_a_helpless_mon(self) -> None:
+        for name, status in self.HELPLESS:
+            with self.subTest(name):
+                self.fresh()
+                self.assertFalse(self.look_ahead_board(arrived=True, player_status=status))
+
     # --- AI_BACKLOG B5: sacrifice instead of an expensive emergency switch ------
     def reserve_hit(self, h) -> int:
         """Body Slam's one-hit maximum into party slot 1, via the estimator."""
@@ -1506,13 +1565,47 @@ class AIShouldSwitchTest(unittest.TestCase):
                     "AILookAheadWantsOut", fresh_decision=False,
                     capture=lambda hh: bool(hh.pyboy.register_file.F & 0x10)))
 
-    def look_ahead_board(self, arrived: bool) -> bool:
+    def test_free_turn_rule(self) -> None:
+        # Asleep or recharging, the player gives one free turn: leave if its next hit KOs
+        # and we cannot KO first, with this hit or, if faster, this one and the next.
+        self.call_should_switch(self.mon("SNORLAX", ["SPLASH"]),
+                                [self.mon("PIKACHU"), self.mon("GEODUDE")], ai_tier=2)
+        h = self.harness
+        assert h is not None
+        word = lambda label, value: [h.write8(label, value >> 8), h.write8(label, value & 255, offset=1)]  # noqa: E731
+        word("wEnemyMonHP", 100)
+        word("wBattleMonHP", 200)
+        word("wBattleMonSpeed", 100)
+        h.write8("wEnemySelectedMove", self.moves["TACKLE"])
+        h.write8("wEnemyMoveListIndex", 0)
+        for state, leaves in ((0, False), (1 << 6, False), (1 << 5, False), (3, True), (1, True), ("recharge", True)):
+            for name, theirs, ours, faster, expected in (
+                ("its next hit KOs us, ours do nothing", 100, 0, True, True),
+                ("its next hit just fails to KO", 99, 0, True, False),
+                ("one hit of ours KOs, slower", 100, 200, False, False),
+                ("one hit just fails, slower", 100, 199, False, True),
+                ("two hits KO, faster", 100, 104, True, False),
+                ("two hits KO, slower", 100, 104, False, True),
+                ("two hits fall short, faster", 100, 100, True, True),
+            ):
+                with self.subTest(f"{state}: {name}"):
+                    self.set_player_state(h, state)
+                    h.write8("wAISwitchState", 0)  # not a fresh arrival
+                    word("wAIPlayerKOMaxDamage", theirs | 0x8000)
+                    word("wAIEnemyEstimateCache", ours | 0x8000)
+                    word("wEnemyMonSpeed", 120 if faster else 80)
+                    self.assertEqual(expected and leaves, h.call_routine(
+                        "AILookAheadWantsOut", fresh_decision=False,
+                        capture=lambda hh: bool(hh.pyboy.register_file.F & 0x10)))
+
+    def look_ahead_board(self, arrived: bool, player_status=0) -> bool:
         """Pikachu at 1.5 believed Body Slams, with Geodude (resists it) behind."""
         def post_boot(h):
             hit = self.reserve_slot_hit(h, 1)
             hp = hit * 3 // 2
             maximum = int.from_bytes(bytes(h.read_bytes("wEnemyMonMaxHP", 2)), "big")
             self.assertLess(hp, maximum)
+            self.set_player_state(h, player_status)
             for label in ("wEnemyMonHP", "wEnemyMon1HP"):
                 h.write8(label, hp >> 8)
                 h.write8(label, hp & 255, offset=1)

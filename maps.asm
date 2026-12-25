@@ -1330,6 +1330,7 @@ SilphCoDorm_Blocks: INCBIN "maps/SilphCoDorm.blk"
 
 INCLUDE "data/maps/headers/SilphCoVR.asm"
 INCLUDE "scripts/SilphCoVR.asm"
+INCLUDE "engine/events/random_key_items.asm" ; pokerandom.gbc only
 INCLUDE "data/maps/objects/SilphCoVR.asm"
 SilphCoVR_Blocks: INCBIN "maps/SilphCoVR.blk"
 

@@ -668,6 +668,7 @@ AIShouldSwitch::
 	jp .stay
 .noKOThreat
 ; A free replacement that the next hit would force out leaves now or not at all.
+; So does any mon while the player cannot act: the switch is free this turn.
 	farcall AILookAheadWantsOut
 	jr nc, .noLookAhead
 	call AIReplacementIsBetterAndSurvives
@@ -767,6 +768,15 @@ ENDC
 	dec a
 	cp AI_TIER_EXPERT
 	jp c, .stay
+
+; A bad matchup is no reason to leave while the player is asleep, frozen or
+; recharging (B34). A lost race still is: AILookAheadWantsOut, above.
+	ld a, [wBattleMonStatus]
+	and SLP_MASK | (1 << FRZ)
+	jp nz, .stay
+	ld a, [wPlayerBattleStatus2]
+	bit NEEDS_TO_RECHARGE, a
+	jp nz, .stay
 
 ; B17 free switch-in (2026-11-17): a reserve takes nothing from anything the
 ; player is believed to have. No roll: unlike a bad matchup, the switch costs no

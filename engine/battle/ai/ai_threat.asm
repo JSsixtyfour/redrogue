@@ -192,6 +192,22 @@ AIPlayerWouldKO::
 	ld [wBuffer + AI_BUF_EFFHP], a
 	ld a, [wEnemyMonHP + 1]
 	ld [wBuffer + AI_BUF_EFFHP + 1], a
+; A sleeping or frozen player mon cannot attack this turn, not even on the turn it
+; wakes (CheckPlayerStatusConditions), so nothing KOs us (AI_BACKLOG B34, 2026-12-25;
+; a full HP Nidoking fled a frozen Alakazam). Put the bar out of reach instead of
+; skipping the scan: its largest hit is still wanted by the two-turn questions.
+; The Hyper Beam recharge turn is the same, and has no menu to switch out in.
+	ld a, [wBattleMonStatus]
+	and SLP_MASK | (1 << FRZ)
+	jr nz, .helpless
+	ld a, [wPlayerBattleStatus2]
+	bit NEEDS_TO_RECHARGE, a
+	jr z, .scan
+.helpless
+	ld a, $ff
+	ld [wBuffer + AI_BUF_EFFHP], a
+	ld [wBuffer + AI_BUF_EFFHP + 1], a
+.scan
 	call _AIScanPlayerMovesForKO ; de = largest delivery seen (Super Fang excluded)
 	ld a, AI_KO_CACHE_NO
 	jr nc, .store

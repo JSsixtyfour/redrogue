@@ -353,8 +353,13 @@ reserve can survive your hit and hit back. Moves that hit several times count al
 effective attack, has raised a stat, has just chosen a status move that can still work on you, or while you are losing HP to
 poison, a burn or Leech Seed.
 
+While your Pokémon is asleep, frozen or recharging after Hyper Beam, tiers 2 and 3 know it cannot knock anything out that
+turn, so they no longer blow themselves up or give up on setting up moves because of an attack it cannot use. If it is asleep
+or recharging they may still use that free turn to switch: when your next hit would knock their Pokémon out, it cannot
+knock yours out first (with this hit, or with this one and the next if it is faster), and a better one would survive.
+
 At tier 3 a Pokémon whose type is weak to yours also leaves three times out of four when a better one is
-waiting, unless it has a super effective attack or has raised a stat. Status moves, Counter, one-hit KO moves (such as
+waiting, unless it has a super effective attack, has raised a stat, or yours is asleep, frozen or recharging. Status moves, Counter, one-hit KO moves (such as
 Fissure) and moves that always do a set amount of damage (such as Seismic Toss) do not count as super effective
 attacks. Dream Eater counts only while you are asleep.
 
@@ -635,7 +640,8 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-24 | - | **Tier 2 and 3 trainers no longer leave a Pokémon in that can barely hurt yours.** If none of its attacks would take at least 1/8 of your current HP, it now switches to a reserve that survives your hit and can hit back. Before, any damage at all was enough to stay: a Koffing used Acid on Geodude for 1, 2 and 2 damage and fainted while Horsea waited. The usual limit on repeated switches applies. In test battles built around this, trainers did better by about 10% of a team's HP at tier 2 and 5% at tier 3, but won hardly any more often. |
+| 2026-12-25 | - | **Tier 2 and 3 trainers no longer fear a Pokémon that cannot act: asleep, frozen or recharging after Hyper Beam.** They used to expect a knockout from attacks it could not use. A Champion's Nidoking at full HP switched out of a frozen Alakazam that its Earthquake would have knocked out. Against a sleeping or recharging Pokémon they can still take the free switch, but only when your next hit would knock theirs out, it cannot win first (with one hit, or two if it is faster), and a better one would survive. In test battles they were not clearly stronger or weaker overall. |
+| 2026-12-24 | [`f3ad23d3`](https://github.com/JSsixtyfour/redrogue/commit/f3ad23d3) | **Tier 2 and 3 trainers no longer leave a Pokémon in that can barely hurt yours.** If none of its attacks would take at least 1/8 of your current HP, it now switches to a reserve that survives your hit and can hit back. Before, any damage at all was enough to stay: a Koffing used Acid on Geodude for 1, 2 and 2 damage and fainted while Horsea waited. The usual limit on repeated switches applies. In test battles built around this, trainers did better by about 10% of a team's HP at tier 2 and 5% at tier 3, but won hardly any more often. |
 | 2026-12-24 | [`8cd65756`](https://github.com/JSsixtyfour/redrogue/commit/8cd65756) | **Tier 2 and 3 trainers answer the move you are locked into.** During the second turn of Dig, Fly, Solar Beam and other charging moves, and during Thrash, Petal Dance and Rage, they used to weigh every move they thought you had. Lt. Surge kept a healthy Magnemite in against Geodude's Dig with Fearow, which Dig cannot hit, waiting, because Geodude's Rock Throw would have hurt Fearow. Now only the locked move counts. Trainers of every tier also use it when they choose who comes in after a faint. Bide and Wrap-type moves are not included. |
 | 2026-12-24 | [`9e9ee676`](https://github.com/JSsixtyfour/redrogue/commit/9e9ee676) | **Battle music: a theme for the last trainer before a milestone.** The last trainer on each route (Victory Road included) and the last gym trainer before the leader now play a gym theme from Pokémon Diamond, Pearl and Platinum, in Kanto and Johto gyms alike. The rare PokéManiac in wild areas plays it too. They used to play the ordinary trainer theme for that point in the run. Rocket Grunts keep their own theme, and so does any team with a Mewtwo or Ho-Oh. The last Trading Card Game duel theme, unused since 2026-12-03, was removed. |
 | 2026-12-24 | [`26153834`](https://github.com/JSsixtyfour/redrogue/commit/26153834) | **Tier 1 trainers no longer favor status moves just because all their attacks are resisted.** A Pokémon with two or more types of attack, all of them resisted, used to pick a status move such as Growl every turn while one still worked. It now attacks about as often. A resisted Fly or Dig is no longer avoided when there is nothing better. In 1,625 test fights this made no measurable difference to how strong tier 1 is. |

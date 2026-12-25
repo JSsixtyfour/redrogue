@@ -288,9 +288,13 @@ SilphCoVRKeyItemsText:
 	push bc
 	ld hl, .giftText
 	call PrintText
+IF DEF(_RANDOM_ITEMS)
+	farcall GiveRandomKeyItems ; engine/events/random_key_items.asm
+ELSE
 	farcall GiveStarterKeyItems
 	ld hl, .receivedText
 	call PrintText
+ENDC
 	ld hl, .explainText
 	call PrintText
 	pop bc
@@ -298,13 +302,19 @@ SilphCoVRKeyItemsText:
 .giftText
 	text_far _SilphCoVRGiftText
 	text_end
+IF !DEF(_RANDOM_ITEMS)
 .receivedText
 	text_far _SilphCoVRReceivedKeyItemsText
 	sound_get_key_item
 	text_promptbutton
 	text_end
+ENDC
 .explainText
+IF DEF(_RANDOM_ITEMS)
+	text_far _RandomKeyItemsExplainText
+ELSE
 	text_far _SilphCoVRKeyItemsExplainText
+ENDC
 	text_end
 
 ; The starting key items, equipped into the bag. A fresh file has no active key

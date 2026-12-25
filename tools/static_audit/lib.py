@@ -37,6 +37,7 @@ REPO = Path(os.environ.get("STATIC_AUDIT_REPO") or Path(__file__).resolve().pare
 MERGE_BASE = "fbcf7d0e19a3a2db505440d3ccd3d40ca996c15c"  # pret/pokered
 ROMS = {
     "pokered": {"_RED"},
+    "pokerandom": {"_RED", "_RANDOM_ITEMS"},  # optional: make randomitem
     "pokeblue_debug": {"_BLUE", "_DEBUG"},
 }
 TOP_OBJECTS = ["audio", "home", "main", "maps", "ram", "text",
@@ -262,6 +263,7 @@ class Walker:
         self.items: list[Item] = []
         self.macros: dict[str, Macro] = {}
         self.section = None
+        self.section_stack = []  # PUSHS / POPS
         self.load = False
         self.parent = None
         self.files_seen: set[str] = set()
@@ -439,6 +441,14 @@ class Walker:
         if up == "ENDSECTION":
             self.section = None
             return
+        if up == "PUSHS":
+            self.section_stack.append((self.section, self.load, self.parent))
+            self.section, self.load, self.parent = None, False, None
+            return
+        if up == "POPS":
+            if self.section_stack:
+                self.section, self.load, self.parent = self.section_stack.pop()
+            return
         if up == "LOAD":
             self.load = True
             return
@@ -446,7 +456,7 @@ class Walker:
             self.load = False
             return
         if up in ("DEF", "EXPORT", "PURGE", "REDEF", "ASSERT", "STATIC_ASSERT", "WARN", "FAIL",
-                  "PRINT", "PRINTLN", "OPT", "PUSHO", "POPO", "PUSHS", "POPS", "CHARMAP", "NEWCHARMAP",
+                  "PRINT", "PRINTLN", "OPT", "PUSHO", "POPO", "CHARMAP", "NEWCHARMAP",
                   "SETCHARMAP", "PUSHC", "POPC", "RSRESET", "RSSET", "SHIFT", "UNION", "NEXTU",
                   "ENDU", "REPT", "FOR", "ENDR", "ALIGN", "BREAK", "ENDM") or " EQU " in f" {s} " \
                 or re.match(r"^\w+\s*(=|EQUS|EQU|RB|RW|RL)\b", s):

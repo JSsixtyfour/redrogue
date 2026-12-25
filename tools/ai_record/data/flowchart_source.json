@@ -15,7 +15,7 @@
   "engine/battle/ai/ai_para_hit.asm": "2260ec1bd1d0586b",
   "engine/battle/ai/ai_plan.asm": "006ef3411f6fea14",
   "engine/battle/ai/ai_plans.asm": "80978b97e3e2e9f7",
-  "engine/battle/ai/ai_postko.asm": "6d465cfdc4f4d23d",
+  "engine/battle/ai/ai_postko.asm": "439a7224a9c5beba",
   "engine/battle/ai/ai_predicates.asm": "24053d717b91585e",
   "engine/battle/ai/ai_redundant.asm": "2a094ae07222b4f5",
   "engine/battle/ai/ai_risky.asm": "3f5e8b3eb1f66c2b",
@@ -25,8 +25,8 @@
   "engine/battle/ai/ai_setup_gate.asm": "76dd8e6962540e9f",
   "engine/battle/ai/ai_smart.asm": "4330881b9c523b67",
   "engine/battle/ai/ai_stalemate.asm": "f39c21757c0609d5",
-  "engine/battle/ai/ai_switching.asm": "a18eeae9470e4d27",
-  "engine/battle/ai/ai_threat.asm": "0c3febfe9614c8cd",
+  "engine/battle/ai/ai_switching.asm": "f3a5bf3bc8995fbb",
+  "engine/battle/ai/ai_threat.asm": "a3d47f8088fcf3e8",
   "engine/battle/ai/ai_turn_plan.asm": "9e31f44ea0a88317"
  }
 }

@@ -334,8 +334,8 @@ def c5():
     go = "Wants to switch: chart 6"
     a = ladder("A. Every turn", [
         row("Frozen, or asleep for 2+ more turns, and a reserve matches up better?", go, kind="act", cite=["AIShouldSwitch.badlyStatused"]),
-        row("Could your best hit KO it this turn?", "Go to B", cite=["AIPlayerWouldKO"]),
-        row("Did it just come in for a fainted Pokemon, would two of your hits KO it, and does it lose that race?", "Leaves at once if a better reserve survives your hit and B4 does not say stay. If not, carries on below", kind="act", cite=["AILookAheadWantsOut"]),
+        row("Could your best hit KO it this turn?<br>(never while you are asleep, frozen or recharging)", "Go to B", cite=["AIPlayerWouldKO"]),
+        row("Did it just come in for a fainted Pokemon, would two of your hits KO it, and does it lose that race?<br>Or are you asleep or recharging, would your next hit KO it, and can it not KO you first with this hit (or the next too, if faster)?<br>(never while you are frozen)", "Leaves at once if a better reserve survives your hit and B4 does not say stay. If not, carries on below", kind="act", cite=["AILookAheadWantsOut"]),
         row("Out of PP, only Struggle left?", "Stays if Struggle is a sure KO. Wants to switch if a better reserve survives. If not, carries on below", kind="act", cite=["AIShouldSwitch.noLookAhead"]),
         row("Held in your Wrap and slower?", "Stays if it has a sure KO. Otherwise wants to switch", kind="act", cite=["AIShouldSwitch.trappedAndSlower"]),
         row("Toxic has built up (2 turns, 1 if also seeded), or its accuracy was lowered, and it has no sure KO?", "Wants to switch if a reserve survives the hit and can hit back. If not, carries on below", kind="act", cite=["AIPushOutTerms"]),
@@ -344,6 +344,7 @@ def c5():
         row("Has it raised any of its stats?", "Stays, to keep the boost", cite=["AIShouldSwitch.statLoop"]),
         row("Would none of its usable moves take 1/8 of your current HP?<br>(same exceptions as the \"deal damage\" question above)", "Wants to switch if a reserve survives the hit and can hit back. If not, carries on below", kind="act", cite=["AIWalledSwitchTarget"]),
         row("Tier 2?", "Stays", tiers=[2]),
+        row("Are you asleep, frozen or recharging?", "Stays", tiers=[3], cite=["AIShouldSwitch.statLoop"]),
         row("Is a reserve immune to everything you are believed to have, and left with over half its HP?", go, kind="act", tiers=[3], cite=["AIFreeSwitchInTarget"]),
         row("Does your first type hit it super effectively?", "75% roll. If it passes and a better reserve survives your hit: wants to switch", kind="dice", tiers=[3], cite=["AIBadMatchupRoll"]),
         end("Stays")])

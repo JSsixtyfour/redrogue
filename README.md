@@ -312,6 +312,7 @@ or Linux:
 
 ```sh
 make            # pokered.gbc, pokeblue_debug.gbc
+make randomitem # pokerandom.gbc: Red, but Palm gives you three random key items
 ```
 
 Always build both ROMs when verifying a change. Every link is also archived to `builds/` with its
