@@ -105,7 +105,7 @@ class BlackoutFixture:
         lab_toggles.append(toggles['TOGGLE_OAKS_LAB_RIVAL'])
         h.write8('wPlayerCoins', 0x12)
         h.write8('wPlayerCoins', 0x34, 1)
-        h.write8('wCreditsEarnedThisRun', 3)
+        h.write8('wCreditsEarnedThisRun', 23)  # two digits: the widest line
         toggle_base = h.address('wToggleableObjectFlags')
         for bit in lab_toggles:
             h.pyboy.memory[toggle_base + bit // 8] |= 1 << (bit % 8)
@@ -118,9 +118,9 @@ class BlackoutFixture:
         popup_screen = []
         def popup_restore(_):
             if popup_tally and not popup_screen:
-                row = 0x9c00 + 2 * 32 + 2
+                row = 0x9c00 + 2 * 32
                 popup_screen.append((h.read8('hWY'),
-                                     bytes(h.pyboy.memory[row:row + 6])))
+                                     bytes(h.pyboy.memory[row:row + 20])))
         h.register_hook('LoadScreenTileAreaFromBuffer3', popup_restore)
         # Loss message: at .gotCode, a = the LossOriginLabels index chosen.
         # Record it with what wEnemyMoveOrigins says for the mon that was out.
@@ -192,10 +192,13 @@ class BlackoutFixture:
             if popup_tally:
                 break
             h.tick(1)
-        self.assertIn(3, popup_tally, popup_tally)
+        self.assertIn(23, popup_tally, popup_tally)
         h.tick(120)
-        # "EARNED" in charmap tile ids, on an on-screen window.
-        self.assertEqual(popup_screen, [(0, bytes([0x84, 0x80, 0x91, 0x8d, 0x84, 0x83]))],
+        # The whole line in charmap tile ids, between unbroken borders, on an
+        # on-screen window.
+        line = bytes(0x7f if c == ' ' else 0xf6 + int(c) if c.isdigit()
+                     else 0x80 + ord(c) - ord('A') for c in ' EARNED 23 CREDITS')
+        self.assertEqual(popup_screen, [(0, b'\x7c' + line + b'\x7c')],
                          popup_screen)
         for bit in lab_toggles:
             self.assertFalse(h.pyboy.memory[toggle_base + bit // 8] & (1 << (bit % 8)),

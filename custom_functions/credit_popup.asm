@@ -15,12 +15,13 @@ RogueCreditPopupCheck::
 	and a
 	ret z
 
-	hlcoord 1, 1
-	lb bc, 18, 4
+	hlcoord 0, 1
+	lb bc, 20, 4
 	predef SaveScreenTileAreaToBuffer3
-	hlcoord 1, 1
+	; full width: "EARNED nn CREDITS" is 17 tiles, one more than a 16-wide box
+	hlcoord 0, 1
 	ld b, 2
-	ld c, 16
+	ld c, 18
 	call TextBoxBorder
 	hlcoord 2, 2
 	ld de, .EarnedText
@@ -28,8 +29,7 @@ RogueCreditPopupCheck::
 	hlcoord 9, 2
 	ld de, wCreditsEarnedThisRun
 	lb bc, LEFT_ALIGN | 1, 2
-	call PrintNumber
-	hlcoord 11, 2
+	call PrintNumber ; leaves hl after the last digit
 	ld de, .CreditsText
 	call PlaceString
 	hlcoord 2, 3
@@ -55,8 +55,8 @@ RogueCreditPopupCheck::
 	ld c, 90
 	call DelayFrames
 
-	hlcoord 1, 1
-	lb bc, 18, 4
+	hlcoord 0, 1
+	lb bc, 20, 4
 	predef LoadScreenTileAreaFromBuffer3
 
 	xor a
@@ -66,7 +66,7 @@ RogueCreditPopupCheck::
 .EarnedText:
 	db "EARNED @"
 .CreditsText:
-	db "CREDITS@"
+	db " CREDITS@"
 .TotalText:
 	db "TOTAL: @"
 
