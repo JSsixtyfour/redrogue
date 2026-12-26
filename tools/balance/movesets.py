@@ -721,7 +721,10 @@ def check_dream_eater(d: Data, mix: MixRow, moves: list[str], lvl: list[str],
     def available(m):
         return m not in moves and d.rank.get(m, OFFLIST) != OFFLIST and not d.flags.get(m, 0) & mix.forbid
 
-    attack = replacement_attack(d, mix, moves, lvl, tms if used < mix.tm_cap else (), level, gate_shift)
+    # The highest-graded learned attack, the newest on a tie; grade F only if nothing else.
+    learned = [m for m in reversed(lvl) if available(m) and m != "DREAM_EATER" and m in d.damaging and d.rank[m] > 0]
+    attack = max(learned, key=lambda m: d.rank[m], default=None) or replacement_attack(
+        d, mix, moves, lvl, tms if used < mix.tm_cap else (), level, gate_shift)
     replacement = attack or next((m for m in reversed(lvl) if available(m)), None)
     if replacement:
         out[slot] = replacement

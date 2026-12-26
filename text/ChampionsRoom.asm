@@ -375,14 +375,10 @@ _GreenChampionDefeatedText::
 	prompt
 
 ; 3. The player lost. NEVER SHOWN TODAY, for any Champion: a loss goes straight to
-; the blackout screen. Same name prefix and limits as 2 if that changes.
+; the blackout screen. Green and Cynthia share this one. Same name prefix and
+; limits as 2 if that changes.
 _RedChampionVictoryText::
 	text "..."
-	prompt
-
-_GreenChampionVictoryText::
-	text ""
-	line "INSERT TEXT HERE"
 	prompt
 
 ; 4. After the battle, before Oak walks in. Ends in `done`.
@@ -403,7 +399,7 @@ _GreenChampionAfterBattleText::
 ; ============================================================
 ; CYNTHIA AS CHAMPION (2026-12-20). Same shapes and limits as Red's and
 ; Green's above; the in-battle lines print after "CYNTHIA: ", so they start on
-; a fresh line. The victory line is never shown today (see 3 above).
+; a fresh line. She has no victory line of her own (see 3 above).
 ; ============================================================
 _CynthiaChampionIntroText::
 	text "Where am I? The"
@@ -439,11 +435,6 @@ _CynthiaChampionDefeatedText::
 
 	para "You are now our"
 	line "newest Champion!"
-	prompt
-
-_CynthiaChampionVictoryText::
-	text ""
-	line "INSERT TEXT HERE"
 	prompt
 
 _CynthiaChampionAfterBattleText::

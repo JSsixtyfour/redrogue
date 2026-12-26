@@ -1134,8 +1134,12 @@ class RolledMovesetSmokeTest(HarnessTestCase):
             moves = ["DREAM_EATER", "LICK", "NIGHT_SHADE", partner]
             self.assertEqual(self._dream(moves), (moves, [9] * 4))
         moves = ["CONFUSE_RAY", "DREAM_EATER", "PSYWAVE", "POISON_GAS"]
-        self.assertEqual(self._dream(moves), (["CONFUSE_RAY", "SMOG", "PSYWAVE", "POISON_GAS"], [9, 20, 9, 9]))
-        self.assertEqual(self._dream(["DREAM_EATER"])[0][0], "PSYWAVE")
+        self.assertEqual(self._dream(moves), (["CONFUSE_RAY", "NIGHT_SHADE", "PSYWAVE", "POISON_GAS"], [9, 15, 9, 9]))
+        # The best grade it learned, the newest on a tie, and a weak move only last.
+        self.assertEqual(self._dream(["DREAM_EATER"])[0][0], "NIGHT_SHADE")
+        self.assertEqual(self._dream(["DREAM_EATER", "NIGHT_SHADE"])[0][0], "SMOG")
+        self.assertEqual(self._dream(["DREAM_EATER", "NIGHT_SHADE", "SMOG"])[0][0], "LICK")
+        self.assertEqual(self._dream(["DREAM_EATER", "NIGHT_SHADE", "SMOG", "LICK"])[0][0], "PSYWAVE")
 
     def test_dream_eater_trainer_only_after_required_sleep(self):
         h = self.harness
@@ -1159,7 +1163,7 @@ class RolledMovesetSmokeTest(HarnessTestCase):
                     self.assertEqual(h.read8("wEnemyMon1Moves", offset=3), ids["HYPNOSIS"])
                     self.assertEqual(h.read8("wEnemyMon1Moves"), ids["DREAM_EATER"])
                 else:
-                    self.assertEqual(h.read8("wEnemyMon1Moves"), ids["PSYWAVE"])
+                    self.assertEqual(h.read8("wEnemyMon1Moves"), ids["SMOG"])
             finally:
                 h.unregister_hook("PartyGenRollMoveset.rolled", force_roll)
 

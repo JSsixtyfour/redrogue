@@ -1904,14 +1904,20 @@ PartyGenEnsureAttack:
 	jp PartyGenWriteMove
 
 ; Carry and a = unused attack, else carry clear. Preserves target slot e.
-; Level-up candidates in reverse, so the most recently learned attack wins. d = index.
 .findLearned
+	call .learnedAttack
+	ret c
+	jr .findTM
+
+; Level-up candidates in reverse, so the most recently learned attack wins. d = its
+; index, so .learnedLoop can be called again for the next one.
+.learnedAttack
 	ld a, [wPartyGenCandidateCount]
 	ld d, a
 .learnedLoop
 	ld a, d
 	and a
-	jr z, .findTM
+	ret z                          ; carry clear
 	dec d
 	ld c, d
 	ld b, 0
@@ -2052,8 +2058,33 @@ PartyGenCheckDreamEater:
 	xor a
 	ld [wPartyGenTMCount], a
 .room
-	ld e, b
+; The highest-graded attack it learned by level, the newest on a tie. Grade F, the
+; moves the weak-move cap drops, is left to the search after this one.
 	push bc                        ; c = number of moves
+	ld a, [wPartyGenCandidateCount]
+	ld d, a
+	ASSERT MOVE_RANK_F == 0
+	ld bc, 0                       ; b = best grade so far, c = its move
+.best
+	push bc
+	call PartyGenEnsureAttack.learnedLoop
+	pop bc
+	jr nc, .bestDone
+	ld e, a
+	call PartyGenMoveRank          ; preserves bc/de
+	cp b
+	jr c, .best
+	jr z, .best
+	ld b, a
+	ld c, e
+	jr .best
+.bestDone
+	ld a, c
+	pop bc
+	and a
+	jr nz, .write
+	ld e, b
+	push bc
 	call PartyGenEnsureAttack.findLearned
 	pop bc
 	jr c, .write

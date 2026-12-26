@@ -187,7 +187,8 @@ class FormOverworldSpritesTest(unittest.TestCase):
                                 ('CHARMELEON', 'SPRITE_CHARMANDER'),  # shares Charmander's sheet
                                 ('SQUIRTLE', 'SPRITE_SQUIRTLE'),  # 2026-12-26, one sheet for the line
                                 ('WARTORTLE', 'SPRITE_SQUIRTLE'),
-                                ('BLASTOISE', 'SPRITE_SQUIRTLE')]:
+                                ('BLASTOISE', 'SPRITE_SQUIRTLE'),
+                                ('POLIWRATH', 'SPRITE_POLIWRATH')]:  # 2026-12-26
             for bits in (0, FORM_1, FORM_1 | 0b00001000, 0b00000010, 0b00001000):
                 with self.subTest(species=species, follower_bits=bits):
                     out = self.follower_picture(species, bits)
@@ -209,7 +210,7 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('POLIWAG', 0, 'SPRITE_POLIWAG'),     # own sheet 2026-12-23 (was MONSTER)
             ('POLIWHIRL', 0, 'SPRITE_POLIWAG'),
             ('POLITOED', 0, 'SPRITE_POLIWAG'),
-            ('POLIWRATH', 0, 'SPRITE_MONSTER'),   # not part of the share
+            ('POLIWRATH', 0, 'SPRITE_POLIWRATH'), # own sheet 2026-12-26 (was MONSTER)
             ('SEADRA', 0, 'SPRITE_SEEL'),
             ('TENTACRUEL', 0, 'SPRITE_SEEL'),
             ('KRABBY', 0, 'SPRITE_MONSTER'),

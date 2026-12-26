@@ -102,9 +102,9 @@ ChooseEnemyMove::
 	jr .chooseRandomMove
 
 ; nz if the enemy has a move it can use: present, not disabled, PP left -
-; exactly the draw's three tests, so the draw cannot loop forever. (A slot
-; with PP but no move never comes from party generation, but the moveless
-; guard this replaced existed for a freeze, so the move is checked too.)
+; exactly the draw's three tests, so the draw cannot loop forever. (A
+; hand-picked set of fewer than four moves can leave PP in an empty slot, so
+; the move is checked too.)
 EnemyHasMoveWithPP:
 	ld a, [wEnemyDisabledMove]
 	swap a

@@ -257,13 +257,13 @@ ChampionsRoomRivalReadyToBattleScript:
 	jr .protagonistClass
 .green
 	ld hl, GreenChampionDefeatedText
-	ld de, GreenChampionVictoryText
+	ld de, RedChampionVictoryText ; never shown
 	call SaveEndBattleTextPointers
 	ld a, OPP_GREEN_CHAMPION
 	jr .protagonistClass
 .cynthia
 	ld hl, CynthiaChampionDefeatedText
-	ld de, CynthiaChampionVictoryText
+	ld de, RedChampionVictoryText ; never shown
 	call SaveEndBattleTextPointers
 	ld a, OPP_CYNTHIA_CHAMPION
 .protagonistClass
@@ -598,16 +598,8 @@ GreenChampionDefeatedText:
 	text_far _GreenChampionDefeatedText
 	text_end
 
-GreenChampionVictoryText:
-	text_far _GreenChampionVictoryText
-	text_end
-
 CynthiaChampionDefeatedText:
 	text_far _CynthiaChampionDefeatedText
-	text_end
-
-CynthiaChampionVictoryText:
-	text_far _CynthiaChampionVictoryText
 	text_end
 
 RivalDefeatedText:

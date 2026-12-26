@@ -215,9 +215,6 @@ OddishSprite:: ; full walking sheet (2026-12-22); also Gloom, Vileplume and Bell
 PidgeotSprite:: ; standing poses only (overworld_sprite_stand_only)
 	INCBIN "gfx/sprites/pidgeot.2bpp"
 	ASSERT @ - PidgeotSprite == 12 tiles
-PoliwrathSprite:: ; standing poses only (overworld_sprite_stand_only)
-	INCBIN "gfx/sprites/poliwrath.2bpp"
-	ASSERT @ - PoliwrathSprite == 12 tiles
 Seel2Sprite:: ; standing poses only (overworld_sprite_stand_only)
 	INCBIN "gfx/sprites/seel2.2bpp"
 	ASSERT @ - Seel2Sprite == 12 tiles
@@ -446,6 +443,9 @@ SECTION "Pokemon Sprites 7", ROMX
 SquirtleSprite:: ; full walking sheet (2026-12-26); also Wartortle and Blastoise
 	INCBIN "gfx/sprites/squirtle.2bpp"
 	ASSERT @ - SquirtleSprite == 24 tiles
+PoliwrathSprite:: ; full walking sheet (2026-12-26), every form. Was a 16x48 doll in "Yellow Legacy Pokemon Sprites"
+	INCBIN "gfx/sprites/poliwrath.2bpp"
+	ASSERT @ - PoliwrathSprite == 24 tiles
 
 ; Character overworld sheets from Pokemon Crystal (2026-12-17). Pinned to $43 in
 ; layout.link. Reached only through SpriteSheetPointerTable, which carries BANK().

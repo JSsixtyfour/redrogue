@@ -694,7 +694,7 @@ ROMX $44
 	; Cuttable if space is needed: engine/events/dorm_tv.asm lists what to remove.
 	"Dorm TV"
 	"Dorm Dolls"
-	; Squirtle line walking sheet (2026-12-26); $42 had 17 B free. Reached only
+	; Squirtle line and Poliwrath walking sheets (2026-12-26); $42 had 17 B free. Reached only
 	; through SpriteSheetPointerTable, which carries BANK().
 	"Pokemon Sprites 7"
 	; Pinned here 2026-12-26 to free $05 for Squirtle's SpriteSheetPointerTable

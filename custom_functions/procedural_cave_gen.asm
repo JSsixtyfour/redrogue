@@ -944,9 +944,10 @@ PCGetDedicatedPokemonSprite::
 	db BELLOSSOM, SPRITE_ODDISH
 	db BELLSPROUT, SPRITE_BELLSPROUT ; 2026-12-23, not Weepinbell or Victreebel (was the generic plant)
 	db PINSIR, SPRITE_PINSIR       ; 2026-12-23
-	db POLIWAG, SPRITE_POLIWAG     ; 2026-12-23, shared by Poliwhirl and Politoed (Poliwrath keeps its category)
+	db POLIWAG, SPRITE_POLIWAG     ; 2026-12-23, shared by Poliwhirl and Politoed (Poliwrath has its own)
 	db POLIWHIRL, SPRITE_POLIWAG
 	db POLITOED, SPRITE_POLIWAG
+	db POLIWRATH, SPRITE_POLIWRATH ; 2026-12-26 (was the generic monster)
 	db CHARMANDER, SPRITE_CHARMANDER ; 2026-12-24, shared by Charmeleon (Charizard has its own)
 	db CHARMELEON, SPRITE_CHARMANDER
 	db SQUIRTLE, SPRITE_SQUIRTLE   ; 2026-12-26, one sheet for the line (was the generic monster)

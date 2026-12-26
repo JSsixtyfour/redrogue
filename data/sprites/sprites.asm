@@ -130,7 +130,7 @@ SpriteSheetPointerTable:
 	overworld_sprite_stand_only NidoranMSprite, 12        ; SPRITE_NIDORAN_M
 	overworld_sprite OddishSprite, 12                     ; SPRITE_ODDISH
 	overworld_sprite_stand_only PidgeotSprite, 12         ; SPRITE_PIDGEOT
-	overworld_sprite_stand_only PoliwrathSprite, 12       ; SPRITE_POLIWRATH
+	overworld_sprite PoliwrathSprite, 12                  ; SPRITE_POLIWRATH
 	overworld_sprite SandshrewSprite, 12                  ; SPRITE_SANDSHREW
 	overworld_sprite_stand_only Seel2Sprite, 12           ; SPRITE_SEEL2
 	overworld_sprite JolteonSprite, 12         ; SPRITE_JOLTEON

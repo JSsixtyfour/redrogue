@@ -177,7 +177,7 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_KABUTOPS                 ; $A7 (2026-12-18)
 	const SPRITE_FOSSIL_KABUTOPS          ; $A8 (2026-12-18) ghost-variant Kabutops only
 	const SPRITE_HAUNTER                  ; $A9 (2026-12-18)
-	const SPRITE_CYNTHIA                  ; $AA (2026-12-19) not placed on any map yet
+	const SPRITE_CYNTHIA                  ; $AA (2026-12-19) placed at run time: her stage event and the Champion's room
 	const SPRITE_DIGLETT                  ; $AB (2026-12-20)
 	const SPRITE_DUGTRIO                  ; $AC (2026-12-20) no-flip (PrepareOAMNoFlip)
 	const SPRITE_VOLTORB                  ; $AD (2026-12-22) never on a map: map Voltorbs are balls
