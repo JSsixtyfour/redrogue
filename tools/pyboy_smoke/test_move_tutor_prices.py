@@ -29,6 +29,7 @@ PRICE_CASES = (
     ("FIRE_PUNCH", (0x00, 0x45, 0x00), "B"),
     ("SWORDS_DANCE", (0x00, 0x90, 0x00), "A"),
     ("BODY_SLAM", (0x01, 0x35, 0x00), "S"),
+    ("MIMIC", (0x00, 0x18, 0x00), "D"),
     # OFFLIST means excluded from random generation, not from tutoring.
     ("SPLASH", (0x00, 0x09, 0x00), "OFFLIST -> F"),
 )

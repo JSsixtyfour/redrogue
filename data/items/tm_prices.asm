@@ -57,7 +57,7 @@ TechnicalMachinePrices:
 	nybble TM_PRICE_TIER_B ; TM28 DIG (B)
 	nybble TM_PRICE_TIER_S ; TM29 PSYCHIC_M (S)
 	nybble TM_PRICE_TIER_A ; TM30 FLAMETHROWER (A; pricing override)
-	nybble TM_PRICE_TIER_C ; TM31 MIMIC (C)
+	nybble TM_PRICE_TIER_D ; TM31 MIMIC (D)
 	nybble TM_PRICE_TIER_B ; TM32 DOUBLE_TEAM (B; pricing override)
 	nybble TM_PRICE_TIER_A ; TM33 REFLECT (A)
 	nybble TM_PRICE_TIER_F ; TM34 BIDE (F)

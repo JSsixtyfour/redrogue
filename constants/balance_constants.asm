@@ -351,14 +351,18 @@ DEF START_MONEY EQU $3000
 ; old rates' tuning; scale them by ~0.85 for the current rates. The balance
 ; model (tools/balance/model.py) put the cost at ~0.1 level and 2 fewer wild
 ; battles over a full run.
-DEF WILD_AREA_ENCOUNTER_RATE EQU 9 ; the Facility's rate, and the base the others scale from
+; 2026-12-25: all four cut ~30% (Facility 9->6, Cave 11->8, Forest 21->15,
+; Cemetery 11->8), with WILD_BUDGET_BASE/MAX +2: a round 2 Cave with a deep floor
+; spent its whole budget on the shortest full-clear path. The per-visit figures
+; and rates in the comments below are the older tunings'.
+DEF WILD_AREA_ENCOUNTER_RATE EQU 6 ; the Facility's rate, and the base the others scale from
 ; Per-stage rates are tuned so a visit that collects all four balls yields about
 ; the same number of wild encounters everywhere (~5). Measured 2026-11-21 over 60
 ; generated layouts per stage (shortest route entrance -> all balls -> exit, exact
 ; expected count): at rate 10 the Cave gave 4.1 and the Facility 5.0; Forest and
 ; Cemetery figures are with their own rates, below. The Cave's caverns route
 ; shorter (~106 steps vs the Facility's ~128), hence its higher rate: 13 -> ~5.4.
-DEF WILD_CAVE_ENCOUNTER_RATE EQU 11
+DEF WILD_CAVE_ENCOUNTER_RATE EQU 8
 ASSERT WILD_AREA_ENCOUNTER_RATE <= WILD_CAVE_ENCOUNTER_RATE && WILD_CAVE_ENCOUNTER_RATE < 256
 ; The Forest only rolls on grass tiles (FOREST tileset, see TryDoWildEncounter),
 ; while Cave/Facility/Cemetery roll on every floor tile. Measured 2026-11-21 in
@@ -374,7 +378,7 @@ ASSERT WILD_AREA_ENCOUNTER_RATE <= WILD_CAVE_ENCOUNTER_RATE && WILD_CAVE_ENCOUNT
 ; random walks: 90 of 252 steps were on $20 (~36%), so 20 was ~7/256 per step
 ; walked, below Viridian Forest's 8. At 25 that is ~9.
 ; Re-measure if the Forest generator's grass density changes.
-DEF WILD_FOREST_ENCOUNTER_RATE EQU 21
+DEF WILD_FOREST_ENCOUNTER_RATE EQU 15
 ASSERT WILD_AREA_ENCOUNTER_RATE <= WILD_FOREST_ENCOUNTER_RATE && WILD_FOREST_ENCOUNTER_RATE < 256
 ; The Cemetery rolls on every floor tile like Cave/Facility, but its floors are
 ; small (10x9 blocks): measured 2026-11-21 over 60 floor-1 layouts, ~109
@@ -388,7 +392,7 @@ ASSERT WILD_AREA_ENCOUNTER_RATE <= WILD_FOREST_ENCOUNTER_RATE && WILD_FOREST_ENC
 ; Its budget is shared across all four floors, so the cap is unchanged.
 ; 2026-12-12: cut 13 -> 11 because it still played too busy. It may not go
 ; below the Facility rate (assert below).
-DEF WILD_CEMETERY_ENCOUNTER_RATE EQU 11
+DEF WILD_CEMETERY_ENCOUNTER_RATE EQU 8
 ASSERT WILD_AREA_ENCOUNTER_RATE <= WILD_CEMETERY_ENCOUNTER_RATE && WILD_CEMETERY_ENCOUNTER_RATE < 256
 ; Per-visit random encounter budget: min(MAX, BASE + wBattleCount/DIVISOR).
 ; The divisor is half a round, so the budget grows by 2 per round whatever
@@ -398,9 +402,10 @@ ASSERT WILD_AREA_ENCOUNTER_RATE <= WILD_CEMETERY_ENCOUNTER_RATE && WILD_CEMETERY
 ; before an area calms, in every round (the cap included).
 ; 2026-12-22: BASE 9 -> 10 and MAX 19 -> 21, paired with WILD_EXP_CUT_SHIFT 3
 ; (about -12.5% EXP per wild battle): same EXP per visit, more battles.
-DEF WILD_BUDGET_BASE EQU 10
+; 2026-12-25: BASE 10 -> 12 and MAX 21 -> 23, with the ~30% encounter rate cut.
+DEF WILD_BUDGET_BASE EQU 12
 DEF WILD_BUDGET_DIVISOR EQU ROUND_BATTLES / 2
-DEF WILD_BUDGET_MAX EQU 21
+DEF WILD_BUDGET_MAX EQU 23
 ASSERT 0 < WILD_BUDGET_DIVISOR
 ASSERT 0 < WILD_BUDGET_BASE && WILD_BUDGET_BASE <= WILD_BUDGET_MAX && WILD_BUDGET_MAX < 255
 ASSERT WILD_BUDGET_BASE + 255 / WILD_BUDGET_DIVISOR <= 255

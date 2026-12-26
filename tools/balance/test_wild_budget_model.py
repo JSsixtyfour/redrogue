@@ -15,7 +15,7 @@ class WildBudgetModelTest(unittest.TestCase):
     def test_round_start_curve_and_all_counts_limit_encounters(self):
         knobs = self.game.knobs
         self.assertEqual((knobs["WILD_BUDGET_BASE"], knobs["WILD_BUDGET_MAX"],
-                          knobs["WILD_BUDGET_DIVISOR"]), (10, 21, 4))
+                          knobs["WILD_BUDGET_DIVISOR"]), (12, 23, 4))
         cfg = model.Config(wild_steps=255, wild_path="beeline")
         sim = model.Simulator(self.game, cfg, 1)
         sim.fight = Mock()
@@ -35,13 +35,13 @@ class WildBudgetModelTest(unittest.TestCase):
                         wild.reset_mock()
                         boss.reset_mock()
                         sim.wild_area(False, area)
-                        expected = min(21, 10 + count // 4)
+                        expected = min(23, 12 + count // 4)
                         self.assertEqual(wild.call_count, expected)
                         self.assertEqual(boss.call_count, 1)
                         self.assertEqual(sim.fight.call_count, expected + 1)
                         observed[count] = wild.call_count
         self.assertEqual([observed[r * knobs["ROUND_BATTLES"]] for r in range(8)],
-                         [10, 12, 14, 16, 18, 20, 21, 21])
+                         [12, 14, 16, 18, 20, 22, 23, 23])
 
     def _visit(self, area: str, count: int, stage_event: bool, fight: float):
         """One visit with every encounter roll succeeding, the real resident list
@@ -67,7 +67,7 @@ class WildBudgetModelTest(unittest.TestCase):
     def test_every_present_trainer_costs_its_round_band_fought_or_not(self):
         """SetWildAreaBudget: cap - (route team >> 1) x (2 residents + armed event).
         The 1/2/3 cost bands at 1, 2 and 7 badges; skipped fights still cost.
-        Matches the ROM's own pinned case: 7 badges, cap 21, three trainers leave 12."""
+        Matches the ROM's own pinned case: 7 badges, cap 23, three trainers leave 14."""
         k = self.game.knobs
         rb = k["ROUND_BATTLES"]
         for count, band in ((rb + 1, 1), (2 * rb + 1, 2), (7 * rb + 1, 3)):
@@ -80,8 +80,8 @@ class WildBudgetModelTest(unittest.TestCase):
                             wild, trainers = self._visit(area, count, stage_event, fight)
                             self.assertEqual(wild, cap - band * present)
                             self.assertEqual(trainers, present if fight else 0)
-        self.assertEqual(self._visit("facility", 7 * rb + 1, True, 0.0)[0], 12)
-        self.assertEqual(self._visit("facility", 7 * rb + 1, False, 0.0)[0], 15)
+        self.assertEqual(self._visit("facility", 7 * rb + 1, True, 0.0)[0], 14)
+        self.assertEqual(self._visit("facility", 7 * rb + 1, False, 0.0)[0], 17)
 
 
 if __name__ == "__main__":

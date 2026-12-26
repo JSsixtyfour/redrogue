@@ -135,6 +135,8 @@ CaveResolveArrival::
 	and a
 	jr z, .notDeepExit
 	ld a, [wDestinationWarpID]
+	and a
+	jr z, .deepEntrance
 	cp 1
 	jr nz, .notDeepExit
 	call FGOpenParentSRAM
@@ -154,6 +156,13 @@ CaveResolveArrival::
 	add b
 	ld [wXCoord], a
 	jr .pointer
+.deepEntrance
+	; Floor 2's entrance, reached from floor 1's ladder A: the ROM record is the
+	; cave's plain entrance, the tile left of the ladder drawn there on floor 2.
+	; Same block and row, so only X changes.
+	ld a, CAVESUB_ENTRANCE_X * 2 + 1
+	ld [wXCoord], a
+	ret
 .notDeepExit
 	ld a, [wDestinationWarpID]
 	sub CAVE_FIRST_LADDER_WARP

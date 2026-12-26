@@ -37,6 +37,11 @@ Pokémon Red, check [what Red Rogue did not take from it](#not-taken-from-shin-p
 All 151 original Pokémon keep their vanilla base stats, types and EXP growth rates, but many learnsets
 and starting moves are different. You can see them on a Pokémon's status screen or Pokédex entry.
 
+**Pokémon that evolve by stone keep learning moves.** In vanilla, Clefable, Wigglytuff, Ninetales, Arcanine,
+Raichu and Starmie learn nothing by level after evolving, and seven others learn only one to three moves.
+Here all of them have a full list. Moves they share with their pre-evolution generally come at the same level,
+except in the Eevee family, Kleavor and some regional forms.
+
 **Mareep** uses yellow shading on its front and back battle sprites.
 **Voltorb and Electrode** use red shading on their front and back battle sprites.
 
@@ -398,8 +403,9 @@ else in place of its last move. If that last move is its only attack, it gives u
 way to the 1st gym are level 5 or 6 on Hard (the last one 7 or 8). The Elite Four's best Pokémon start at level 60 and the
 Champion's at 65. Other settings move these by the percentage above.
 
-**Wild areas.** A visit sends at most 10 wild Pokémon at you, plus 1 for every 4 battles you have won this
-run, up to 21. Every trainer standing in the area lowers that limit, whether you fight them or not: by 1
+**Wild areas.** A visit sends at most 12 wild Pokémon at you, plus 1 for every 4 battles you have won this
+run, up to 23. Each step has a 1 in 32 chance of a wild battle in a Cave or Cemetery, about 1 in 43 in a
+Facility, and about 1 in 17 in a Forest, where only grass counts. Every trainer standing in the area lowers that limit, whether you fight them or not: by 1
 with one badge, 2 with two to five, and 3 with six or more. Every wild area holds at least two trainers (a
 route trainer and the area's resident: the Channeler, the Gambler, the Super Nerd, the PokéManiac or the
 Cup Lass), plus
@@ -646,7 +652,10 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-25 | - | **A wild area's boss always has an attack.** A few had only status moves and could not hurt you: on Hard, up to 1.65% of bosses in a round, such as a level 44 Chansey with Sing, Growl, Minimize and Defense Curl. That boss now has the last attack it learned, here DoubleSlap, in place of its oldest move. If it joins you, it keeps those moves. |
+| 2026-12-25 | - | **Mimic counts as a weaker move when trainers' movesets are rolled.** It drops one grade, from C to D. Stronger trainers pick it less often, weaker ones more often, and it can turn up as a TM move at lower levels than before. Trainers' preset movesets are unchanged. |
+| 2026-12-25 | - | **Stone evolutions no longer learn moves late.** Arcanine gets Flamethrower at 35 and Agility at 36 (were 45 and 46). Raichu learns eight moves 2 to 4 levels sooner, such as Thunderbolt at 26 (was 28) and Thunder at 41 (was 45). Slowking gets Water Gun at 28, Amnesia at 40 and Psychic at 45 (were 33, 44 and 50). Cloyster gets Ice Beam at 35 (was 40) and Bellossom gets Poison Powder at 5 (was 15). Exeggutor's Absorb and Slowking's Bubble come one level sooner, at 8. **Starmie** now learns Confusion at 10, Swift at 15 and BubbleBeam at 24, like Staryu. **Nidoking** now learns Bite at 21, like Nidorino, and **Cloyster** learns Explosion at 52, like Shellder. |
+| 2026-12-25 | - | **Wild areas are less busy and stay active for longer.** Wild Pokémon appear about 30% less often per step: 1 step in 32 in a Cave or Cemetery (was 1 in 23), about 1 in 43 in a Facility (was 1 in 28), and about 1 in 17 on Forest grass (was 1 in 12). A visit can also send 2 more before the area calms: at most 12 plus 1 for every 4 battles won, up to 23 (was 10 and 21). EXP per wild battle has not changed. |
+| 2026-12-25 | [`c0ccafb2`](https://github.com/JSsixtyfour/redrogue/commit/c0ccafb2) | **A wild area's boss always has an attack.** A few had only status moves and could not hurt you: on Hard, up to 1.65% of bosses in a round, such as a level 44 Chansey with Sing, Growl, Minimize and Defense Curl. That boss now has the last attack it learned, here DoubleSlap, in place of its oldest move. If it joins you, it keeps those moves. |
 | 2026-12-25 | [`708d801c`](https://github.com/JSsixtyfour/redrogue/commit/708d801c) | **Tier 2 and 3 trainers know your Swift cannot catch a Dig or Fly on a turn you cannot act** (asleep, frozen or recharging after Hyper Beam). They used to doubt a sure Dig or Fly knockout even then. It comes up very rarely. |
 | 2026-12-25 | [`a49d40c9`](https://github.com/JSsixtyfour/redrogue/commit/a49d40c9) | **Tier 2 and 3 trainers no longer thaw your frozen Pokémon with a Fire move** when they have another useful attack. Frozen Pokémon never thaw on their own, so a Flamethrower often set yours free for a little extra damage. They still use it for a sure knockout, or when nothing else would take 1/8 of your current HP. In test battles built around this, trainers did better by about 14% of a team's HP at tier 2 and 16% at tier 3, against a player who never switched the frozen Pokémon out. |
 | 2026-12-25 | [`33c9fc6a`](https://github.com/JSsixtyfour/redrogue/commit/33c9fc6a) | **Tier 2 and 3 trainers no longer fear a Pokémon that cannot act: asleep, frozen or recharging after Hyper Beam.** They used to expect a knockout from attacks it could not use. A Champion's Nidoking at full HP switched out of a frozen Alakazam that its Earthquake would have knocked out. Against a sleeping or recharging Pokémon they can still take the free switch, but only when your next hit would knock theirs out, it cannot win first (with one hit, or two if it is faster), and a better one would survive. In test battles they were not clearly stronger or weaker overall. |

@@ -149,7 +149,18 @@ class CaveDeepFloorTest(unittest.TestCase):
             h.pyboy.button_release("down")
         h.tick(200)
         self.assertEqual(h.read8("hCurMap"), CAVE)
-        self.assertEqual((h.read8("wXCoord"), h.read8("wYCoord")), (18, 39))
+        # Floor 2's entrance is its ladder up, one tile right of the plain entrance.
+        x = 19 if self.wram_bits()[0] else 18
+        self.assertEqual((h.read8("wXCoord"), h.read8("wYCoord")), (x, 39))
+
+    def climb_entrance(self) -> int:
+        """Up by floor 2's entrance ladder, (19,39), from it or the tile left of it."""
+        h = self.h
+        if h.read8("wXCoord") == 19:
+            self.press_until("left", lambda: h.read8("wXCoord") == 18, "off the entrance ladder")
+            h.tick(30)
+        self.assertEqual((h.read8("wXCoord"), h.read8("wYCoord")), (18, 39), "not beside the entrance ladder")
+        return self.timed(lambda started: self.press_until("right", started, "onto the entrance ladder"))
 
     def timed(self, trigger) -> int:
         """Run trigger (which starts a warp) and return the frames from
@@ -482,7 +493,14 @@ class CaveDeepFloorTest(unittest.TestCase):
         frames = self.ladder_warp(2, 0)
         self.first_descent_frames = frames
         self.assertEqual(h.read8("hCurMap"), CAVE)
-        self.assertEqual((h.read8("wXCoord"), h.read8("wYCoord")), (18, 39), "not on floor 2's entrance")
+        self.assertEqual((h.read8("wXCoord"), h.read8("wYCoord")), (19, 39),
+                         "did not arrive on floor 2's entrance ladder")
+        h.pyboy.button_press("down")                   # against the map edge: must not warp
+        h.tick(60)
+        h.pyboy.button_release("down")
+        h.tick(20)
+        self.assertEqual((h.read8("wXCoord"), h.read8("wYCoord")), (19, 39), "pressing down left the ladder")
+        self.assertEqual(self.wram_bits()[0], FLOOR_BIT, "pressing down climbed the ladder")
         self.assertEqual(preloads["count"], 1, "floor 2 was not generated exactly once")
         ctrl = self.ctrl()
         self.assertEqual(ctrl[1], ctrl[0] ^ 0xFF)
@@ -513,7 +531,7 @@ class CaveDeepFloorTest(unittest.TestCase):
         self.assert_floor2_layout()
 
         # Up: floor 2's entrance ladder (the entrance block's bottom-right tile).
-        self.timed(lambda started: self.press_until("right", started, "onto the entrance ladder"))
+        self.climb_entrance()
         self.assertEqual((h.read8("wYCoord"), h.read8("wXCoord")), tuple(self.ladder_a),
                          "did not climb out onto ladder A")
         self.assertEqual(self.live(), self.floor1, "floor 1 did not come back byte for byte")
@@ -578,7 +596,7 @@ class CaveDeepFloorTest(unittest.TestCase):
         hidden = lambda: bool(h.read8("wToggleableObjectFlags", offset=BALL2 // 8) & 1 << BALL2 % 8)
         self.assertFalse(hidden(), "floor 2's second ball starts taken")
         self.set_bit("wToggleableObjectFlags", 1 << BALL2 % 8, True, offset=BALL2 // 8)  # taken on floor 2
-        self.timed(lambda started: self.press_until("right", started, "onto the entrance ladder"))
+        self.climb_entrance()
         self.assertEqual(h.read8("wRogueFlagsBitfield2") & FLOOR_BIT, 0, "not back on floor 1")
         self.assertFalse(hidden(), "floor 1's ball 2 took floor 2's")
         self.assertTrue(h.read8("wStatusFlags2") & OFF_BALL2_BIT, "floor 2's taken ball 2 was not kept")
@@ -782,7 +800,7 @@ class CaveDeepFloorTest(unittest.TestCase):
             sides = {(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)}
             self.assertTrue(sides & reach.keys(), "no path to talk to the downstairs trainer")
         # Up by floor 2's entrance ladder, then down again: the same tile.
-        self.timed(lambda started: self.press_until("right", started, "onto the entrance ladder"))
+        self.climb_entrance()
         self.assertEqual(self.wram_bits()[0], 0, "not back on floor 1")
         self.assertEqual(h.read8("wSprite11StateData1"), 0, "he followed the player up")
         self.ladder_warp(2, 0)
@@ -866,7 +884,7 @@ class CaveDeepFloorTest(unittest.TestCase):
         # Climb by the entrance ladder, save on floor 1, descend again. Around
         # the ladder: a path from the east crossed it (192f9284's layout).
         self.walk_to((18, 39), avoid_warps=True)
-        self.timed(lambda started: self.press_until("right", started, "onto the entrance ladder"))
+        self.climb_entrance()
         self.assertEqual(self.wram_bits()[0], 0)
         self.assertTrue(save_reload.settle(h))
         h.park_before_hijack()
@@ -978,7 +996,7 @@ class CaveDeepFloorTest(unittest.TestCase):
         for floor in (2, 1):
             if floor == 1:                     # climb by floor 2's entrance ladder
                 self.walk_to((18, 39), avoid_warps=True)
-                self.timed(lambda started: self.press_until("right", started, "onto the entrance ladder"))
+                self.climb_entrance()
                 self.assertEqual(self.wram_bits()[0], 0, "still on floor 2")
             self.assertEqual(self.wram_bits()[0], FLOOR_BIT if floor == 2 else 0)
             variant = h.read_sram_bytes("sProcCaveSignVariant", 1, bank=0)[0]
@@ -1014,7 +1032,7 @@ class CaveDeepFloorTest(unittest.TestCase):
         self.ladder_warp(2, 0)
         self.assertEqual(self.wram_bits()[0], FLOOR_BIT)
         self.walk_to((18, 39), avoid_warps=True)
-        self.timed(lambda started: self.press_until("right", started, "onto the entrance ladder"))
+        self.climb_entrance()
         self.assertEqual(self.wram_bits()[0], 0, "still on floor 2")
         self.assertTrue(hidden(boss), "the beaten boss came back after a descent")
         self.assertEqual(h.read8("wBattleCount"), battles, "a floor hop credited battles")

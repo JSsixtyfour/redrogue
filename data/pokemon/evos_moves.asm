@@ -435,6 +435,7 @@ NidokingEvosMoves:
 	db 6, POISON_STING
 	db 8, HORN_ATTACK
 	db 12, DOUBLE_KICK
+	db 21, BITE
     db 24, DIG
 	db 25, THRASH
 	db 27, FOCUS_ENERGY
@@ -512,7 +513,7 @@ ExeggutorEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
-    db 9, ABSORB
+    db 8, ABSORB
 	db 10, POISONPOWDER
 	db 13, LEECH_SEED
 	db 19, CONFUSION
@@ -754,8 +755,8 @@ ArcanineEvosMoves:
 	db 10, EMBER
 	db 20, LEER
 	db 30, TAKE_DOWN
-	db 45, FLAMETHROWER
-	db 46, AGILITY
+	db 35, FLAMETHROWER
+	db 36, AGILITY
 	db 0
 ; Tutoring Learnset   
     db 2, FIRE_SPIN
@@ -2068,14 +2069,14 @@ RaichuEvosMoves:
 	db 6, QUICK_ATTACK
 	db 8, THUNDER_WAVE
 	db 11, TAIL_WHIP
-	db 17, DOUBLE_TEAM
-	db 22, SLAM ; Yellow level-up move restored
-	db 23, THUNDERPUNCH
-	db 27, HEADBUTT
-	db 28, THUNDERBOLT
-	db 39, AGILITY
-	db 45, THUNDER
-	db 52, LIGHT_SCREEN
+	db 15, DOUBLE_TEAM
+	db 20, SLAM ; Yellow level-up move restored
+	db 21, THUNDERPUNCH
+	db 24, HEADBUTT
+	db 26, THUNDERBOLT
+	db 36, AGILITY
+	db 41, THUNDER
+	db 50, LIGHT_SCREEN
 	db 0
 ; Tutoring Learnset  
     db 2, HEADBUTT
@@ -3167,9 +3168,10 @@ CloysterEvosMoves:
 	db 20, AURORA_BEAM
 	db 25, BUBBLEBEAM
 	db 35, CLAMP
-	db 40, ICE_BEAM
+	db 35, ICE_BEAM
 	db 46, SPIKE_CANNON
 	db 50, BLIZZARD
+	db 52, EXPLOSION
 	db 0
 ; Tutoring Learnset  
     db 2, BARRIER
@@ -3390,7 +3392,10 @@ StarmieEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 10, CONFUSION
+	db 15, SWIFT
 	db 23, HARDEN
+	db 24, BUBBLEBEAM
 	db 27, RECOVER
 	db 37, MINIMIZE
 	db 40, PSYCHIC_M
@@ -3534,7 +3539,7 @@ BellossomEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset 
-	db 15, POISONPOWDER
+	db 5, POISONPOWDER
 	db 17, STUN_SPORE
     db 21, ACID
     db 25, MEGA_DRAIN
@@ -4279,14 +4284,14 @@ SlowkingEvosMoves:
 ; Learnset - from tmp/kep/data/pokemon/evos_moves.asm, already Gen 1 valid.
 ; CONFUSION/DISABLE/HEADBUTT already granted at level 1.
 	db 5, GROWL
-    db 9, BUBBLE
+    db 8, BUBBLE
     db 10, CONFUSION
 	db 18, DISABLE
 	db 22, HEADBUTT
     db 25, PSYBEAM
-	db 33, WATER_GUN
-	db 44, AMNESIA
-	db 50, PSYCHIC_M
+	db 28, WATER_GUN
+	db 40, AMNESIA
+	db 45, PSYCHIC_M
 	db 0
 ; Tutoring Learnset
 	db 2, TACKLE ; inherited from Slowpoke
