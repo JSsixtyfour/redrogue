@@ -78,7 +78,12 @@ class RoomDecorSourceTest(unittest.TestCase):
                 rows = db_rows(vendor, f"RoomVendor{category}Ids")
                 count, ids = rows[0][0], [i for row in rows[1:] for i in row]
                 self.assertEqual(count, len(ids))
-                self.assertEqual(count, dw_count(vendor, f"RoomVendor{category}Names"))
+                if category == "Pals":  # the PC's own name table, past NONE
+                    self.assertIn("dw RoomDecorationNameTable + 2, RoomVendorPalsPrices", vendor)
+                    names = dw_count(asm("room_pc.asm"), "RoomDecorationNameTable") - 1
+                else:
+                    names = dw_count(vendor, f"RoomVendor{category}Names")
+                self.assertEqual(count, names)
                 self.assertEqual(count, bcd2_count(vendor, f"RoomVendor{category}Prices"))
                 seen += ids
         # RoomGrantAllPieces sets exactly these bits across sRoomOwned + sRoomOwnedExt.

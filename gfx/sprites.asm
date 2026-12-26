@@ -200,9 +200,6 @@ VaporeonSprite:: ; standing poses only (overworld_sprite_stand_only)
 BulbasaurSprite:: ; full walking sheet (2026-12-22); also Ivysaur and Venusaur. Was a 16x48 doll
 	INCBIN "gfx/sprites/bulbasaur.2bpp"
 	ASSERT @ - BulbasaurSprite == 24 tiles
-MachokeSprite:: ; standing poses only (overworld_sprite_stand_only)
-	INCBIN "gfx/sprites/machoke.2bpp"
-	ASSERT @ - MachokeSprite == 12 tiles
 MrMimeSprite:: ; full walking sheet (2026-10-27); also Galarian Mr. Mime and Mr. Rime
 	INCBIN "gfx/sprites/mr_mime.2bpp"
 	ASSERT @ - MrMimeSprite == 24 tiles
@@ -446,6 +443,9 @@ SquirtleSprite:: ; full walking sheet (2026-12-26); also Wartortle and Blastoise
 PoliwrathSprite:: ; full walking sheet (2026-12-26), every form. Was a 16x48 doll in "Yellow Legacy Pokemon Sprites"
 	INCBIN "gfx/sprites/poliwrath.2bpp"
 	ASSERT @ - PoliwrathSprite == 24 tiles
+MachokeSprite:: ; full walking sheet (2026-12-26); also Machamp. Was a 16x48 doll in "Yellow Legacy Pokemon Sprites"
+	INCBIN "gfx/sprites/machoke.2bpp"
+	ASSERT @ - MachokeSprite == 24 tiles
 
 ; Character overworld sheets from Pokemon Crystal (2026-12-17). Pinned to $43 in
 ; layout.link. Reached only through SpriteSheetPointerTable, which carries BANK().

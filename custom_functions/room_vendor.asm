@@ -100,7 +100,8 @@ RoomVendorMenu::
 	dw RoomVendorMiddleNames, RoomVendorMiddlePrices, RoomVendorMiddleIds
 	dw RoomVendorDeskNames, RoomVendorDeskPrices, RoomVendorDeskIds
 	dw RoomVendorPlantNames, RoomVendorPlantPrices, RoomVendorPlantIds
-	dw RoomVendorPalsNames, RoomVendorPalsPrices, RoomVendorPalsIds
+	dw RoomDecorationNameTable + 2, RoomVendorPalsPrices, RoomVendorPalsIds ; the PC's names, past NONE
+	ASSERT BANK(RoomDecorationNameTable) == BANK(RoomVendorMenu)
 	ASSERT ROOM_VENDOR_TOP == 0 && ROOM_VENDOR_MIDDLE == 1 && ROOM_VENDOR_DESK == 2
 	ASSERT ROOM_VENDOR_PLANT == 3 && ROOM_VENDOR_PALS == 4
 .exit
@@ -464,73 +465,20 @@ RoomVendorPlantIds:
 	db 13, 61
 	ASSERT @ - RoomVendorPlantIds == 1 + 2 ; the count byte must match the list (RoomPickVisibleCount)
 
-RoomVendorPalsNames:
-	dw .Charmeleon, .Pidgey, .Omanyte, .Voltorb, .Clefairy, .Chansey, \
-	   .Snorlax, .Pikachu, .Pokedex, .OldAmber, .Seel, .Doduo, .Psyduck, \
-	   .Nidorino, .Kabuto, .Spearow, .Cubone, .Articuno, .Zapdos, .Moltres, .Mewtwo, \
-	   .Fearow, .Kangaskhan, .Lapras, .Machop, .Mew, .NidoranF, .Pidgey2, .Slowpoke, \
-	   .Vaporeon, .Bulbasaur, .Clefairy2, .Jigglypuff, .Machoke, .Meowth, .MrMime, \
-	   .NidoranM, .Oddish, .Pidgeot, .Poliwrath, .Sandshrew, .Seel2, .Jolteon, \
-	   .Flareon, .Wigglytuff
-.Charmeleon: db "CHARMELEON@"
-.Pidgey:     db "BIRD DOLL@"
-.Omanyte:    db "OMANYTE@"
-.Voltorb:    db "VOLTORB@"
-.Clefairy:   db "FAIRY DOLL@"
-.Chansey:    db "CHANSEY@"
-.Snorlax:    db "SNORLAX@"
-.Pikachu:    db "PIKACHU@"
-.Pokedex:    db "POKEDEX@"
-.OldAmber:   db "OLD AMBER@"
-.Seel:       db "SEEL DOLL@"
-.Doduo:      db "DODUO@"
-.Psyduck:    db "PSYDUCK@"
-.Nidorino:   db "NIDORINO@"
-.Kabuto:     db "KABUTO@"
-.Spearow:    db "SPEAROW@"
-.Cubone:     db "CUBONE@"
-.Articuno:   db "ARTICUNO@"
-.Zapdos:     db "ZAPDOS@"
-.Moltres:    db "MOLTRES@"
-.Mewtwo:     db "MEWTWO@"
-.Fearow:     db "FEAROW@"
-.Kangaskhan: db "KANGASKHAN@"
-.Lapras:     db "LAPRAS@"
-.Machop:     db "MACHOP@"
-.Mew:        db "MEW@"
-.NidoranF:   db "NIDORAN F@"
-.Pidgey2:    db "PIDGEY@"
-.Slowpoke:   db "SLOWPOKE@"
-.Vaporeon:   db "VAPOREON@"
-.Bulbasaur:  db "BULBASAUR@"
-.Clefairy2:  db "CLEFAIRY@"
-.Jigglypuff: db "JIGGLYPUFF@"
-.Machoke:    db "MACHOKE@"
-.Meowth:     db "MEOWTH@"
-.MrMime:     db "MR. MIME@"
-.NidoranM:   db "NIDORAN M@"
-.Oddish:     db "ODDISH@"
-.Pidgeot:    db "PIDGEOT@"
-.Poliwrath:  db "POLIWRATH@"
-.Sandshrew:  db "SANDSHREW@"
-.Seel2:      db "SEEL@"
-.Jolteon:    db "JOLTEON@"
-.Flareon:    db "FLAREON@"
-.Wigglytuff: db "WIGGLYTUFF@"
 ; Tiered by how rare the Pokemon is: 10 common basics, 15 uncommon, 20 evolved
 ; and fossils, 25 prized, 30 rare, 40 legendary birds, 50 Mewtwo and Mew.
 RoomVendorPalsPrices:
-	bcd2 20 ; CHARMELEON
-	bcd2 10 ; PIDGEY
+	bcd2 15 ; CHARMANDER
+	bcd2 15 ; SQUIRTLE
 	bcd2 20 ; OMANYTE
 	bcd2 10 ; VOLTORB
-	bcd2 15 ; CLEFAIRY
+	bcd2 20 ; GENGAR
 	bcd2 25 ; CHANSEY
 	bcd2 30 ; SNORLAX
 	bcd2 25 ; PIKACHU
 	bcd2 10 ; POKEDEX
 	bcd2 25 ; OLD AMBER
-	bcd2 15 ; SEEL
+	bcd2 15 ; EEVEE
 	bcd2 10 ; DODUO
 	bcd2 10 ; PSYDUCK
 	bcd2 20 ; NIDORINO

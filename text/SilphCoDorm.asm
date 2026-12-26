@@ -2,15 +2,16 @@ _SilphCoDormEmptyText::
 	text "..."
 	done
 
-_SilphCoDormCharmeleonText::
-	text "A plush CHARMELEON"
+_SilphCoDormCharmanderText::
+	text "A plush CHARMANDER"
 	line "with a cute flame"
 	cont "upon its tail."
 	done
 
-_SilphCoDormPidgeyText::
-	text "A soft PIDGEY"
-	line "doll."
+_SilphCoDormSquirtleText::
+	text "A SQUIRTLE plush"
+	line "with a soft shell"
+	cont "and curly tail."
 	done
 
 _SilphCoDormOmanyteText::
@@ -25,10 +26,10 @@ _SilphCoDormVoltorbText::
 	cont "round as a ball."
 	done
 
-_SilphCoDormClefairyText::
-	text "A CLEFAIRY plush"
-	line "with very"
-	cont "accurate details."
+_SilphCoDormGengarText::
+	text "A GENGAR doll. Its"
+	line "grin seems wider"
+	cont "than before..."
 	done
 
 _SilphCoDormChanseyText::
@@ -60,10 +61,10 @@ _SilphCoDormOldAmberText::
 	cont "shop."
 	done
 
-_SilphCoDormSeelText::
-	text "A plush SEEL doll"
-	line "with its cute"
-	cont "black nose."
+_SilphCoDormEeveeText::
+	text "An EEVEE plush"
+	line "with a big fluffy"
+	cont "collar."
 	done
 
 _SilphCoDormDoduoText::

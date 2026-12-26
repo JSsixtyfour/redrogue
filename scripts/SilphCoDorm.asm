@@ -90,17 +90,17 @@ RoomDecorationText:
 
 RoomDecorationTextTable:
 	dw .EmptyText          ; 0 - desync guard, should not normally be reachable
-	dw .CharmeleonText      ; 1
-	dw .PidgeyText          ; 2
+	dw .CharmanderText      ; 1
+	dw .SquirtleText          ; 2
 	dw .OmanyteText         ; 3
 	dw .VoltorbText         ; 4
-	dw .ClefairyText        ; 5
+	dw .GengarText        ; 5
 	dw .ChanseyText         ; 6
 	dw .SnorlaxText         ; 7
 	dw .PikachuText         ; 8
 	dw .PokedexText         ; 9
 	dw .OldAmberText        ; 10
-	dw .SeelText            ; 11
+	dw .EeveeText            ; 11
 	dw .DoduoText           ; 12
 	dw .PsyduckText         ; 13
 	dw .NidorinoText        ; 14
@@ -139,11 +139,11 @@ RoomDecorationTextTable:
 .EmptyText:
 	text_far _SilphCoDormEmptyText
 	text_end
-.CharmeleonText:
-	text_far _SilphCoDormCharmeleonText
+.CharmanderText:
+	text_far _SilphCoDormCharmanderText
 	text_end
-.PidgeyText:
-	text_far _SilphCoDormPidgeyText
+.SquirtleText:
+	text_far _SilphCoDormSquirtleText
 	text_end
 .OmanyteText:
 	text_far _SilphCoDormOmanyteText
@@ -151,8 +151,8 @@ RoomDecorationTextTable:
 .VoltorbText:
 	text_far _SilphCoDormVoltorbText
 	text_end
-.ClefairyText:
-	text_far _SilphCoDormClefairyText
+.GengarText:
+	text_far _SilphCoDormGengarText
 	text_end
 .ChanseyText:
 	text_far _SilphCoDormChanseyText
@@ -169,8 +169,8 @@ RoomDecorationTextTable:
 .OldAmberText:
 	text_far _SilphCoDormOldAmberText
 	text_end
-.SeelText:
-	text_far _SilphCoDormSeelText
+.EeveeText:
+	text_far _SilphCoDormEeveeText
 	text_end
 .DoduoText:
 	text_far _SilphCoDormDoduoText

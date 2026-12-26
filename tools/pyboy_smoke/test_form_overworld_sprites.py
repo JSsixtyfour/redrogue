@@ -188,7 +188,9 @@ class FormOverworldSpritesTest(unittest.TestCase):
                                 ('SQUIRTLE', 'SPRITE_SQUIRTLE'),  # 2026-12-26, one sheet for the line
                                 ('WARTORTLE', 'SPRITE_SQUIRTLE'),
                                 ('BLASTOISE', 'SPRITE_SQUIRTLE'),
-                                ('POLIWRATH', 'SPRITE_POLIWRATH')]:  # 2026-12-26
+                                ('POLIWRATH', 'SPRITE_POLIWRATH'),  # 2026-12-26
+                                ('MACHOKE', 'SPRITE_MACHOKE'),  # 2026-12-26, shared by Machamp
+                                ('MACHAMP', 'SPRITE_MACHOKE')]:
             for bits in (0, FORM_1, FORM_1 | 0b00001000, 0b00000010, 0b00001000):
                 with self.subTest(species=species, follower_bits=bits):
                     out = self.follower_picture(species, bits)

@@ -547,25 +547,25 @@ RoomBottomDescTable:
 .Statue:      db "A stone statue on<NEXT>a display base.@"
 
 RoomDecorationDescTable:
-	dw .None, .Charmeleon, .Pidgey, .Omanyte, .Voltorb, .Clefairy, .Chansey, \
-	   .Snorlax, .Pikachu, .Pokedex, .OldAmber, .Seel, .Doduo, .Psyduck, \
+	dw .None, .Charmander, .Squirtle, .Omanyte, .Voltorb, .Gengar, .Chansey, \
+	   .Snorlax, .Pikachu, .Pokedex, .OldAmber, .Eevee, .Doduo, .Psyduck, \
 	   .Nidorino, .Kabuto, .Spearow, .Cubone, .Articuno, .Zapdos, .Moltres, .Mewtwo, \
 	   .Fearow, .Kangaskhan, .Lapras, .Machop, .Mew, .NidoranF, .Pidgey2, .Slowpoke, \
 	   .Vaporeon, .Bulbasaur, .Clefairy2, .Jigglypuff, .Machoke, .Meowth, .MrMime, \
 	   .NidoranM, .Oddish, .Pidgeot, .Poliwrath, .Sandshrew, .Seel2, .Jolteon, \
 	   .Flareon, .Wigglytuff
 .None:       db "Clear this spot.@"
-.Charmeleon: db "A plush CHARMELEON<NEXT>with a sewn flame.@"
-.Pidgey:     db "A soft PIDGEY doll<NEXT>with a bent wing.@"
+.Charmander: db "A plush CHARMANDER<NEXT>with a sewn flame.@"
+.Squirtle:   db "A SQUIRTLE plush<NEXT>with a soft shell.@"
 .Omanyte:    db "A plush OMANYTE.<NEXT>The shell spirals.@"
 .Voltorb:    db "A round VOLTORB<NEXT>toy. It smells new.@"
-.Clefairy:   db "A CLEFAIRY plush<NEXT>with a star back.@"
+.Gengar:     db "A GENGAR doll with<NEXT>a stitched grin.@"
 .Chansey:    db "A CHANSEY doll<NEXT>with a felt pouch.@"
 .Snorlax:    db "A huge SNORLAX<NEXT>pillow for naps.@"
 .Pikachu:    db "A PIKACHU plush<NEXT>with worn cheeks.@"
 .Pokedex:    db "A display POKEDEX,<NEXT>just for show.@"
 .OldAmber:   db "A replica OLD<NEXT>AMBER. A keepsake.@"
-.Seel:       db "A plush SEEL with<NEXT>stitched flippers.@"
+.Eevee:      db "An EEVEE plush<NEXT>with a fluffy ruff.@"
 .Doduo:      db "A DODUO plush with<NEXT>two fuzzy heads.@"
 .Psyduck:    db "A PSYDUCK doll. It<NEXT>holds its head.@"
 .Nidorino:   db "A NIDORINO plush<NEXT>with a soft horn.@"
@@ -920,26 +920,27 @@ RoomPickDecorationForSlot:
 	pop af
 	ret
 
+; The vendor's PALS list shows these same names from entry 1 on (room_vendor.asm).
 RoomDecorationNameTable:
-	dw .None, .Charmeleon, .Pidgey, .Omanyte, .Voltorb, .Clefairy, .Chansey, \
-	   .Snorlax, .Pikachu, .Pokedex, .OldAmber, .Seel, .Doduo, .Psyduck, \
+	dw .None, .Charmander, .Squirtle, .Omanyte, .Voltorb, .Gengar, .Chansey, \
+	   .Snorlax, .Pikachu, .Pokedex, .OldAmber, .Eevee, .Doduo, .Psyduck, \
 	   .Nidorino, .Kabuto, .Spearow, .Cubone, .Articuno, .Zapdos, .Moltres, .Mewtwo, \
 	   .Fearow, .Kangaskhan, .Lapras, .Machop, .Mew, .NidoranF, .Pidgey2, .Slowpoke, \
 	   .Vaporeon, .Bulbasaur, .Clefairy2, .Jigglypuff, .Machoke, .Meowth, .MrMime, \
 	   .NidoranM, .Oddish, .Pidgeot, .Poliwrath, .Sandshrew, .Seel2, .Jolteon, \
 	   .Flareon, .Wigglytuff
 .None:       db "NONE@"
-.Charmeleon: db "CHARMELEON@"
-.Pidgey:     db "BIRD DOLL@"
+.Charmander: db "CHARMANDER@"
+.Squirtle:   db "SQUIRTLE@"
 .Omanyte:    db "OMANYTE@"
 .Voltorb:    db "VOLTORB@"
-.Clefairy:   db "FAIRY DOLL@"
+.Gengar:     db "GENGAR@"
 .Chansey:    db "CHANSEY@"
 .Snorlax:    db "SNORLAX@"
 .Pikachu:    db "PIKACHU@"
 .Pokedex:    db "POKEDEX@"
 .OldAmber:   db "OLD AMBER@"
-.Seel:       db "SEEL DOLL@"
+.Eevee:      db "EEVEE@"
 .Doduo:      db "DODUO@"
 .Psyduck:    db "PSYDUCK@"
 .Nidorino:   db "NIDORINO@"
