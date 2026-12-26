@@ -12,7 +12,7 @@ no-pad demotion fired. For the first --descend deep Facilities it also takes the
 down and checks floor 2: the resident stands on a plain-floor block that no ball,
 encounter or other object occupies, is shown, floor 2 carries a way back up, and
 nothing of a carved exit is left (no doorway through the exit room's wall, no
-ring caps beside the exit).
+ring caps beside the exit) nor of a south entrance.
 
 usage (worktree tools/pyboy_smoke): python3 audit_facility_deep_floor.py [--facilities N] [--descend M]
 Exit 1 on any violation or a deep rate outside 36% +- 10.
@@ -120,6 +120,8 @@ try:
             if ring[1] != t.WALL or doorway == t.FLOOR:
                 problems.append((n, f"floor 2 exit remains, edge {edge}: ring {ring}, doorway {doorway:02x}"))
             layout = h.read_bytes("wOverworldMap", 601)
+            if layout[t.ENTRANCE_AT] == t.ENTRANCE:
+                problems.append((n, "floor 2 has a south entrance"))
             if (x % 2, y % 2) != (1, 1) or layout[81 + (y - 5) // 2 * 26 + (x - 5) // 2] != 0x0E:
                 problems.append((n, f"resident not on a plain-floor block: {x},{y}"))
             for slot in range(1, 14):

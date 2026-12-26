@@ -216,6 +216,10 @@ CemChannelerSettle::
 	ld hl, sProcCemeteryItemGot
 	set BIT_CEM_CHANNELER_WON, [hl]
 	call CemChanCloseSRAM
+	; Accepting the fight set this to close the offer box, and it outlives the
+	; battle: without the clear the prize box closes by itself.
+	xor a
+	ldh [hNoWaitAfterText], a
 	scf
 	ret
 .no

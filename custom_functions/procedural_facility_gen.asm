@@ -6187,28 +6187,29 @@ ASSERT HIGH(sProcFacilityGenScratch) == HIGH(sProcFacilityGenScratch + 5 + PFAC_
 ; PFacCarveEdgeOpenings
 ; Stamp the fixed south entrance socket, then open the selected exit boundary
 ; and its room wall. Exit sockets are $08 north, $05 west, and $04 east.
+; Floor 2 of a deep Facility gets neither.
 ; Runs AFTER PFacEncloseRooms (so it overwrites the ring wall) and writes real
 ; PFAC_CORRIDOR so the boundary pass encloses it before floor conversion.
 ; ============================================================
 PFacCarveEdgeOpenings:
+    ; A deep Facility's floor 2 is reached and left only by its subroom pad, so
+    ; neither edge opening is carved and the rooms' own walls stay whole.
+    ; The exit: walling it afterwards (FDFCloseExit) replaced only the ring
+    ; block and left a door onto black void (playtest screenshot, 2026-12-12).
+    ; The south entrance: still stamped until 2026-12-25, a doorway the player
+    ; never came in by. The seam flips to floor 2 before it generates it, and
+    ; FacilityDeepLobbyDecide clears the bit before every floor 1.
+    ld a, [wRogueFlagsBitfield2]
+    ASSERT BIT_ROGUE_DEEP_FLOOR == 7
+    add a                         ; carry = floor 2
+    ret c
+
     ld a, 9
     ld [wBuffer + wPFacCurX], a
     ld a, 19
     ld [wBuffer + wPFacCurY], a
     ld a, $2C
     call PFacWriteBlock
-
-    ; A deep Facility's floor 2 has no way out but its subroom pad. Its exit
-    ; used to be carved here and then walled again by FDFCloseExit, which
-    ; replaced only the ring block: the doorway through the exit room's wall,
-    ; its jambs and the ring's corner caps stayed, a door onto black void
-    ; (reported from a playtest screenshot, 2026-12-12). Not carving it leaves
-    ; the room's own wall whole. The seam flips to floor 2 before it generates
-    ; it, and FacilityDeepLobbyDecide clears the bit before every floor 1.
-    ld a, [wRogueFlagsBitfield2]
-    ASSERT BIT_ROGUE_DEEP_FLOOR == 7
-    add a                         ; carry = floor 2
-    ret c
 
     ; Every exit room keeps its rolled sProcFacilityExitI, premade or not.
     ; It names an arbitrary interior row (west/east) or column (north), rolled

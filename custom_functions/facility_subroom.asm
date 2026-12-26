@@ -353,6 +353,10 @@ FacSuperNerdSettle::
 	call FacSubOpenHost
 	set BIT_PFAC_SUPER_NERD_WON, [hl]
 	call FacSubCloseSRAM
+	; Accepting the fight set this to close the offer box, and it outlives the
+	; battle: without the clear the prize box closes by itself.
+	xor a
+	ldh [hNoWaitAfterText], a
 	scf
 	ret
 .no
@@ -446,17 +450,28 @@ FacManiacPrize:
 	ld hl, wPlayerName
 	ld bc, NAME_LENGTH
 	call CopyData
+	ld hl, FacManiacGotMonText
+	call PrintText
+	; The nickname question, as for any gift; NO writes its species' name.
+	; The naming screen names it by the form in wSpawnForm.
+	call .form
+	ld [wSpawnForm], a
+	ld [wFormContextForm], a
+	ld a, [wLoadedMonSpecies]
+	ld [wFormContextSpecies], a
+	ld [wCurPartySpecies], a
+	ld a, NAME_MON_SCREEN
+	ld [wNamingScreenType], a
 	ld a, [wPartyCount]
 	dec a
 	ld hl, wPartyMonNicks
 	call SkipFixedLengthTextEntries
-	ld d, h
-	ld e, l
-	ld hl, wStringBuffer
-	ld bc, NAME_LENGTH
-	call CopyData
-	ld hl, FacManiacGotMonText
-	jp PrintText
+	predef AskName
+	xor a
+	ld [wSpawnForm], a              ; nothing is created here to consume it
+	inc a
+	ldh [hNoWaitAfterText], a       ; the answer closes the box (_GivePokemon)
+	ret
 .overCap
 	ld a, MAX_LEVEL
 	ld [wLoadedMonLevel], a
@@ -469,8 +484,6 @@ FacManiacPrize:
 	ld hl, FacManiacNoRoomText
 	jp nc, PrintText
 .giveFresh
-	ld hl, FacManiacGotMonText
-	call PrintText
 	call .form
 	ld [wSpawnForm], a
 	ld a, [wLoadedMonSpecies]
@@ -481,7 +494,7 @@ FacManiacPrize:
 	and 1 << BIT_SHINY
 	or 1 << BIT_SPAWN_SHINY_DECIDED
 	ld [wSpawnShiny], a
-	call GivePokemon                ; prints where it went
+	call GivePokemon                ; prints that he gave it, and where it went
 	ret nc
 	farjp FacManiacBoxPrize         ; in the box: his Pokemon, not a fresh one
 

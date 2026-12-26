@@ -40,6 +40,8 @@ ENC_STATE_BIT = 0x08                    # BIT_OPTIONAL_ON_FLOOR_2
 NERD_SLOT, ENC_SLOT = 12, 13
 GENERIC_SLOT = 14                       # FACILITY_GENERIC
 WALL, EXIT_N, EXIT_E, EXIT_W = 46, 0x08, 0x04, 0x05
+ENTRANCE = 0x2C                         # the south entrance's doorway, block (9, 19)
+ENTRANCE_AT = 81 + 19 * 26 + 9
 FLOOR = 0x0E                            # PFAC_FLOOR
 
 
@@ -291,6 +293,10 @@ class FacilityDeepFloorTest(unittest.TestCase):
                                   *h.read_sram_bytes("sProcFacilityExitI", 1, bank=1))
         self.assertEqual(ring, [WALL] * 3, "floor 2's exit left blocks on the ring")
         self.assertNotEqual(doorway, FLOOR, "floor 2's exit room has a doorway onto void")
+        # Nor a south entrance (2026-12-25): the player arrives by the pad, and
+        # the doorway led nowhere.
+        self.assertEqual(floor1[ENTRANCE_AT], ENTRANCE, "floor 1 lost its entrance")
+        self.assertNotEqual(floor2[ENTRANCE_AT], ENTRANCE, "floor 2 has an entrance that leads nowhere")
         warps = h.warp_entries()
         self.assertEqual((warps[1][0], warps[2][0]), (0xFF, 0xFF), "floor 2's exit warps are armed")
         removed = (1, 4, 5, 6, 7, 8, 9, 10, 11) if ctrl[0] & BALLS_2 else (1, 3, 4, 5, 6, 7, 8, 9, 10, 11)
