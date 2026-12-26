@@ -193,6 +193,7 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_POLIWAG                  ; $B7 also Poliwhirl and Politoed
 	const SPRITE_CHARMANDER               ; $B8 (2026-12-24) also Charmeleon
 	const SPRITE_DELIBIRD                 ; $B9 (2026-12-24) no such species: cold cave subroom scenery only
+	const SPRITE_SQUIRTLE                 ; $BA (2026-12-26) also Wartortle and Blastoise
 DEF NUM_SPRITES EQU const_value - 1
 
 ; CGB OBJ palette of the follower's own battle color (custom_functions/

@@ -693,6 +693,13 @@ ROMX $44
 	; Cuttable if space is needed: engine/events/dorm_tv.asm lists what to remove.
 	"Dorm TV"
 	"Dorm Dolls"
+	; Squirtle line walking sheet (2026-12-26); $42 had 17 B free. Reached only
+	; through SpriteSheetPointerTable, which carries BANK().
+	"Pokemon Sprites 7"
+	; Pinned here 2026-12-26 to free $05 for Squirtle's SpriteSheetPointerTable
+	; row ($05 had 1 B; it needs 4). Was BANK[$05]; both entries are reached only
+	; by farcall/jpfar, and it calls only through farcall.
+	"Self-Target Stat Penalty"
 WRAM0
 	"Audio RAM"
 	; Read by the CGB palette builders while WRAM bank 2 is selected, so it must

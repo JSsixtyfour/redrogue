@@ -949,6 +949,9 @@ PCGetDedicatedPokemonSprite::
 	db POLITOED, SPRITE_POLIWAG
 	db CHARMANDER, SPRITE_CHARMANDER ; 2026-12-24, shared by Charmeleon (Charizard has its own)
 	db CHARMELEON, SPRITE_CHARMANDER
+	db SQUIRTLE, SPRITE_SQUIRTLE   ; 2026-12-26, one sheet for the line (was the generic monster)
+	db WARTORTLE, SPRITE_SQUIRTLE
+	db BLASTOISE, SPRITE_SQUIRTLE
 	; Chansey and Blissey reach SPRITE_CHANSEY through their own category.
 	; 2026-12-16: every native Ghost type without its own sheet (Gengar, Haunter
 	; and Gastly have one).

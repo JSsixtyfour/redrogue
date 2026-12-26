@@ -9,8 +9,8 @@
 ; path (AI Overhaul follow-up F4) and is not self-targeted. Kept as-is because
 ; ROM_BIBLE.md's 2026-08-26 floater-churn entry names this section by name.
 
-; Keep the measured bank stable when map sections shrink (2026-10-31).
-SECTION "Self-Target Stat Penalty", ROMX, BANK[$05]
+; Pinned to $44 in layout.link (2026-12-26). Farcall-only.
+SECTION "Self-Target Stat Penalty", ROMX
 
 ; Stat-ups are always self-targeted in Gen 1, but
 ; QuarterSpeedDueToParalysis/HalveAttackDueToBurn (engine/battle/core.asm)

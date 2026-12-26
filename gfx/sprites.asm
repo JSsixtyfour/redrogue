@@ -440,6 +440,13 @@ DelibirdSprite:: ; full walking sheet (2026-12-24); scenery on the cold cave sub
 	INCBIN "gfx/sprites/delibird.2bpp"
 	ASSERT @ - DelibirdSprite == 24 tiles
 
+; "Pokemon Sprites 6" ($42) is full. Pinned to $44 in layout.link. Reached only
+; through SpriteSheetPointerTable, which carries BANK().
+SECTION "Pokemon Sprites 7", ROMX
+SquirtleSprite:: ; full walking sheet (2026-12-26); also Wartortle and Blastoise
+	INCBIN "gfx/sprites/squirtle.2bpp"
+	ASSERT @ - SquirtleSprite == 24 tiles
+
 ; Character overworld sheets from Pokemon Crystal (2026-12-17). Pinned to $43 in
 ; layout.link. Reached only through SpriteSheetPointerTable, which carries BANK().
 SECTION "Character Sprites", ROMX
