@@ -59,6 +59,24 @@ AIGetTargetStatus::
 	ld a, [wBattleMonStatus]
 	ret
 
+; Carry SET if the player is locked into an attack THIS turn (the states listed below),
+; with a = that move. No other move can be used this turn, whatever has been revealed.
+; Says nothing about the next turn: a charge move ends its lock now, Thrash may.
+; No carry with no lock, or none that names a valid move. Clobbers only af.
+AIPlayerLockedMove:
+	ld a, [wPlayerBattleStatus1]
+	and (1 << THRASHING_ABOUT) | (1 << CHARGING_UP) ; clears carry
+	jr nz, .locked
+	ld a, [wPlayerBattleStatus2]
+	bit USING_RAGE, a ; keeps carry clear
+	ret z
+.locked
+	ld a, [wPlayerSelectedMove] ; still the locked move: no menu opened since
+	dec a
+	cp NUM_ATTACKS ; no carry: 0 or CANNOT_MOVE
+	inc a ; keeps carry
+	ret
+
 ; The move the player can attack with THIS turn, for the KO scan and the switch and
 ; send-out ranking. While the player is locked into an attack (the second turn of
 ; Dig, Fly, Solar Beam and the other charge moves, Thrash, Petal Dance, Rage), that
@@ -69,18 +87,8 @@ AIGetTargetStatus::
 ; Same input, output and clobbers as AIGetPlayerMoveN.
 AIGetPlayerThreatMoveN::
 	ld c, a
-	ld a, [wPlayerBattleStatus1]
-	and (1 << THRASHING_ABOUT) | (1 << CHARGING_UP)
-	jr nz, .locked
-	ld a, [wPlayerBattleStatus2]
-	bit USING_RAGE, a
-	jr z, .free
-.locked
-	ld a, [wPlayerSelectedMove] ; still the locked move: no menu opened since
-	dec a
-	cp NUM_ATTACKS
-	jr nc, .free ; 0 or CANNOT_MOVE
-	inc a
+	call AIPlayerLockedMove
+	jr nc, .free
 	inc c
 	dec c
 	ret z

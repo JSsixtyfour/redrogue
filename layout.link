@@ -33,6 +33,7 @@ ROMX $2
 	; Crystal audio port: song data only (any bank works; the engine reads songs
 	; through the bank+address music table). CRYSTAL_AUDIO_PHASE0_CHECKPOINT section 8.
 	"Songs 1"
+	"Song DpptFrontierBrain" ; imported song; took the TCG2 duel's space, see the `ds` ending "Songs 1"
 ROMX $3
 	"bank3"
 ROMX $4

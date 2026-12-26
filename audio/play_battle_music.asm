@@ -22,6 +22,7 @@
 	const BMUSIC_FINAL_TRAINER  ; a round's last route trainer, the last gym trainer before the leader, the PokeManiac
 	const BMUSIC_MONEY_MATCH    ; the forest rest house Gambler's bet and the Cup Lass (not the other no-bet fights)
 	const BMUSIC_FINAL_AI       ; FINAL_AI, the player's own archived Champion team; Cynthia, both roles
+	const BMUSIC_MINIBOSS       ; the Rival, Karate Master, Red and Green mini-bosses
 DEF NUM_BMUSIC_CATEGORIES EQU const_value
 
 PlayBattleMusic::
@@ -241,6 +242,14 @@ GetBaseBattleMusicCategory:
 	jr z, .rocket
 	cp OPP_GIOVANNI_MINIBOSS
 	jr z, .rocket
+	; The other mini-bosses share one theme (Giovanni has the Rocket one above,
+	; Cynthia her own). Victory Road's Rival is OPP_RIVAL_MINIBOSS too. Every
+	; class past the Karate Master, Red and Green was routed above.
+	cp OPP_RIVAL_MINIBOSS
+	jr z, .miniBoss
+	ASSERT RED_CHAMPION == KARATE_MINIBOSS + 3
+	cp OPP_KARATE_MINIBOSS
+	jr nc, .miniBoss
 	; A round's last route trainer and last gym trainer have their own theme.
 	; GetRandRoster sets BIT_ROGUE_FINAL_TRAINER for exactly those two steps
 	; (and for the PokeManiac, who fights as the route's last trainer), and
@@ -329,6 +338,9 @@ GetBaseBattleMusicCategory:
 .finalTrainer
 	ld a, BMUSIC_FINAL_TRAINER
 	ret
+.miniBoss
+	ld a, BMUSIC_MINIBOSS
+	ret
 
 ; Out: carry = this wild battle is a procedural stage's boss.
 ; The cemetery boss is started by its map script and flags itself
@@ -396,6 +408,7 @@ BattleMusicRamps:
 	dw BattleMusicRampFinalTrainer
 	dw BattleMusicRampMoneyMatch
 	dw BattleMusicRampFinalAI
+	dw BattleMusicRampMiniBoss
 	assert_table_length NUM_BMUSIC_CATEGORIES
 
 ; Each ramp: `db first round, song` rows in ascending round order, then -1.
@@ -461,4 +474,7 @@ BattleMusicRampMoneyMatch:
 	db -1
 BattleMusicRampFinalAI:
 	db 0, MUSIC_CYNTHIA_BATTLE
+	db -1
+BattleMusicRampMiniBoss:
+	db 0, MUSIC_DPPT_FRONTIER_BRAIN
 	db -1

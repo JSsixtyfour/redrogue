@@ -67,4 +67,5 @@ Music:
 	dba Music_PrimeCupBattle
 	dba Music_Magikarp
 	dba Music_PokeCup13Battle
+	dba Music_DpptFrontierBrain
 	assert_table_length NUM_MUSIC_SONGS

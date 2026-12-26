@@ -1467,7 +1467,7 @@ AIPostKOReply:
 	and a
 	jr nz, .estimateDamage
 	push bc
-	farcall AIEnemyActsFirstWith
+	farcall AIEnemyActsFirstLater
 	pop bc
 	jr nc, .estimateDamage
 	farcall AIPostKOChargeBypassKO
@@ -1518,7 +1518,7 @@ AIPostKOReply:
 	jr .qualityReady
 .checkOrder
 	push bc
-	farcall AIEnemyActsFirstWith
+	farcall AIEnemyActsFirstLater
 	pop bc
 	ld a, PK_FIRST_REPLY
 	jr c, .canReply

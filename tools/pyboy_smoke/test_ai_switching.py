@@ -1070,6 +1070,95 @@ class AIShouldSwitchTest(unittest.TestCase):
                 start = self.ai["AI_BUF_THREATTYPES"]
                 self.assertEqual({t for t in got[start:start + 4] if t != 0xFF}, want)
 
+    # A revealed Swift or Quick Attack cannot be used either while the lock lasts
+    # (2026-12-26). Every state against both questions.
+    def locks(self) -> list[tuple[str, str | int, int, int, bool]]:
+        """(name, selected move, status 1, status 2, does it rule out other moves?)"""
+        rage = 1 << 6
+        return [
+            ("free", "TACKLE", 0, 0, False),
+            ("charge picked, not begun", "SOLARBEAM", 0, 0, False),
+            ("Solar Beam", "SOLARBEAM", self.CHARGING, 0, True),
+            ("Dig", "DIG", self.CHARGING | self.HIDDEN, 0, True),
+            ("Fly", "FLY", self.CHARGING | self.HIDDEN, 0, True),
+            ("Thrash", "THRASH", self.THRASHING, 0, True),
+            ("Petal Dance", "PETAL_DANCE", self.THRASHING, 0, True),
+            ("Rage", "RAGE", 0, rage, True),
+            ("no move", 0, self.CHARGING, 0, False),
+            ("cannot move", 0xFF, self.CHARGING, 0, False),
+            ("past the last move", self.moves["STRUGGLE"] + 1, self.THRASHING, 0, False),
+            ("Bide", "BIDE", 1 << 0, 0, False),
+            ("Wrap", "WRAP", 1 << 5, 0, False),
+        ]
+
+    def carry(self, routine: str) -> bool:
+        assert self.harness is not None
+        return self.harness.call_routine(
+            routine, capture=lambda h: bool(h.pyboy.register_file.F & 0x10))
+
+    def test_a_locked_player_cannot_catch_dig_with_swift(self) -> None:
+        for revealed in ([0], [0, 1]):
+            self.fresh()
+            self.dig_board(0.5, revealed)
+            h = self.harness
+            h.write8("wEnemySelectedMove", self.moves["DIG"])
+            h.write8("wEnemyMoveListIndex", 0)
+            for name, move, status1, status2, locked in self.locks():
+                with self.subTest(name, revealed=revealed):
+                    self.lock_player(h, move, status1, status2)
+                    # A trapping move already rules every finisher out, by its own check.
+                    want = name != "Wrap" and (locked or revealed == [0])
+                    self.assertEqual(self.carry("AIEnemyHasReliableFirstKO"), want)
+
+    def test_a_locked_player_cannot_jump_ahead_with_quick_attack(self) -> None:
+        self.dig_board(0.5, [0, 1])
+        h = self.harness
+        h.write8("wBattleMonMoves", self.moves["QUICK_ATTACK"], offset=1)
+        for ours, free, held in (("DIG", False, True), ("QUICK_ATTACK", True, True), ("COUNTER", False, False)):
+            h.write8("wEnemyMoveNum", self.moves[ours])
+            for name, move, status1, status2, locked in self.locks():
+                with self.subTest(name, ours=ours):
+                    self.lock_player(h, move, status1, status2)
+                    self.assertEqual(self.carry("AIEnemyActsFirstWith"), held if locked else free)
+        h.write8("wBattleMonSpeed", 3)  # now the faster side: only priority helps us
+        for name, move, status1, status2, locked in self.locks():
+            for ours, want in (("DIG", False), ("QUICK_ATTACK", locked)):
+                with self.subTest(name, ours=ours, faster="player"):
+                    h.write8("wEnemyMoveNum", self.moves[ours])
+                    self.lock_player(h, move, status1, status2)
+                    self.assertEqual(self.carry("AIEnemyActsFirstWith"), want)
+
+    def test_a_lock_says_nothing_about_later_turns(self) -> None:
+        # What the reserve ranking asks: a reserve acts when the lock may be over.
+        self.dig_board(0.5, [0, 1])
+        h = self.harness
+        h.write8("wBattleMonMoves", self.moves["QUICK_ATTACK"], offset=1)
+        for ours, want in (("DIG", False), ("QUICK_ATTACK", True), ("COUNTER", False)):
+            h.write8("wEnemyMoveNum", self.moves[ours])
+            for name, move, status1, status2, _ in self.locks():
+                with self.subTest(name, ours=ours):
+                    self.lock_player(h, move, status1, status2)
+                    self.assertEqual(self.carry("AIEnemyActsFirstLater"), want)
+
+    def test_no_guard_still_reaches_dig_during_a_lock(self) -> None:
+        # Never missing beats hiding: this turn with the locked attack, and on the turn Dig
+        # lands with a known Quick Attack, which the ended lock allows again.
+        for name, locked_move, second, revealed, sure in (
+                ("the locked attack KOs", "SOLARBEAM", "TACKLE", [0], False),
+                ("it does not", "RAGE", "TACKLE", [0, 1], True),
+                ("it does not, Quick Attack hidden", "RAGE", "QUICK_ATTACK", [0], True),
+                ("it does not, Quick Attack known", "RAGE", "QUICK_ATTACK", [0, 1], False)):
+            with self.subTest(name):
+                self.fresh()
+                self.dig_board(0.5, [0], no_guard=True)
+                h = self.harness
+                h.write8("wEnemySelectedMove", self.moves["DIG"])
+                h.write8("wEnemyMoveListIndex", 0)
+                h.write8("wBattleMonMoves", self.moves[second], offset=1)
+                h.reveal_player_moves(0, revealed, clear=True)
+                self.lock_player(h, locked_move, self.CHARGING)
+                self.assertEqual(self.carry("AIEnemyHasReliableFirstKO"), sure)
+
     # --- Walled: no attack takes 1/8 of the player's HP (AI_BACKLOG B33, 2026-12-24) ---
     # AI study 3: Koffing used Acid on Geodude for 1, 2 and 2 damage and fainted with
     # Horsea in reserve. Through the real turn plan, because the rule reads the damage

@@ -214,6 +214,10 @@ enemy deciding first is a single postgame boss, which does read your choice.
 **Mini-boss walk-up music.** Red uses the standard boy trainer theme, and Green uses the
 standard girl trainer theme.
 
+**Mini-boss battle music.** The Rival, Koichi, Red and Green play the Frontier Brain battle theme from
+Pokémon Diamond, Pearl and Platinum. That includes the Rival on Victory Road. Giovanni keeps his Team
+Rocket theme. A Mewtwo or Ho-Oh on the team still plays its own theme instead.
+
 **EVERYTHING cheat.** Choose EVERYTHING under CHEAT in the in-game options to enable
 Johto and Time Warp and unlock Endless after a normal Hall of Fame clear. From the next
 Champion draw, you can face your rival, Oak or Lance even before your first win against
@@ -353,7 +357,8 @@ so neither counts on a turn when your Pokémon is asleep, frozen or recharging.
 
 While your Pokémon is locked into an attack (the second turn of Dig, Fly, Solar Beam and other charging moves, Thrash,
 Petal Dance or Rage), tiers 2 and 3 count that attack as the only one you can use, both for "could you knock it out?" and
-for choosing who comes in. So a trainer can answer Dig with a Flying type, even one your other moves would beat.
+for choosing who comes in. So a trainer can answer Dig with a Flying type, even one your other moves would beat. On such a
+turn a Swift or Quick Attack you have shown no longer stops them from using a knockout they can land first.
 
 At tiers 2 and 3 a Pokémon also switches out when none of its attacks would take at least 1/8 of your current HP, provided a
 reserve can survive your hit and hit back. Moves that hit several times count all their hits. It stays if it has a super
@@ -367,7 +372,7 @@ knock yours out first (with this hit, or with this one and the next if it is fas
 
 While your Pokémon is frozen, tiers 2 and 3 avoid the Fire moves that would thaw it (Ember, Fire Punch, Flamethrower and Fire
 Blast). They still use one if it is a sure knockout, or if none of their other attacks would take at least 1/8 of your current
-HP. A Substitute stops the thaw, so they do not hold back then. Tiers 0 and 1 do not think of this.
+HP. Counter does not count as such an attack. A Substitute stops the thaw, so they do not hold back then. Tiers 0 and 1 do not think of this.
 
 At tier 3 a Pokémon whose type is weak to yours also leaves three times out of four when a better one is
 waiting, unless it has a super effective attack, has raised a stat, or yours is asleep, frozen or recharging. Status moves, Counter, one-hit KO moves (such as
@@ -652,9 +657,12 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-25 | - | **Mimic counts as a weaker move when trainers' movesets are rolled.** It drops one grade, from C to D. Stronger trainers pick it less often, weaker ones more often, and it can turn up as a TM move at lower levels than before. Trainers' preset movesets are unchanged. |
-| 2026-12-25 | - | **Stone evolutions no longer learn moves late.** Arcanine gets Flamethrower at 35 and Agility at 36 (were 45 and 46). Raichu learns eight moves 2 to 4 levels sooner, such as Thunderbolt at 26 (was 28) and Thunder at 41 (was 45). Slowking gets Water Gun at 28, Amnesia at 40 and Psychic at 45 (were 33, 44 and 50). Cloyster gets Ice Beam at 35 (was 40) and Bellossom gets Poison Powder at 5 (was 15). Exeggutor's Absorb and Slowking's Bubble come one level sooner, at 8. **Starmie** now learns Confusion at 10, Swift at 15 and BubbleBeam at 24, like Staryu. **Nidoking** now learns Bite at 21, like Nidorino, and **Cloyster** learns Explosion at 52, like Shellder. |
-| 2026-12-25 | - | **Wild areas are less busy and stay active for longer.** Wild Pokémon appear about 30% less often per step: 1 step in 32 in a Cave or Cemetery (was 1 in 23), about 1 in 43 in a Facility (was 1 in 28), and about 1 in 17 on Forest grass (was 1 in 12). A visit can also send 2 more before the area calms: at most 12 plus 1 for every 4 battles won, up to 23 (was 10 and 21). EXP per wild battle has not changed. |
+| 2026-12-26 | - | **Battle music: a theme for mini-bosses.** The Rival, Koichi, Red and Green now play the Frontier Brain battle theme from Pokémon Diamond, Pearl and Platinum when you fight them as mini-bosses, and so does the Rival on Victory Road. They used to play the ordinary trainer theme for that point in the run. Giovanni keeps his Team Rocket theme. |
+| 2026-12-26 | - | **Tier 2 and 3 trainers no longer pick Counter just to avoid thawing your frozen Pokémon.** A Magmar with Fire Blast and Counter used Counter on a frozen Snorlax at 16 HP that only had Rest, and it failed. Now it uses Fire Blast when Counter is its only other attack. |
+| 2026-12-26 | - | **Trainers know you cannot use Swift or Quick Attack while you are locked into another attack** (the second turn of Dig, Fly, Solar Beam and other charging moves, Thrash, Petal Dance or Rage). A tier 2 or 3 trainer that could knock you out first used to switch out if you had shown one of them. |
+| 2026-12-25 | `2a318391` | **Mimic counts as a weaker move when trainers' movesets are rolled.** It drops one grade, from C to D. Stronger trainers pick it less often, weaker ones more often, and it can turn up as a TM move at lower levels than before. Trainers' preset movesets are unchanged. |
+| 2026-12-25 | `2a318391` | **Stone evolutions no longer learn moves late.** Arcanine gets Flamethrower at 35 and Agility at 36 (were 45 and 46). Raichu learns eight moves 2 to 4 levels sooner, such as Thunderbolt at 26 (was 28) and Thunder at 41 (was 45). Slowking gets Water Gun at 28, Amnesia at 40 and Psychic at 45 (were 33, 44 and 50). Cloyster gets Ice Beam at 35 (was 40) and Bellossom gets Poison Powder at 5 (was 15). Exeggutor's Absorb and Slowking's Bubble come one level sooner, at 8. **Starmie** now learns Confusion at 10, Swift at 15 and BubbleBeam at 24, like Staryu. **Nidoking** now learns Bite at 21, like Nidorino, and **Cloyster** learns Explosion at 52, like Shellder. |
+| 2026-12-25 | `2a318391` | **Wild areas are less busy and stay active for longer.** Wild Pokémon appear about 30% less often per step: 1 step in 32 in a Cave or Cemetery (was 1 in 23), about 1 in 43 in a Facility (was 1 in 28), and about 1 in 17 on Forest grass (was 1 in 12). A visit can also send 2 more before the area calms: at most 12 plus 1 for every 4 battles won, up to 23 (was 10 and 21). EXP per wild battle has not changed. |
 | 2026-12-25 | [`c0ccafb2`](https://github.com/JSsixtyfour/redrogue/commit/c0ccafb2) | **A wild area's boss always has an attack.** A few had only status moves and could not hurt you: on Hard, up to 1.65% of bosses in a round, such as a level 44 Chansey with Sing, Growl, Minimize and Defense Curl. That boss now has the last attack it learned, here DoubleSlap, in place of its oldest move. If it joins you, it keeps those moves. |
 | 2026-12-25 | [`708d801c`](https://github.com/JSsixtyfour/redrogue/commit/708d801c) | **Tier 2 and 3 trainers know your Swift cannot catch a Dig or Fly on a turn you cannot act** (asleep, frozen or recharging after Hyper Beam). They used to doubt a sure Dig or Fly knockout even then. It comes up very rarely. |
 | 2026-12-25 | [`a49d40c9`](https://github.com/JSsixtyfour/redrogue/commit/a49d40c9) | **Tier 2 and 3 trainers no longer thaw your frozen Pokémon with a Fire move** when they have another useful attack. Frozen Pokémon never thaw on their own, so a Flamethrower often set yours free for a little extra damage. They still use it for a sure knockout, or when nothing else would take 1/8 of your current HP. In test battles built around this, trainers did better by about 14% of a team's HP at tier 2 and 16% at tier 3, against a player who never switched the frozen Pokémon out. |

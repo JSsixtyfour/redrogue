@@ -235,6 +235,37 @@ class BattleMusicRoutingTest(HarnessTestCase):
         self.assertEqual(self.song(opponent=OPP["GIOVANNI_MINIBOSS"], johto=True,
                                    party=[SPECIES["MEWTWO"]]), MUSIC["MUSIC_MEWTWO_BATTLE"])
 
+    def test_mini_bosses_without_their_own_theme(self) -> None:
+        brain = MUSIC["MUSIC_DPPT_FRONTIER_BRAIN"]
+        bosses = ("RIVAL_MINIBOSS", "KARATE_MINIBOSS", "RED_MINIBOSS", "GREEN_MINIBOSS")
+        for name in bosses:
+            for rnd in (0, 3, 8):  # each round has its own trainer theme to outrank
+                for johto in (False, True):
+                    with self.subTest(boss=name, round=rnd, johto=johto):
+                        self.assertEqual(self.song(opponent=OPP[name], johto=johto,
+                                                   battle_count=rnd * ROUND_BATTLES + 4), brain)
+            with self.subTest(boss=name, case="endless, Mewtwo, Ho-Oh"):
+                self.assertEqual(self.song(opponent=OPP[name], depth=2), brain)
+                self.assertEqual(self.song(opponent=OPP[name], party=[SPECIES["MEWTWO"]]),
+                                 MUSIC["MUSIC_MEWTWO_BATTLE"])
+                self.assertEqual(self.song(opponent=OPP[name], party=[SPECIES["HO_OH"]]),
+                                 MUSIC["MUSIC_HO_OH_BATTLE"])
+        # Victory Road's fixed Rival is the mini-boss class
+        self.assertEqual(self.song(opponent=OPP["RIVAL_MINIBOSS"], map_name="VICTORY_ROAD_1F",
+                                   battle_count=ROUND["E4_FIRST_BATTLECOUNT"] - 1), brain)
+        # the ones that already have a theme, and the classes either side, keep theirs
+        for name, song in (("GIOVANNI_MINIBOSS", "MUSIC_POKE_CUP_BATTLE"),
+                           ("CYNTHIA", "MUSIC_CYNTHIA_BATTLE"),
+                           ("RED_CHAMPION", "MUSIC_FINAL_BATTLE"),
+                           ("GREEN_CHAMPION", "MUSIC_FINAL_BATTLE")):
+            with self.subTest(trainer=name):
+                self.assertEqual(self.song(opponent=OPP[name]), MUSIC[song])
+        # no other class gets it
+        for name, value in OPP.items():
+            if name not in bosses and OPP["YOUNGSTER"] <= value <= OPP["CYNTHIA_CHAMPION"]:
+                with self.subTest(other=name):
+                    self.assertNotEqual(self.song(opponent=value), brain)
+
     def test_money_match_gambler(self) -> None:
         magikarp = MUSIC["MUSIC_MAGIKARP"]
         gambler = OPP["GAMBLER"]

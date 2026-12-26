@@ -395,6 +395,23 @@ class PostKOTest(unittest.TestCase):
         seen = self.charge_bypass_board(no_guard=True)
         self.assertEqual(seen[1][0], self.PK_DOOMED, seen)
 
+    def test_a_charge_lock_does_not_clear_a_reserves_next_turn(self):
+        # The reserve takes the locked hit on entry and acts a turn later, when the charge
+        # is over: a revealed Swift or Quick Attack can be used again (2026-12-26).
+        for move, want in (("SURF", self.PK_FIRST_REPLY), ("SWIFT", self.PK_DOOMED),
+                           ("QUICK_ATTACK", self.PK_DOOMED)):
+            with self.subTest(move):
+                self.tearDown()
+                self.setUp()
+                self.stalemate_board([self.mon("RATTATA", ["GROWL", "DIG"])], hp=100)
+                self.word("wEnemyMon2Speed", 200)
+                self.h.write8("wBattleMonMoves", self.moves[move], offset=0)
+                self.h.write8("wPlayerBattleStatus1", 1 << 4)  # CHARGING_UP
+                self.h.write8("wPlayerSelectedMove", self.moves["SKY_ATTACK"])
+                seen = self.replies()
+                self.rank()
+                self.assertEqual(seen[1][0], want, seen)
+
     def test_stalemate_breaker_reaches_a_dig_reserve(self):
         # Decision 787's shape: the player is Water/Ghost, the active CHANSEY has only
         # Normal and status moves, and the one reserve's Scratch reads 0 into the Ghost.

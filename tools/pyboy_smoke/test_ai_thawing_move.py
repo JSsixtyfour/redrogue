@@ -36,7 +36,7 @@ class ThawingMoveTest(unittest.TestCase):
     def tearDownClass(cls) -> None:
         cls.h.close()
 
-    def scores(self, moves, estimates, *, tier=2, status=FRZ, substitute=False, hp=200, sure_ko=0, pp=(10,) * 4,
+    def scores(self, moves, estimates, *, tier=2, status=FRZ, substitute=False, hp=200, sure_ko=0, pp=(10,) * 4, disabled=0,
                start=(14, 16, 18, 20)):
         """Final scores; an estimate of None is a slot AI_DAMAGE never estimated."""
         h = self.h
@@ -48,7 +48,7 @@ class ThawingMoveTest(unittest.TestCase):
             e = estimates[slot]
             h.write8("wAIEnemyEstimateCache", 0 if e is None else 0x80 | e >> 8, offset=2 * slot)
             h.write8("wAIEnemyEstimateCache", 0 if e is None else e & 0xFF, offset=2 * slot + 1)
-        h.write8("wEnemyDisabledMove", 0)
+        h.write8("wEnemyDisabledMove", disabled << 4 | 3 if disabled else 0)
         h.write8("wAITier", tier + 1)
         h.write8("wBattleMonStatus", status)
         h.write8("wPlayerBattleStatus2", 1 << self.battle["HAS_SUBSTITUTE_UP"] if substitute else 0)
@@ -104,6 +104,22 @@ class ThawingMoveTest(unittest.TestCase):
     def test_the_other_attack_must_be_usable(self) -> None:
         self.assertEqual(self.scores(self.BOARD, (90, 60, None, None), pp=(10, 0, 10, 10)), [14, 16, 18, 20])
 
+    def test_counter_is_not_the_other_attack(self) -> None:
+        # Its estimate is a plain 1-power hit, enough against 16 HP, but it only answers a
+        # Normal or Fighting attack (2026-12-26: a Magmar chose it over Fire Blast into Rest).
+        with_tackle = ("FIRE_BLAST", "COUNTER", "TACKLE", "SPLASH")
+        for tier in (2, 3):
+            for name, moves, kwargs, last in (
+                    ("alone", ("FIRE_BLAST", "COUNTER", "GROWL", "SPLASH"), {}, False),
+                    ("beside an attack", with_tackle, {}, True),
+                    ("the attack has no PP", with_tackle, {"pp": (5, 20, 0, 10)}, False),
+                    ("the attack is disabled", with_tackle, {"disabled": 3}, False),
+                    ("the Fire move is a sure KO", with_tackle, {"sure_ko": 1}, False)):
+                with self.subTest(tier=tier, case=name):
+                    hits = [{"FIRE_BLAST": 106, "COUNTER": 4, "TACKLE": 9}.get(m) for m in moves]
+                    self.assertEqual(self.scores(moves, hits, tier=tier, hp=16, **kwargs),
+                                     [self.last if last else 14, 16, 18, 20])
+
     def test_no_other_attack_leaves_the_fire_move_alone(self) -> None:
         self.assertEqual(self.scores(("FLAMETHROWER", "GROWL", "TAIL_WHIP", "SPLASH"), (90, None, None, None)), [14, 16, 18, 20])
 
@@ -137,6 +153,60 @@ class ThawingMoveDecisionTest(unittest.TestCase):
             with self.subTest(tier=tier):
                 self.assertEqual(self.choice(0, tier), ["FLAMETHROWER"])
                 self.assertEqual(self.choice(FRZ, tier), ["BODY_SLAM"])
+
+
+class CounterAgainstRestTest(unittest.TestCase):
+    """The final review's board, through the real turn: a frozen Snorlax at 16 HP with Rest."""
+
+    def attempted(self, tier, second, disabled=0):
+        """(the move Magmar uses, the Fire move's score before and after the rule)."""
+        species = parse_rgbds_constants(ROOT / "constants/pokemon_constants.asm")
+        moves = parse_rgbds_constants(ROOT / "constants/move_constants.asm")
+        trainers = parse_trainer_constants(ROOT / "constants/trainer_constants.asm")
+        names = {moves[n]: n for n in ("FIRE_BLAST", second)}
+        h = RedRogueHarness(ROOT, ROOT / "tools/pyboy_smoke/artifacts")
+        try:
+            h.inject_fight2_spec(
+                [{"species": species["SNORLAX"], "level": 50, "moves": [moves["REST"]]}],
+                [{"species": species["MAGMAR"], "level": 50, "moves": list(names)}],
+                trainer_class=trainers["COOLTRAINER_M"], ai_tier=tier)
+            seen = {}
+
+            def board():
+                h.write8("wBattleMonStatus", FRZ)
+                h.write8("wBattleMonHP", 0)
+                h.write8("wBattleMonHP", 16, offset=1)
+                h.write8("wEnemyDisabledMove", disabled << 4 | 3 if disabled else 0)
+            h.hook_flag("AIPlanEnemyTurn", action=board)
+            h.hook_flag("AIThawingMoveYields", action=lambda: seen.setdefault("pre", h.read8("wBuffer")))
+            h.hook_flag("AIEnemyTrainerChooseMoves.findMinimum",
+                        action=lambda: seen.setdefault("post", h.read8("wBuffer")))
+            used = h.hook_flag("ExecuteEnemyMove",
+                               action=lambda: seen.setdefault("move", h.read8("wEnemySelectedMove")))
+            h.boot_fight2(seed=1)
+            for _ in range(240):
+                if used["count"]:
+                    break
+                h.tap("a")
+            return names[seen["move"]], seen["pre"], seen["post"]
+        finally:
+            h.close()
+
+    def test_counter_is_not_used_in_place_of_the_only_attack(self) -> None:
+        for tier in (2, 3):
+            with self.subTest(tier=tier):
+                move, pre, post = self.attempted(tier, "COUNTER")
+                self.assertEqual((move, post), ("FIRE_BLAST", pre))
+
+    def test_a_real_second_attack_is_still_used(self) -> None:
+        for tier in (2, 3):
+            with self.subTest(tier=tier):
+                move, pre, post = self.attempted(tier, "BODY_SLAM")
+                self.assertEqual(move, "BODY_SLAM")
+                self.assertGreater(post, pre)
+
+    def test_a_disabled_second_attack_is_not(self) -> None:
+        self.assertEqual(self.attempted(2, "BODY_SLAM", disabled=2)[0], "FIRE_BLAST")
 
 
 if __name__ == "__main__":

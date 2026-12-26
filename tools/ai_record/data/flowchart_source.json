@@ -1,10 +1,10 @@
 {
  "version": "AI 9",
  "files": {
-  "engine/battle/trainer_ai.asm": "c212f95333b9b54e",
+  "engine/battle/trainer_ai.asm": "70180078baf503ee",
   "constants/ai_constants.asm": "517f8fc58a78ad68",
   "engine/battle/init_battle_variables.asm": "331ff0371b0458b7",
-  "engine/battle/ai/ai_accessors.asm": "823dd5388fe07a08",
+  "engine/battle/ai/ai_accessors.asm": "d812a3b97abaef57",
   "engine/battle/ai/ai_boom_species.asm": "2e13a17a5dd24037",
   "engine/battle/ai/ai_core.asm": "45ad34de63ae881b",
   "engine/battle/ai/ai_crit.asm": "2d676657d4df977b",
@@ -15,8 +15,8 @@
   "engine/battle/ai/ai_para_hit.asm": "2260ec1bd1d0586b",
   "engine/battle/ai/ai_plan.asm": "006ef3411f6fea14",
   "engine/battle/ai/ai_plans.asm": "80978b97e3e2e9f7",
-  "engine/battle/ai/ai_postko.asm": "439a7224a9c5beba",
-  "engine/battle/ai/ai_predicates.asm": "24053d717b91585e",
+  "engine/battle/ai/ai_postko.asm": "6f3132d991e49dc4",
+  "engine/battle/ai/ai_predicates.asm": "db11966c93f67855",
   "engine/battle/ai/ai_redundant.asm": "2a094ae07222b4f5",
   "engine/battle/ai/ai_risky.asm": "3f5e8b3eb1f66c2b",
   "engine/battle/ai/ai_roster.asm": "bdfbaca7808cfe19",

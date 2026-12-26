@@ -1081,11 +1081,12 @@ ASSERT MUSIC_PIKA_CUP_BATTLE == MUSIC_MEET_JESSIE_JAMES + 14
 ASSERT MUSIC_PRIME_CUP_BATTLE == MUSIC_MEET_JESSIE_JAMES + 15
 ASSERT MUSIC_MAGIKARP == MUSIC_MEET_JESSIE_JAMES + 16
 ASSERT MUSIC_POKE_CUP13_BATTLE == MUSIC_MEET_JESSIE_JAMES + 17
+ASSERT MUSIC_DPPT_FRONTIER_BRAIN == MUSIC_MEET_JESSIE_JAMES + 18
 DebugSongNames:
 	dw .jessieJames, .johtoGameCorner, .johtoGym, .dpptGym, .cynthia
 	dw .johtoTrainer, .champion, .rocket, .suicune, .lookRocket
 	dw .mewtwo, .hoOh, .pokeCup, .petitCup, .pikaCup
-	dw .primeCup, .magikarp, .pokeCup13
+	dw .primeCup, .magikarp, .pokeCup13, .dpptFrontier
 .end:
 .jessieJames:  db "MEET JESSIE JAMES@"
 .johtoGameCorner:  db "JOHTO GAME CORNER@"
@@ -1106,6 +1107,7 @@ DebugSongNames:
 .magikarp:     db   "POKEMON STADIUM"
                next "KIDS CLUB MEDLEY@"
 .pokeCup13:    db "POKE CUP 1-3@"
+.dpptFrontier: db "FRONTIER BRAIN@"
 	POPS
 
 ENDC

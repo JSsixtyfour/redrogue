@@ -81,6 +81,7 @@ DEF NUM_RED_TIMING_SONGS EQU const_value
 	const MUSIC_PRIME_CUP_BATTLE ; imported: prime_cup.mid, 2026-12-16 update ("Prime Cup Battles 1-3", Stadium; trainer band 5: Victory Road + first 3 Elite Four)
 	const MUSIC_MAGIKARP ; "Pokemon Stadium Kids Club Medley", imported: magikarp.mid, 2026-12-22 update (Money Match Gambler and Cup Lass battles)
 	const MUSIC_POKE_CUP13_BATTLE ; imported: poke cup 1-3.mid, 2026-12-16 update ("Poke Cup Battles 1-3", Stadium; trainer band 4)
+	const MUSIC_DPPT_FRONTIER_BRAIN ; imported: dppt frontier brain.mid, 2026-12-26 (the Rival, Karate Master, Red and Green mini-bosses)
 DEF NUM_MUSIC_SONGS EQU const_value
 
 	const_def

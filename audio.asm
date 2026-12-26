@@ -207,9 +207,10 @@ INCLUDE "crysaudio/music/RBY/trainerbattle.asm"
 INCLUDE "crysaudio/music/RBY/vermilion.asm"
 INCLUDE "crysaudio/music/RBY/wildbattle.asm"
 ; Free: the TCG2 GR Leader duel (removed 2026-12-19; Cynthia took its song id)
-; held its 3817 bytes here. Kept reserved so the floating sections first-fit
-; packs into banks $01-$10 stay put; shrink this deliberately to use the space.
-	ds 3817
+; held 3817 bytes here. "Song DpptFrontierBrain", pinned right after this section,
+; took 1771 of them; the rest is kept reserved so the floating sections after it in
+; this bank stay put. If that song grows or shrinks, change this by the opposite amount.
+	ds 2046
 
 
 SECTION "Songs 2", ROMX ; $08, ~11872 B
@@ -313,3 +314,7 @@ INCLUDE "crysaudio/music/imported/cynthiabattle.asm"
 SECTION "Song DpptGym", ROMX
 
 INCLUDE "crysaudio/music/imported/dpptgym.asm"
+
+SECTION "Song DpptFrontierBrain", ROMX
+
+INCLUDE "crysaudio/music/imported/dpptfrontierbrain.asm"

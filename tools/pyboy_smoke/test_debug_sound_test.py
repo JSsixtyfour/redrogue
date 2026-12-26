@@ -52,10 +52,11 @@ class DebugSoundTestTest(HarnessTestCase):
         self.assertEqual(h.read8("wItemQuantity"), 1)
         # LEFT from song 1 wraps to the last song, so the newest come first.
         expected = [
-            (LAST_SONG, MUSIC["MUSIC_POKE_CUP13_BATTLE"], "POKE CUP 1-3"),
-            (LAST_SONG - 1, MUSIC["MUSIC_MAGIKARP"], "POKEMON STADIUM\nKIDS CLUB MEDLEY"),
-            (LAST_SONG - 2, MUSIC["MUSIC_PRIME_CUP_BATTLE"], "PRIME CUP 1-3"),
-            (LAST_SONG - 3, MUSIC["MUSIC_PIKA_CUP_BATTLE"], "PIKA CUP 1-3"),
+            (LAST_SONG, MUSIC["MUSIC_DPPT_FRONTIER_BRAIN"], "FRONTIER BRAIN"),
+            (LAST_SONG - 1, MUSIC["MUSIC_POKE_CUP13_BATTLE"], "POKE CUP 1-3"),
+            (LAST_SONG - 2, MUSIC["MUSIC_MAGIKARP"], "POKEMON STADIUM\nKIDS CLUB MEDLEY"),
+            (LAST_SONG - 3, MUSIC["MUSIC_PRIME_CUP_BATTLE"], "PRIME CUP 1-3"),
+            (LAST_SONG - 4, MUSIC["MUSIC_PIKA_CUP_BATTLE"], "PIKA CUP 1-3"),
         ]
         for song_id, const, name in expected:
             with self.subTest(song=name):

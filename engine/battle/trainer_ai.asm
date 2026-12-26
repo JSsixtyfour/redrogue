@@ -296,7 +296,9 @@ AIDangerSetupYields:
 ; unless it is a reliable KO or no other live attack takes 1/8 of the player's current
 ; HP (2026-12-25). Not when nothing would thaw: a Substitute stops the effect, and Fire
 ; Spin has another one. Moves that KO their user, seldom hit or need a sleeper do not
-; count as the other attack. Clobbers af, bc, de, hl.
+; count as the other attack, nor does Counter: its estimate is a plain 1-power hit, but
+; it fails unless the player has just used a Normal or Fighting attack.
+; Clobbers af, bc, de, hl.
 AIThawingMoveYields:
 	ld a, [wAITier]
 	cp AI_TIER_SKILLED + 1
@@ -317,6 +319,8 @@ AIThawingMoveYields:
 	ld hl, wEnemyMonMoves - 1
 	call .indexSlot
 	ld a, [hl]
+	cp COUNTER ; by id: it has no effect of its own
+	jr z, .next
 	call ReadMove ; preserves bc, de, hl
 	ld a, [wEnemyMoveEffect]
 	cp BURN_SIDE_EFFECT1

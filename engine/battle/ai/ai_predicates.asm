@@ -404,7 +404,9 @@ AIEnemyHasReliableFirstKO::
 ; two things reach a hidden mon (MoveHitTest): any move when a special form never
 ; misses (either side), and Swift, which counts only once known and only if Swift
 ; itself is the KO. Neither while the player cannot act this turn (2026-12-25): asleep,
-; frozen or recharging, as in AIPlayerWouldKO.
+; frozen or recharging, as in AIPlayerWouldKO. Nor Swift while the player is locked into
+; another attack (2026-12-26). Never missing also reaches the turn Dig or Fly lands, when
+; a charge lock is over: a known Quick Attack would come first then, so it counts too.
 ; Clobbers af, bc, de, hl and wBuffer + AI_BUF_MOVESAVE.
 AIPlayerKOsThroughHiding:
 	ld a, [wBattleMonStatus]
@@ -416,11 +418,14 @@ AIPlayerKOsThroughHiding:
 	ld de, wBattleMon
 	farcall GetSpecialFormCaps
 	bit SF_NEVER_MISS, e
-	jp nz, AIPlayerWouldKO
+	jr nz, .neverMisses
 	ld de, wEnemyMon
 	farcall GetSpecialFormCaps
 	bit SF_ALWAYS_HIT, e
-	jp nz, AIPlayerWouldKO
+	jr nz, .neverMisses
+	call AIPlayerLockedMove
+	ccf
+	ret nc ; locked, and no locking move is Swift
 	call AIPlayerHasKnownSwift
 	ret nc
 	ld hl, wPlayerMoveNum
@@ -440,6 +445,11 @@ AIPlayerKOsThroughHiding:
 	call _AIScanPlayerMovesForKO.restorePlayerMove
 	pop af
 	ret
+.neverMisses
+	call AIPlayerWouldKO
+	ret c
+	ld a, QUICK_ATTACK
+	jp AIPlayerHasKnownMove
 
 ; Carry SET if the currently-estimated PLAYER move reaches the enemy HP total
 ; currently staged in wBuffer + AI_BUF_EFFHP. The mirror of AIMoveWouldKO, used
@@ -1341,25 +1351,30 @@ AIPlayerIsPhysicalThreat::
 ;   then Speed decides (a mirror neutralises priority, it does not win).
 ; - Our ordinary move: first on Speed, but NOT guaranteed first when the player
 ;   is known to hold Quick Attack, which would jump it.
+; A player locked into another attack cannot use it THIS turn (2026-12-26). A reserve
+; being ranked acts on a later turn, when that lock may be over, so ai_postko.asm
+; enters at AIEnemyActsFirstLater, which goes by what is known alone.
 ; Clobbers af, bc, de, hl.
 AIEnemyActsFirstWith::
+	call AIPlayerLockedMove
+	ccf ; no carry = locked: their Quick Attack is out
+	jr nc, AIEnemyActsFirstLater.gotTheirs
+AIEnemyActsFirstLater::
+	ld a, QUICK_ATTACK
+	call AIPlayerHasKnownMove
+.gotTheirs ; carry = the player may use Quick Attack
 	ld a, [wEnemyMoveNum]
-	cp QUICK_ATTACK
-	jr z, .ourQuickAttack
+	jr c, .theirQuickAttack
 	cp COUNTER
-	jr z, .actsLast
-	ld a, QUICK_ATTACK
-	call AIPlayerHasKnownMove
-	jr c, .actsLast ; their known Quick Attack can jump our ordinary move
-	jp AIEnemyIsFaster
-.ourQuickAttack
-	ld a, QUICK_ATTACK
-	call AIPlayerHasKnownMove
-	jp c, AIEnemyIsFaster ; mirror Quick Attack: Speed decides
+	ret z ; last; carry clear
+	cp QUICK_ATTACK
+	jp nz, AIEnemyIsFaster
 	scf
 	ret
-.actsLast
-	and a ; clears carry whatever a holds
+.theirQuickAttack ; it jumps an ordinary move, and Counter goes last anyway
+	cp QUICK_ATTACK
+	jp z, AIEnemyIsFaster ; mirror Quick Attack: Speed decides
+	and a
 	ret
 
 ; Carry SET if the player is KNOWN to hold move a: the move sits in the active

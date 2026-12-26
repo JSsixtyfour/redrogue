@@ -89,28 +89,28 @@ AI 1,2026-08-26,d1c82a7c,player_wins,T0,,5,,,,of 5 battles,5 repeats of one setu
 AI 1,2026-08-26,d1c82a7c,player_wins,T1,,0,,,,of 5 battles,5 repeats of one setup,best_power bot,single measurement,AI_SYSTEM.md
 AI 1,2026-08-26,d1c82a7c,player_wins,T2,,0,,,,of 5 battles,5 repeats of one setup,best_power bot,single measurement,AI_SYSTEM.md
 AI 1,2026-08-26,d1c82a7c,player_wins,T3,,0,,,,of 5 battles,5 repeats of one setup,best_power bot,single measurement,AI_SYSTEM.md
-AI 9,2026-12-23,3a1681e6,dV,T2 ordinary battles,,,0.0017,-0.0011,0.0047,team HP share,104 starts x 3,best_power bot,review fixes vs without,AI_AUDIT_HANDOFF/REVIEW-12-23/README.md
-AI 9,2026-12-23,3a1681e6,dV,T3 ordinary battles,,,0.0014,-0.0006,0.0049,team HP share,25 starts x 3,best_power bot,review fixes vs without,AI_AUDIT_HANDOFF/REVIEW-12-23/README.md
+AI 9,2026-12-23,3a1681e6,dV,T2 ordinary battles,,,0.0017,-0.0011,0.0047,team HP share,104 starts x 3,type_switcher bot,review fixes vs without,AI_AUDIT_HANDOFF/REVIEW-12-23/README.md
+AI 9,2026-12-23,3a1681e6,dV,T3 ordinary battles,,,0.0014,-0.0006,0.0049,team HP share,25 starts x 3,type_switcher bot,review fixes vs without,AI_AUDIT_HANDOFF/REVIEW-12-23/README.md
 AI 9,2026-12-24,26153834,dV,T1 leader fights R1-R4,,,-0.0048,-0.0138,0.0042,team HP share,800 fights,type_aware bot,resisted-attack rule vs without,AI_AUDIT_HANDOFF/T1-RESIST-12-24/README.md
 AI 9,2026-12-24,26153834,dV,T1 trainer fights R1-R4,,,-0.0026,-0.0081,0.0030,team HP share,825 fights,type_aware bot,resisted-attack rule vs without,AI_AUDIT_HANDOFF/T1-RESIST-12-24/README.md
 AI 9,2026-12-24,26153834,ai_wins,T1 leader fights R1-R4,55.4,55.5,0.1,,,% of battles,800 fights,type_aware bot,resisted-attack rule vs without,AI_AUDIT_HANDOFF/T1-RESIST-12-24/README.md
 AI 9,2026-12-24,26153834,ai_wins,T1 trainer fights R1-R4,14.5,14.3,-0.2,,,% of battles,825 fights,type_aware bot,resisted-attack rule vs without,AI_AUDIT_HANDOFF/T1-RESIST-12-24/README.md
 AI 9,2026-12-24,8cd65756,dV,T2 boards with a locked player,,,-0.003,-0.022,0.017,team HP share,100 boards x 3,type_aware bot,locked move is the only threat vs without (B32),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
 AI 9,2026-12-24,8cd65756,dV,T3 boards with a locked player,,,0.000,-0.027,0.028,team HP share,100 boards x 3,type_aware bot,locked move is the only threat vs without (B32),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
-AI 9,2026-12-24,8cd65756,dV,T2 ordinary battles,,,0.0002,-0.0087,0.0073,team HP share,104 starts x 3,best_power bot,locked move is the only threat vs without (B32),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
-AI 9,2026-12-24,8cd65756,dV,T3 ordinary battles,,,0.0014,-0.0168,0.0195,team HP share,25 starts x 3,best_power bot,locked move is the only threat vs without (B32),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
+AI 9,2026-12-24,8cd65756,dV,T2 ordinary battles,,,0.0002,-0.0087,0.0073,team HP share,104 starts x 3,type_switcher bot,locked move is the only threat vs without (B32),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
+AI 9,2026-12-24,8cd65756,dV,T3 ordinary battles,,,0.0014,-0.0168,0.0195,team HP share,25 starts x 3,type_switcher bot,locked move is the only threat vs without (B32),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
 AI 9,2026-12-24,,dV,T2 walled boards,,,0.096,0.055,0.136,team HP share,116 boards x 3,type_aware bot,walled switch vs without (B33),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
 AI 9,2026-12-24,,dV,T3 walled boards,,,0.048,0.012,0.084,team HP share,120 boards x 3,type_aware bot,walled switch vs without (B33),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
 AI 9,2026-12-24,,ai_wins,T2 walled boards,64,65,1,,,% of battles,116 boards x 3,type_aware bot,walled switch vs without (B33),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
 AI 9,2026-12-24,,ai_wins,T3 walled boards,72,72,0,,,% of battles,120 boards x 3,type_aware bot,walled switch vs without (B33),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
-AI 9,2026-12-24,,dV,T2 ordinary battles (only where a switch came first),,,0.006,-0.005,0.018,team HP share,104 starts x 3,best_power bot,walled switch vs without (B33),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
-AI 9,2026-12-24,,dV,T3 ordinary battles,,,0.0011,-0.0042,0.0070,team HP share,25 starts x 3,best_power bot,walled switch vs without (B33),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
+AI 9,2026-12-24,,dV,T2 ordinary battles (only where a switch came first),,,0.006,-0.005,0.018,team HP share,104 starts x 3,type_switcher bot,walled switch vs without (B33),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
+AI 9,2026-12-24,,dV,T3 ordinary battles,,,0.0011,-0.0042,0.0070,team HP share,25 starts x 3,type_switcher bot,walled switch vs without (B33),AI_AUDIT_HANDOFF/WALLED-12-24/RESULTS.md
 AI 9,2026-12-25,,dV,T2 boards with a sleeping or frozen player,,,0.008,-0.019,0.040,team HP share,120 boards x 3,type_aware bot,no KO feared from a sleeping or frozen player vs before (B34),AI_AUDIT_HANDOFF/HELPLESS-12-25/RESULTS.md
 AI 9,2026-12-25,,dV,T3 boards with a sleeping or frozen player,,,0.025,-0.012,0.066,team HP share,120 boards x 3,type_aware bot,no KO feared from a sleeping or frozen player vs before (B34),AI_AUDIT_HANDOFF/HELPLESS-12-25/RESULTS.md
 AI 9,2026-12-25,,ai_wins,T2 boards with a sleeping or frozen player,41,42,1,,,% of battles,120 boards x 3,type_aware bot,no KO feared from a sleeping or frozen player vs before (B34),AI_AUDIT_HANDOFF/HELPLESS-12-25/RESULTS.md
 AI 9,2026-12-25,,ai_wins,T3 boards with a sleeping or frozen player,47,50,3,,,% of battles,120 boards x 3,type_aware bot,no KO feared from a sleeping or frozen player vs before (B34),AI_AUDIT_HANDOFF/HELPLESS-12-25/RESULTS.md
-AI 9,2026-12-25,,dV,T2 ordinary battles,,,0.0012,-0.0002,0.0036,team HP share,104 starts x 3,best_power bot,no KO feared from a sleeping or frozen player vs before (B34),AI_AUDIT_HANDOFF/HELPLESS-12-25/RESULTS.md
-AI 9,2026-12-25,,dV,T3 ordinary battles (equal-timing control),,,-0.0007,-0.0030,0.0012,team HP share,25 starts x 9,best_power bot,no KO feared from a sleeping or frozen player vs rule off (B34),AI_AUDIT_HANDOFF/HELPLESS-12-25/RESULTS.md
+AI 9,2026-12-25,,dV,T2 ordinary battles,,,0.0012,-0.0002,0.0036,team HP share,104 starts x 3,type_switcher bot,no KO feared from a sleeping or frozen player vs before (B34),AI_AUDIT_HANDOFF/HELPLESS-12-25/RESULTS.md
+AI 9,2026-12-25,,dV,T3 ordinary battles (equal-timing control),,,-0.0007,-0.0030,0.0012,team HP share,25 starts x 9,type_switcher bot,no KO feared from a sleeping or frozen player vs rule off (B34),AI_AUDIT_HANDOFF/HELPLESS-12-25/RESULTS.md
 AI 9,2026-12-25,,dV,T2 boards on the player recharge turn (KO expected),,,0.005,-0.001,0.012,team HP share,100 boards x 3,type_aware bot,free-turn rule vs before,AI_AUDIT_HANDOFF/RECHARGE-12-25/RESULTS.md
 AI 9,2026-12-25,,dV,T3 boards on the player recharge turn (KO expected),,,0.016,-0.001,0.032,team HP share,350 boards x 2,type_aware bot,free-turn rule vs before,AI_AUDIT_HANDOFF/RECHARGE-12-25/RESULTS.md
 AI 9,2026-12-25,,dV,T3 boards on the player recharge turn (KO expected; first look),,,-0.032,-0.070,0.001,team HP share,100 boards x 3,type_aware bot,free-turn rule vs before,AI_AUDIT_HANDOFF/RECHARGE-12-25/RESULTS.md
@@ -121,5 +121,7 @@ AI 9,2026-12-25,,dV,T2 boards with a frozen player and a Fire user,,,0.138,0.079
 AI 9,2026-12-25,,dV,T3 boards with a frozen player and a Fire user,,,0.164,0.106,0.223,team HP share,100 boards x 3,type_aware bot,no thawing a frozen player vs before,AI_AUDIT_HANDOFF/FROZEN-12-25/RESULTS.md
 AI 9,2026-12-25,,ai_wins,T2 boards with a frozen player and a Fire user,70,79,9,,,% of battles,100 boards x 3,type_aware bot,no thawing a frozen player vs before,AI_AUDIT_HANDOFF/FROZEN-12-25/RESULTS.md
 AI 9,2026-12-25,,ai_wins,T3 boards with a frozen player and a Fire user,77,85,8,,,% of battles,100 boards x 3,type_aware bot,no thawing a frozen player vs before,AI_AUDIT_HANDOFF/FROZEN-12-25/RESULTS.md
-AI 9,2026-12-25,,dV,T2 ordinary battles,,,-0.0036,-0.0121,0.0051,team HP share,104 starts x 3,best_power bot,no thawing a frozen player vs before,AI_AUDIT_HANDOFF/FROZEN-12-25/RESULTS.md
-AI 9,2026-12-25,,dV,T3 ordinary battles,,,-0.0053,-0.0161,0.0054,team HP share,25 starts x 3,best_power bot,no thawing a frozen player vs before,AI_AUDIT_HANDOFF/FROZEN-12-25/RESULTS.md
+AI 9,2026-12-25,,dV,T2 ordinary battles,,,-0.0036,-0.0121,0.0051,team HP share,104 starts x 3,type_switcher bot,no thawing a frozen player vs before,AI_AUDIT_HANDOFF/FROZEN-12-25/RESULTS.md
+AI 9,2026-12-25,,dV,T3 ordinary battles,,,-0.0053,-0.0161,0.0054,team HP share,25 starts x 3,type_switcher bot,no thawing a frozen player vs before,AI_AUDIT_HANDOFF/FROZEN-12-25/RESULTS.md
+AI 9,2026-12-26,,dV,T2 ordinary battles (equal-timing control),,,-0.0001,-0.0002,0.0000,team HP share,104 starts x 3,type_switcher bot,Counter and locked-player fixes vs before,AI_AUDIT_HANDOFF/FINAL-r4/FINAL_REPORT_r4.md
+AI 9,2026-12-26,,dV,T3 ordinary battles (equal-timing control),,,0.0000,0.0000,0.0000,team HP share,25 starts x 3,type_switcher bot,Counter and locked-player fixes vs before,AI_AUDIT_HANDOFF/FINAL-r4/FINAL_REPORT_r4.md
