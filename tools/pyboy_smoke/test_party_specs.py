@@ -682,9 +682,12 @@ class SetMovesetSmokeTest(HarnessTestCase):
         h = self.harness
         assert h is not None
         species = parse_rgbds_constants(REPO_ROOT / "constants/pokemon_constants.asm")
-        header_addr = h.address("wEnemyMon2")
-        for i in range(6):
-            h.write8("wEnemyMon2", mix_id if i == 4 else 0, offset=i)
+        # A 6-byte spec header, then PARTY_SPEC_OVERRIDES_END: without the end byte the
+        # override walk runs on into whatever follows. In wEnemyMon6, because _curated_rate
+        # builds its ace in wEnemyMon2.
+        header_addr = h.address("wEnemyMon6")
+        for i, byte in enumerate([0, 0, 0, 0, mix_id, 0, 0xFF]):
+            h.write8("wEnemyMon6", byte, offset=i)
         h.write8("wPartyGenSpecPtr", header_addr & 0xFF)
         h.write8("wPartyGenSpecPtr", header_addr >> 8, offset=1)
         h.write8("wEnemyPartyCount", 1)
