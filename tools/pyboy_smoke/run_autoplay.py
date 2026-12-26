@@ -88,6 +88,7 @@ def run_seed(seed: int, options: dict[str, object]) -> dict[str, object]:
         "menus": data["menus"],
         "branches": data.get("branches"),
         "difficulty": data.get("difficulty"),
+        "specials_unfinished": data.get("specials_unfinished"),
         "challenges": data.get("challenges"),
         "challenges_at_end": data.get("challenges_at_end"),
         "profile": data.get("profile"),
@@ -205,6 +206,35 @@ def run_statistics(runs: list[dict[str, object]]) -> dict[str, object]:
     }
 
 
+def special_statistics(rows: list[dict[str, object]]) -> dict[str, object]:
+    """Cynthia's event and the Champions drawn, over finished and unfinished runs."""
+    cynthia = {"offered": 0, "fought": 0, "declined": 0}
+    drawn: dict[str, int] = {}
+    for row in rows:
+        for specials in [run.get("specials") for run in row["run_records"]] + [row.get("specials_unfinished")]:
+            for name, count in (specials or {}).get("cynthia", {}).items():
+                cynthia[name] += count
+            for champion in (specials or {}).get("drawn", []):
+                drawn[champion] = drawn.get(champion, 0) + 1
+    return {"cynthia": cynthia, "champions_drawn": drawn}
+
+
+def replay_flags(args) -> str:
+    """The autoplay.py options that make a seed play the same game again."""
+    flags = [("--new-game", args.new_game), ("--vary", args.vary), ("--cgb", args.cgb)]
+    valued = [("--runs", args.runs, 1), ("--rom", args.rom, autoplay.DEBUG_ROM),
+              ("--player", args.player, "basic"), ("--battle-policy", args.battle_policy, "type_switcher"),
+              ("--difficulty", args.difficulty, None), ("--challenges", args.challenges, 0),
+              ("--appearance", args.appearance, 0), ("--errands", args.errands, None),
+              ("--menu-chaos", args.menu_chaos, 0.0), ("--time-warp", args.time_warp, None),
+              ("--max-frames", args.max_frames, 1_000_000)]
+    text = "".join(f" {name}" for name, wanted in flags if wanted)
+    text += "".join(f" {name} {value}" for name, value, default in valued if value != default)
+    if args.key_items:
+        text += " --key-items " + ",".join(f"{name}:{tier + 1}" for name, tier, _active in args.key_items)
+    return text
+
+
 def print_statistics(balance: dict[str, object]) -> None:
     if not balance["runs"]:
         return
@@ -283,9 +313,7 @@ def print_ai(ai: dict[str, object], args) -> None:
         print("  flags: " + ", ".join(f"{name} {n}" for name, n in ai["flag_counts"].items()))
     if ai["telemetry_errors"]:
         print(f"  TELEMETRY ERRORS in seeds {sorted(ai['telemetry_errors'])}: see the summary")
-    extra = (" --new-game" * args.new_game + " --vary" * args.vary + f" --runs {args.runs}" * (args.runs != 1)
-             + f" --player {args.player}" * (args.player != "basic")
-             + " --cgb" * args.cgb)
+    extra = replay_flags(args)
     for item in ai["flagged"][:8]:
         print(f"  flagged: seed {item['seed']} run {item['run_index']} {item['opponent']} {item['flags']} "
               f"moves {item['moves']}")
@@ -325,6 +353,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--appearance", type=int, default=0, help="see autoplay.py --appearance")
     parser.add_argument("--challenges", type=autoplay.challenges_arg, default=0,
                         help="run challenge mask, bit N = Dorm PC challenge N (0x prefix for hex)")
+    autoplay.add_unlock_arguments(parser)
     parser.add_argument("--coverage", action="store_true",
                         help="record which code labels run and write a mode-specific coverage summary "
                              "(autoplay_coverage.py)")
@@ -379,6 +408,8 @@ def main(argv: list[str] | None = None) -> int:
         "difficulty": args.difficulty,
         "challenges": args.challenges,
         "appearance": args.appearance,
+        "time_warp": args.time_warp,
+        "key_items": args.key_items,
         "vary": args.vary,
         "save_checks": args.save_checks,
         "rom": args.rom,
@@ -433,7 +464,8 @@ def main(argv: list[str] | None = None) -> int:
 
         ai = ai_telemetry.summarize(ai_battles)
         ai["telemetry_errors"] = {str(seed): errors for seed, errors in ai_errors.items()}
-    summary = {"options": options, "outcomes": outcomes, "balance": balance, "menus": menus,
+    specials = special_statistics(rows)
+    summary = {"options": options, "outcomes": outcomes, "balance": balance, "specials": specials, "menus": menus,
                "branching": branching, "ai": ai,
                "anomalies": dict(sorted(anomalies.items(), key=lambda item: -item[1])), "runs": rows}
     summary_name = "autoplay_summary" + ("" if args.rom == autoplay.DEBUG_ROM else f"_{args.rom}")
@@ -442,6 +474,10 @@ def main(argv: list[str] | None = None) -> int:
     path = autoplay.ARTIFACTS / f"{summary_name}.json"
     path.write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
     print_statistics(balance)
+    if any(specials["cynthia"].values()) or specials["champions_drawn"]:
+        print("  Cynthia: " + ", ".join(f"{name} {n}" for name, n in specials["cynthia"].items())
+              + "; Champions drawn: " + (", ".join(
+                  f"{name} {n}" for name, n in sorted(specials["champions_drawn"].items())) or "none"))
     if ai is not None:
         print_ai(ai, args)
     if menus:
@@ -473,10 +509,7 @@ def main(argv: list[str] | None = None) -> int:
                 hit_lists, set.intersection(*skips)), top=12)
             print(f"  coverage map -> {autoplay_coverage.SUMMARY}")
     for row in failures:
-        flags = (" --new-game" * args.new_game + f" --runs {args.runs}" * (args.runs != 1)
-                 + f" --rom {args.rom}" * (args.rom != autoplay.DEBUG_ROM)
-                 + f" --player {args.player}" * (args.player != "basic")
-                 + " --vary" * args.vary + " --cgb" * args.cgb)
+        flags = replay_flags(args)
         why = row["outcome"] if row["outcome"] in autoplay.FAILURES else "anomaly"
         print(f"  reproduce: python3 tools/pyboy_smoke/autoplay.py --seed {row['seed']}{flags}"
               f"   # {why} at {row['map']}")

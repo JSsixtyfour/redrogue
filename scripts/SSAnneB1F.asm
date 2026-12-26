@@ -32,7 +32,7 @@ SSAnneB1F_Script:
 	; re-running this on a room exit rerolled the rewards and re-hid them.
 	ld a, [wWarpedFromWhichMap]
 	cp SS_ANNE_B1F_ROOMS
-	jr z, .afterSetup
+	jr z, .backFromRooms
 	ld hl, wRogueFlagsBitfield
 	set 0, [hl]                 ; gym is next after this route
 	ResetEvent EVENT_GOT_ROGUE_POKEMON
@@ -49,6 +49,12 @@ SSAnneB1F_Script:
 	call .hide
 	ld a, TOGGLE_ROGUE_TRADE_NPC
 	call .hide
+	jr .afterSetup
+
+.backFromRooms
+	; The map load left every ball red, expecting a roll to recolor them. There is
+	; no roll on the way back, so recolor them for the offers already made.
+	farcall RefreshBallRarityCache
 
 .afterSetup
 	; Offer the reward once, like a normal route's all-trainers offer.

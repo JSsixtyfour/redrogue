@@ -226,7 +226,8 @@ out. Vanilla enemies had infinite PP, so endless Wrap is no longer possible.
 
 **Wild Pokémon** pick their moves at random, as in vanilla. **A wild area's boss** thinks like a trainer later
 in the run, by the same tiers as trainers (below), but never switches out. It still has a wild Pokémon's DVs and
-no stat experience.
+no stat experience. A boss always has an attack: if its last four level-up moves are all status moves, the last
+attack it learned replaces the oldest of them. If it joins you, it has the moves you fought.
 
 | Difficulty | R2 | R3 | R5 | R6 | R8 |
 |---|---|---|---|---|---|
@@ -645,7 +646,8 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-25 | - | **Tier 2 and 3 trainers know your Swift cannot catch a Dig or Fly on a turn you cannot act** (asleep, frozen or recharging after Hyper Beam). They used to doubt a sure Dig or Fly knockout even then. It comes up very rarely. |
+| 2026-12-25 | - | **A wild area's boss always has an attack.** A few had only status moves and could not hurt you: on Hard, up to 1.65% of bosses in a round, such as a level 44 Chansey with Sing, Growl, Minimize and Defense Curl. That boss now has the last attack it learned, here DoubleSlap, in place of its oldest move. If it joins you, it keeps those moves. |
+| 2026-12-25 | [`708d801c`](https://github.com/JSsixtyfour/redrogue/commit/708d801c) | **Tier 2 and 3 trainers know your Swift cannot catch a Dig or Fly on a turn you cannot act** (asleep, frozen or recharging after Hyper Beam). They used to doubt a sure Dig or Fly knockout even then. It comes up very rarely. |
 | 2026-12-25 | [`a49d40c9`](https://github.com/JSsixtyfour/redrogue/commit/a49d40c9) | **Tier 2 and 3 trainers no longer thaw your frozen Pokémon with a Fire move** when they have another useful attack. Frozen Pokémon never thaw on their own, so a Flamethrower often set yours free for a little extra damage. They still use it for a sure knockout, or when nothing else would take 1/8 of your current HP. In test battles built around this, trainers did better by about 14% of a team's HP at tier 2 and 16% at tier 3, against a player who never switched the frozen Pokémon out. |
 | 2026-12-25 | [`33c9fc6a`](https://github.com/JSsixtyfour/redrogue/commit/33c9fc6a) | **Tier 2 and 3 trainers no longer fear a Pokémon that cannot act: asleep, frozen or recharging after Hyper Beam.** They used to expect a knockout from attacks it could not use. A Champion's Nidoking at full HP switched out of a frozen Alakazam that its Earthquake would have knocked out. Against a sleeping or recharging Pokémon they can still take the free switch, but only when your next hit would knock theirs out, it cannot win first (with one hit, or two if it is faster), and a better one would survive. In test battles they were not clearly stronger or weaker overall. |
 | 2026-12-24 | [`f3ad23d3`](https://github.com/JSsixtyfour/redrogue/commit/f3ad23d3) | **Tier 2 and 3 trainers no longer leave a Pokémon in that can barely hurt yours.** If none of its attacks would take at least 1/8 of your current HP, it now switches to a reserve that survives your hit and can hit back. Before, any damage at all was enough to stay: a Koffing used Acid on Geodude for 1, 2 and 2 damage and fainted while Horsea waited. The usual limit on repeated switches applies. In test battles built around this, trainers did better by about 10% of a team's HP at tier 2 and 5% at tier 3, but won hardly any more often. |

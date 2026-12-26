@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 
 import autoplay_errands as errands
-from autoplay import AutoplayAgent
+from autoplay import AutoplayAgent, new_specials
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -475,7 +475,7 @@ class SpecialTrainersTest(unittest.TestCase):
         agent.h = FakeMemory(**labels)
         agent.miniboss_names = {1: "RIVAL", 2: "GIOVANNI", 3: "KARATE", 4: "RED", 5: "GREEN"}
         agent.money_match_active = 0x80
-        agent.specials = {"offered": [], "fought": [], "champion": None}
+        agent.specials = new_specials()
         return agent
 
     def test_offer_assignment_ignores_previous_packed_type(self):

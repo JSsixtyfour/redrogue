@@ -7444,6 +7444,7 @@ LoadEnemyMonData:
 	xor a
 	ld [wLearningMovesFromDayCare], a
 	predef WriteMonMoves ; get moves based on current level
+	farcall WildBossEnsureAttack ; a boss always has an attack; boss_attack.asm
 .loadMovePPs
 	farcall LoadEnemyMonPP ; a trainer's mon keeps its party PP; enemy_move_pp.asm
 	ld hl, wMonHBaseStats

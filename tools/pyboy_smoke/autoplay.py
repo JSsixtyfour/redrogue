@@ -178,6 +178,50 @@ def key_item_bits() -> dict[str, int]:
             if name.startswith("KEY_ITEM_BIT_") and name.endswith("_OWNED")}
 
 
+@dataclass(frozen=True)
+class Unlocks:
+    """What a player earned before the first run: --time-warp and --key-items.
+    Both are set once, at the boot, and outlast every run end as in the game."""
+    time_warp: str | None = None  # TIME_WARP_MODES
+    key_items: tuple[tuple[str, int, bool], ...] = ()  # (name, internal tier, active)
+
+    def __bool__(self) -> bool:
+        return bool(self.time_warp or self.key_items)
+
+
+# fresh: both Palm unlock events done and both groups on, neither Lance nor Oak
+# beaten, so every Champion is Oak until he falls. cleared: both beaten, so the
+# Champion is a draw, and Cynthia can come up. Debug 2 already has both groups
+# on (its override tag) with nobody beaten: "fresh" adds only the events there.
+TIME_WARP_MODES = ("fresh", "cleared")
+
+
+def new_specials() -> dict[str, object]:
+    """One run's special trainers. offered: mini-bosses given a lobby door.
+    fought: mini-boss, Champion and Cup Lass battles. champion: who stood in the
+    last room. drawn: each Champion the game picked, met or not. cynthia: her
+    wild-area event, as areas entered with her in them, fights, and answers of no."""
+    return {"offered": [], "fought": [], "champion": None, "drawn": [],
+            "cynthia": {"offered": 0, "fought": 0, "declined": 0}}
+
+
+def key_items_arg(text: str) -> tuple[tuple[str, int, bool], ...]:
+    """argparse type for --key-items: NAME[:TIER],... with TIER 1-3 as on screen
+    (default 1). The first KIT_MAX_ACTIVE are active, the rest only owned."""
+    known = sorted(name for name in key_item_bits() if name not in KIT_EXCLUDED)
+    kit: list[tuple[str, int, bool]] = []
+    for part in filter(None, text.upper().split(",")):
+        name, _, tier = part.strip().partition(":")
+        if name not in known:
+            raise argparse.ArgumentTypeError(f"{name} is not one of {', '.join(known)}")
+        if tier not in ("", "1", "2", "3"):
+            raise argparse.ArgumentTypeError(f"{part}: the tier is 1, 2 or 3")
+        if name in (item[0] for item in kit):
+            raise argparse.ArgumentTypeError(f"{name} is listed twice")
+        kit.append((name, int(tier or 1) - 1, len(kit) < KIT_MAX_ACTIVE))
+    return tuple(kit)
+
+
 def draw_profile(seed: int) -> Profile:
     rng = random.Random(f"profile/{seed}")
     profile = Profile(battle_policy=rng.choice(benchmark_policies.POLICIES),
@@ -258,6 +302,12 @@ class RunReport:
 
 
 class AutoplayAgent:
+    # With --time-warp, say no to Cynthia's first question in half the areas she
+    # is in, then talk to her again. Otherwise the agent always accepts.
+    refuse_cynthia = False
+    cynthia_asking = False  # she is about to ask, and this time the answer is no
+    cynthia_answered = False  # she has asked in this area
+
     # "No directed errands" defaults, so unit tests that build the agent with
     # object.__new__ (skipping __init__) still take the default path.
     directed_kinds: frozenset[str] = frozenset()
@@ -403,11 +453,15 @@ class AutoplayAgent:
             self.room_vendor_text = autoplay_errands.map_text_id(
                 ROOT, "scripts/CreditExchange.asm", "TEXT_CREDITEXCHANGE_VENDOR_3")
         # Who was met this run, for the report: mini-bosses offered at a lobby
-        # door, special trainers fought, the Champion in the last room.
+        # door, special trainers fought, the Champion in the last room, and
+        # Cynthia's wild-area event (new_specials).
         self.miniboss_names = {ram[f"MINIBOSS_{name}"]: name
                                for name in ("RIVAL", "GIOVANNI", "KARATE", "RED", "GREEN")}
         self.money_match_active = 1 << ram["BIT_MONEY_MATCH_ACTIVE"]
-        self.specials: dict[str, object] = {"offered": [], "fought": [], "champion": None}
+        self.cynthia_rng = random.Random(f"cynthia/{seed}")
+        self.stage_event_type_mask = ram["STAGE_EVENT_TYPE_MASK"]
+        self.stage_event_cynthia = ram["STAGE_EVENT_CYNTHIA"]
+        self.specials: dict[str, object] = new_specials()
         self.directed_targets: dict[tuple[str, int], set[str]] = {}  # (kind, run) -> targets attempted
 
         # Written by hooks.
@@ -473,6 +527,9 @@ class AutoplayAgent:
         h = self.h
         h.register_hook("JoypadOverworld", self._on_overworld)
         h.register_hook("MiniBossAssignDoors.setType", self.note_miniboss_offer)
+        h.register_hook("StageEventCynthiaOffer", self.note_cynthia_talk)
+        h.register_hook("StageEventCynthiaOffer.declined", self.note_cynthia_declined)
+        h.register_hook("RollChampion.storeChampion", self.note_champion_draw)
         h.register_hook("JoypadLowSensitivity", self._on_wait)
         h.register_hook("TextCommandProcessor", self._on_text)
         h.register_hook("HandleMenuInput", self._on_menu)
@@ -1299,7 +1356,7 @@ class AutoplayAgent:
             "challenges": challenge_mask(self.h),
             "specials": self.specials,
         }
-        self.specials = {"offered": [], "fought": [], "champion": None}
+        self.specials = new_specials()
         if outcome == "blackout":
             record["loss_cause"] = self.pending_loss
             record["lost_to"] = self.lost_to if self.pending_loss == "battle" else self.pending_loss
@@ -1456,6 +1513,24 @@ class AutoplayAgent:
             name = "CUP_LASS"
         if name == "CUP_LASS" or name.endswith(("_MINIBOSS", "_CHAMPION")):
             self.specials["fought"].append(name)
+        elif name == "CYNTHIA":  # her wild-area class; her Champion one is above
+            self.specials["cynthia"]["fought"] += 1
+
+    def note_cynthia_talk(self, _context) -> None:
+        """Every wild area's event NPC comes through here; only she asks."""
+        if self.h.read8("wStageEvent") & self.stage_event_type_mask != self.stage_event_cynthia:
+            return
+        self.cynthia_asking = (self.refuse_cynthia and not self.cynthia_answered
+                               and self.cynthia_rng.random() < 0.5)
+        self.cynthia_answered = True
+
+    def note_cynthia_declined(self, _context) -> None:
+        self.cynthia_asking = False
+        self.specials["cynthia"]["declined"] += 1
+
+    def note_champion_draw(self, _context) -> None:
+        champion = self.h.pyboy.register_file.A + self.opp_id_offset
+        self.specials["drawn"].append(self.trainer_names.get(champion, str(champion)))
 
     def note_miniboss_offer(self, _context) -> None:
         """Count assignments once. Packed offer bits can survive unrelated departures."""
@@ -1549,6 +1624,10 @@ class AutoplayAgent:
             # A new run can bypass the lobby. Do not reuse its old door history.
             self.warps_taken.clear()
             self.stage_map = self.last_stage = current_map
+            self.cynthia_asking = self.cynthia_answered = False
+            if (self.map_name(current_map).startswith("PROCEDURAL_")
+                    and self.h.read8("wStageEvent") & self.stage_event_type_mask == self.stage_event_cynthia):
+                self.specials["cynthia"]["offered"] += 1
             self.choice_showings.clear()
             if self.profile and self.errand_rng.random() < self.profile.errands:
                 self.bag_errand_pending = True
@@ -1595,6 +1674,8 @@ class AutoplayAgent:
             # it (the Old Man has nothing to add to a stack of 99), so leave instead.
             self.list_menu_presses += 1
             self.press("b" if self.list_menu_presses > LIST_MENU_PRESS_LIMIT else "a")
+        elif self.cynthia_asking:
+            self.press("b")  # turns her pages like A, and answers no
         else:
             self.press("a")
 
@@ -2327,7 +2408,8 @@ def challenge_mask(harness: RedRogueHarness) -> int:
 
 
 def apply_options(harness: RedRogueHarness, difficulty: str | None, ironman: bool,
-                  profile: Profile | None = None, challenges: int = 0) -> None:
+                  profile: Profile | None = None, challenges: int = 0,
+                  unlocks: Unlocks | None = None) -> None:
     if difficulty is not None:
         harness.set_difficulty(difficulty)
     if ironman:
@@ -2344,6 +2426,41 @@ def apply_options(harness: RedRogueHarness, difficulty: str | None, ironman: boo
         grant_kit(harness, profile.kit)
         harness.write8("wPlayerCoins", int(str(profile.credits // 100), 16))  # 2-byte BCD
         harness.write8("wPlayerCoins", int(str(profile.credits % 100), 16), 1)
+    if unlocks:  # after the profile: --key-items replaces its kit
+        if unlocks.time_warp:
+            unlock_time_warp(harness, beaten=unlocks.time_warp == "cleared")
+        if unlocks.key_items:
+            grant_kit(harness, [list(item) for item in unlocks.key_items])
+            fill_key_item_uses(harness, unlocks.key_items)
+
+
+def unlock_time_warp(harness: RedRogueHarness, beaten: bool) -> None:
+    """The state both Palm events leave (SilphCoB1FGetActivationParameters):
+    their flags set and the Johto and Time Warp toggles on. `beaten` adds the
+    first wins over Lance and Oak, which the game otherwise forces."""
+    flags = parse_rgbds_constants(ROOT / "constants/event_constants.asm")
+    names = ["EVENT_JOHTO_ACTIVATED", "EVENT_KANTO_TIMEWARP_ACTIVATED"]
+    if beaten:
+        names += ["EVENT_LANCE_CHAMPION_DEFEATED", "EVENT_OAK_CHAMPION_DEFEATED"]
+    for name in names:
+        byte, bit = divmod(flags[name], 8)
+        harness.write8("wEventFlags", harness.read_bytes("wEventFlags", byte + 1)[byte] | 1 << bit, byte)
+    groups = parse_rgbds_constants(ROOT / "constants/rogue_species_groups.asm")
+    enabled = harness.read_sram_bytes("sRogueSpeciesGroupsEnabled", 1, bank=1)[0]
+    harness.write_sram_bytes("sRogueSpeciesGroupsEnabled", [
+        enabled | 1 << groups["BIT_GROUP_JOHTO"] | 1 << groups["BIT_GROUP_WARP"]], bank=1)
+
+
+def fill_key_item_uses(harness: RedRogueHarness, kit) -> None:
+    """Give a kit its uses and heal strengths for the first run too, as
+    RogueResetRunState and ApplyKeyItemTierEffects do for later ones."""
+    tiers = {name: tier for name, tier, _active in kit}
+    harness.write8("wHealAllItemLevel", (0, 4, 8)[tiers.get("LEFTOVERS", 0)])
+    harness.write8("wRestorePPItemLevel", (0, 2, 4)[tiers.get("PP_TONIC", 0)])
+    harness.write8("wKODefianceUsages", 1 + tiers.get("KO_DEFIANCE", 0))
+    harness.write8("wTurnRewindUsages", 2 + tiers.get("TURN_REWIND", 0))
+    harness.write8("wDiceCharges", sum((1 + tiers.get(name, 0)) << 2 * place for place, name in
+                                       enumerate(("DOOR_DICE", "MON_DICE", "ITEM_DICE"))))
 
 
 def choose_appearance(harness: RedRogueHarness, appearance: int) -> None:
@@ -2393,7 +2510,7 @@ def observe_startup_seed(harness: RedRogueHarness) -> None:
 
 def boot(harness: RedRogueHarness, seed: int, battle_count: int = 1,
          difficulty: str | None = None, ironman: bool = False, profile: Profile | None = None,
-         challenges: int = 0) -> None:
+         challenges: int = 0, unlocks: Unlocks | None = None) -> None:
     """Debug 2 boot to the lobby, with the RNG seeded just before the lobby
     rolls its first two doors, so the seed decides the whole run. The
     difficulty is set in the lobby, before any stage builds a party."""
@@ -2408,12 +2525,12 @@ def boot(harness: RedRogueHarness, seed: int, battle_count: int = 1,
     harness.register_hook("SelectAndPatchLobbyExit", seed_once)
     harness.boot_to_lobby(battle_count=battle_count)
     harness.unregister_hook("SelectAndPatchLobbyExit", seed_once)
-    apply_options(harness, difficulty, ironman, profile, challenges)
+    apply_options(harness, difficulty, ironman, profile, challenges, unlocks)
 
 
 def boot_new_game(harness: RedRogueHarness, seed: int, difficulty: str | None = None,
                   ironman: bool = False, profile: Profile | None = None,
-                  challenges: int = 0) -> None:
+                  challenges: int = 0, unlocks: Unlocks | None = None) -> None:
     """Power on with no debug menu: the agent itself goes through the title
     screen, NEW GAME, naming and the intro tour. Seed at OakSpeech, after
     discard consent, before initialization. Startup paths remain observable
@@ -2427,7 +2544,7 @@ def boot_new_game(harness: RedRogueHarness, seed: int, difficulty: str | None = 
             observe_startup_seed(harness)
 
     harness.register_hook("OakSpeech", seed_once)
-    if difficulty is not None or ironman or profile is not None or challenges:
+    if difficulty is not None or ironman or profile is not None or challenges or unlocks:
         # PrepareOakSpeech re-runs InitOptions (NORMAL) unless the OPTION
         # screen was opened first, so set it at the first overworld frame:
         # after the speech, before Oak's Lab builds any party. The challenge
@@ -2438,9 +2555,20 @@ def boot_new_game(harness: RedRogueHarness, seed: int, difficulty: str | None = 
         def choose_difficulty(_context) -> None:
             if not chosen["done"]:
                 chosen["done"] = True
-                apply_options(harness, difficulty, ironman, profile, challenges)
+                apply_options(harness, difficulty, ironman, profile, challenges, unlocks)
 
         harness.register_hook("JoypadOverworld", choose_difficulty)
+    if unlocks and unlocks.key_items:
+        # Palm's own three items join the kit where a slot is free, and his gift
+        # sets KO DEFIANCE back to one use: fill the uses again past it.
+        oaks_lab = parse_map_constants(ROOT / "constants/map_constants.asm")["OAKS_LAB"]
+
+        def refill(_context) -> None:
+            if harness.read8("hCurMap") == oaks_lab:
+                fill_key_item_uses(harness, unlocks.key_items)
+                harness.unregister_hook("JoypadOverworld", refill)
+
+        harness.register_hook("JoypadOverworld", refill)
 
 
 def play(
@@ -2473,6 +2601,8 @@ def play(
     ai_telemetry: bool = False,
     discard_test_sram: bool = False,
     phase_callback=None,
+    time_warp: str | None = None,
+    key_items: tuple[tuple[str, int, bool], ...] = (),
     errands: str | frozenset[str] | None = None,
     ai_greedy: bool = False,
     challenges: int = 0,
@@ -2498,6 +2628,7 @@ def play(
         errands = autoplay_errands.parse_errands(errands)
     if not 0 <= challenges < 1 << CHALLENGE_BITS:
         raise ValueError(f"challenges {challenges:#x} is outside 0..{(1 << CHALLENGE_BITS) - 1:#x}")
+    unlocks = Unlocks(time_warp, tuple(tuple(item) for item in key_items))
     # --vary: this seed's own profile (battle policy, ironman, errands, starter).
     profile = draw_profile(seed) if vary else None
     # HARD, the balance baseline, unless asked; --vary mixes difficulties.
@@ -2538,9 +2669,9 @@ def play(
         phase('startup')
         ironman = bool(profile and profile.ironman)
         if new_game:
-            boot_new_game(harness, seed, difficulty, ironman, profile, challenges)
+            boot_new_game(harness, seed, difficulty, ironman, profile, challenges, unlocks)
         else:
-            boot(harness, seed, battle_count, difficulty, ironman, profile, challenges)
+            boot(harness, seed, battle_count, difficulty, ironman, profile, challenges, unlocks)
         if appearance:
             choose_appearance(harness, appearance)
         telemetry = None
@@ -2562,6 +2693,7 @@ def play(
                                    'rare_features': (['boundary:full_party'] if harness.read8('wPartyCount') == 6 else []) +
                                                     (['boundary:zero_money'] if harness.read_bytes('wPlayerMoney', 3) == [0, 0, 0] else []),
                                    'injected_fields_at_capture': []}, harness.save_state))
+        agent.refuse_cynthia = time_warp is not None
         # After the agent's and the checks' own hooks, which keep their addresses.
         coverage_targets = coverage_hooks() if coverage else {}
         hits, skipped = harness.track_coverage(coverage_targets) if coverage else (set(), [])
@@ -2614,6 +2746,9 @@ def play(
             data["challenges_at_end"] = None
         data["challenges"] = challenges
         data["appearance"] = appearance
+        data["specials_unfinished"] = agent.specials  # the run still going at the end
+        data["time_warp"] = time_warp
+        data["key_items"] = [list(item) for item in unlocks.key_items]
         if agent.checks.first_anomaly_state is not None:
             path = ARTIFACTS / f"{stem(seed)}_anomaly.state"
             path.write_bytes(agent.checks.first_anomaly_state)
@@ -2653,6 +2788,17 @@ def play(
             'unreserved_features': {kind: sorted(features) for kind, features in reel.unreserved.items()}}
     data["wall_seconds"] = round(time.monotonic() - started, 1)
     return data
+
+
+def add_unlock_arguments(parser: argparse.ArgumentParser) -> None:
+    """--time-warp and --key-items, the same in every tool that plays (Unlocks)."""
+    parser.add_argument("--time-warp", choices=TIME_WARP_MODES, default=None,
+                        help="start with the Johto and Time Warp species unlocked and on. fresh: Oak is "
+                             "every Champion until beaten; cleared: Lance and Oak already beaten, so the "
+                             "Champion is a draw that can pick Cynthia")
+    parser.add_argument("--key-items", type=key_items_arg, default=(), metavar="NAME[:TIER],...",
+                        help="own these key items from the start, TIER 1-3, the first three active; "
+                             "a new game's intro still adds its own three")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -2702,6 +2848,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--quiet", action="store_true", help="do not print events as they happen")
     parser.add_argument("--appearance", type=int, default=0,
                         help="play as this PLAYER_APPEARANCE_* (0 Red, 25 Green); you never meet your own double")
+    add_unlock_arguments(parser)
     parser.add_argument("--errands", default=None,
                         help="directed errands to run once per run: comma list of "
                              f"{','.join(autoplay_errands.ERRAND_KINDS)} or all (autoplay_errands.py)")
@@ -2721,7 +2868,7 @@ def main(argv: list[str] | None = None) -> int:
         coverage=args.coverage, difficulty=args.difficulty, vary=args.vary, save_checks=args.save_checks,
         rom=args.rom, cgb_mode=args.cgb, player=args.player, ai_telemetry=args.ai_telemetry,
         errands=args.errands, log=None if args.quiet else print, challenges=args.challenges,
-        appearance=args.appearance,
+        appearance=args.appearance, time_warp=args.time_warp, key_items=args.key_items,
     )
     path = args.report or ARTIFACTS / f"{stem(args.seed)}.json"
     path.parent.mkdir(parents=True, exist_ok=True)

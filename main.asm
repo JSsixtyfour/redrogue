@@ -537,6 +537,7 @@ INCLUDE "engine/pokemon/mist_stone_chooser.asm"
 ; Must share this bank with EvosMovesPointerTable, which it walks with plain
 ; [hli] reads; a link-time ASSERT in the file enforces it.
 INCLUDE "engine/pokemon/get_levelup_moves.asm"
+INCLUDE "custom_functions/boss_attack.asm" ; plain-calls GetLevelUpMovesFar
 ; Per-form learnset overrides. Same bank rule as above and for the same reason:
 ; the entries hold bare `dw` record pointers, so table and records can never be
 ; split from each other or from EvosMovesPointerTable, which they fall back to.

@@ -399,12 +399,7 @@ ProceduralFacilityBossOfferText:
     ld a, [hCurrentMenuItem]
 	and a
 	jr nz, .done ; if player chose No
-	farcall PCGetBossGiftLevel    ; capped at MAX_LEVEL, so the gift keeps the fight's level (and shininess)
-	ld a, [wRoguePokemon1]
-	ld b, a                       ; b = species
-	ld a, [wCurEnemyLevel]
-	ld c, a                       ; c = level
-	call GivePokemon
+	farcall GiveBossPokemon       ; the boss just fought: its level, shininess and moves
 .done
 	ld a, TOGGLE_WILD_AREA_BOSS
 	ld [wToggleableObjectIndex], a

@@ -120,12 +120,7 @@ ProceduralCemetery4BossOfferText:
 	ld a, [hCurrentMenuItem]
 	and a
 	jr nz, .cemDone
-	farcall PCGetBossGiftLevel    ; capped at MAX_LEVEL, so the gift keeps the fight's level (and shininess)
-	ld a, [wRoguePokemon1]
-	ld b, a
-	ld a, [wCurEnemyLevel]
-	ld c, a
-	call GivePokemon
+	farcall GiveBossPokemon       ; the boss just fought: its level, shininess and moves
 	jr nc, .cemDone               ; party AND box full: nothing was added
 	; make the gifted mon identical to the boss just fought: ghost variant + move
 	farcall PCemApplyGhostToGivenMon
