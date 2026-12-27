@@ -883,6 +883,7 @@ PCGetDedicatedPokemonSprite::
 	db NIDORAN_F, SPRITE_NIDORAN_F
 	db NIDORINA, SPRITE_NIDORAN_F
 	db PIDGEY, SPRITE_PIDGEY
+	db PIDGEOTTO, SPRITE_PIDGEY    ; family share 2026-12-26 (Pidgeot has its own)
 	db SLOWPOKE, SPRITE_SLOWPOKE
 	db PORYGON, SPRITE_PORYGON
 	db PORYGON2, SPRITE_PORYGON
@@ -955,6 +956,7 @@ PCGetDedicatedPokemonSprite::
 	db BLASTOISE, SPRITE_SQUIRTLE
 	db MACHOKE, SPRITE_MACHOKE     ; 2026-12-26, shared by Machamp (Machop has its own)
 	db MACHAMP, SPRITE_MACHOKE
+	db PIDGEOT, SPRITE_PIDGEOT     ; 2026-12-26 (was the generic bird)
 	; Chansey and Blissey reach SPRITE_CHANSEY through their own category.
 	; 2026-12-16: every native Ghost type without its own sheet (Gengar, Haunter
 	; and Gastly have one).
