@@ -57,6 +57,7 @@ MapMonPictures:
 	db SPRITE_MACHOKE,  MACHOKE
 	db SPRITE_CUBONE,   CUBONE
 	db SPRITE_DELIBIRD, KRABBY ; no Delibird species: Krabby stands in for its red palette
+	db SPRITE_WOBBUFFET, ZUBAT ; no Wobbuffet species: Zubat stands in for its blue palette
 	db 0
 
 ; CGB only (the caller has checked). Clobbers everything.

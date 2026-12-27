@@ -137,6 +137,7 @@ MonSheetShading:
 	db SPRITE_LICKITUNG,  1 << BIT_OWN_PAL_LIGHT ; Lickilicky too
 	db SPRITE_DRAGONITE,  1 << BIT_OWN_PAL_LIGHT
 	db SPRITE_ZAPDOS,     1 << BIT_OWN_PAL_LIGHT
+	db SPRITE_WOBBUFFET,  1 << BIT_OWN_PAL_LIGHT ; scenery only (map_mon_color.asm)
 	; a white body is right, but the details read better darker
 	db SPRITE_MEOWTH,     1 << BIT_OWN_PAL_BODY
 	db SPRITE_ELECTRODE,  1 << BIT_OWN_PAL_BODY

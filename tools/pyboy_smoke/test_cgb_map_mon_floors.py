@@ -200,10 +200,12 @@ class MapMonFloorsTest(unittest.TestCase):
         self.flow(DeepCave)
 
     def test_cave_side_room(self):
-        # (lake, mountain): Lapras + Clefairy, Seel + Cubone, Delibird alone, and a room with neither.
+        # (lake, mountain): Lapras + Clefairy, Seel + Cubone, Delibird alone, Wobbuffet
+        # alone, and a room with neither.
         for index, water, land, expected in ((0, 1, 1, {4: "CYAN", 5: "PINK"}),
                                              (1, 2, 4, {4: "BLUE", 5: "GRAY"}),
                                              (2, 0, 5, {5: "RED"}),  # Delibird
+                                             (2, 0, 6, {5: "BLUE"}),  # Wobbuffet
                                              (2, 0, 0, {})):
             with self.subTest(room=index):
                 case = CaveRoom("_test_lake_room")
@@ -288,6 +290,13 @@ class ColorTableTest(unittest.TestCase):
         room = {4: "SPRITE_LAPRAS", 5: "SPRITE_DELIBIRD"}
         self.assertEqual(self.lookup("PROCEDURAL_CAVE_SUBROOM", room)[0],
                          {4: self.pal("CYAN"), 5: self.pal("RED")})
+
+    def test_wobbuffet_is_blue_in_the_cave_side_room(self):
+        # Seel's blue, but shaded on the light shade: a palette of its own.
+        room = {4: "SPRITE_SEEL", 5: "SPRITE_WOBBUFFET"}
+        slots, ids = self.lookup("PROCEDURAL_CAVE_SUBROOM", room)
+        self.assertEqual({s: v & 0x3f for s, v in slots.items()}, {4: self.pal("BLUE"), 5: self.pal("BLUE")})
+        self.assertNotEqual(ids[0], ids[1])
 
     def test_matching_boss_and_optional_share(self):
         slots, ids = self.lookup("PROCEDURAL_FACILITY", {1: "SPRITE_MONSTER", 13: "SPRITE_PSYDUCK"},

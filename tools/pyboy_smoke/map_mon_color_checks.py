@@ -29,11 +29,12 @@ DARKER = {"MEW": (11, 5, 14), "BLUE": (0, 1, 25), "RED": (31, 0, 0), "CYAN": (0,
           "YELLOW": (28, 14, 0), "GRAY": (10, 9, 12)}
 LIGHT_SHEETS = {SPRITES["SPRITE_" + n] for n in (
     "PIKACHU", "RAICHU", "DIGLETT", "DUGTRIO", "JIGGLYPUFF", "DROWZEE", "SHUCKLE", "HITMONCHAN",
-    "LICKITUNG", "DRAGONITE", "ZAPDOS")}
+    "LICKITUNG", "DRAGONITE", "ZAPDOS", "WOBBUFFET")}
 BODY_SHEETS = {SPRITES["SPRITE_" + n] for n in ("MEOWTH", "ELECTRODE", "MEWTWO", "PIDGEY")}
 SPECIES_COLOR = {m[2]: m[1] for m in re.finditer(
     r"PAL_(\w+?)MON\s*; (\w+)", (ROOT / "data/pokemon/palettes.asm").read_text())}
 SPECIES_COLOR["DELIBIRD"] = "RED"  # scenery only: a sheet with no species behind it
+SPECIES_COLOR["WOBBUFFET"] = "BLUE"  # scenery only, like Delibird
 ENHANCED = 1 << 6
 
 # map -> {slot: species, or "boss" / "optional" / "scenery"}

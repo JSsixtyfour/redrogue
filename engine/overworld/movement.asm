@@ -832,8 +832,7 @@ CanWalkOntoTile:
 	and $7f
 	inc a              ; Shin Red import Phase 6: same 0-underflow fix as .initNextMovementCounter
 	ld [hl], a         ; x#SPRITESTATEDATA2_MOVEMENTDELAY: set to a random value in [1,$80]
-	scf                ; set carry (marking failure to walk)
-	ret
+	jp ShowSpritePose  ; sets carry (marking failure to walk); a pose sheet may pose
 
 ; calculates the tile pointer pointing to the tile the current sprite stands on
 ; this is always the lower left tile of the 2x2 tile blocks all sprites are snapped to

@@ -446,6 +446,11 @@ MachokeSprite:: ; full walking sheet (2026-12-26); also Machamp. Was a 16x48 dol
 PidgeotSprite:: ; full walking sheet (2026-12-26), every form. Was a 16x48 doll in "Yellow Legacy Pokemon Sprites"
 	INCBIN "gfx/sprites/pidgeot.2bpp"
 	ASSERT @ - PidgeotSprite == 24 tiles
+WobbuffetSprite:: ; 2026-12-27; scenery on the plain cave subroom's mountain. Not a walk:
+	; the standing half is its idle pose and the walking half its salute, which
+	; ShowSpritePose shows from time to time (home/sprite_pose.asm)
+	INCBIN "gfx/sprites/wobbuffet.2bpp"
+	ASSERT @ - WobbuffetSprite == 24 tiles
 
 ; Character overworld sheets from Pokemon Crystal (2026-12-17). Pinned to $43 in
 ; layout.link. Reached only through SpriteSheetPointerTable, which carries BANK().

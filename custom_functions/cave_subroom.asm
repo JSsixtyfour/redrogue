@@ -131,13 +131,18 @@ CaveSubroomPlaceLadders::
 	add a
 	or b
 	ld b, a
-	ld c, 5                         ; none, CLEFAIRY, MACHOP, MACHOKE, CUBONE
-	ld a, [sProcCavePalette]
-	dec a
-	jr nz, .rollLand
-	inc c                           ; a cold cave: or Delibird
+	ld c, 6                         ; none, CLEFAIRY, MACHOP, MACHOKE, CUBONE, and a
+	                                ; sheet with no species: Delibird in a cold cave,
+	                                ; Wobbuffet in any other, each as likely
 .rollLand
 	call Rangerandom
+.landDrawn
+	cp 5
+	jr nz, .landRolled
+	ASSERT PROC_CAVE_PAL_COUNT == 2 ; 0 plain, 1 cold
+	ld a, [sProcCavePalette]
+	xor 1
+	add 5                           ; 5: Delibird (cold), 6: Wobbuffet (plain)
 .landRolled
 	swap a
 	or b
@@ -943,7 +948,7 @@ CaveSubroomPatchSprites::
 .water ; indexed by the 2-bit field
 	db 0, SPRITE_LAPRAS, SPRITE_SEEL, 0
 .land ; indexed by the 3-bit field
-	db 0, SPRITE_CLEFAIRY, SPRITE_MACHOP, SPRITE_MACHOKE, SPRITE_CUBONE, SPRITE_DELIBIRD, 0, 0
+	db 0, SPRITE_CLEFAIRY, SPRITE_MACHOP, SPRITE_MACHOKE, SPRITE_CUBONE, SPRITE_DELIBIRD, SPRITE_WOBBUFFET, 0
 
 ; Out: carry = this cave's subroom resident is the Super Nerd (else the
 ; Gambler). Clobbers a.
