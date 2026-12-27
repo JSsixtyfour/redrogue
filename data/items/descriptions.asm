@@ -37,7 +37,7 @@ ItemDescriptions:
 	item_desc SHINY_CHARM,   "Raises odds of", "shiny #MON"
 	item_desc AMULET_COIN,   "Earn more",      "prize money"
 	item_desc TURN_REWIND,   "Undoes the",     "last turn"
-	item_desc RARE_SCOPE,    "Rarer wild",     "#MON appear"
+	item_desc RARE_SCOPE,    "Rarer #MON",     "as rewards"
 	item_desc RARE_LENS,     "Raises rarity",  "of items found"
 	item_desc DV_BOOSTER,    "Caught #MON",    "get better DVs"
 	item_desc STAT_BOOSTER,  "More stat EXP",  "from battles"

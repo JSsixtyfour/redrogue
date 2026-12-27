@@ -23,13 +23,13 @@ DisplaySoftboiledMonMenu::
 	dec b
 	jr nz, .scanMoves
 
-	hlcoord 11, 9
-	lb bc, 7, 7
+	hlcoord 11, 7
+	lb bc, 9, 7
 	call TextBoxBorder
 	call UpdateSprites
 	ld a, 12
 	ldh [hFieldMoveMonMenuTopMenuItemX], a
-	hlcoord 13, 10
+	hlcoord 13, 8
 	ld de, PokemonMenuEntries
 	jp PlaceString
 
@@ -41,14 +41,14 @@ DisplaySoftboiledMonMenu::
 	ld a, 8
 	ld [wFieldMovesLeftmostXCoord], a
 	ldh [hFieldMoveMonMenuTopMenuItemX], a
-	hlcoord 7, 6
-	lb bc, 10, 11
+	hlcoord 7, 4
+	lb bc, 12, 11
 	call TextBoxBorder
 	call UpdateSprites
-	hlcoord 9, 8
+	hlcoord 9, 6
 	ld de, .softboiledEntry
 	call PlaceString
-	hlcoord 9, 10
+	hlcoord 9, 8
 	ld de, PokemonMenuEntries
 	jp PlaceString
 .softboiledEntry
@@ -57,19 +57,29 @@ DisplaySoftboiledMonMenu::
 PokemonMenuEntries:
 	db   "STATS"
 	next "SWITCH"
+	next "DEX"
 	next "RENAME"
 	next "CANCEL@"
 
-; StartMenu_Pokemon's one far option. Menu item 0 is only far when Softboiled
-; heads the list (STATS otherwise, handled there), so any other item is RENAME.
-; Returns carry when the naming screen ran: the caller then rebuilds the party
-; menu from scratch, as the screen replaced its icons and tiles.
+; StartMenu_Pokemon's far options. Menu item 0 is only far when Softboiled
+; heads the list (STATS otherwise, handled there). DEX and RENAME are counted
+; from the bottom: two and one above CANCEL (wMaxMenuItem).
+; Returns carry when DEX or RENAME ran: the caller then rebuilds the party
+; menu from scratch, as their screens replaced its icons and tiles.
 PartyMenuFarOption::
 	ldh a, [hCurrentMenuItem]
 	and a
-	jr nz, .rename
+	jr nz, .notSoftboiled
 	call UseSoftboiledFieldMove
 	and a
+	ret
+.notSoftboiled
+	inc a
+	ld hl, wMaxMenuItem
+	cp [hl]
+	jr z, .rename
+	farcall PartyMenuShowDex
+	scf
 	ret
 .rename
 	; No OT check: unlike the Name Rater, any party mon can be renamed.

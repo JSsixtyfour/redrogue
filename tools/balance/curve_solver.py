@@ -76,7 +76,8 @@ CURVES = {
     # ace), round 1 route L5-6, wild EXP -12.5% with the budget 10..21, wild-area
     # boss rarity bump 128. Aces 16 21 28 31 37 45 49 57. Targets re-recorded the
     # same day. Not in the model: the boss stat stages, the gym TM bonus and the
-    # reward-Pokemon ramp (no level effect).
+    # reward-Pokemon ramp (no level effect). 2026-12-27: Gym 1 is L14/15 (ace 15,
+    # leader gap +2.9); only that target was changed.
     "I": dict(config=dict(starter_level=8, rival_level=8, skip_rounds=(4, 7), exp_all="equal6875", explore=1.5),
               shifts={}, adjust=[]),
 }

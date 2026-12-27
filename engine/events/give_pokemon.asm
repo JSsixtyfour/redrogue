@@ -35,8 +35,7 @@ _GivePokemon::
 	ld [hl], '@'
 	ld hl, SentToBoxText
 	call PrintText
-	scf
-	ret
+	jr .given
 .boxFull
 ; Nothing was created, so nothing consumed the spawn requests: drop them here,
 ; or they would attach to the next mon made (e.g. the next wild encounter).
@@ -54,6 +53,8 @@ _GivePokemon::
 	ld a, 1
 	ldh [hNoWaitAfterText], a
 	ld [wAddedToParty], a
+.given
+	farcall GiveNewMonStatExp
 	scf
 	ret
 

@@ -54,11 +54,10 @@ def at(round_index: int, step: int) -> int:
     return round_index * R + step
 MODEL_SAMPLES = 300
 
-# Falkner's round-1 B and C records are the Phase 2 worked examples, written by
-# hand and pinned by test_party_specs.py. They do NOT follow GYM_R1_*: 3 mons,
-# L13 step 1, where every other leader's round 1 is GYM_R1_MONS/BASE/STEP. The
-# model uses the curve for every leader, so it is wrong for exactly these two
-# teams. Falkner is Johto-only, so a Kanto run never meets them.
+# FalknerSpec2/3 are test fixtures (3 mons, L13 step 1), pinned by
+# test_party_specs.py. No trainer number has reached them since 2026-09-29:
+# Falkner's real round 1 is GYM_R1_MONS/BASE/STEP like every other leader's, so
+# the model covers him too.
 HAND_WRITTEN_SPECS = {("Falkner", 2), ("Falkner", 3)}
 
 
@@ -162,8 +161,8 @@ class BalanceTablesMatchRomTest(unittest.TestCase):
         self.assertGreater(checked, len(self.images) * 17 * 20, "the record walk skipped most leaders")
 
     def test_hand_written_specs_are_still_the_only_exceptions(self):
-        """If Falkner's round 1 is ever regenerated from the curve, drop the
-        exemption above so the model's coverage claim widens with it."""
+        """The FalknerSpec2/3 fixtures keep their own team shape. No shipping
+        leader uses them; the leader header test above covers all of Falkner."""
         k = self.g.knobs
         image = self.images[0]
         for name, t in sorted(HAND_WRITTEN_SPECS):

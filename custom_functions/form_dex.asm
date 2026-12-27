@@ -522,14 +522,7 @@ DexListSideMenu:
 	and a
 	jr nz, .formData
 	call DexSpeciesRowIndex
-	; A base-species DATA selection is a new identity, not a header refresh.
-	; GetMonName consumes pending context before the page loads its header,
-	; so invalidate the remembered form as well as any pending context.
-	xor a
-	ld [wFormContextSpecies], a
-	ld [wMonHForm], a
-	ld [wMonHFormSpecies], a
-	predef ShowPokedexData ; the ordinary page, bank $10
+	call DexShowSpeciesPage
 	jr .shown
 .formData
 	call FormDexShowData ; c = identity id
@@ -587,6 +580,52 @@ DexListSideMenu:
 	call FormDexTileLine ; cover the list cursor
 	pop bc
 	ret
+
+; The party menu's DEX option: the page of party mon [hWhichPokemon], as its list
+; row would show it. A form that is no Pokedex identity (Armored Mewtwo) gets its
+; base species' page, the one its catch credits. Leaves the map tiles restored;
+; the caller redraws the party menu. CLOBBERS: all
+PartyMenuShowDex::
+	call ClearSprites ; the party icons
+	ld hl, wPartyMon1Species
+	ld bc, PARTYMON_STRUCT_LENGTH
+	ldh a, [hWhichPokemon]
+	call AddNTimes
+	ld d, [hl]
+	ld bc, MON_CATCH_RATE - MON_SPECIES
+	add hl, bc
+	ld a, [hl]
+	and FORM_MASK
+	rlca ; bits 5-6 -> 0..3
+	rlca
+	rlca
+	ld e, a
+	farcall DexFormIdentityE ; carry: e = identity id (never for form 0). Preserves d
+	jr nc, .species
+	push de
+	call GBPalWhiteOutWithDelay3
+	call ClearScreen
+	callfar LoadPokedexTilePatterns
+	pop bc ; c = identity id
+	call FormDexShowData
+	jr .done
+.species
+	ld a, d
+	ld [wPokedexNum], a
+	call DexShowSpeciesPage
+.done
+	jp ReloadMapData ; the dex tiles overwrote the tileset
+
+; The ordinary species page (bank $10). IN: [wPokedexNum] = internal species.
+; This is a new identity, not a header refresh. GetMonName consumes pending
+; context before the page loads its header, so invalidate the remembered form
+; as well as any pending context.
+DexShowSpeciesPage:
+	xor a
+	ld [wFormContextSpecies], a
+	ld [wMonHForm], a
+	ld [wMonHFormSpecies], a
+	predef_jump ShowPokedexData
 
 ; IN: de = row. OUT: a = the row's internal species (a form's base species).
 DexRowSpecies:

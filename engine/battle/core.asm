@@ -889,21 +889,18 @@ FaintEnemyPokemon:
 ; two fewer routes, BALANCE_FEEDBACK_PHASE0); the fighter gets no separate award of its own
 ; (BALANCE_PHASE5_PLAN.md C, chosen 2026-09-28 at 50%; raised to 62.5% on
 ; 2026-10-02, BALANCE_LEVEL_SPIKE.md: at 50% a rolled starter fell 5-7 levels
-; behind every leader). Scale the values that determine exp gain: the enemy mon
-; base stats are added to stat exp, and the base exp is the same span, so both
-; are scaled together. 68.75% = half (rounding up) + an eighth + a sixteenth;
-; at most 128 + 31 + 15 = 174, no overflow.
+; behind every leader). Only the base exp is scaled: stat exp is added from the
+; enemy's base stats, which stay whole, so every party mon gets full stat exp.
+; 68.75% = half (rounding up) + an eighth + a sixteenth; at most
+; 128 + 31 + 15 = 174, no overflow.
 .expShare
-	ld hl, wEnemyMonBaseStats
-	ld b, NUM_STATS + 2
-.expShareHalveLoop
+	ld hl, wEnemyMonBaseExp
 	ld a, [hl]
+	ld d, a
 	srl a
-	ld c, a                    ; c = value >> 1
-	ld a, [hl]
-	sub c
-	ld c, a                    ; c = value - value >> 1
-	ld a, [hl]
+	adc 0
+	ld c, a                    ; c = value >> 1, rounded up
+	ld a, d
 	srl a
 	srl a
 	srl a                      ; value >> 3
@@ -911,9 +908,7 @@ FaintEnemyPokemon:
 	srl a                      ; value >> 4
 	add d
 	add c
-	ld [hli], a
-	dec b
-	jr nz, .expShareHalveLoop
+	ld [hl], a
 
 ; set the gain exp flag for every party member
 	ld a, TRUE

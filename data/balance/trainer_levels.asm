@@ -8,7 +8,7 @@
 ; Curve F (2026-10-02, BALANCE_LEVEL_SPIKE.md), then Curve G (10-10) and Plan K
 ; (2026-11-08), then Curve H (the 2026-12-12 balance check: wild-area trainers
 ; modelled, Gyms 1-2 raised; BALANCE_EXP_SOURCES_INVENTORY_2026-12-12.md).
-; Leader aces 16 21 28 31 37 45 49 57 (Gym 1 15 -> 16 on 2026-12-22).
+; Leader aces 15 21 28 31 37 45 49 57 (Gym 1 16 -> 15 on 2026-12-27).
 ; Solved with tools/balance/model.py against the ROLLED starter (a random
 ; species, ~2/3 medium-fast), not a medium-slow one, with EXP Share at 68.75%.
 ; The targets are gaps (enemy top level - starter level) per round and kind of

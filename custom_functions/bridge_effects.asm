@@ -341,6 +341,68 @@ BridgeGlobalEffectAddressAndMask:
 	add hl, bc
 	ret
 
+; A mon given mid-run starts with stat exp = level * level * 4 in every stat,
+; about 75% of what a mon raised from the start has at that level (2026-12-27).
+; The starter (no battle won yet) keeps zero. Endless levels past 127 get $ffff.
+; In: wAddedToParty, right after _GivePokemon or a trade made the mon (last party
+; slot, or wBoxMon1). A boxed mon stores no stats; withdrawal works them out.
+; Clobbers everything.
+DEF NEW_MON_STAT_EXP_SHIFT EQU 2
+DEF NEW_MON_STAT_EXP_FULL_LEVEL EQU 128 ; the first level whose value passes $ffff
+	ASSERT ((NEW_MON_STAT_EXP_FULL_LEVEL - 1) * (NEW_MON_STAT_EXP_FULL_LEVEL - 1)) << NEW_MON_STAT_EXP_SHIFT <= $ffff
+GiveNewMonStatExp::
+	ld a, [wBattleCount]
+	and a
+	ret z
+	ld a, [wAddedToParty]
+	and a
+	ld de, wBoxMon1
+	ld a, [wBoxMon1BoxLevel]
+	jr z, .gotMon
+	ld a, [wPartyCount]
+	dec a
+	ld hl, wPartyMons
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	ld d, h
+	ld e, l
+	ld bc, MON_LEVEL
+	add hl, bc
+	ld a, [hl]
+.gotMon
+	push de
+	ld bc, $ffff
+	cp NEW_MON_STAT_EXP_FULL_LEVEL
+	jr nc, .gotStatExp
+	inc b                        ; b = 0
+	ld c, a
+	ld h, b
+	ld l, b
+.square
+	add hl, bc
+	dec a
+	jr nz, .square
+REPT NEW_MON_STAT_EXP_SHIFT
+	add hl, hl
+ENDR
+	ld b, h
+	ld c, l
+.gotStatExp                      ; bc = stat exp
+	ld hl, MON_HP_EXP
+	add hl, de
+	ld d, NUM_STATS
+.fill
+	ld a, b
+	ld [hli], a
+	ld a, c
+	ld [hli], a
+	dec d
+	jr nz, .fill
+	pop de
+	ld a, [wAddedToParty]
+	and a
+	ret z
+	; fallthrough: de = the new party mon
 ; Far worker for party gift stat recalculation.
 ; In: de = party struct base. Recomputes stats and refills HP.
 BridgeRecalcStatsFar::

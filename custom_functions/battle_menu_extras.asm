@@ -393,7 +393,7 @@ BattleItemInfoTable:
 .ShinyCharm:   db "Raises the odds of@", "finding shinies@"
 .AmuletCoin:   db "Earn more money@",    "from each battle@"
 .TurnRewind:   db "Undoes last turn@",   "Takes no turn@"
-.RareScope:    db "Raises the rarity@",  "of wild #MON@"
+.RareScope:    db "Raises the rarity@",  "of reward #MON@"
 .RareLens:     db "Raises the rarity@",  "of items found@"
 .DVBooster:    db "Caught #MON get@",    "better DVs@"
 .StatBooster:  db "Earn more stat EXP@", "from each battle@"

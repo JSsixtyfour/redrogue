@@ -212,6 +212,9 @@ InGameTrade_DoTrade:
 	ld [wWhichTrade], a
 	call InGameTrade_CopyLegendaryMoves
 	call InGameTrade_CopyDataToReceivedMon
+	ld a, TRUE
+	ld [wAddedToParty], a
+	farcall GiveNewMonStatExp    ; before a trade evolution, which keeps it
 	callfar InGameTrade_CheckForTradeEvo
 	call ClearScreen
 	call InGameTrade_RestoreScreen

@@ -403,7 +403,7 @@ else in place of its last move. If that last move is its only attack, it gives u
 
 **Traded or high-level Pokémon never disobey you** (RULE).
 
-**Levels.** On Hard, each gym leader's best Pokémon is level 16, 21, 28, 31, 37, 45, 49 and 57 for your
+**Levels.** On Hard, each gym leader's best Pokémon is level 15, 21, 28, 31, 37, 45, 49 and 57 for your
 1st to 8th gym, whichever leader you face. They bring 2, 3, 3, 4, 4, 4, 5 and 6 Pokémon. Trainers on the
 way to the 1st gym are level 5 or 6 on Hard (the last one 7 or 8). The Elite Four's best Pokémon start at level 60 and the
 Champion's at 65. Other settings move these by the percentage above.
@@ -494,8 +494,9 @@ this fight and leaves them on.
 | Change | Vanilla | Red Rogue | Tag |
 |---|---|---|---|
 | Several Pokémon fought | EXP split between them | Each gets the **full** amount | RULE |
-| EXP All | Key item | EXP Share option: every living party Pokémon gets 68.75% | RULE |
+| EXP All | Key item | EXP Share option: every living party Pokémon gets 68.75% of the EXP and all of the stat experience | RULE |
 | Traded Pokémon | x1.5 EXP | No bonus | RULE |
+| Pokémon you are given | No stat experience | Rewards, gifts, beaten bosses and trades start with level x level x 4 in every stat, up to 65,535. Your starter starts at 0 | RULE |
 | Wild battles | x1 | x1.3125 (trainer battles x1.5) | RULE |
 | Gaining several levels at once | Skipped moves in between | Learns every move along the way | FIX |
 | Two moves at the same level | Only the first was offered | All are offered | FIX |
@@ -618,7 +619,8 @@ x0.75 · your 2 to 5 hit moves always hit 4 or 5 times · +10% prize money · ra
 
 ## Known issues
 
-None at the moment.
+- **A battle can go on forever when an enemy using Rage faces your last Pokémon and it is a frozen Ghost type.** Rage never
+  stops and cannot hit a Ghost, and a frozen Pokémon never thaws on its own.
 
 ---
 
@@ -657,7 +659,10 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-26 | - | **Trainers who roll Dream Eater without a sleep move now get the best attack that Pokémon has learned in its place.** They used to get the newest one, which could be a very weak move at a high level: a level 48 Gengar could get Psywave, and now gets Night Shade. Hand-picked movesets are unchanged. |
+| 2026-12-27 | - | **The 1st gym's leader has a more even team:** levels 14 and 15 on Hard, instead of 13 and 16. In 400 Hard fights against each team, the same computer player lost 77% to the new one and 78% to the old, so the fight is about as hard as before. Later gyms are unchanged. Other difficulties scale the levels as usual. |
+| 2026-12-27 | - | **Pokémon you are given during a run start with stat experience.** Rewards, gifts, beaten bosses and Pokémon you trade for start with level x level x 4 in every stat: 4,900 at level 35, 11,664 at level 54. They used to start at 0. It is less than a Pokémon you raised to that level has. Your starter still starts at 0. |
+| 2026-12-27 | - | **EXP Share now gives full stat experience.** It used to cut stat experience to 68.75% along with normal EXP. Normal EXP is still 68.75%, so levels are unchanged. In simulated Hard runs, a starter reaches the Champion with about 20,500 stat experience in each stat, up from about 14,000: roughly 4 more points per stat at level 61. |
+| 2026-12-26 | [`dbf6f2e6`](https://github.com/JSsixtyfour/redrogue/commit/dbf6f2e6) | **Trainers who roll Dream Eater without a sleep move now get the best attack that Pokémon has learned in its place.** They used to get the newest one, which could be a very weak move at a high level: a level 48 Gengar could get Psywave, and now gets Night Shade. Hand-picked movesets are unchanged. |
 | 2026-12-26 | [`35819018`](https://github.com/JSsixtyfour/redrogue/commit/35819018) | **Battle music: a theme for mini-bosses.** The Rival, Koichi, Red and Green now play the Frontier Brain battle theme from Pokémon Diamond, Pearl and Platinum when you fight them as mini-bosses, and so does the Rival on Victory Road. They used to play the ordinary trainer theme for that point in the run. Giovanni keeps his Team Rocket theme. |
 | 2026-12-26 | [`35819018`](https://github.com/JSsixtyfour/redrogue/commit/35819018) | **Tier 2 and 3 trainers no longer pick Counter just to avoid thawing your frozen Pokémon.** A Magmar with Fire Blast and Counter used Counter on a frozen Snorlax at 16 HP that only had Rest, and it failed. Now it uses Fire Blast when Counter is its only other attack. |
 | 2026-12-26 | [`35819018`](https://github.com/JSsixtyfour/redrogue/commit/35819018) | **Trainers know you cannot use Swift or Quick Attack while you are locked into another attack** (the second turn of Dig, Fly, Solar Beam and other charging moves, Thrash, Petal Dance or Rage). A tier 2 or 3 trainer that could knock you out first used to switch out if you had shown one of them. |

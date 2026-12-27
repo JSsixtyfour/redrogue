@@ -28,6 +28,7 @@ import curve  # noqa: E402
 import model  # noqa: E402
 import movesets  # noqa: E402
 import parse  # noqa: E402
+import stat_exp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 # One row per report on the unmodified knobs (no --set), committed with the
@@ -39,6 +40,8 @@ HISTORY_ROWS_SHOWN = 12
 # The moveset mirror rolls every slot of every battle, so its section uses at most this many
 # runs however many the report asks for (the shares settle well before 2000).
 MOVESET_RUNS_CAP = 300
+# Stat exp averages settle within 1% well before this many runs.
+STAT_EXP_RUNS_CAP = 200
 
 # Battle terms: least-squares fit over the WON battles in
 # tools/balance/data/battle_time.csv (calibrate_battle_time.py, 2026-09-25):
@@ -793,6 +796,25 @@ def section_findings(args) -> list[str]:
     ]
 
 
+def section_stat_exp(g: parse.GameData, args, out: Path) -> list[str]:
+    """The player's stat exp against each boss's, under every rule the game has had."""
+    runs = min(args.runs, STAT_EXP_RUNS_CAP)
+    lines = ["## 12. Stat experience (EXP Share on)\n",
+             f"Average per stat, with the stat points it adds in brackets, {runs} runs. `Party` is everyone but "
+             "the starter; `Boss` is the last Pokemon's. One pair of columns per rule in "
+             "`stat_exp.RULES`, oldest first. No vitamins or Stat Booster. "
+             "Logged by `stat_exp.py --write-history` in `tools/balance/data/stat_exp_history.csv`.\n"]
+    if stat_exp.rom_rule() != (stat_exp.CURRENT.share_scaled, stat_exp.CURRENT.join_shift):
+        lines.append("**The ROM's stat exp rule is not the last row of `stat_exp.RULES`: append it.**\n")
+    all_rows = []
+    for diff in model.DIFFICULTIES:
+        rows = stat_exp.table(g, diff, runs, args.seed)
+        all_rows += rows
+        lines += [f"### {diff}\n", *stat_exp.markdown(rows), ""]
+    write_csv(out / "stat_exp.csv", all_rows)
+    return lines
+
+
 def section_caveats() -> list[str]:
     return [
         "## 11. Known approximations\n",
@@ -866,6 +888,7 @@ def main(argv: list[str] | None = None) -> int:
         lines += section(g, args, out)
     lines += section_findings(args)
     lines += section_caveats()
+    lines += section_stat_exp(g, args, out)
 
     report_path = out / "BALANCE_REPORT.md"
     report_path.write_text("\n".join(lines), encoding="utf-8")

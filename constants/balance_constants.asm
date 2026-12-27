@@ -41,10 +41,11 @@ ASSERT WILD_EXP_CUT_SHIFT < 8
 ; 2026-12-22 (BALANCE_ASSESSMENT_2026-12-22.md, paired played fights): round 1's
 ; ace 15 -> 16 (L13/16; bot losses 73% -> 80%; a lower mon +1 measured no
 ; change), and round 4 gained a fourth mon, L25/27/29/31, same ace (46% -> 63%;
-; it was the softest of the first five leaders).
+; it was the softest of the first five leaders). 2026-12-27: round 1 L13/16 -> L14/15,
+; a flatter pair (ace gap +3.9 -> +2.9; fights in BALANCE_CHANGELOG.md).
 DEF GYM_R1_MONS EQU 2
-DEF GYM_R1_BASE EQU 13
-DEF GYM_R1_STEP EQU 3
+DEF GYM_R1_BASE EQU 14
+DEF GYM_R1_STEP EQU 1
 DEF GYM_R2_MONS EQU 3
 DEF GYM_R2_BASE EQU 17
 DEF GYM_R2_STEP EQU 2
@@ -505,6 +506,8 @@ DEF REWARD_LEVEL_CAP EQU 50
 	const TM_PRICE_TIER_A ; 4
 	const TM_PRICE_TIER_S ; 5
 DEF NUM_TM_PRICE_TIERS EQU const_value
+; Changing one of these fails the build until its Move Tutor fee is reviewed
+; (tutor_fee_set_against, below).
 DEF TM_PRICE_F_BCD EQU $01
 DEF TM_PRICE_D_BCD EQU $02
 DEF TM_PRICE_C_BCD EQU $04
@@ -601,13 +604,29 @@ DEF SALESMAN_CLASS_POKEBALL_MAX EQU $99
 DEF SALESMAN_CLASS_GREATBALL_MAX EQU $99 + $5e
 ; Lobby Move Tutor fees, ordinary integers encoded by TutorMovePrices (bcd3).
 ; Independent of reusable TM prices; OFFLIST tutor moves use the F-tier fee.
-; 2026-10-09 (player feedback #11): -10% from 1000/2000/3000/5000/10000/15000.
-DEF MOVE_TUTOR_PRICE_F EQU 900
-DEF MOVE_TUTOR_PRICE_D EQU 1800
-DEF MOVE_TUTOR_PRICE_C EQU 2700
-DEF MOVE_TUTOR_PRICE_B EQU 4500
-DEF MOVE_TUTOR_PRICE_A EQU 9000
-DEF MOVE_TUTOR_PRICE_S EQU 13500
+; 2026-12-27: at least 25% under the TM tier; was 900/1800/2700/4500/9000/13500.
+DEF MOVE_TUTOR_PRICE_F EQU 500
+DEF MOVE_TUTOR_PRICE_D EQU 1500
+DEF MOVE_TUTOR_PRICE_C EQU 2500
+DEF MOVE_TUTOR_PRICE_B EQU 3500
+DEF MOVE_TUTOR_PRICE_A EQU 6500
+DEF MOVE_TUTOR_PRICE_S EQU 9000
+; TRIPWIRE: each fee was set against the TM price in its row below. Changing any
+; TM_PRICE_*_BCD fails the build until the fee is reviewed; then update the row.
+; A lesson is one move for one Pokemon and a TM is reusable, so a fee must also
+; stay at least 25% under its TM.
+MACRO tutor_fee_set_against ; tier, TM price (BCD thousands) the fee was set against
+	ASSERT TM_PRICE_\1_BCD == \2, \
+		"TM_PRICE_\1_BCD changed: review MOVE_TUTOR_PRICE_\1, then update its tutor_fee_set_against row"
+	ASSERT MOVE_TUTOR_PRICE_\1 * 4 <= ((TM_PRICE_\1_BCD >> 4) * 10 + (TM_PRICE_\1_BCD & $0F)) * 1000 * 3, \
+		"MOVE_TUTOR_PRICE_\1 must be at least 25% under TM_PRICE_\1_BCD"
+ENDM
+	tutor_fee_set_against F, $01
+	tutor_fee_set_against D, $02
+	tutor_fee_set_against C, $04
+	tutor_fee_set_against B, $05
+	tutor_fee_set_against A, $09
+	tutor_fee_set_against S, $12
 ; Cemetery resurrection NPC fees (CEMETERY_RESURRECTION_NPC_SPEC.md, D1): ordinary
 ; integers encoded with bcd3. Ironman brings back a fallen mon at the salesman's
 ; tier price + 25%, by the mon's rarity tier (Master and Uber pay the Ultra
