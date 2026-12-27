@@ -341,15 +341,15 @@ BridgeGlobalEffectAddressAndMask:
 	add hl, bc
 	ret
 
-; A mon given mid-run starts with stat exp = level * level * 4 in every stat,
-; about 75% of what a mon raised from the start has at that level (2026-12-27).
-; The starter (no battle won yet) keeps zero. Endless levels past 127 get $ffff.
+; A mon given mid-run starts with level squared times 3 in every stat.
+; The starter (no battle won yet) keeps zero. Endless levels past 147 get $ffff.
 ; In: wAddedToParty, right after _GivePokemon or a trade made the mon (last party
-; slot, or wBoxMon1). A boxed mon stores no stats; withdrawal works them out.
+; slot, or wBoxMon1). Box records store current HP but no calculated stats.
 ; Clobbers everything.
-DEF NEW_MON_STAT_EXP_SHIFT EQU 2
-DEF NEW_MON_STAT_EXP_FULL_LEVEL EQU 128 ; the first level whose value passes $ffff
-	ASSERT ((NEW_MON_STAT_EXP_FULL_LEVEL - 1) * (NEW_MON_STAT_EXP_FULL_LEVEL - 1)) << NEW_MON_STAT_EXP_SHIFT <= $ffff
+DEF NEW_MON_STAT_EXP_MULT EQU 3
+DEF NEW_MON_STAT_EXP_FULL_LEVEL EQU 148
+	ASSERT (NEW_MON_STAT_EXP_FULL_LEVEL - 1) ** 2 * NEW_MON_STAT_EXP_MULT <= $ffff
+	ASSERT NEW_MON_STAT_EXP_FULL_LEVEL ** 2 * NEW_MON_STAT_EXP_MULT > $ffff
 GiveNewMonStatExp::
 	ld a, [wBattleCount]
 	and a
@@ -370,6 +370,7 @@ GiveNewMonStatExp::
 	add hl, bc
 	ld a, [hl]
 .gotMon
+	ld [wCurEnemyLevel], a
 	push de
 	ld bc, $ffff
 	cp NEW_MON_STAT_EXP_FULL_LEVEL
@@ -379,12 +380,11 @@ GiveNewMonStatExp::
 	ld h, b
 	ld l, b
 .square
+REPT NEW_MON_STAT_EXP_MULT
 	add hl, bc
+ENDR
 	dec a
 	jr nz, .square
-REPT NEW_MON_STAT_EXP_SHIFT
-	add hl, hl
-ENDR
 	ld b, h
 	ld c, l
 .gotStatExp                      ; bc = stat exp
@@ -401,11 +401,20 @@ ENDR
 	pop de
 	ld a, [wAddedToParty]
 	and a
-	ret z
-	; fallthrough: de = the new party mon
-; Far worker for party gift stat recalculation.
-; In: de = party struct base. Recomputes stats and refills HP.
-BridgeRecalcStatsFar::
+	jr nz, BridgeRecalcStatsFar
+	; Refill only this new gift. Withdrawal must preserve existing injuries.
+	call BridgeLoadGiftHeader
+	ld hl, wBoxMon1HPExp - 1
+	lb bc, 1, 1
+	call CalcStat
+	ld hl, wBoxMon1HP
+	ldh a, [hMultiplicand+1]
+	ld [hli], a
+	ldh a, [hMultiplicand+2]
+	ld [hl], a
+	ret
+
+BridgeLoadGiftHeader:
 	ld h, d
 	ld l, e
 	push hl
@@ -416,6 +425,11 @@ BridgeRecalcStatsFar::
 	call PublishFormContext
 	call GetMonHeader
 	pop hl
+	ret
+
+; In: de = party struct base. Recomputes stats and refills HP.
+BridgeRecalcStatsFar::
+	call BridgeLoadGiftHeader
 	push hl
 	ld bc, MON_LEVEL
 	add hl, bc

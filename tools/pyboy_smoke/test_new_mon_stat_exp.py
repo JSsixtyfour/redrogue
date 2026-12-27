@@ -1,4 +1,4 @@
-"""A mon given mid-run starts with level * level * 4 stat exp (2026-12-27)."""
+"""A mon given mid-run starts with level * level * 3 stat exp (2026-12-27)."""
 import math
 import sys
 
@@ -55,15 +55,15 @@ class NewMonStatExpTest(HarnessTestCase):
         self.assertEqual(h.read_bytes('wBoxMon2HPExp', 10), [GUARD] * 10)
 
     def test_balance_tracker_has_this_rule(self):
-        self.assertEqual(stat_exp.rom_rule(), (stat_exp.CURRENT.share_scaled, stat_exp.CURRENT.join_shift),
+        self.assertEqual(stat_exp.rom_rule(), (stat_exp.CURRENT.share_16ths, stat_exp.CURRENT.join_multiplier),
                          'append the new rule to RULES in tools/balance/stat_exp.py')
 
     def test_party_box_and_starter(self):
         h = self.harness
         h.boot_fight2(seed=17)
         with isolated_routine_calls(h):
-            for level in (1, 8, 35, 54, 100, 127, 128, 235):
-                expected = min(65535, level * level * 4)
+            for level in (1, 8, 35, 54, 100, 127, 128, 147, 148, 235):
+                expected = min(65535, level * level * 3)
                 with self.subTest(level=level, where='party'):
                     self.give(level, battles=9, party=True)
                     self.assertEqual(h.read_bytes('wPartyMon3HPExp', 10), words([expected] * 5))
@@ -78,6 +78,27 @@ class NewMonStatExpTest(HarnessTestCase):
                 self.give(8, battles=0, party=True)
                 self.assertEqual(h.read_bytes('wPartyMon3HPExp', 10), [0] * 10)
             self.assertEqual(h.hook_errors, [])
+
+    def test_boxed_gift_withdraws_at_full_hp(self):
+        h = self.harness
+        h.boot_fight2(seed=17)
+        with isolated_routine_calls(h):
+            # SendNewMonToBox copies current HP before the gift earns stat EXP.
+            for i, byte in enumerate(words(stats(40, 0)[:1])):
+                h.write8('wBoxMon1HP', byte, i)
+            for i, byte in enumerate((40 ** 3 * 5 // 4).to_bytes(3, 'big')):  # Slow
+                h.write8('wBoxMon1Exp', byte, i)
+            self.give(40, battles=9, party=False)
+            h.write8('wBoxCount', 1)
+            h.write8('wBoxSpecies', SPECIES['SNORLAX'])
+            h.write8('wBoxSpecies', 255, 1)
+            h.write8('wMoveMonType', 0)
+            h.write8('hWhichPokemon', 0)
+            h.write8('wCurPartySpecies', SPECIES['SNORLAX'])
+            h.call_routine('MoveMon', limit=200000)
+            self.assertEqual(h.read8('wPartyMon4Level'), 40)
+            self.assertEqual(h.read_bytes('wPartyMon4MaxHP', 2), words(stats(40, 4800)[:1]))
+            self.assertEqual(h.read_bytes('wPartyMon4HP', 2), h.read_bytes('wPartyMon4MaxHP', 2))
 
     def test_give_pokemon_reaches_it_for_party_and_box(self):
         h = self.harness
@@ -117,7 +138,7 @@ class NewMonStatExpTest(HarnessTestCase):
             given=SPECIES['PIKACHU'], received=received, before_trade=before, after_trade=after)
         self.assertEqual(arrived['species'], final)
         self.assertEqual(arrived['level'], level)
-        self.assertEqual(arrived['stat_exp'], words([level * level * 4] * 5))
+        self.assertEqual(arrived['stat_exp'], words([level * level * 3] * 5))
         self.assertEqual(arrived['hp'], arrived['max_hp'])
 
     def test_traded_mon(self):

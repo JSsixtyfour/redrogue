@@ -198,7 +198,7 @@ def summarize(paths: list[str]) -> None:
         if r["result"] in ("win", "loss"):
             groups[(r["diff"], r["kind"], r["round"], r["id"])][r["arm"]] = r
     full = {k: v for k, v in groups.items() if len(v) == len(ARMS)}
-    before, now = ARMS[-2], ARMS[-1]
+    before, now = stat_exp.RULES[0].name, stat_exp.CURRENT.name
 
     def line(name, sets):
         if not sets:
@@ -213,7 +213,7 @@ def summarize(paths: list[str]) -> None:
               + f" | {pct(now) - pct(before):+.1f} (+/-{1.96 * se:.1f}) | {hp:+.1f} |")
 
     for diff in sorted({k[0] for k in full}, key=("very_easy", "easy", "normal", "hard", "very_hard").index):
-        print(f"\n### {diff}: bot loses\n\n| Fight | n | " + " | ".join(ARMS) + " | now - before | HP left |")
+        print(f"\n### {diff}: bot loses\n\n| Fight | n | " + " | ".join(ARMS) + " | last - first rule | HP left |")
         print("|---" * (len(ARMS) + 4) + "|")
         for kind, rnd in CELLS:
             line(f"{kind} {rnd}", [v for k, v in full.items() if k[:3] == (diff, kind, rnd)])

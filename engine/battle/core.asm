@@ -889,11 +889,27 @@ FaintEnemyPokemon:
 ; two fewer routes, BALANCE_FEEDBACK_PHASE0); the fighter gets no separate award of its own
 ; (BALANCE_PHASE5_PLAN.md C, chosen 2026-09-28 at 50%; raised to 62.5% on
 ; 2026-10-02, BALANCE_LEVEL_SPIKE.md: at 50% a rolled starter fell 5-7 levels
-; behind every leader). Only the base exp is scaled: stat exp is added from the
-; enemy's base stats, which stay whole, so every party mon gets full stat exp.
-; 68.75% = half (rounding up) + an eighth + a sixteenth; at most
-; 128 + 31 + 15 = 174, no overflow.
+; behind every leader). 68.75% = half (rounding up) + an eighth + a sixteenth; at
+; most 128 + 31 + 15 = 174, no overflow.
+; Stat exp is added from the enemy's base stats, which are cut less: 81.25% = the
+; whole value - an eighth - a sixteenth (68.75% until 2026-12-27).
 .expShare
+	ld hl, wEnemyMonBaseStats
+	ld b, NUM_STATS
+.expShareStatLoop
+	ld a, [hl]
+	srl a
+	srl a
+	srl a                      ; value >> 3
+	ld c, a
+	srl a                      ; value >> 4
+	add c
+	ld c, a
+	ld a, [hl]
+	sub c
+	ld [hli], a
+	dec b
+	jr nz, .expShareStatLoop
 	ld hl, wEnemyMonBaseExp
 	ld a, [hl]
 	ld d, a

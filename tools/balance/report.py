@@ -804,7 +804,7 @@ def section_stat_exp(g: parse.GameData, args, out: Path) -> list[str]:
              "the starter; `Boss` is the last Pokemon's. One pair of columns per rule in "
              "`stat_exp.RULES`, oldest first. No vitamins or Stat Booster. "
              "Logged by `stat_exp.py --write-history` in `tools/balance/data/stat_exp_history.csv`.\n"]
-    if stat_exp.rom_rule() != (stat_exp.CURRENT.share_scaled, stat_exp.CURRENT.join_shift):
+    if stat_exp.rom_rule() != (stat_exp.CURRENT.share_16ths, stat_exp.CURRENT.join_multiplier):
         lines.append("**The ROM's stat exp rule is not the last row of `stat_exp.RULES`: append it.**\n")
     all_rows = []
     for diff in model.DIFFICULTIES:

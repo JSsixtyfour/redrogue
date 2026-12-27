@@ -323,9 +323,9 @@ CreditUpgradeInfoTable:
 	db "Per run          @"
 	db RARE_SCOPE
 	db "T2 +31▶+63 /256  @"
-	db "Wild rarity roll @"
+	db "Reward rarity    @"
 	db "T3 +63▶+95 /256  @"
-	db "Wild rarity roll @"
+	db "Reward rarity    @"
 	db RARE_LENS
 	db "T2 +12▶+25 /256  @"
 	db "Item rarity roll @"

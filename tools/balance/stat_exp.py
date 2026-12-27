@@ -11,7 +11,7 @@ last row matches it.
 Not modelled: vitamins, Stat Booster, Oak's Expert Training, trades, forms' own base
 stats (the base species' are used).
 
-  python tools/balance/stat_exp.py --runs 200                      # HARD, both rules
+  python tools/balance/stat_exp.py --runs 200                      # HARD, all rules
   python tools/balance/stat_exp.py --runs 200 --difficulty all --write-history
 """
 from __future__ import annotations
@@ -39,26 +39,38 @@ STAGES = [f"Gym {i}" for i in range(1, 9)] + ["E4", "Champion"]
 @dataclass(frozen=True)
 class Rule:
     name: str
-    share_scaled: bool        # EXP Share cuts stat exp to 68.75%, as it does EXP
-    join_shift: int | None    # a given mon starts at level^2 << shift; None = zero
+    share_16ths: int          # what EXP Share pays of each stat, in sixteenths (see share_cut)
+    join_multiplier: int | None    # a given mon starts at level^2 times multiplier; None = zero
 
 
 RULES = (
-    Rule("before 2026-12-27", True, None),
-    Rule("2026-12-27", False, 2),
+    Rule("before 2026-12-27", 11, None),
+    Rule("2026-12-27", 16, 4),            # d7f3571d only
+    Rule("2026-12-27 81%", 13, 4),
+    Rule("2026-12-27 81% x3", 13, 3),
 )
 CURRENT = RULES[-1]
 
 
-def rom_rule() -> tuple[bool, int | None]:
-    """(share_scaled, join_shift) as the assembly has them now."""
+# The code after .expShare that prepares the base stats, comments and spacing removed.
+SHARE_CODE = {
+    13: ("ld hl, wEnemyMonBaseStats|ld b, NUM_STATS|.expShareStatLoop|ld a, [hl]|srl a|srl a|srl a|ld c, a|"
+         "srl a|add c|ld c, a|ld a, [hl]|sub c|ld [hli], a|dec b|jr nz, .expShareStatLoop|"),
+    16: "ld hl, wEnemyMonBaseExp|",        # base stats left whole
+}
+
+
+def rom_rule() -> tuple[int, int | None]:
+    """(share_16ths, join_multiplier) as the assembly has them now."""
     core = (parse.ROOT / "engine/battle/core.asm").read_text(encoding="utf-8")
-    first = re.search(r"^\.expShare\s*\n\s*ld hl, (\w+)", core, re.M)
-    if not first or first[1] not in ("wEnemyMonBaseStats", "wEnemyMonBaseExp"):
-        raise ValueError("core.asm: FaintEnemyPokemon.expShare no longer has the shape this reads")
+    body = core.split("\n.expShare\n", 1)[1].splitlines()[:60]
+    code = "|".join(filter(None, (line.split(";", 1)[0].strip() for line in body))) + "|"
+    share = next((k for k, v in SHARE_CODE.items() if code.startswith(v)), None)
+    if share is None:
+        raise ValueError("core.asm: FaintEnemyPokemon.expShare changed; add its shape to SHARE_CODE")
     bridge = (parse.ROOT / "custom_functions/bridge_effects.asm").read_text(encoding="utf-8")
-    shift = re.search(r"^DEF NEW_MON_STAT_EXP_SHIFT EQU (\d+)", bridge, re.M)
-    return first[1] == "wEnemyMonBaseStats", int(shift[1]) if shift else None
+    mult = re.search(r"^DEF NEW_MON_STAT_EXP_MULT EQU (\d+)", bridge, re.M)
+    return share, int(mult[1]) if mult else None
 
 
 def load_base_stats() -> dict[str, tuple[int, ...]]:
@@ -74,13 +86,19 @@ def load_base_stats() -> dict[str, tuple[int, ...]]:
     return out
 
 
-def share_cut(value: int) -> int:
-    """EXP Share's 68.75%: half (rounding up) + an eighth + a sixteenth."""
-    return value - (value >> 1) + (value >> 3) + (value >> 4)
+def share_cut(value: int, sixteenths: int) -> int:
+    """What EXP Share pays of one base stat, with the ROM's own rounding."""
+    if sixteenths == 11:             # 68.75%: half (rounding up) + an eighth + a sixteenth
+        return value - (value >> 1) + (value >> 3) + (value >> 4)
+    if sixteenths == 13:             # 81.25%: all of it - an eighth - a sixteenth
+        return value - (value >> 3) - (value >> 4)
+    if sixteenths == 16:
+        return value
+    raise ValueError(f"no ROM formula for {sixteenths}/16")
 
 
 def join_stat_exp(rule: Rule, level: int) -> int:
-    return 0 if rule.join_shift is None else min(MAX_STAT_EXP, level * level << rule.join_shift)
+    return 0 if rule.join_multiplier is None else min(MAX_STAT_EXP, level * level * rule.join_multiplier)
 
 
 def enemy_stat_exp(level: int, tier: int | None) -> int:
@@ -123,11 +141,10 @@ class StatExpSimulator(model.Simulator):
         for species, _level in battle.mons:
             self.kos += 1
             stats = self.base_stats.get(species) or self.base_stats[self.g.species[species].base_species]
-            cut = [share_cut(v) for v in stats]
+            gains = {r.name: [share_cut(v, r.share_16ths) for v in stats] if shared else stats for r in RULES}
             for m in self.members if shared else self.members[:1]:
                 for r in RULES:
-                    gain = cut if shared and r.share_scaled else stats
-                    m.stat_exp[r.name] = [min(MAX_STAT_EXP, a + b) for a, b in zip(m.stat_exp[r.name], gain)]
+                    m.stat_exp[r.name] = [min(MAX_STAT_EXP, a + b) for a, b in zip(m.stat_exp[r.name], gains[r.name])]
         super().fight(battle)
 
     def before_fight(self, battle) -> None:
@@ -203,7 +220,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--difficulty", default="hard", choices=(*model.DIFFICULTIES, "all"))
     ap.add_argument("--write-history", action="store_true", help=f"append the rows to {HISTORY_CSV.name}")
     args = ap.parse_args(argv)
-    if rom_rule() != (CURRENT.share_scaled, CURRENT.join_shift):
+    if rom_rule() != (CURRENT.share_16ths, CURRENT.join_multiplier):
         print(f"RULES is out of date: the ROM has {rom_rule()}. Append a row.", file=sys.stderr)
         return 1
     g = parse.load_all()

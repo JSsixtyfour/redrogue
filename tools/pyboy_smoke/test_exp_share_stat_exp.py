@@ -1,4 +1,4 @@
-"""EXP Share cuts normal EXP to 68.75%, never stat EXP (2026-12-27).
+"""EXP Share pays 68.75% of normal EXP and 81.25% of stat EXP (2026-12-27).
 
 A real enemy KO is played out, so FaintEnemyPokemon's own EXP Share branch
 prepares the values GainExperience reads.
@@ -64,13 +64,14 @@ class ExpShareStatExpTest(HarnessTestCase):
         finally:
             h.close()
 
-    def test_share_cuts_exp_but_gives_full_stat_exp_to_every_living_mon(self):
+    def test_share_cuts_exp_and_stat_exp_for_every_living_mon(self):
+        shared = tuple(v - v // 8 - v // 16 for v in BASE_STATS)
         nothing = (0,) * 5
         for base_exp in BASE_EXPS:
             with self.subTest(share=True, base_exp=base_exp):
                 cut = (base_exp + 1) // 2 + base_exp // 8 + base_exp // 16
                 self.assertEqual(self.knock_out(True, base_exp),
-                                 (cut, [BASE_STATS, BASE_STATS, nothing]))
+                                 (cut, [shared, shared, nothing]))
         with self.subTest(share=False):
             self.assertEqual(self.knock_out(False, 101),
                              (101, [BASE_STATS, nothing, nothing]))
