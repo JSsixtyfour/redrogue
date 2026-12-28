@@ -27,10 +27,10 @@ _SilphCoDormVoltorbText::
 	done
 
 _SilphCoDormGengarText::
-	text "A GENGAR doll. Its"
-	line "grin seems wider"
-	cont "than before..."
-	done
+	text "A GENGAR doll,"
+	line "just the right"
+	cont "amount of creepy."
+    done
 
 _SilphCoDormChanseyText::
 	text "A CHANSEY plush"
