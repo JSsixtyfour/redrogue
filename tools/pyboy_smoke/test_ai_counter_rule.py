@@ -177,7 +177,7 @@ class CounterRuleTest(unittest.TestCase):
 
     def test_an_equal_attack_does_not_stop_it(self) -> None:
         self.assertEqual(self.scores(**self.THRASH, others=(120, 0, 0)), [19, 20, 22, 25])
-        self.assertEqual(self.scores(**self.THRASH, others=(121, 0, 0), pp=(10, 0, 10, 10)), [21, 20, 22, 25])
+        self.assertEqual(self.scores(**self.THRASH, others=(121, 0, 0), pp=(10, 0, 10, 10), start=[24, 20, 22, 25]), [21, 20, 22, 25])
 
 
 class CounterDecisionTest(unittest.TestCase):

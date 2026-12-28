@@ -264,6 +264,7 @@ def c3():
         row("<b>A sure KO beats everything</b>", "If a move is a reliable KO, every other move ranks below it", tiers=t23, cite=["AIReliableKOWins"], step=True, side="", kind="good", down=""),
         row("<b>No slow setup in danger</b>", "If you could KO it this turn and it has no Substitute: Attack, Special and Speed boosts, Speed drops, Conversion and Transform lose any bonus. Attack boosts, Focus Energy and exposed charges yield to an immediate hit", tiers=t23, cite=["AIDangerSetupYields"], step=True, side="", kind="bad", down=""),
         row("<b>No thawing a frozen target</b>", "If you are frozen with no Substitute, Fire moves that can burn go last, unless one is a sure KO or no other usable attack (Counter does not count) takes 1/8 of your current HP", tiers=t23, cite=["AIThawingMoveYields"], step=True, side="", kind="bad", down=""),
+        row("<b>Counter only where it can work</b>", "If nothing you have shown or are guessed to have can be countered, Counter ranks one behind its best other move, unless that is useless too. If you are locked into Thrash, Razor Wind or Skull Bash, move first and it survives the hit, Counter ranks one ahead, unless it has a KO or an attack that takes more", tiers=t23, cite=["AICounterRule"], step=True, side="", kind="act", down=""),
         row("<b>Pick the best score</b>", "Exact ties are drawn at random. One point behind is never picked" if K["AI_NEAR_TIE"] == 0 else "CHECK: AI_NEAR_TIE is no longer 0", tiers=range(4), cite=["AIEnemyTrainerChooseMoves.filterMinimalEntries"], step=True, side="", kind="act")]
     if K["AI_NEAR_TIE"] != 0:
         raise SystemExit("AI_NEAR_TIE changed: rewrite chart 3's last step")
@@ -450,7 +451,7 @@ def c9():
             [f"0 to {K['AI_GUESS_ULTRA_BADGES'] - 1}", "Poke Ball and Great Ball TMs"], [f"{K['AI_GUESS_ULTRA_BADGES']}", "also Ultra Ball TMs"], [f"{K['AI_GUESS_MASTER_BADGES']} or more", "also Master Ball TMs"]],
             "It never looks at the TMs you own.", ["160px", "330px"])
         + note("Locked into an attack (second turn of Dig, Fly or another charging move, Thrash, Petal Dance, Rage)? Then that attack is your only threat for \"could you KO it?\", switching and send-outs, and a Swift or Quick Attack it knows of does not stop its own sure KO this turn. Burn and screen choices still use all four slots." + src("AIGetPlayerThreatMoveN"))
-        + note("Guesses only feed damage questions such as \"could you KO it?\". They are never used to counter or copy a specific move."),
+        + note("Guesses only feed damage questions such as \"could you KO it?\" and whether Counter could work at all. They are never used to copy a specific move."),
         key={"act": "knows", "dice": "assumes", "stay": "nothing there"})
 
 
