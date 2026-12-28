@@ -1,6 +1,6 @@
 """Room decor pieces added on the Dorm's extended tiles, MONSTER POSTER (TOP 9)
-and SPACESHIP (MIDDLE 5), plus the decoration dolls 12-45 (Kanto pals 12-21,
-then the Yellow Legacy batch 2 sprites 22-45) and the scrolling pick list
+and SPACESHIP (MIDDLE 5), plus the decoration dolls 12-47 (Kanto pals 12-21,
+then the Yellow Legacy batch 2 sprites 22-45, Porygon and Dragonite) and the scrolling pick list
 they need.
 
 Source checks keep the vendor's piece-id tables, the stamp tables and the
@@ -23,8 +23,8 @@ FIRST_BORDER = 0x79
 RESERVED_GLYPHS = {0x6D, 0x70, 0x71, 0x72, 0x73, 0x75}
 TOP_DINO_POSTER = 9
 MIDDLE_SPACESHIP = 5
-NUM_DECORATIONS = 45
-NUM_PIECES = 62
+NUM_DECORATIONS = 47
+NUM_PIECES = 64
 
 
 def asm(name: str) -> str:
@@ -253,25 +253,25 @@ class RoomDecorRuntimeTest(unittest.TestCase):
             self.press("down")
         self.press("a", 30)      # BEDSIDE (slot 0)
         self.assertEqual(picker["count"], 1, "the decoration picker did not open")
-        self.assertEqual(h.read8("wMaxMenuItem"), 11, "the picker should show 12 of its 46 rows")
+        self.assertEqual(h.read8("wMaxMenuItem"), 11, "the picker should show 12 of its 48 rows")
 
         def state() -> tuple[int, int]:
             return h.read8("wBuffer", 14), h.read8("hCurrentMenuItem")
 
         for _ in range(NUM_DECORATIONS):
             self.press("down")
-        self.assertEqual(state(), (34, 11), "down to WIGGLYTUFF: offset 34, bottom row")
+        self.assertEqual(state(), (36, 11), "down to DRAGONITE: offset 36, bottom row")
         for _ in range(12):
             self.press("up")
-        self.assertEqual(state(), (33, 0), "back up past the top row scrolls one entry")
+        self.assertEqual(state(), (35, 0), "back up past the top row scrolls one entry")
         for _ in range(12):
             self.press("down")
-        self.assertEqual(state(), (34, 11))
+        self.assertEqual(state(), (36, 11))
         h.tick(10, render=True)
         ARTIFACTS.mkdir(exist_ok=True)
         h.pyboy.screen.image.save(ARTIFACTS / "room_decor_scrolled_picker.png")
         self.press("a", 30)
-        self.assertEqual(h.read_sram_bytes("sRoomDecorSlots", 1), [NUM_DECORATIONS], "WIGGLYTUFF was not stored")
+        self.assertEqual(h.read_sram_bytes("sRoomDecorSlots", 1), [NUM_DECORATIONS], "DRAGONITE was not stored")
         self.assertEqual(h.read8("wMenuWatchMovingOutOfBounds"), 0, "left the out-of-bounds watch on")
 
     def open_vendor(self) -> None:

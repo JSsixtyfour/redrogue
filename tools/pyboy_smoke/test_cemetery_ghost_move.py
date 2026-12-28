@@ -25,6 +25,7 @@ class CemeteryGhostMoveTest(unittest.TestCase):
         self.moves = parse_rgbds_constants(REPO_ROOT / "constants/move_constants.asm")
         self.harness = RedRogueHarness(REPO_ROOT, ARTIFACTS)
         self.harness.boot_to_lobby()
+        self.harness.park_before_hijack(idle=True)
 
     def tearDown(self) -> None:
         self.harness.close()

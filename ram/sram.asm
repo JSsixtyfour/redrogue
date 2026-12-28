@@ -317,7 +317,7 @@ ASSERT sSaveHeaderEnd - sSaveHeader == SAVE_HEADER_SIZE
 
 	ds $3b7 - 7 - SAVE_HEADER_SIZE
 	        ; was $3b7; 15 bytes carved for the save header above (7 of them alignment).
-	        ; was $3bb; 4 bytes carved for sRoomOwnedExt below (room dolls 12-45).
+	        ; was $3bb; 4 bytes carved for sRoomOwnedExt below (room dolls 12-47).
 	        ; was $3f4; 57 bytes carved for sStolenRecord above (Phase 7d).
 	        ; was $591; 112 bytes carved for sFusionDiagBuf below, 4 bytes carved for sKeyItemTiers below,
 	        ; 1 byte sElementBoyType + 2 sElementBoyCartridges + 34 sTurnRewindBuf (Key Item Effects),
@@ -382,12 +382,12 @@ sKeyItemTiers:: ds 4
 ; nothing placed, nothing owned.
 sRoomFurniture:: ds 2 ; b0: bits0-3 TOP(0-9), bits4-6 MIDDLE(0-5), bit7 BOTTOM not default
                       ; b1: bit0 PC(0-1), bit1 BOTTOM is the STATUE (else POTTED PLANT), bits2-7 free
-sRoomDecorSlots:: ds 8 ; slot 0-7: 0 = empty, 1-45 = decoration id
+sRoomDecorSlots:: ds 8 ; slot 0-7: 0 = empty, 1-47 = decoration id
 sRoomOwned:: ds 4 ; bits 0-7 TOP options 1-8, bit 8 LONG DESK, bits 9-12 MIDDLE
                   ; options 1-4, bit 13 POTTED PLANT, bits 14-24 decorations 1-11,
                   ; bit 25 TOP option 9, bit 26 MIDDLE option 5 (appended, not renumbered),
                   ; bits 27-31 decorations 12-16; 17-45 continue in sRoomOwnedExt,
-                  ; bit 61 STATUE (BOTTOM option 2); no extra SRAM allocated
+                  ; bit 61 STATUE (BOTTOM option 2), 62-63 decorations 46-47: all 64 used
 
 ; ELEMENT BOY's chosen type (see KEY_ITEM_EFFECTS_PLAN_PC.md). $FF = not yet
 ; chosen. SRAM so the choice survives run reset and blackout, like key-item

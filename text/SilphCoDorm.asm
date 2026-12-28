@@ -268,3 +268,15 @@ _SilphCoDormWigglytuffText::
     text "A WIGGLYTUFF doll"
 	line "with a big grin."
 	done
+
+_SilphCoDormPorygonText::
+	text "A PORYGON doll,"
+	line "worn from lots of"
+	cont "love."
+	done
+
+_SilphCoDormDragoniteText::
+	text "A DRAGONITE doll,"
+	line "just as cute as a"
+	cont "real one."
+	done

@@ -214,9 +214,9 @@ class RoomTablesTest(unittest.TestCase):
         self.assertEqual(ids["RoomVendorMiddleIds"], [9, 10, 11, 12, 26])
         self.assertEqual(ids["RoomVendorDeskIds"], [8])
         self.assertEqual(ids["RoomVendorPlantIds"], [13, 61])
-        self.assertEqual(len(ids["RoomVendorPalsIds"]), 45)
+        self.assertEqual(len(ids["RoomVendorPalsIds"]), 47)
         self.assertEqual(ids["RoomVendorPalsIds"][:2], [14, 15])
-        self.assertEqual(ids["RoomVendorPalsIds"][-1], 60)
+        self.assertEqual(ids["RoomVendorPalsIds"][-1], 63)
 
     def test_current_choice_decodes_sram(self):
         state = [0x5 | 0x30 | 0x80, 0x01 | 0x02, 0, 0, 0, 7, 0, 0, 9, 0]
@@ -334,7 +334,7 @@ class FakeRoom:
 
 class RoomErrandCase(unittest.TestCase):
     EMPTY = [0] * 10
-    NOTHING, EVERYTHING = [0] * 8, [0xFF] * 7 + [0x3F]
+    NOTHING, EVERYTHING = [0] * 8, [0xFF] * 8
 
     def drive(self, kind, room, screen):
         """Play the errand against the fake menus; returns (errand, violations)."""
@@ -455,8 +455,8 @@ class RoomShopErrandTest(RoomErrandCase):
 
     def test_catalog_matches_the_source(self):
         catalog = errands.room_catalog(ROOT)
-        self.assertEqual(len(catalog), 62)
-        self.assertEqual(sorted(piece.piece for piece in catalog), list(range(62)))
+        self.assertEqual(len(catalog), 64)
+        self.assertEqual(sorted(piece.piece for piece in catalog), list(range(64)))
         self.assertTrue(all(5 <= piece.price <= 50 for piece in catalog))
 
     def test_plan_never_overspends(self):

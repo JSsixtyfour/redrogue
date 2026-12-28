@@ -44,17 +44,19 @@ class CemeteryStagePairTest(unittest.TestCase):
         h = RedRogueHarness(ROOT, ARTIFACTS)
         self.addCleanup(h.close)
         h.boot_to_lobby()
+        # Resume each generation call on the floor whose map it overwrites.
+        h.preload_and_enter_wild_area(floors[0], "Procedural Cemetery 1")
+        h.tick(60)
         h.park_before_hijack()
         baseline = io.BytesIO()
-        h.pyboy.save_state(baseline)
+        h.save_state(baseline)
         rng = random.Random(0)
         for floor, (x, y) in enumerate(entrance):
             seen: set[int] = set()
             for _ in range(120):
                 if len(seen) == 11:
                     break
-                baseline.seek(0)
-                h.pyboy.load_state(baseline)
+                h.load_state(baseline)
                 for offset in range(10):
                     h.write8("wRandomTable", rng.randrange(1, 256), offset=offset)
                 h.write_sram_bytes("sProcCemeteryReady", [0], bank=0)

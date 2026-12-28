@@ -553,7 +553,7 @@ RoomDecorationDescTable:
 	   .Fearow, .Kangaskhan, .Lapras, .Machop, .Mew, .NidoranF, .Pidgey2, .Slowpoke, \
 	   .Vaporeon, .Bulbasaur, .Clefairy2, .Jigglypuff, .Machoke, .Meowth, .MrMime, \
 	   .NidoranM, .Oddish, .Pidgeot, .Poliwrath, .Sandshrew, .Seel2, .Jolteon, \
-	   .Flareon, .Wigglytuff
+	   .Flareon, .Wigglytuff, .Porygon, .Dragonite
 .None:       db "Clear this spot.@"
 .Charmander: db "A plush CHARMANDER<NEXT>with a sewn flame.@"
 .Squirtle:   db "A SQUIRTLE plush<NEXT>with a soft shell.@"
@@ -600,6 +600,8 @@ RoomDecorationDescTable:
 .Jolteon:    db "A JOLTEON plush,<NEXT>spiky, electric.@"
 .Flareon:    db "A FLAREON plush,<NEXT>fluffy and warm.@"
 .Wigglytuff: db "A WIGGLYTUFF doll,<NEXT>big, round, soft.@"
+.Porygon:    db "A PORYGON doll<NEXT>all sharp corners.@"
+.Dragonite:  db "A DRAGONITE plush,<NEXT>round and gentle.@"
 
 ; a = selected option (0-8); writes into sRoomFurniture byte0 bits0-3
 RoomWriteFurnitureTop:
@@ -872,14 +874,14 @@ RoomSpotNameTable:
 .Spot2: db "SPOT 2@"
 .Spot3: db "SPOT 3@"
 
-; INPUT: a = sRoomDecorSlots index (0-7). Shows the 45-decoration + NONE
+; INPUT: a = sRoomDecorSlots index (0-7). Shows the 47-decoration + NONE
 ; picker and writes the choice back to that slot.
 RoomPickDecorationForSlot:
 	push af
 	; The longest list here, so it starts on row 1 and its box is full width,
 	; ending at row 13 - flush against the text box's first text row (14) and
 	; covering the box's own top border so the two read as one frame. Rows
-	; 1-12 show 12 of the 46 entries; RoomDrawPickList scrolls the rest.
+	; 1-12 show 12 of the 48 entries; RoomDrawPickList scrolls the rest.
 	lb bc, 12, 18
 	call RoomOpenBox
 	ld hl, RoomDecorationDescTable
@@ -888,11 +890,11 @@ RoomPickDecorationForSlot:
 	ld bc, RoomVendorPalsIds     ; show only owned dolls; NONE is always there
 	call RoomSetPickListFilter
 	ld hl, RoomDecorationNameTable
-	ld b, 46
+	ld b, 48
 	call RoomDrawPickList
 	jr c, .cancelled
-	; a = 0 (NONE) or 1-45 (decoration id) - RoomDrawPickList's index already
-	; matches sRoomDecorSlots' own encoding (0=empty, 1-45=decoration).
+	; a = 0 (NONE) or 1-47 (decoration id) - RoomDrawPickList's index already
+	; matches sRoomDecorSlots' own encoding (0=empty, 1-47=decoration).
 	; Stash it in e (survives the slot-index pop, the SRAM-open sequence and the
 	; bc/hl addressing math below).
 	ld e, a
@@ -928,7 +930,7 @@ RoomDecorationNameTable:
 	   .Fearow, .Kangaskhan, .Lapras, .Machop, .Mew, .NidoranF, .Pidgey2, .Slowpoke, \
 	   .Vaporeon, .Bulbasaur, .Clefairy2, .Jigglypuff, .Machoke, .Meowth, .MrMime, \
 	   .NidoranM, .Oddish, .Pidgeot, .Poliwrath, .Sandshrew, .Seel2, .Jolteon, \
-	   .Flareon, .Wigglytuff
+	   .Flareon, .Wigglytuff, .Porygon, .Dragonite
 .None:       db "NONE@"
 .Charmander: db "CHARMANDER@"
 .Squirtle:   db "SQUIRTLE@"
@@ -975,6 +977,8 @@ RoomDecorationNameTable:
 .Jolteon:    db "JOLTEON@"
 .Flareon:    db "FLAREON@"
 .Wigglytuff: db "WIGGLYTUFF@"
+.Porygon:    db "PORYGON@"
+.Dragonite:  db "DRAGONITE@"
 
 ; ============================================================
 ; RoomDrawPickList — a small single-spaced list picker.

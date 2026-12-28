@@ -147,6 +147,7 @@ class BagSortTest(unittest.TestCase):
 
     def test_save_and_run_reset_preserve_sort_preference(self):
         h = self.h
+        h.park_before_hijack(idle=True)
         h.write8("wOptions3", 0x0A | ALPHA)
         h.call_routine("SaveGameData")
         h.write8("wOptions3", 0x0A)

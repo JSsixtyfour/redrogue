@@ -389,7 +389,9 @@ DecorationSpriteTable: ; indexed by (decoration id - 1)
 	db SPRITE_JOLTEON      ; 43 JOLTEON
 	db SPRITE_FLAREON      ; 44 FLAREON
 	db SPRITE_WIGGLYTUFF   ; 45 WIGGLYTUFF
-DEF NUM_ROOM_DECORATIONS EQU 45
+	db SPRITE_PORYGON      ; 46 PORYGON
+	db SPRITE_DRAGONITE    ; 47 DRAGONITE
+DEF NUM_ROOM_DECORATIONS EQU 47
 ASSERT @ - DecorationSpriteTable == NUM_ROOM_DECORATIONS
 
 ; ============================================================
@@ -501,7 +503,7 @@ RoomGrantAllPieces::
 	ld [hli], a
 	ld [hli], a
 	ld [hli], a
-	ld [hl], $3f                 ; bits 0-61 = all 62 pieces; last ext byte holds bits 56-61
+	ld [hl], a                   ; bits 0-63 = all 64 pieces, every bit used
 	xor a
 	ld [rRAMB], a               ; restore the ambient bank-0 selection (see file header)
 	ld a, BMODE_SIMPLE

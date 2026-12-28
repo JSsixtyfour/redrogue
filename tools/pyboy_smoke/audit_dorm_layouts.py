@@ -25,7 +25,7 @@ from source_constants import parse_map_constants
 ROOT = Path(__file__).resolve().parents[2]
 ARTIFACTS = Path(__file__).resolve().parent / "artifacts"
 SPAWN, PC, EXITS = (1, 7), (0, 1), ((4, 7), (5, 7))
-DOLLS = 45
+DOLLS = 47
 DIRECTIONS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 

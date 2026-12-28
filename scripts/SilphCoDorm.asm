@@ -67,7 +67,7 @@ RoomDecorationText:
 	ASSERT BANK("Save Data") == 1
 	ld a, 1
 	ld [rRAMB], a
-	ld a, [hl]                  ; a = decoration id (0 = empty, 1-45 = decoration)
+	ld a, [hl]                  ; a = decoration id (0 = empty, 1-47 = decoration)
 	ld b, a
 	xor a
 	ld [rRAMB], a               ; restore the ambient bank-0 selection (room_decor.asm header)
@@ -135,6 +135,8 @@ RoomDecorationTextTable:
 	dw .JolteonText         ; 43
 	dw .FlareonText         ; 44
 	dw .WigglytuffText      ; 45
+	dw .PorygonText         ; 46
+	dw .DragoniteText       ; 47
 
 .EmptyText:
 	text_far _SilphCoDormEmptyText
@@ -273,6 +275,12 @@ RoomDecorationTextTable:
 	text_end
 .WigglytuffText:
 	text_far _SilphCoDormWigglytuffText
+	text_end
+.PorygonText:
+	text_far _SilphCoDormPorygonText
+	text_end
+.DragoniteText:
+	text_far _SilphCoDormDragoniteText
 	text_end
 
 ; The room PC - Key Items / Furniture / Decorations / Hall of Fame.

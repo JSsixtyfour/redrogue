@@ -10,11 +10,11 @@
 ; generic, non-item-specific pieces (HasEnoughCoins, predef SubBCDPredef) are
 ; shared.
 ;
-; Piece ids (0-61) match the owned bit layout exactly: 0-7 = TOP options
+; Piece ids (0-63) match the owned bit layout exactly: 0-7 = TOP options
 ; 1-8, 8 = LONG DESK, 9-12 = MIDDLE options 1-4, 13 = POTTED PLANT,
 ; 14-24 = decorations 1-11, 25 = TOP 9 (MONSTER POSTER), 26 = MIDDLE 5
 ; (SPACESHIP), 27-60 = decorations 12-45 (32+ live in sRoomOwnedExt).
-; 61 = STATUE (BOTTOM 2).
+; 61 = STATUE (BOTTOM 2), 62-63 = decorations 46-47. All 64 bits are used.
 ; Later pieces take the next free bit rather than renumbering, so owned
 ; bits in existing saves keep their meaning; each category's
 ; *Ids table maps its rows to bits. The four defaults (WALL/DESK/NOTHING/
@@ -300,8 +300,8 @@ RoomVendorDrawPrices:
 	ret
 
 ; ============================================================
-; RoomIsPieceOwned — INPUT: c = piece id (0-61). OUTPUT: carry set if owned.
-; RoomSetPieceOwned — INPUT: a = piece id (0-61). Sets the owned bit.
+; RoomIsPieceOwned — INPUT: c = piece id (0-63). OUTPUT: carry set if owned.
+; RoomSetPieceOwned — INPUT: a = piece id (0-63). Sets the owned bit.
 ; Both address sRoomOwned (ram/sram.asm, "Save Data" section, bank 1) as a
 ; byte-index/bit-index pair via RoomBitMasks rather than a shift loop.
 ; ============================================================
@@ -513,11 +513,14 @@ RoomVendorPalsPrices:
 	bcd2 25 ; JOLTEON
 	bcd2 25 ; FLAREON
 	bcd2 20 ; WIGGLYTUFF
+	bcd2 25 ; PORYGON
+	bcd2 30 ; DRAGONITE
 RoomVendorPalsIds:
-	db 45
+	db 47
 	db 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
 	db 27, 28, 29, 30, 31, 32, 33, 34, 35, 36
 	db 37, 38, 39, 40, 41, 42, 43, 44
 	db 45, 46, 47, 48, 49, 50, 51, 52, 53, 54
 	db 55, 56, 57, 58, 59, 60
-	ASSERT @ - RoomVendorPalsIds == 1 + 45 ; the count byte must match the list (RoomPickVisibleCount)
+	db 62, 63
+	ASSERT @ - RoomVendorPalsIds == 1 + 47 ; the count byte must match the list (RoomPickVisibleCount)
