@@ -47,6 +47,8 @@ class AISwitchDispatchTest(unittest.TestCase):
 
     def test_smart_switch_classes_bypass_item_count_and_ace_gate(self):
         h = self.h
+        # Make entry safe for the sleep cases. Unrevealed Snorlax suggests Hyper Beam.
+        h.reveal_player_moves(0, [0], clear=True)
         switched = h.hook_flag("SwitchEnemyMon")
         no_item = h.hook_flag("TrainerAI.noItem")
         for tier in (2, 3):

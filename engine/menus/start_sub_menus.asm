@@ -526,8 +526,11 @@ StartMenu_Option::
 	; The in-game entry, which is the only one that offers the CHEAT page: the
 	; title screen reaches the options before a save is loaded, where that row
 	; would write progression events into uninitialised wEventFlags.
-	callfar DisplayOptionMenuInGame_
+	rfarcall DisplayOptionMenuInGame_
 	call LoadScreenTilesFromBuffer2
+	; The player may have scrolled with enhanced colors off. Rebuild the
+	; window attributes from this view before drawing START over it.
+	rfarcall MakeAndTransferOverworldBGMapAttributes_OpenText
 	call LoadTextBoxTilePatterns
 	call UpdateSprites
 	jp RedisplayStartMenu

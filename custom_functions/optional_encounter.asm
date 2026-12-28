@@ -432,9 +432,18 @@ OptionalEncounterHide::
 	ret
 
 ; EngageMapTrainer OW_POKEMON seam. Carry means this owns the request.
+; Only the encounter's own sprite may claim it: the Facility and the deep Cave and
+; Forest floors also hold the boss (and the Facility its fake balls), and without
+; the slot check all of them fought as this Pokemon until it was beaten (#141).
 OptionalEncounterEngage::
 	call OptionalEncounterIsCurrent
 	jr nc, .no
+	call OptionalSpriteAddress      ; hl = its StateData1, $10 bytes per slot
+	ASSERT LOW(wSprite01StateData1) == 1 << 4
+	ldh a, [hActiveSpriteIndex]
+	swap a
+	cp l
+	jr nz, .no
 	ld a, [wOptionalEncounterState]
 	and (1 << BIT_OPTIONAL_DEFEATED) | (1 << BIT_OPTIONAL_RESOLVED)
 	jr nz, .no

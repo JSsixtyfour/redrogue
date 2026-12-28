@@ -243,7 +243,15 @@ DisplayOptionMenu_::
 
 DisplayOptionMenuInGame_::
 	ld hl, OptionsPageSetInGame
-	; fall through
+	call OptionsMenuEngine
+	; Reapply the map palette before returning to START. In particular,
+	; switching ENH COLOR off must clear the live enhanced flag and both
+	; attribute maps before the next scroll. Gamma also takes effect here.
+	ldh a, [hGBC]
+	and a
+	ret z
+	ld b, SET_PAL_OVERWORLD
+	jp RunPaletteCommand
 
 ; ----------------------------------------------------------------------------
 ; hl = a page set. Runs until the player backs out.

@@ -1737,8 +1737,40 @@ class AIShouldSwitchTest(unittest.TestCase):
             self.mon("SNORLAX", ["SPLASH"]),
             [self.mon("PIKACHU"), self.mon("RATTATA")],
             ai_tier=2,
+            reveal=[0],  # Splash is known, so Rattata survives entry.
             prime={"wEnemyMonStatus": 3},  # SLP_MASK, 3 turns remaining
         ))
+
+    def test_sleep_respects_predicted_hit_before_splash_is_revealed(self):
+        self.assertFalse(self.call_should_switch(
+            self.mon("SNORLAX", ["SPLASH"]),
+            [self.mon("PIKACHU"), self.mon("RATTATA")],
+            ai_tier=2, reveal=[], prime={"wEnemyMonStatus": 3}))
+
+    def sleep_entry(self, status, backup=False):
+        def prime(h):
+            self.nothing_ranked(h)
+            h.write8("wEnemyMon2HP", 0)
+            h.write8("wEnemyMon2HP", 1, offset=1)
+        team = [self.mon("PIKACHU"), self.mon("GEODUDE")]
+        if backup:
+            # Poison adds 10 to Rattata's score. Geodude ranks first even at
+            # 1 HP (10 + 15 vs 20 + 10), so the survival retry has to run.
+            team.append(self.mon("RATTATA"))
+        switched = self.call_should_switch(
+            self.mon("SNORLAX", ["TACKLE"]), team, ai_tier=2, reveal=[0],
+            prime={"wEnemyMonStatus": status, "wAISwitchState": 0,
+                   "wEnemyMon3Status": 8 if backup else 0}, post_boot=prime)
+        return switched, self.harness.read8("wBuffer", offset=self.ai["AI_BUF_BESTPARTYSLOT"])
+
+    def test_two_turn_sleep_rejects_lethal_entry(self):
+        self.assertFalse(self.sleep_entry(2)[0])
+
+    def test_sleep_uses_surviving_fallback(self):
+        self.assertEqual(self.sleep_entry(3, backup=True), (True, 2))
+
+    def test_freeze_keeps_original_switch_rule(self):
+        self.assertEqual(self.sleep_entry(1 << 5), (True, 1))
 
     def test_short_sleep_does_not_force_switch(self) -> None:
         # Waking up next turn is better than spending the switch and handing

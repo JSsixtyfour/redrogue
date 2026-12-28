@@ -333,7 +333,9 @@ attacks still uses them about as often as its status moves. At tiers 2 and 3:
   Pokémon's first turn out. One-stage boosts, moves that lower your stats (such as Growl or Screech), Haze,
   Conversion, Swift, Pay Day and healing moves do not.
 - When you are about to knock its Pokémon out, it no longer favors Attack, Special or Speed boosts, lowering your
-  Speed, Conversion or Transform. Behind a Substitute it still does.
+  Speed, Conversion or Transform. It prefers a hit this turn over Swords Dance, Sharpen, Meditate, Focus Energy,
+  Solar Beam, Razor Wind, Skull Bash or Sky Attack. These preferences do not apply behind a Substitute.
+  Dig and Fly can dodge an attack while charging, so they keep their usual scores.
 - Thunder Wave, Stun Spore and Glare score above an attack that takes half of your HP when the paralysis would
   make its Pokémon the faster one. An attack that might knock you out scores about the same, and a sure knockout
   higher.
@@ -346,6 +348,9 @@ Tier 0 has none of these limits.
 
 **Switching.** Tiers 2 and 3 switch for a reason. At tiers 0 and 1 only Jugglers, female Cooltrainers,
 Agatha, Morty and Karen switch, at random.
+
+With at least two turns of sleep left, a tier 2 or 3 trainer only switches out the sleeper for a better
+matchup it expects to survive the incoming hit. If its first choice would faint, it checks alternatives.
 
 At tiers 2 and 3 each switch makes the next one less likely: half as likely after one, a quarter after two, and
 none after three. Two turns spent in battle make up for one switch, and replacing a fainted Pokémon starts the
@@ -659,9 +664,11 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-27 | - | **Rewards, gifts, beaten bosses and trades now start with level x level x 3 stat experience** in each stat, down from level x level x 4. That gives 3,675 at level 35 and 8,748 at level 54. A gift sent straight to the PC now arrives at full HP. |
-| 2026-12-27 | - | **EXP Share gives 81.25% of the stat experience,** down from the full amount it gave for a short time. It is still more than the 68.75% it gave before. Normal EXP is still 68.75%. In simulated Hard runs, a starter reaches the Champion with about 17,000 stat experience in each stat. |
-| 2026-12-27 | - | **The 1st gym's leader has a more even team:** levels 14 and 15 on Hard, instead of 13 and 16. In 400 Hard fights against each team, the same computer player lost 77% to the new one and 78% to the old, so the fight is about as hard as before. Later gyms are unchanged. Other difficulties scale the levels as usual. |
+| 2026-12-27 | - | **A special wandering Pokémon no longer takes over other fights on its floor.** Until you beat it, a wild area's boss, and in the Facility the fake item balls, fought as that special Pokémon. The boss still joined you as itself. It could happen in the Facility and on the second floor of the Cave and Forest. |
+| 2026-12-27 | - | **Tier 2 and 3 trainers check whether a replacement can survive before switching out a sleeping Pokémon.** When they expect a knockout, they also prefer hitting back right away over raising Attack, using Focus Energy or spending a turn charging in the open. |
+| 2026-12-27 | [`9533c1f8`](https://github.com/JSsixtyfour/redrogue/commit/9533c1f8) | **Rewards, gifts, beaten bosses and trades now start with level x level x 3 stat experience** in each stat, down from level x level x 4. That gives 3,675 at level 35 and 8,748 at level 54. A gift sent straight to the PC now arrives at full HP. |
+| 2026-12-27 | [`9533c1f8`](https://github.com/JSsixtyfour/redrogue/commit/9533c1f8) | **EXP Share gives 81.25% of the stat experience,** down from the full amount it gave for a short time. It is still more than the 68.75% it gave before. Normal EXP is still 68.75%. In simulated Hard runs, a starter reaches the Champion with about 17,000 stat experience in each stat. |
+| 2026-12-27 | [`d7f3571d`](https://github.com/JSsixtyfour/redrogue/commit/d7f3571d) | **The 1st gym's leader has a more even team:** levels 14 and 15 on Hard, instead of 13 and 16. In 400 Hard fights against each team, the same computer player lost 77% to the new one and 78% to the old, so the fight is about as hard as before. Later gyms are unchanged. Other difficulties scale the levels as usual. |
 | 2026-12-27 | [`d7f3571d`](https://github.com/JSsixtyfour/redrogue/commit/d7f3571d) | **Pokémon you are given during a run start with stat experience.** Rewards, gifts, beaten bosses and Pokémon you trade for start with level x level x 4 in every stat: 4,900 at level 35, 11,664 at level 54. They used to start at 0. It is less than a Pokémon you raised to that level has. Your starter still starts at 0. |
 | 2026-12-27 | [`d7f3571d`](https://github.com/JSsixtyfour/redrogue/commit/d7f3571d) | **EXP Share now gives full stat experience.** It used to cut stat experience to 68.75% along with normal EXP. Normal EXP is still 68.75%, so levels are unchanged. In simulated Hard runs, a starter reaches the Champion with about 20,500 stat experience in each stat, up from about 14,000: roughly 4 more points per stat at level 61. |
 | 2026-12-26 | [`dbf6f2e6`](https://github.com/JSsixtyfour/redrogue/commit/dbf6f2e6) | **Trainers who roll Dream Eater without a sleep move now get the best attack that Pokémon has learned in its place.** They used to get the newest one, which could be a very weak move at a high level: a level 48 Gengar could get Psywave, and now gets Night Shade. Hand-picked movesets are unchanged. |

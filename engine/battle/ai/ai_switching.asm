@@ -499,7 +499,7 @@ AISkipSleepingReserves:
 ; AIReplacementIsBetter, and the chosen reserve also SURVIVES the believed
 ; threat at its current HP (AI_BACKLOG B4, 2026-09-29): when the alternative to
 ; switching is attacking, switching into a mon the player KOs anyway only hands
-; over the turn. Not used by the frozen/long-sleep trigger, whose alternative is
+; over the turn. Not used by the freeze trigger, whose alternative is
 ; doing nothing at all. Clobbers af, bc, de, hl.
 ;
 ; FOLLOWUPS #88 (2026-11-12): when the top-ranked reserve would be KO'd on entry,
@@ -625,11 +625,16 @@ AIShouldSwitch::
 ;    spending the switch and giving the player a free hit anyway.
 	ld a, [wEnemyMonStatus]
 	bit FRZ, a
-	jr nz, .badlyStatused
+	jr nz, .frozen
 	and SLP_MASK
 	cp 2
 	jr c, .notBadlyStatused
 .badlyStatused
+; Sleep wears off. Keep the sleeper if no better reserve survives entry.
+	call AIReplacementIsBetterAndSurvives
+	jp nc, .stay
+	jp .switch
+.frozen
 	call AIReplacementIsBetter
 	jp c, .switch
 .notBadlyStatused

@@ -262,7 +262,7 @@ def c3():
         row("<b>Personality</b>", f"Ordinary trainers only. Half have none; the rest are Offense, Control or Defensive for the battle. On each decision a coin flip may give {pt('AI_NUDGE')} to moves they like", tiers=range(4), cite=["AIRunPersonality"], step=True, side="", kind="dice", down=""),
         row("<b>Explosion and Self-Destruct</b>", "Ruled out unless chart 7 allows them", tiers=[1, 2, 3], cite=["AIExplosionTradeVeto"], step=True, side="", kind="bad", down=""),
         row("<b>A sure KO beats everything</b>", "If a move is a reliable KO, every other move ranks below it", tiers=t23, cite=["AIReliableKOWins"], step=True, side="", kind="good", down=""),
-        row("<b>No slow setup in danger</b>", "If you could KO it this turn and it has no Substitute: Attack, Special and Speed boosts, Speed drops, Conversion and Transform lose any lead they had", tiers=t23, cite=["AIDangerSetupYields"], step=True, side="", kind="bad", down=""),
+        row("<b>No slow setup in danger</b>", "If you could KO it this turn and it has no Substitute: Attack, Special and Speed boosts, Speed drops, Conversion and Transform lose any bonus. Attack boosts, Focus Energy and exposed charges yield to an immediate hit", tiers=t23, cite=["AIDangerSetupYields"], step=True, side="", kind="bad", down=""),
         row("<b>No thawing a frozen target</b>", "If you are frozen with no Substitute, Fire moves that can burn go last, unless one is a sure KO or no other usable attack (Counter does not count) takes 1/8 of your current HP", tiers=t23, cite=["AIThawingMoveYields"], step=True, side="", kind="bad", down=""),
         row("<b>Pick the best score</b>", "Exact ties are drawn at random. One point behind is never picked" if K["AI_NEAR_TIE"] == 0 else "CHECK: AI_NEAR_TIE is no longer 0", tiers=range(4), cite=["AIEnemyTrainerChooseMoves.filterMinimalEntries"], step=True, side="", kind="act")]
     if K["AI_NEAR_TIE"] != 0:
@@ -334,7 +334,7 @@ def c4():
 def c5():
     go = "Wants to switch: chart 6"
     a = ladder("A. Every turn", [
-        row("Frozen, or asleep for 2+ more turns, and a reserve matches up better?", go, kind="act", cite=["AIShouldSwitch.badlyStatused"]),
+        row("Better reserve available? Frozen can switch immediately. With 2+ sleep turns left the reserve must also survive entry.", go, kind="act", cite=["AIShouldSwitch.badlyStatused", "AIShouldSwitch.frozen"]),
         row("Could your best hit KO it this turn?<br>(never while you are asleep, frozen or recharging)", "Go to B", cite=["AIPlayerWouldKO"]),
         row("Did it just come in for a fainted Pokemon, would two of your hits KO it, and does it lose that race?<br>Or are you asleep or recharging, would your next hit KO it, and can it not KO you first with this hit (or the next too, if faster)?<br>(never while you are frozen)", "Leaves at once if a better reserve survives your hit and B4 does not say stay. If not, carries on below", kind="act", cite=["AILookAheadWantsOut"]),
         row("Out of PP, only Struggle left?", "Stays if Struggle is a sure KO. Wants to switch if a better reserve survives. If not, carries on below", kind="act", cite=["AIShouldSwitch.noLookAhead"]),

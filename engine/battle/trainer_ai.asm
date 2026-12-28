@@ -224,10 +224,9 @@ AIEnemySlotIsLive:
 	xor a ; disabled: z
 	ret
 
-; T2/T3, no Substitute up, and the player is believed to KO us this turn: every live
-; slot in .effects scored below AI_SCORE_BASE goes back to it (2026-12-23). These pay
-; off only on a later turn. Defense, evasion and the stat drops that can blunt this
-; turn's hit are not listed. Clobbers af, bc, de, hl.
+; T2/T3 without a Substitute. Keep the old neutral floor for slow setup.
+; Pure Attack boosts, Focus Energy and exposed charges must also lose ties
+; to an immediate hit. Never add a second penalty to an already worse score.
 AIDangerSetupYields:
 	ld a, [wAITier]
 	cp AI_TIER_SKILLED + 1
@@ -236,47 +235,66 @@ AIDangerSetupYields:
 	bit HAS_SUBSTITUTE_UP, a
 	ret nz
 	ld hl, wBuffer
-	lb bc, 1, 0 ; b = slot 1-4, c = 1 once the KO question was answered yes
+	lb bc, 1, 0 ; b = slot, c = 0 until the first affected move
 .slot
-	call AIEnemySlotIsLive ; preserves bc, de, hl
+	call AIEnemySlotIsLive
 	jr z, .next
-	ld a, [hl]
-	cp AI_SCORE_BASE
-	jr nc, .next
 	push hl
-	ld a, l
-	sub LOW(wBuffer)
-	add LOW(wEnemyMonMoves)
-	ld l, a
-	adc HIGH(wEnemyMonMoves)
-	sub l
-	ld h, a
+	ld hl, wEnemyMonMoves - 1
+	call AIIndexLiveSlot
 	ld a, [hl]
-	call ReadMove ; preserves bc, de, hl
+	cp DIG ; hides like Fly despite CHARGE_EFFECT
+	jr z, .skip
+	call ReadMove
 	ld a, [wEnemyMoveEffect]
 	ld d, a
 	ld hl, .effects
 .find
 	ld a, [hli]
 	and a
-	jr z, .notListed
+	jr z, .skip
 	cp d
+	ld a, [hli]
 	jr nz, .find
+	ld d, a
 	pop hl
 	ld a, c
 	and a
-	jr nz, .raise
+	jr nz, .score
 	push hl
 	push bc
-	call AIPlayerWouldKO ; cached for the decision
+	push de
+	call AIPlayerWouldKO
+	call c, .hitFloor ; carry clear means no danger
+	pop de
 	pop bc
 	pop hl
-	ret nc ; no KO believed: nothing to do for any slot
-	ld c, 1
-.raise
-	ld [hl], AI_SCORE_BASE
+	ret nc
+	ld c, a
+.score
+	ld a, d
+	and a
+	ld a, AI_SCORE_BASE
+	jr z, .apply
+	bit 0, d
+	jr nz, .attack
+.hit
+	ld a, c
+	dec a
+	jr z, .next ; no immediate hit
+	inc a
+	jr .apply
+.attack
+	ld a, c
+	cp AI_SCORE_BASE
+	jr nc, .apply
+	ld a, AI_SCORE_BASE
+.apply
+	cp [hl]
+	jr c, .next
+	ld [hl], a
 	jr .next
-.notListed
+.skip
 	pop hl
 .next
 	inc hl
@@ -285,11 +303,76 @@ AIDangerSetupYields:
 	cp NUM_MOVES + 1
 	jr nz, .slot
 	ret
-.effects
-	db ATTACK_UP1_EFFECT, ATTACK_UP2_EFFECT, SPECIAL_UP1_EFFECT, SPECIAL_UP2_EFFECT
-	db SPEED_UP1_EFFECT, SPEED_UP2_EFFECT, SPEED_DOWN1_EFFECT, SPEED_DOWN2_EFFECT
-	db CONVERSION_EFFECT, TRANSFORM_EFFECT
+.effects ; effect, floor rule: 0 neutral, 1 neutral or worse than a hit, 2 hit only
+	db ATTACK_UP1_EFFECT, 1, ATTACK_UP2_EFFECT, 1
+	db FOCUS_ENERGY_EFFECT, 2, CHARGE_EFFECT, 2
+	db SPECIAL_UP1_EFFECT, 0, SPECIAL_UP2_EFFECT, 0
+	db SPEED_UP1_EFFECT, 0, SPEED_UP2_EFFECT, 0
+	db SPEED_DOWN1_EFFECT, 0, SPEED_DOWN2_EFFECT, 0
+	db CONVERSION_EFFECT, 0, TRANSFORM_EFFECT, 0
 	db 0
+
+; Return carry and one worse than the best immediate hit, or 1 if none.
+.hitFloor
+	lb bc, 1, AI_SCORE_MAX
+.scan
+	call AIEnemySlotIsLive
+	jr z, .advance
+	ld hl, wEnemyMonMoves - 1
+	call AIIndexLiveSlot
+	ld a, [hl]
+	call ReadMove
+	ld a, [wEnemyMoveEffect]
+	cp CHARGE_EFFECT
+	jr z, .advance
+	cp FLY_EFFECT
+	jr z, .advance
+	call AICachedLiveHit
+	jr z, .advance
+	ld hl, wBuffer - 1
+	call AIIndexLiveSlot
+	ld a, [hl]
+	cp c
+	jr nc, .advance
+	ld c, a
+.advance
+	inc b
+	ld a, b
+	cp NUM_MOVES + 1
+	jr nz, .scan
+	ld a, c
+	cp AI_SCORE_MAX
+	jr nz, .found
+	xor a
+.found
+	inc a
+	scf
+	ret
+
+; Shared by danger and thaw checks. b = live slot, nz with hl = nonzero
+; one-hit estimate from AI_DAMAGE. No new damage simulation.
+AICachedLiveHit:
+; Both callers face a non-sleeper. Reject conditional or sacrificial hits.
+	cp EXPLODE_EFFECT
+	ret z
+	cp OHKO_EFFECT
+	ret z
+	cp DREAM_EATER_EFFECT
+	ret z
+	ld a, [wEnemyMoveNum]
+	cp COUNTER
+	ret z
+	ld hl, wAIEnemyEstimateCache - 2
+	call AIIndexLiveSlot
+	call AIIndexLiveSlot ; two bytes per slot
+	ld a, [hli]
+	bit AI_ESTIMATE_VALID_BIT, a
+	ret z
+	and ~(1 << AI_ESTIMATE_VALID_BIT)
+	ld l, [hl]
+	ld h, a
+	or l
+	ret
 
 ; T2/T3: a Fire move with a burn chance thaws a frozen target (CheckDefrost), which
 ; otherwise never thaws by itself. So while the player is frozen, such a move goes last
@@ -317,32 +400,15 @@ AIThawingMoveYields:
 	call AIEnemySlotIsLive ; preserves bc, de, hl
 	jr z, .next
 	ld hl, wEnemyMonMoves - 1
-	call .indexSlot
+	call AIIndexLiveSlot
 	ld a, [hl]
-	cp COUNTER ; by id: it has no effect of its own
-	jr z, .next
 	call ReadMove ; preserves bc, de, hl
 	ld a, [wEnemyMoveEffect]
 	cp BURN_SIDE_EFFECT1
 	jr z, .thaws
 	cp BURN_SIDE_EFFECT2
 	jr z, .thaws
-	cp EXPLODE_EFFECT
-	jr z, .next
-	cp OHKO_EFFECT
-	jr z, .next
-	cp DREAM_EATER_EFFECT
-	jr z, .next
-	ld hl, wAIEnemyEstimateCache - 2
-	call .indexSlot
-	call .indexSlot ; two bytes per slot
-	ld a, [hli]
-	bit AI_ESTIMATE_VALID_BIT, a
-	jr z, .next
-	and ~(1 << AI_ESTIMATE_VALID_BIT)
-	ld l, [hl]
-	ld h, a
-	or l
+	call AICachedLiveHit
 	jr z, .next
 	add hl, hl
 	add hl, hl
@@ -386,7 +452,7 @@ AIThawingMoveYields:
 	dec b
 	jr nz, .score
 	ret
-.indexSlot ; hl += b
+AIIndexLiveSlot: ; hl += b
 	ld a, l
 	add b
 	ld l, a

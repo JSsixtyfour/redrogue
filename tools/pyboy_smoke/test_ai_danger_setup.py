@@ -3,7 +3,7 @@
 At T2/T3, with the player believed to KO the enemy mon this turn and no Substitute up,
 an encouraged move that only pays off on a later turn (attack, special and speed boosts,
 speed drops, Conversion, Transform) goes back to neutral. Defense, evasion and drops that
-can blunt this turn's hit keep their score, and so does every attack.
+can blunt this turn's hit keep their score, as do Dig and Fly. Attack boosts, Focus Energy and exposed charges yield to immediate hits.
 """
 from __future__ import annotations
 
@@ -35,18 +35,20 @@ class DangerSetupTest(unittest.TestCase):
     def tearDownClass(cls) -> None:
         cls.h.close()
 
-    def scores(self, moves, scores, *, tier=2, danger=True, substitute=False, pp=(10,) * 4):
+    def scores(self, moves, scores, *, tier=2, danger=True, substitute=False, pp=(10,) * 4, hits=(), disabled=0):
         h = self.h
         h.park_before_hijack()
         for slot, name in enumerate(moves):
             h.write8("wEnemyMonMoves", self.moves[name], offset=slot)
             h.write8("wEnemyMonPP", pp[slot], offset=slot)
             h.write8("wBuffer", scores[slot], offset=slot)
-        h.write8("wEnemyDisabledMove", 0)
+            h.write8("wAIEnemyEstimateCache", 0x80, offset=2 * slot)
+            h.write8("wAIEnemyEstimateCache", int(slot in hits), offset=2 * slot + 1)
+        h.write8("wEnemyDisabledMove", disabled << 4)
         h.write8("wAITier", tier + 1)
         h.write8("wEnemyBattleStatus2", 1 << self.battle["HAS_SUBSTITUTE_UP"] if substitute else 0)
         h.write8("wAIPlayerKOCache", self.ai["AI_KO_CACHE_YES" if danger else "AI_KO_CACHE_NO"])
-        h.call_routine("AIDangerSetupYields")
+        h.call_routine("AIDangerSetupYields", fresh_decision=False)
         return list(h.read_bytes("wBuffer", 4))
 
     SLOW = ("SWORDS_DANCE", "AGILITY", "AMNESIA", "TRANSFORM")
@@ -57,6 +59,32 @@ class DangerSetupTest(unittest.TestCase):
                 self.assertEqual(self.scores(self.SLOW, (18, 17, 16, 19), tier=tier), [20] * 4)
         self.assertEqual(self.scores(("GROWTH", "STRING_SHOT", "CONVERSION", "MEDITATE"),
                                      (18, 17, 16, 19)), [20] * 4)
+
+    def test_scyther_keeps_leer_but_focus_loses_the_tie(self):
+        for tier in (2, 3):
+            board = ("LEER", "WING_ATTACK", "CUT", "FOCUS_ENERGY")
+            self.assertEqual(self.scores(board, (20, 20, 21, 20), hits=(1, 2), tier=tier),
+                             [20, 20, 21, 21])
+            self.assertEqual(self.scores(board, (20, 20, 21, 30), hits=(1, 2), tier=tier),
+                             [20, 20, 21, 30])
+
+    def test_attack_boosts_and_exposed_charges_yield(self):
+        for moves in (("SWORDS_DANCE", "SHARPEN", "MEDITATE"),
+                      ("SOLARBEAM", "RAZOR_WIND", "SKULL_BASH"),
+                      ("SKY_ATTACK", "FOCUS_ENERGY", "SWORDS_DANCE")):
+            self.assertEqual(self.scores((*moves, "TACKLE"), (17, 20, 21, 22), hits=(3,)),
+                             [23, 23, 23, 22])
+
+    def test_preserve_evasive_charges_and_debuffs(self):
+        for move in ("DIG", "FLY", "SCREECH", "LEER"):
+            self.assertEqual(self.scores((move, "TACKLE", "GROWTH", "AMNESIA"),
+                                         (16, 22, 18, 19), hits=(1,)), [16, 22, 20, 20])
+
+    def test_no_immediate_hit_no_extra_penalty(self):
+        board = ("FOCUS_ENERGY", "DIG", "SOLARBEAM", "TACKLE")
+        for options in (dict(hits=(1, 2)), dict(hits=(3,), disabled=4),
+                        dict(hits=(3,), pp=(10, 10, 10, 0))):
+            self.assertEqual(self.scores(board, (17, 18, 19, 20), **options), [17, 18, 19, 20])
 
     def test_no_danger_no_change(self) -> None:
         self.assertEqual(self.scores(self.SLOW, (18, 17, 16, 19), danger=False), [18, 17, 16, 19])
