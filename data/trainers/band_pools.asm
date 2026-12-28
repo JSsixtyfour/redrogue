@@ -1370,7 +1370,6 @@
 	band_mon PIDGEY
 	band_mon SPEAROW
 	band_mon DODUO
-	band_mon FARFETCHD
 	band_mon ZUBAT
 	band_mon AERODACTYL
 	band_mon GYARADOS
@@ -1416,7 +1415,6 @@
 	band_mon PIDGEY
 	band_mon SPEAROW
 	band_mon DODUO
-	band_mon FARFETCHD
 	band_mon ZUBAT
 	band_mon AERODACTYL
 	band_mon GYARADOS
@@ -1707,7 +1705,6 @@
 	band_mon PORYGON
 	band_mon PIDGEY
 	band_mon SPEAROW
-	band_mon FARFETCHD
 	band_mon DODUO
 	band_johto
 	band_mon SENTRET
@@ -1766,7 +1763,6 @@
 	band_mon PORYGON
 	band_mon PIDGEY
 	band_mon SPEAROW
-	band_mon FARFETCHD
 	band_mon DODUO
 	band_johto
 	band_mon SENTRET

@@ -258,12 +258,12 @@ Dig, Ground STAB a gym 1 team cannot answer. They wait for gym 2.
 
 **Band 3: rounds 5-6**
 - Aces: Dodrio, Aerodactyl, Skarmory (johto), Xatu (johto), Gyarados, Mantine (johto), Charizard, Honchkrow (warp)
-- Fodder: Pidgey, Spearow, Doduo, Farfetchd, Zubat, Aerodactyl, Hoothoot (johto), Natu (johto), Hoppip (johto), Ledyba (johto), Murkrow (johto), Yanma (johto), Gligar (johto), Skarmory (johto), Gyarados, Mantine (johto), Scyther
+- Fodder: Pidgey, Spearow, Doduo, Zubat, Aerodactyl, Hoothoot (johto), Natu (johto), Hoppip (johto), Ledyba (johto), Murkrow (johto), Yanma (johto), Gligar (johto), Skarmory (johto), Gyarados, Mantine (johto), Scyther
 - Off-type: Diglett, Growlithe, Poliwag, Sandshrew, Magnemite, Machop, Sentret (johto)
 
 **Band 4: rounds 7-8**
 - Aces: Galarian Moltres (warp), Articuno, Moltres, Zapdos, Galarian Articuno (warp), Galarian Zapdos (warp), Dragonite
-- Fodder: Pidgey, Spearow, Doduo, Farfetchd, Zubat, Aerodactyl, Hoothoot (johto), Natu (johto), Hoppip (johto), Ledyba (johto), Murkrow (johto), Yanma (johto), Gligar (johto), Skarmory (johto), Gyarados, Mantine (johto), Scyther, Charizard
+- Fodder: Pidgey, Spearow, Doduo, Zubat, Aerodactyl, Hoothoot (johto), Natu (johto), Hoppip (johto), Ledyba (johto), Murkrow (johto), Yanma (johto), Gligar (johto), Skarmory (johto), Gyarados, Mantine (johto), Scyther, Charizard
 - Off-type: Diglett, Growlithe, Poliwag, Sandshrew, Magnemite, Machop, Snorlax, Lapras, Sentret (johto)
 
 ### Bugsy (BUG) 
@@ -301,12 +301,12 @@ Dig, Ground STAB a gym 1 team cannot answer. They wait for gym 2.
 
 **Band 3: rounds 5-6**
 - Aces: Clefable, Kangaskhan, Tauros, Snorlax, Miltank (johto), Porygon2 (johto), Persian, Lickilicky (warp), Ursaluna (warp)
-- Fodder: Rattata, Clefairy, Jigglypuff, Meowth, Lickitung, Chansey, Kangaskhan, Tauros, Ditto, Eevee, Snorlax, Porygon, Sentret (johto), Togepi (johto), Stantler (johto), Dunsparce (johto), Snubbull (johto), Aipom (johto), Teddiursa (johto), Girafarig (johto), Alolan Rattata (warp), Alolan Meowth (warp), Houndour (johto), Pidgey, Spearow, Farfetch'd, Doduo, Hoothoot (johto), Sneasel (johto), Hisuian Qwilfish (warp)
+- Fodder: Rattata, Clefairy, Jigglypuff, Meowth, Lickitung, Chansey, Kangaskhan, Tauros, Ditto, Eevee, Snorlax, Porygon, Sentret (johto), Togepi (johto), Stantler (johto), Dunsparce (johto), Snubbull (johto), Aipom (johto), Teddiursa (johto), Girafarig (johto), Alolan Rattata (warp), Alolan Meowth (warp), Houndour (johto), Pidgey, Spearow, Doduo, Hoothoot (johto), Sneasel (johto), Hisuian Qwilfish (warp)
 - Off-type: Drowzee, Pikachu, Slowpoke, Gastly, Marill (johto), Hoppip (johto), Natu (johto)
 
 **Band 4: rounds 7-8**
 - Aces: Snorlax, Miltank (johto), Porygon Z (warp), Persian, Tauros, Galarian Moltres (warp), Scream Tail (warp), Ursaluna (warp)
-- Fodder: Clefairy, Jigglypuff, Meowth, Lickitung, Chansey, Kangaskhan, Tauros, Ditto, Eevee, Snorlax, Porygon, Sentret (johto), Togepi (johto), Stantler (johto), Dunsparce (johto), Snubbull (johto), Aipom (johto), Teddiursa (johto), Girafarig (johto), Sylveon (warp), Alolan Rattata (warp), Alolan Meowth (warp), Houndour (johto), Pidgey, Spearow, Farfetch'd, Doduo, Hoothoot (johto), Sneasel (johto), Hisuian Qwilfish (warp)
+- Fodder: Clefairy, Jigglypuff, Meowth, Lickitung, Chansey, Kangaskhan, Tauros, Ditto, Eevee, Snorlax, Porygon, Sentret (johto), Togepi (johto), Stantler (johto), Dunsparce (johto), Snubbull (johto), Aipom (johto), Teddiursa (johto), Girafarig (johto), Sylveon (warp), Alolan Rattata (warp), Alolan Meowth (warp), Houndour (johto), Pidgey, Spearow, Doduo, Hoothoot (johto), Sneasel (johto), Hisuian Qwilfish (warp)
 - Off-type: Drowzee, Pikachu, Slowpoke, Gastly, Exeggcute, Lapras, Marill (johto), Hoppip (johto), Natu (johto)
 
 ### Morty (GHOST)

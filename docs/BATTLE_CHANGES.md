@@ -418,6 +418,9 @@ else in place of its last move. If that last move is its only attack, it gives u
 way to the 1st gym are level 5 or 6 on Hard (the last one 7 or 8). The Elite Four's best Pokémon start at level 60 and the
 Champion's at 65. Other settings move these by the percentage above.
 
+**Gym teams.** From the 5th gym onward, Falkner and Whitney stop bringing regular Farfetch'd.
+Chuck can still draw Galarian Farfetch'd with Time Warp on.
+
 **Wild areas.** A visit sends at most 12 wild Pokémon at you, plus 1 for every 4 battles you have won this
 run, up to 23. Each step has a 1 in 32 chance of a wild battle in a Cave or Cemetery, about 1 in 43 in a
 Facility, and about 1 in 17 in a Forest, where only grass counts. Every trainer standing in the area lowers that limit, whether you fight them or not: by 1
@@ -669,6 +672,7 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-28 | - | Falkner and Whitney no longer bring regular Farfetch'd in gyms 5 through 8. |
 | 2026-12-27 | [`ff24f051`](https://github.com/JSsixtyfour/redrogue/commit/ff24f051) | **Tier 2 and 3 trainers use Counter more sensibly.** They used to pick it against attacks it cannot answer, such as Rock Slide and Earthquake. Now they avoid it unless you may have a Normal, Fighting or typeless attack, or their other moves are close to useless. A slower Pokémon that can survive also uses it against your Thrash, Razor Wind or Skull Bash when it has nothing stronger. In test battles where that came up, trainers did better by about 3% of a team's HP. |
 | 2026-12-27 | [`017bdbd1`](https://github.com/JSsixtyfour/redrogue/commit/017bdbd1) | **A special wandering Pokémon no longer takes over other fights on its floor.** Until you beat it, a wild area's boss, and in the Facility the fake item balls, fought as that special Pokémon. The boss still joined you as itself. It could happen in the Facility and on the second floor of the Cave and Forest. |
 | 2026-12-27 | [`017bdbd1`](https://github.com/JSsixtyfour/redrogue/commit/017bdbd1) | **Tier 2 and 3 trainers check whether a replacement can survive before switching out a sleeping Pokémon.** When they expect a knockout, they also prefer hitting back right away over raising Attack, using Focus Energy or spending a turn charging in the open. |

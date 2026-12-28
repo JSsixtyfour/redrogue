@@ -33,6 +33,15 @@ def messages(body, severity, **kw):
 
 
 class RosterFilesTest(unittest.TestCase):
+    def test_late_gym_farfetchd_forms(self):
+        leaders = {c["prefix"]: c["bands"] for c in gpr.parse_doc(gpr.read(gpr.DOC), NAMES)
+                   if c["section"] == "Gym leaders"}
+        for band in (3, 4):
+            for name, bands in leaders.items():
+                for entries in bands[band].values():
+                    self.assertNotIn(("FARFETCHD", None, "kanto"), entries, name)
+            self.assertIn(("FARFETCHD", 1, "warp"), leaders["Chuck"][band]["Fod"])
+
     def test_committed_asm_equals_generator_output(self):
         text = gpr.read(gpr.DOC)
         chars = gpr.parse_doc(text, NAMES)
