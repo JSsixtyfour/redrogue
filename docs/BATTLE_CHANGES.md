@@ -379,6 +379,11 @@ While your Pokémon is frozen, tiers 2 and 3 avoid the Fire moves that would tha
 Blast). They still use one if it is a sure knockout, or if none of their other attacks would take at least 1/8 of your current
 HP. Counter does not count as such an attack. A Substitute stops the thaw, so they do not hold back then. Tiers 0 and 1 do not think of this.
 
+**Counter.** Tiers 2 and 3 only use Counter when it could work, unless their other moves are close to useless. It could work if you have shown, or they
+guess you have, a Normal, Fighting or typeless attack you can use this turn. If you are locked into Thrash, Razor Wind or Skull Bash and move
+first, they use Counter when they can survive the hit, have no sure knockout, have no Substitute up, and no other attack of theirs would take
+more. The themed Gambler ignores these rules.
+
 At tier 3 a Pokémon whose type is weak to yours also leaves three times out of four when a better one is
 waiting, unless it has a super effective attack, has raised a stat, or yours is asleep, frozen or recharging. Status moves, Counter, one-hit KO moves (such as
 Fissure) and moves that always do a set amount of damage (such as Seismic Toss) do not count as super effective
@@ -664,8 +669,9 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-27 | - | **A special wandering Pokémon no longer takes over other fights on its floor.** Until you beat it, a wild area's boss, and in the Facility the fake item balls, fought as that special Pokémon. The boss still joined you as itself. It could happen in the Facility and on the second floor of the Cave and Forest. |
-| 2026-12-27 | - | **Tier 2 and 3 trainers check whether a replacement can survive before switching out a sleeping Pokémon.** When they expect a knockout, they also prefer hitting back right away over raising Attack, using Focus Energy or spending a turn charging in the open. |
+| 2026-12-27 | [`ff24f051`](https://github.com/JSsixtyfour/redrogue/commit/ff24f051) | **Tier 2 and 3 trainers use Counter more sensibly.** They used to pick it against attacks it cannot answer, such as Rock Slide and Earthquake. Now they avoid it unless you may have a Normal, Fighting or typeless attack, or their other moves are close to useless. A slower Pokémon that can survive also uses it against your Thrash, Razor Wind or Skull Bash when it has nothing stronger. In test battles where that came up, trainers did better by about 3% of a team's HP. |
+| 2026-12-27 | [`017bdbd1`](https://github.com/JSsixtyfour/redrogue/commit/017bdbd1) | **A special wandering Pokémon no longer takes over other fights on its floor.** Until you beat it, a wild area's boss, and in the Facility the fake item balls, fought as that special Pokémon. The boss still joined you as itself. It could happen in the Facility and on the second floor of the Cave and Forest. |
+| 2026-12-27 | [`017bdbd1`](https://github.com/JSsixtyfour/redrogue/commit/017bdbd1) | **Tier 2 and 3 trainers check whether a replacement can survive before switching out a sleeping Pokémon.** When they expect a knockout, they also prefer hitting back right away over raising Attack, using Focus Energy or spending a turn charging in the open. |
 | 2026-12-27 | [`9533c1f8`](https://github.com/JSsixtyfour/redrogue/commit/9533c1f8) | **Rewards, gifts, beaten bosses and trades now start with level x level x 3 stat experience** in each stat, down from level x level x 4. That gives 3,675 at level 35 and 8,748 at level 54. A gift sent straight to the PC now arrives at full HP. |
 | 2026-12-27 | [`9533c1f8`](https://github.com/JSsixtyfour/redrogue/commit/9533c1f8) | **EXP Share gives 81.25% of the stat experience,** down from the full amount it gave for a short time. It is still more than the 68.75% it gave before. Normal EXP is still 68.75%. In simulated Hard runs, a starter reaches the Champion with about 17,000 stat experience in each stat. |
 | 2026-12-27 | [`d7f3571d`](https://github.com/JSsixtyfour/redrogue/commit/d7f3571d) | **The 1st gym's leader has a more even team:** levels 14 and 15 on Hard, instead of 13 and 16. In 400 Hard fights against each team, the same computer player lost 77% to the new one and 78% to the old, so the fight is about as hard as before. Later gyms are unchanged. Other difficulties scale the levels as usual. |

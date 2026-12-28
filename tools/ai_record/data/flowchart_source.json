@@ -1,12 +1,13 @@
 {
  "version": "AI 9",
  "files": {
-  "engine/battle/trainer_ai.asm": "70180078baf503ee",
+  "engine/battle/trainer_ai.asm": "31868a093d6427b1",
   "constants/ai_constants.asm": "517f8fc58a78ad68",
   "engine/battle/init_battle_variables.asm": "331ff0371b0458b7",
   "engine/battle/ai/ai_accessors.asm": "d812a3b97abaef57",
   "engine/battle/ai/ai_boom_species.asm": "2e13a17a5dd24037",
   "engine/battle/ai/ai_core.asm": "45ad34de63ae881b",
+  "engine/battle/ai/ai_counter.asm": "5aa7104a6b7d34d7",
   "engine/battle/ai/ai_crit.asm": "2d676657d4df977b",
   "engine/battle/ai/ai_crit_species.asm": "9ff5012b50835d66",
   "engine/battle/ai/ai_damage.asm": "8b5cf99613d7455b",
@@ -25,7 +26,7 @@
   "engine/battle/ai/ai_setup_gate.asm": "76dd8e6962540e9f",
   "engine/battle/ai/ai_smart.asm": "4330881b9c523b67",
   "engine/battle/ai/ai_stalemate.asm": "f39c21757c0609d5",
-  "engine/battle/ai/ai_switching.asm": "f3a5bf3bc8995fbb",
+  "engine/battle/ai/ai_switching.asm": "5b459d094b8082b8",
   "engine/battle/ai/ai_threat.asm": "a3d47f8088fcf3e8",
   "engine/battle/ai/ai_turn_plan.asm": "9e31f44ea0a88317"
  }

@@ -125,3 +125,6 @@ AI 9,2026-12-25,,dV,T2 ordinary battles,,,-0.0036,-0.0121,0.0051,team HP share,1
 AI 9,2026-12-25,,dV,T3 ordinary battles,,,-0.0053,-0.0161,0.0054,team HP share,25 starts x 3,type_switcher bot,no thawing a frozen player vs before,AI_AUDIT_HANDOFF/FROZEN-12-25/RESULTS.md
 AI 9,2026-12-26,,dV,T2 ordinary battles (equal-timing control),,,-0.0001,-0.0002,0.0000,team HP share,104 starts x 3,type_switcher bot,Counter and locked-player fixes vs before,AI_AUDIT_HANDOFF/FINAL-r4/FINAL_REPORT_r4.md
 AI 9,2026-12-26,,dV,T3 ordinary battles (equal-timing control),,,0.0000,0.0000,0.0000,team HP share,25 starts x 3,type_switcher bot,Counter and locked-player fixes vs before,AI_AUDIT_HANDOFF/FINAL-r4/FINAL_REPORT_r4.md
+AI 9,2026-12-27,ff24f051,dV,T2 and T3 enemy leads with Counter,,,0.0067,-0.0064,0.0196,team HP share,400 boards x 2,type_aware bot,Counter rule vs off,AI_AUDIT_HANDOFF/COUNTER-12-27/RESULTS.md
+AI 9,2026-12-27,ff24f051,dV,T2 and T3 player leads with Thrash/Razor Wind/Skull Bash,,,-0.0055,-0.0247,0.0135,team HP share,250 boards x 2,type_aware bot,Counter rule vs off,AI_AUDIT_HANDOFF/COUNTER-12-27/RESULTS.md
+AI 9,2026-12-27,ff24f051,dV,T2 and T3 boards where the Counter push fires,,,0.0328,0.0082,0.0580,team HP share,169 boards x 6,type_aware bot,push vs limiter only,AI_AUDIT_HANDOFF/COUNTER-12-27/RESULTS.md
