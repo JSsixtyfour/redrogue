@@ -2024,29 +2024,24 @@ PartyGenEnsureAttack:
 ; Dream Eater alone passes the damage test. Replace it without forcing sleep
 ; or consuming Random. Curated, explicit, rental and natural sets stay intact.
 PartyGenCheckDreamEater:
-	ld e, DREAM_EATER
-	call PartyGenMoveAlreadyChosen
+	call PartyGenSlotMonMoves
+	ld d, h
+	ld e, l
+	farcall PartyGenUnsupportedMove ; d = unsupported slot, carry clear if none
 	ret nc
-; Recount the other slots, since a required move may have replaced a TM.
+	ld b, d
 	xor a
 	ld [wPartyGenTMUsed], a
 	ld c, a
-	ld b, a                        ; index of Dream Eater
 .scan
 	call PartyGenEnsureAttack.slotMove
 	and a
 	jr z, .search
-	cp DREAM_EATER
-	jr nz, .other
-	ld b, c
-	jr .next
-.other
 	ld e, a
+	ld a, c
+	cp b
+	jr z, .next
 	call PartyGenChargeTMOnly
-	call PartyGenMoveFlags
-	ld a, e
-	and MOVEFLAG_SLEEP
-	ret nz
 .next
 	inc c
 	ld a, c
@@ -2082,12 +2077,23 @@ PartyGenCheckDreamEater:
 	ld a, c
 	pop bc
 	and a
-	jr nz, .write
+	jr nz, .attack
 	ld e, b
 	push bc
 	call PartyGenEnsureAttack.findLearned
 	pop bc
-	jr c, .write
+	jr nc, .noAttack
+.attack
+	ld c, b
+	call PartyGenWriteMove
+	jp PartyGenCheckDreamEater ; recheck after Dream Eater or multiple boosts
+.noAttack
+	push bc
+	ld c, b
+	call PartyGenEnsureAttack.slotMove
+	pop bc
+	cp DREAM_EATER
+	ret nz ; no spare attack: keep the boost rather than shrink the set
 ; All attacks exhausted. Try another legal learned move before shortening
 ; the set. Keep the last move if removal would leave no moves at all.
 	ld a, [wPartyGenCandidateCount]
@@ -2124,16 +2130,8 @@ PartyGenCheckDreamEater:
 	call PartyGenEnsureAttack.slotMove
 	push af
 	push bc
-	call PartyGenSlotMonMoves
-	pop bc
-	push bc
-	ld b, 0
-	add hl, bc
 	xor a
-	ld [hl], a
-	ld bc, MON_PP - MON_MOVES
-	add hl, bc
-	ld [hl], a
+	call PartyGenWriteMove
 	pop bc
 	pop af
 	cp DREAM_EATER
@@ -3359,15 +3357,15 @@ PartyGenWriteMove:
 	ld a, e
 	ld [hl], a
 	and a
-	jr z, .noPP                    ; NO_MOVE: GetMoveMaxPPFar would `dec 0`
+	jr z, .writePP                 ; NO_MOVE: e is already zero, clear the PP too
 	push hl
 	farcall GetMoveMaxPPFar        ; e = move id in, its max PP out
 	pop hl
+.writePP
 	ld bc, MON_PP - MON_MOVES
 	add hl, bc
 	ld a, e
 	ld [hl], a
-.noPP
 	pop de
 	ret
 

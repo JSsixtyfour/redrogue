@@ -2385,7 +2385,8 @@ def lobby_text_id(name: str) -> int:
 def coverage_hooks() -> dict[str, tuple[int, int]]:
     import coverage_inventory
 
-    return coverage_inventory.plan()[1]
+    # Hooks replace instruction bytes, so another build's addresses can corrupt play.
+    return coverage_inventory.plan(ROM)[1]
 
 
 CHALLENGE_BITS = 18  # wRunChallenges (2 bytes) + wRunChallengesExt bits 0-1

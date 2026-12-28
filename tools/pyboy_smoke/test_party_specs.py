@@ -1129,6 +1129,24 @@ class RolledMovesetSmokeTest(HarnessTestCase):
         names = {v: k for k, v in ids.items()}
         return [names[m] for m in h.read_bytes("wEnemyMon1Moves", 4)], h.read_bytes("wEnemyMon1PP", 4)
 
+    def test_rolled_attack_boost_repair(self):
+        for boost in ("SHARPEN", "MEDITATE", "SWORDS_DANCE"):
+            moves = ["PSYBEAM", boost, "SEISMIC_TOSS"]
+            repaired, pp = self._dream(moves, ["TACKLE", "PSYCHIC_M", "LICK"])
+            self.assertEqual(repaired[:3], ["PSYBEAM", "PSYCHIC_M", "SEISMIC_TOSS"])
+            self.assertEqual(list(pp), [9, 10, 9, 0])
+            self.assertEqual(self._dream([boost, "LICK"], ["PSYBEAM"])[0][0], boost)
+            self.assertEqual(self._dream(moves, ["PSYBEAM"])[0][:3], moves)
+        for boost in ("AMNESIA", "GROWTH"):
+            self.assertEqual(self._dream([boost, "TACKLE"], ["PSYBEAM"])[0][0], boost)
+
+    def test_rolled_attack_boost_after_dream_eater(self):
+        moves = ["SHARPEN", "DREAM_EATER"]
+        self.assertEqual(self._dream(moves, ["LICK"])[0][:2], ["SHARPEN", "LICK"])
+        self.assertEqual(self._dream(moves, ["LICK", "PSYCHIC_M"])[0][:2], ["LICK", "PSYCHIC_M"])
+        moves.append("HYPNOSIS")
+        self.assertEqual(self._dream(moves, ["LICK"])[0][:3], ["LICK", "DREAM_EATER", "HYPNOSIS"])
+
     def test_dream_eater_support_and_replacement(self):
         for partner in ("HYPNOSIS", "SING", "LOVELY_KISS", "SPORE", "SLEEP_POWDER"):
             moves = ["DREAM_EATER", "LICK", "NIGHT_SHADE", partner]

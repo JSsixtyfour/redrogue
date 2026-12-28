@@ -675,6 +675,8 @@ StatModifierDownEffect:
 	jr nz, .ok
 	inc b ; increment mod to 1 (-6) if it would become 0 (-7)
 .ok
+	ld a, [hl]
+	push af ; save the exact stage before a one- or two-stage drop
 	ld [hl], b ; save modified mod
 	ld a, c
 	cp $4
@@ -750,6 +752,7 @@ UpdateLoweredStat:
 	pop de
 	pop hl
 UpdateLoweredStatDone:
+	pop af ; discard the old stage
 	ld b, c
 	inc b
 	push de
@@ -788,7 +791,8 @@ UpdateLoweredStatDone:
 CantLowerAnymore_Pop:
 	pop de
 	pop hl
-	inc [hl]
+	pop af
+	ld [hl], a ; at stat 1, undo the entire drop, including a clamped Screech
 
 CantLowerAnymore:
 	ld a, [de]

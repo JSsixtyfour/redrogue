@@ -173,6 +173,7 @@ class Data:
     diff_mods: dict[str, tuple[int, int, int, int]] = field(default_factory=dict)
     # AIMoveIdDealsDamage: power above 0, or SPECIAL_DAMAGE_EFFECT (Night Shade).
     damaging: set[str] = field(default_factory=set)
+    physical: set[str] = field(default_factory=set)
     pp: dict[str, int] = field(default_factory=dict)
 
 
@@ -262,21 +263,25 @@ def _move_tables() -> tuple[dict[str, int], dict[str, int], list[list[int]]]:
     return rank, flags, weights
 
 
-def _move_stats() -> tuple[set[str], dict[str, int]]:
+def _move_stats() -> tuple[set[str], set[str], dict[str, int]]:
     """AIMoveIdDealsDamage and starting PP from the move records."""
-    out, pp = set(), {}
+    out, physical, pp = set(), set(), {}
     for raw in _lines("data/moves/moves.asm"):
         line = _code(raw)
         if line.startswith("move "):
-            name, effect, power, _, _, points = map(str.strip, line[5:].split(","))
+            name, effect, power, kind, _, points = map(str.strip, line[5:].split(","))
             if effect == "SUPER_TRANSFORM_EFFECT":  # shares Transform's animation
                 name = "SUPER_TRANSFORM"
             pp[name] = int(points)
+            if int(power) >= 2 and kind in {
+                "NORMAL", "FIGHTING", "FLYING", "POISON", "GROUND", "ROCK", "BIRD", "BUG", "GHOST"
+            }:
+                physical.add(name)
             if effect == "SPECIAL_DAMAGE_EFFECT" or int(power) > 0:
                 out.add(name)
     if not out:
         raise ValueError("moves.asm: no move parsed")
-    return out, pp
+    return out, physical, pp
 
 
 def _tm_order() -> list[str]:
@@ -394,7 +399,7 @@ def load() -> Data:
     tm_order = _tm_order()
     if len(tm_order) != consts.get("NUM_TM_HM", len(tm_order)):
         raise ValueError("TM/HM list length disagrees with NUM_TM_HM")
-    damaging, pp = _move_stats()
+    damaging, physical, pp = _move_stats()
     return Data(
         consts=consts, mixes=mixes, mix_id=ids,
         route_band=[consts[f"ROUTE_BAND{n}_MIX"] for n in range(1, nb + 1)],
@@ -408,7 +413,7 @@ def load() -> Data:
         slack=consts["SET_LEVEL_SLACK_BELOW"], gym_band_rounds=consts["GYM_BAND_ROUNDS"], num_bands=nb,
         tm_gate=[consts[f"TM_GATE_LEVEL_{g}"] for g in RANKS[:OFFLIST]],
         weak_cap=[consts[f"WEAK_CAP_LEVEL_{g}"] for g in RANKS[:OFFLIST]],
-        damaging=damaging, pp=pp,
+        damaging=damaging, physical=physical, pp=pp,
         diff_mods={name: tuple(consts[f"DIFF_{knob}_{name.upper()}"]
                                for knob in ("SET_PCT", "RANK_DELTA", "TM_CAP_DELTA", "TM_GATE_SHIFT"))
                    for name in model.DIFFICULTIES},
@@ -712,11 +717,17 @@ def finish_roll(d, mix, mon, level, chosen, lvl, all_tms, gate_shift):
 def check_dream_eater(d: Data, mix: MixRow, moves: list[str], lvl: list[str],
                       tms: list[str], level: int, gate_shift: int) -> list[str]:
     """PartyGenCheckDreamEater, after required moves on trainer rolls only."""
-    if "DREAM_EATER" not in moves or any(d.flags.get(m, 0) & d.consts["MOVEFLAG_SLEEP"] for m in moves):
+    if "DREAM_EATER" in moves and not any(d.flags.get(m, 0) & d.consts["MOVEFLAG_SLEEP"] for m in moves):
+        slot = moves.index("DREAM_EATER")
+    elif not d.physical.intersection(moves):
+        slot = next((i for i in reversed(range(len(moves)))
+                     if moves[i] in {"SWORDS_DANCE", "SHARPEN", "MEDITATE"}), None)
+        if slot is None:
+            return moves
+    else:
         return moves
     out = moves.copy()
-    slot = out.index("DREAM_EATER")
-    used = sum(m not in lvl and m != "DREAM_EATER" for m in moves)
+    used = sum(m not in lvl and i != slot for i, m in enumerate(moves))
 
     def available(m):
         return m not in moves and d.rank.get(m, OFFLIST) != OFFLIST and not d.flags.get(m, 0) & mix.forbid
@@ -725,7 +736,12 @@ def check_dream_eater(d: Data, mix: MixRow, moves: list[str], lvl: list[str],
     learned = [m for m in reversed(lvl) if available(m) and m != "DREAM_EATER" and m in d.damaging and d.rank[m] > 0]
     attack = max(learned, key=lambda m: d.rank[m], default=None) or replacement_attack(
         d, mix, moves, lvl, tms if used < mix.tm_cap else (), level, gate_shift)
-    replacement = attack or next((m for m in reversed(lvl) if available(m)), None)
+    if attack:
+        out[slot] = attack
+        return check_dream_eater(d, mix, out, lvl, tms, level, gate_shift)
+    if moves[slot] != "DREAM_EATER":
+        return moves
+    replacement = next((m for m in reversed(lvl) if available(m)), None)
     if replacement:
         out[slot] = replacement
     elif len(out) > 1:

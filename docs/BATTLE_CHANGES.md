@@ -114,6 +114,7 @@ missed. As in vanilla, this happens when a hit worth 2 or 3 damage is cut to a q
 | Stat-raising move while burned or paralyzed | Re-applied the penalty to the **opponent** | Re-applies your own, on that stat only | FIX |
 | Stat-lowering move on a burned or paralyzed target | Halved Attack / quartered Speed again every time | Penalty re-applied only to the stat that was lowered | FIX |
 | Haze and earned boosts | Wiped until you switched | Put back after Haze | FIX |
+| Screech at 1 Defense | Could lower the hidden Defense stage even when nothing happened | Leaves the stage unchanged | FIX |
 | Vitamins (HP Up, Protein, Iron, Carbos, Calcium) | No effect past 25,600 stat experience, about +40 to the stat at level 100 | Work up to the 65,535 maximum, +2,560 per dose. 25 doses of one vitamin from zero give the full +63 at level 100 | RULE |
 
 Example: Leer on a burned target no longer halves its Attack again, and Agility on a paralyzed user
@@ -273,6 +274,8 @@ Before the last trainer on a route, TM-only rolls start in round 5 on Hard and V
 Easier settings give those trainers no TM-only rolls. Selfdestruct needs level 30 and Explosion
 needs level 36 for those TM rolls. If a trainer rolls Dream Eater
 without a move that puts the target to sleep, the game looks for another attack for that slot.
+The same search replaces Sharpen, Meditate or Swords Dance when none of the Pokémon's moves
+use its Attack stat. If no other attack is available, it keeps the boost.
 
 From level 30, rolled moves stop including the weakest moves: Tackle, Scratch, Pound, Poison Sting, Bubble,
 Constrict, Doubleslap, Pay Day, Cut, Vicegrip, Razor Wind and Psywave, and the status moves Tail Whip, Growl, Leer,
@@ -332,6 +335,8 @@ attacks still uses them about as often as its status moves. At tiers 2 and 3:
 - Two-stage boosts (such as Swords Dance or Agility), Double Team, Minimize and Transform score extra on a
   Pokémon's first turn out. One-stage boosts, moves that lower your stats (such as Growl or Screech), Haze,
   Conversion, Swift, Pay Day and healing moves do not.
+- Boosts that would do nothing get no extra score. Swords Dance, Sharpen and Meditate need a usable physical attack.
+  Amnesia and Growth need a usable special attack, or a special attack it expects from your Pokémon.
 - When you are about to knock its Pokémon out, it no longer favors Attack, Special or Speed boosts, lowering your
   Speed, Conversion or Transform. It prefers a hit this turn over Swords Dance, Sharpen, Meditate, Focus Energy,
   Solar Beam, Razor Wind, Skull Bash or Sky Attack. These preferences do not apply behind a Substitute.
@@ -672,6 +677,9 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-12-28 | - | When Defense is already 1 and Screech fails, it no longer costs the target an extra Defense boost to recover. |
+| 2026-12-28 | - | **Tier 2 and 3 trainers stop favoring boosts that do nothing:** Swords Dance, Sharpen and Meditate without a usable physical attack, and Amnesia and Growth without a usable special attack when they do not expect one from your Pokémon either. A Porygon whose only attack was Psybeam could use Sharpen, and a Snorlax with only Normal attacks could use Amnesia against a Pokémon that uses Rock Slide. |
+| 2026-12-28 | - | Trainers who roll Sharpen, Meditate or Swords Dance without a move that uses Attack now get another attack when one is available. Hand-picked movesets are unchanged. |
 | 2026-12-28 | - | Falkner and Whitney no longer bring regular Farfetch'd in gyms 5 through 8. |
 | 2026-12-27 | [`ff24f051`](https://github.com/JSsixtyfour/redrogue/commit/ff24f051) | **Tier 2 and 3 trainers use Counter more sensibly.** They used to pick it against attacks it cannot answer, such as Rock Slide and Earthquake. Now they avoid it unless you may have a Normal, Fighting or typeless attack, or their other moves are close to useless. A slower Pokémon that can survive also uses it against your Thrash, Razor Wind or Skull Bash when it has nothing stronger. In test battles where that came up, trainers did better by about 3% of a team's HP. |
 | 2026-12-27 | [`017bdbd1`](https://github.com/JSsixtyfour/redrogue/commit/017bdbd1) | **A special wandering Pokémon no longer takes over other fights on its floor.** Until you beat it, a wild area's boss, and in the Facility the fake item balls, fought as that special Pokémon. The boss still joined you as itself. It could happen in the Facility and on the second floor of the Cave and Forest. |

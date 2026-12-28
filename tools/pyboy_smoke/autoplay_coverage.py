@@ -1,7 +1,7 @@
 """Code coverage map: which routines and branches autoplay never runs.
 
 `--coverage` on autoplay.py / run_autoplay.py hooks every code label in the
-debug ROM (coverage_inventory.py) until it first runs; each seed's report
+selected ROM (coverage_inventory.py) until it first runs; each seed's report
 then lists the labels it ran. This merges those lists, from main runs and
 their branches, into a per-file map:
 
@@ -20,6 +20,7 @@ frames with and without them (measured 2026-10-20, Debug 2 and new game).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from collections import Counter, defaultdict
@@ -40,10 +41,11 @@ KNOWN_DEAD = {
 DEAD = {name for names in KNOWN_DEAD.values() for name in names}
 
 
-def summarise(hit_lists: dict[str, list[str]], skipped: set[str] = frozenset()) -> dict[str, object]:
+def summarise(hit_lists: dict[str, list[str]], skipped: set[str] = frozenset(),
+              *, rom: str = coverage_inventory.ROM) -> dict[str, object]:
     """hit_lists: run name (seed) -> labels it ran. skipped: labels no run could hook (a check
     already hooks them or the byte next to them), so not running them proves nothing."""
-    labels, hooks, inferred = coverage_inventory.plan()
+    labels, hooks, inferred = coverage_inventory.plan(rom)
     seeds_per_label = Counter(name for hits in hit_lists.values()
                               for name in coverage_inventory.ran_labels(hits, inferred))
     untracked = sorted(label["name"] for label in labels
@@ -253,24 +255,34 @@ def compare(old: dict[str, object], new: dict[str, object], top: int = 20) -> di
             "inventory_complete": complete}
 
 
-def load_reports(paths: list[Path]) -> dict[str, list[str]]:
+def load_reports(paths: list[Path], *, rom: str) -> tuple[dict[str, list[str]], set[str]]:
+    expected = {ext: hashlib.sha256((coverage_inventory.ROOT / f"{rom}.{ext}").read_bytes()).hexdigest()
+                for ext in ("gbc", "sym")}
     hit_lists = {}
+    skips = []
     for path in paths:
         data = json.loads(path.read_text(encoding="utf-8"))
         coverage = data.get("coverage")
+        if coverage and data.get("build_identity") != expected:
+            print(f"Skipping {path.name}: missing or mismatched {rom} build identity")
+            continue
         if coverage:
             hit_lists[path.stem] = coverage["hit"]
-    return hit_lists
+            skips.append(set(coverage.get("skipped", ())))
+    return hit_lists, set.intersection(*skips) if skips else set()
 
 
-def write_summary(hit_lists: dict[str, list[str]], skipped: set[str] = frozenset()) -> dict[str, object]:
-    summary = summarise(hit_lists, skipped)
+def write_summary(hit_lists: dict[str, list[str]], skipped: set[str] = frozenset(),
+                  *, rom: str = coverage_inventory.ROM) -> dict[str, object]:
+    summary = summarise(hit_lists, skipped, rom=rom)
     SUMMARY.write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
     return summary
 
 
 def main(argv: list[str] | None = None) -> int:
+    global SUMMARY
     parser = argparse.ArgumentParser(description="Merge autoplay coverage into a per-file map.")
+    parser.add_argument("--rom", choices=(coverage_inventory.ROM, "pokered"), default=coverage_inventory.ROM)
     parser.add_argument("reports", nargs="*", type=Path,
                         help="autoplay reports (default: artifacts/autoplay_seed*.json)")
     parser.add_argument("--top", type=int, default=25)
@@ -278,11 +290,13 @@ def main(argv: list[str] | None = None) -> int:
                         help="an earlier coverage_summary.json: list what is newly reached or lost")
     args = parser.parse_args(argv)
     paths = args.reports or sorted(ARTIFACTS.glob("autoplay_seed*.json"))
-    hit_lists = load_reports(paths)
+    hit_lists, skipped = load_reports(paths, rom=args.rom)
     if not hit_lists:
         print("no reports with coverage; run autoplay with --coverage first")
         return 1
-    summary = write_summary(hit_lists)
+    suffix = "" if args.rom == coverage_inventory.ROM else f"_{args.rom}"
+    SUMMARY = ARTIFACTS / f"coverage_summary{suffix}.json"
+    summary = write_summary(hit_lists, skipped, rom=args.rom)
     print_summary(summary, args.top)
     if args.compare:
         compare(json.loads(args.compare.read_text(encoding="utf-8")), summary, args.top)

@@ -25,6 +25,10 @@
 ; anyway, and hits for 59-70%: withheld. A 30-HP Gengar hits for only 29% with
 ; what the AI believes it has, but its Explosion does 52-61%: withheld.
 ;
+; Also withheld, whatever the turn costs (B40, 2026-12-28): a boost that does
+; nothing. Attack only helps our own physical attacks, so it needs one with PP
+; left. Special also blunts special hits: see AISpecialBoostUseless.
+;
 ; EXEMPT: we have a Substitute up (the hit lands on it). v2 dropped the old
 ; "blunts the hit" exemption (Defense vs physical, Special vs special): those
 ; defensive boosts were the most wasted kind of all, 59% in the same data.
@@ -332,6 +336,26 @@ AISetupWithheld:
 	cp EVASION_DOWN2_EFFECT + 1
 	jr nc, .allow
 .statMove
+	ld a, b
+	cp ATTACK_UP1_EFFECT
+	jr z, .attackBoost
+	cp ATTACK_UP2_EFFECT
+	jr z, .attackBoost
+	cp SPECIAL_UP1_EFFECT
+	jr z, .specialBoost
+	cp SPECIAL_UP2_EFFECT
+	jr nz, .usefulBoost
+.specialBoost
+	push bc
+	call AISpecialBoostUseless
+	jr .boostJudged
+.attackBoost
+	push bc
+	call AIAttackBoostUseless
+.boostJudged
+	pop bc
+	ret c
+.usefulBoost
 	ld a, [wEnemyBattleStatus2]
 	bit HAS_SUBSTITUTE_UP, a
 	jr nz, .allow ; the extra hit lands on our Substitute
@@ -359,6 +383,74 @@ AISetupWithheld:
 	db ATTACK_UP1_EFFECT,  1 << AI_SG_ATK1_FREE_BIT
 	db SPECIAL_UP1_EFFECT, 1 << AI_SG_SPC1_FREE_BIT
 	db 0 ; NO_ADDITIONAL_EFFECT is never a setup effect
+
+; Carry SET if raising our Special does nothing: we have no special attack with PP
+; left, and none is believed on the player's active mon (AIGetPlayerMoveN: shown,
+; guessed from its species, or known to an omniscient class). Fixed-damage moves
+; ignore Special on both sides. Only rolled movesets and a few curated ones reach
+; the player's half: most Growth and Amnesia users carry a special attack.
+; Measured on 260 such boards (T3): +0.034 [+0.015, +0.053] of team HP against a
+; player who never switches, +0.057 [+0.031, +0.084] against one who does.
+; Clobbers af, bc, de, hl.
+AISpecialBoostUseless:
+	ld b, 0
+	call AIAttackBoostUseless.scan
+	ret nc
+	ld c, b ; b = 0: special
+.theirs
+	push bc
+	ld a, c
+	call AIGetPlayerMoveN ; a = believed move id, 0 = none
+	pop bc
+	call AIAttackBoostUseless.isOfKind
+	ccf
+	ret nc
+	inc c
+	ld a, c
+	cp NUM_MOVES
+	jr c, .theirs
+	scf
+	ret
+
+; Carry SET if we have no physical attack with PP left. Clobbers af, bc, de, hl.
+AIAttackBoostUseless:
+	ld b, 1
+.scan ; b = 1 physical, 0 special. Preserves b.
+	ld c, 0 ; slot
+.ours
+	ld d, 0
+	ld e, c
+	ld hl, wEnemyMonPP
+	add hl, de
+	ld a, [hl]
+	and PP_MASK
+	jr z, .nextOurs
+	ld hl, wEnemyMonMoves
+	add hl, de
+	ld a, [hl]
+	call .isOfKind
+	ccf
+	ret nc
+.nextOurs
+	inc c
+	ld a, c
+	cp NUM_MOVES
+	jr c, .ours
+	scf
+	ret
+
+; INPUT a = move id (0 = none), b as above. Carry SET if it is a damaging move of
+; that kind; fixed damage does not count. Preserves bc.
+.isOfKind
+	and a
+	ret z
+	call AIPlayerIsPhysicalThreat.damagingType ; carry = damaging, a = its type
+	ret nc
+	cp SPECIAL ; carry = physical
+	bit 0, b ; keeps the carry
+	ret nz
+	ccf
+	ret
 
 ; Carry SET if we would not live to act again after setting up (see the header):
 ; the foe's best believed hit (AIPlayerWouldKO's scan, max roll) KOs us, or, when

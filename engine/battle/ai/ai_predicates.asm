@@ -1326,6 +1326,70 @@ AIPlayerIsPhysicalThreat::
 	ccf
 	ret
 
+; Trainer generation only. DE points at the rolled moves in WRAM.
+; Return carry and D = slot to repair. Dream Eater takes priority since
+; its replacement may make an Attack boost useful. No battle state or RNG.
+PartyGenUnsupportedMove::
+	ld bc, $ffff ; Dream Eater slot, Attack boost slot
+	ld h, d
+	ld l, e
+	ld de, 0 ; d = slot, e bits 0/1 = sleep / physical attack present
+.loop
+	ld a, [hli]
+	and a
+	jr z, .done
+	cp DREAM_EATER
+	jr nz, .classify
+	ld b, d
+	jr .next
+.classify
+	push hl
+	push de
+	call AIPlayerIsPhysicalThreat.damagingType ; HL points to type
+	pop de
+	jr nc, .effect
+	cp SPECIAL
+	jr nc, .restore
+	set 1, e
+	jr .restore
+.effect
+	dec hl
+	dec hl
+	ld a, [hl]
+	cp SLEEP_EFFECT
+	jr nz, .boost
+	set 0, e
+	jr .restore
+.boost
+	cp ATTACK_UP1_EFFECT
+	jr z, .record
+	cp ATTACK_UP2_EFFECT
+	jr nz, .restore
+.record
+	ld c, d
+.restore
+	pop hl
+.next
+	inc d
+	ld a, d
+	cp NUM_MOVES
+	jr c, .loop
+.done
+	ld d, b
+	bit 0, e
+	jr nz, .checkBoost
+	ld a, d
+	cp NUM_MOVES
+	ret c
+.checkBoost
+	ld d, c
+	xor a
+	bit 1, e
+	ret nz
+	ld a, d
+	cp NUM_MOVES
+	ret
+
 ; Carry SET if the enemy acts FIRST this turn using the move currently loaded in
 ; the wEnemyMove* block.
 ;

@@ -25,6 +25,20 @@ def summary(*, counts=None, files=None, once=(), dead=()):
 
 
 class SummariseTest(unittest.TestCase):
+    def test_retail_hooks_and_report_use_retail_inventory(self):
+        import autoplay
+        import run_autoplay
+        with patch.object(autoplay, "ROM", "pokered"), patch.object(
+                autoplay_coverage.coverage_inventory, "plan", return_value=([], {}, {})) as plan:
+            autoplay.coverage_hooks()
+            plan.assert_called_once_with("pokered")
+            plan.reset_mock()
+            autoplay_coverage.summarise({}, rom="pokered")
+            plan.assert_called_once_with("pokered")
+        for cgb in (False, True):
+            self.assertNotEqual(run_autoplay.coverage_summary_path(cgb),
+                                run_autoplay.coverage_summary_path(cgb, "pokered"))
+
     def test_keeps_complete_routine_identity_and_hit_counts(self):
         labels = [
             {"name": "RoutineA", "file": "a.asm", "global": True},

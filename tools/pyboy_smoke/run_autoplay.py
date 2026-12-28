@@ -221,7 +221,8 @@ def special_statistics(rows: list[dict[str, object]]) -> dict[str, object]:
 
 def replay_flags(args) -> str:
     """The autoplay.py options that make a seed play the same game again."""
-    flags = [("--new-game", args.new_game), ("--vary", args.vary), ("--cgb", args.cgb)]
+    flags = [("--new-game", args.new_game), ("--vary", args.vary), ("--cgb", args.cgb),
+             ("--coverage", args.coverage)]
     valued = [("--runs", args.runs, 1), ("--rom", args.rom, autoplay.DEBUG_ROM),
               ("--player", args.player, "basic"), ("--battle-policy", args.battle_policy, "type_switcher"),
               ("--difficulty", args.difficulty, None), ("--challenges", args.challenges, 0),
@@ -374,9 +375,10 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def coverage_summary_path(cgb_mode: bool) -> Path:
+def coverage_summary_path(cgb_mode: bool, rom: str = autoplay.DEBUG_ROM) -> Path:
     """Return the mode-specific coverage report without carrying stale state."""
-    name = "coverage_summary_cgb.json" if cgb_mode else "coverage_summary.json"
+    suffix = "" if rom == autoplay.DEBUG_ROM else f"_{rom}"
+    name = f"coverage_summary{suffix}{'_cgb' if cgb_mode else ''}.json"
     return autoplay.ARTIFACTS / name
 
 
@@ -503,10 +505,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.coverage:
         import autoplay_coverage
 
-        autoplay_coverage.SUMMARY = coverage_summary_path(args.cgb)
+        autoplay_coverage.SUMMARY = coverage_summary_path(args.cgb, args.rom)
         if hit_lists:
             autoplay_coverage.print_summary(autoplay_coverage.write_summary(
-                hit_lists, set.intersection(*skips)), top=12)
+                hit_lists, set.intersection(*skips), rom=args.rom), top=12)
             print(f"  coverage map -> {autoplay_coverage.SUMMARY}")
     for row in failures:
         flags = replay_flags(args)
