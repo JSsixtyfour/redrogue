@@ -46,8 +46,8 @@ _KarenAfterBattleText::
 	line "style. You know"
 	cont "what matters."
 
-	para "Go on. The"
-	line "CHAMPION waits."
+	para "Go on. Your next"
+	line "opponent awaits."
 	done
 
 _KarensRoomKarenDontRunAwayText::

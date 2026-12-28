@@ -10,8 +10,9 @@ _SilphCoDormCharmanderText::
 
 _SilphCoDormSquirtleText::
 	text "A SQUIRTLE plush"
-	line "with a soft shell"
-	cont "and curly tail."
+	line "with a imprint"
+	cont "nose for some"
+	cont "missing glasses."
 	done
 
 _SilphCoDormOmanyteText::
@@ -63,8 +64,8 @@ _SilphCoDormOldAmberText::
 
 _SilphCoDormEeveeText::
 	text "An EEVEE plush"
-	line "with a big fluffy"
-	cont "collar."
+	line "with its big"
+	cont "bushy tail."
 	done
 
 _SilphCoDormDoduoText::

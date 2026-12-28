@@ -1831,7 +1831,8 @@ class RedRogueHarness:
     # point inside one legitimately has SP outside the stack.
     SP_TRICK_ROUTINES = (
         "AutoBgMapTransfer", "TransferBgRows", "VBlankCopyBgMap", "VBlankCopy",
-        "CopyVideoData", "CopyVideoDataDouble", "LoadCurrentMapView",
+        "CopyVideoData", "CopyVideoDataDouble", "CopyVideoDataFinish",
+        "LoadCurrentMapView",
         "CopySpinnerTiles",
     )
 

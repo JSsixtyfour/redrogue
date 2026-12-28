@@ -320,6 +320,9 @@ class Play:
                                            h.address("wPartyMonNicks") + (VICTIM_SLOT + 1) * NAME])}
         self.require(self.gift_owner() == VICTIM_SLOT + 1, f"grant failed: {self.records()}")
         self.choose_victim()
+        # The lobby clears the staged sprites and the hideout floor before it arms an event.
+        # The boot lobby's own roll may have staged some, and this arms the event without it.
+        h.call_routine("StageEventClearStagedSprites")
         h.write8("wStageEvent", THIEVES[self.thief])
         name, description = STAGES[self.stage]
         h.preload_and_enter_wild_area(self.maps[name], description)

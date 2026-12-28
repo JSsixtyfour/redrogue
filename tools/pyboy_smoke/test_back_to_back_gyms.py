@@ -254,6 +254,24 @@ class DoorDiceGymChoiceTest(HarnessTestCase):
         self.assertFalse(choice & REVEALED)
         self.assertNotEqual(choice & 7, (choice >> SHIFT) & 7)
 
+    def test_the_shown_gym_never_comes_back(self) -> None:
+        for earned, rolls in ((0, 30), (0x8F, 30), (0xCF, 12), (0xEF, 2)):  # 8, 3, 2 and 1 gyms left
+            count = bin(earned).count("1")
+            for single in (False, True) if count < 7 else (True,):
+                with self.subTest(badges=count, single=single):
+                    for _ in range(rolls):
+                        old2 = 4 if single else 5
+                        choice = self.roll(LATCHED | old2 << SHIFT | 4, earned)
+                        door1, door2 = choice & 7, (choice >> SHIFT) & 7
+                        self.assertFalse(earned & (1 << door1 | 1 << door2), "a beaten gym")
+                        self.assertEqual(door1 == door2, single)
+                        if count == 7:
+                            self.assertEqual(door1, 4, "the only gym left")
+                            continue
+                        self.assertNotEqual(door1, 4, "door 1 kept the gym it showed")
+                        if count < 6:
+                            self.assertNotEqual(door2, 4, "the shown gym went to the hidden door")
+
     def test_a_route_visit_latches_nothing(self) -> None:
         self.assertEqual(self.roll(0, badges(2), gym_next=False), 0)
 

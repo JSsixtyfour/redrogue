@@ -143,10 +143,17 @@ SetMapMonColors::
 	jr .gotMon
 .optional
 	ld a, [wOptionalEncounterSpecies]
-	ld d, a
-	cp BUTTERFREE
-	jr nz, .gotMon
-	ld e, 1 << BIT_SPECIAL_FORM ; the only one offered is the pink one
+	; Always a special form, whose flags and types are only set when its battle
+	; starts (optional_encounter.asm), so take the palette battle will give it from
+	; a Pokemon that has it: the Ice Onix and Snorlax are blue, the pink Butterfree
+	; and the Psychic Psyduck line pink.
+	ld d, ZUBAT
+	cp ONIX
+	jr z, .gotMon
+	cp SNORLAX
+	jr z, .gotMon
+	ld d, BUTTERFREE
+	ld e, 1 << BIT_SPECIAL_FORM
 .gotMon
 	ld a, d
 	and a

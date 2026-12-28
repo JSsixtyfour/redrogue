@@ -1,4 +1,6 @@
 DEF ROGUE_REWARD_NUM_SLOTS EQU 3
+; Inside the borders: cursor, a 10-letter name, a space, TRADE.
+DEF ROGUE_REWARD_BOX_WIDTH EQU 1 + 10 + 1 + 5
 
 RogueRewardMenu::
     ld hl, wStatusFlags5
@@ -19,7 +21,7 @@ RogueRewardMenu::
 	ld [wTopMenuItemX], a
 	hlcoord 0, 2
 	ld b, 8
-	ld c, 16
+	ld c, ROGUE_REWARD_BOX_WIDTH
 	call TextBoxBorder
 	call RogueDrawRewardSlots
 	call UpdateSprites
@@ -45,11 +47,11 @@ RogueRewardMenu::
 	jr nz, .eraseTradeHover
 .showTradeHover
     hlcoord 0, 0
-	lb bc, 18, 3
+	lb bc, ROGUE_REWARD_BOX_WIDTH + 2, 3
 	predef SaveScreenTileAreaToBuffer3
 	hlcoord 0, 0
 	ld b, 1
-	ld c, 16
+	ld c, ROGUE_REWARD_BOX_WIDTH
 	call TextBoxBorder
 	hlcoord 1, 1
 	ld de, TradeHoverLabel
@@ -68,7 +70,7 @@ RogueRewardMenu::
 	jr .menuLoop
 .eraseTradeHover
 	hlcoord 0, 0
-	lb bc, 18, 3
+	lb bc, ROGUE_REWARD_BOX_WIDTH + 2, 3
 	predef LoadScreenTileAreaFromBuffer3
 	call UpdateSprites           ; un-hide the NPC the hover box covered
 	jr .menuLoop
@@ -148,7 +150,7 @@ RogueDrawRewardSlots:
 	bit BIT_ROGUE_TRADE_ACTIVE, a
 	jr z, .noTradeLabel
 	push bc                      ; this PlaceString destroys bc too
-	hlcoord 12, 4
+	hlcoord 13, 4
 	ld de, TradeSlotLabel
 	call PlaceString
 	pop bc

@@ -101,6 +101,7 @@ AIEnemyTrainerChooseMoves:
 	call AIReliableKOWins
 	call AIDangerSetupYields
 	call AIThawingMoveYields
+	call AICounterRule
 ; Find the minimum among legal, existing slots. Legality is checked here even
 ; if a personality layer wrote scores directly, bypassing the score helpers.
 	ld hl, wBuffer
@@ -1968,6 +1969,8 @@ INCLUDE "engine/battle/ai/ai_risky.asm"
 INCLUDE "engine/battle/ai/ai_plan.asm"
 
 INCLUDE "engine/battle/ai/ai_setup_gate.asm"
+
+INCLUDE "engine/battle/ai/ai_counter.asm"
 
 INCLUDE "engine/battle/ai/ai_screen.asm"
 

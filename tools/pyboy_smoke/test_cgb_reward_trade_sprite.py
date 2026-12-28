@@ -20,6 +20,20 @@ HIDDEN = 0xFF
 
 
 class RewardTradeSpriteTest(unittest.TestCase):
+    def check_trade_label(self, h):
+        """TRADE leaves a space after the longest name and stays inside the box."""
+        tiles = h.read_bytes("wTileMap", 20 * 18)
+
+        def row(y, first, last):
+            return list(tiles[20 * y + first:20 * y + last + 1])
+
+        space, side, top_right, bottom_right = 0x7F, 0x7C, 0x7B, 0x7E
+        trade = [0x80 + ord(letter) - ord("A") for letter in "TRADE"]
+        self.assertEqual(row(4, 12, 18), [space, *trade, side])  # names fill columns 2-11
+        self.assertEqual(row(0, 18, 18), [top_right], "the GIVE box is not as wide as the menu")
+        self.assertEqual(row(2, 18, 18), [bottom_right], "the GIVE box is not as wide as the menu")
+        self.assertEqual(row(11, 18, 18), [bottom_right])
+
     def test_player_stays_hidden_behind_reward_menu_after_party_menu(self):
         maps = parse_map_constants(ROOT / "constants/map_constants.asm")
         events = parse_rgbds_constants(ROOT / "constants/event_constants.asm")
@@ -40,6 +54,14 @@ class RewardTradeSpriteTest(unittest.TestCase):
             for i in range(4):
                 h.set_event(events[f"EVENT_BEAT_ROUTE_1_TRAINER_{i}"])
             h.wait_until(lambda: menu["count"] > 0, "the reward menu", 600)
+            # Read the greeting; stop as soon as the box is up.
+            for _ in range(60):
+                if h.read8("wTileMap", 20 * 4 + 17) == 0x84:  # the E of TRADE
+                    break
+                h.tap("a", 2)
+                h.tick(10)
+            h.tick(30)
+            self.check_trade_label(h)
 
             # Cursor starts on the TRADE slot: A through the offer to the party menu.
             for _ in range(60):

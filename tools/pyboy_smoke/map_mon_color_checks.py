@@ -79,7 +79,8 @@ def species_color(h, slot, source):
         return SPECIES_COLOR[NAMES[h.read8("wRoguePokemon1")]]
     if source == "optional":
         name = NAMES[h.read8("wOptionalEncounterSpecies")]
-        return "PINK" if name == "BUTTERFREE" else SPECIES_COLOR[name]
+        # Special forms, in their battle colors: the Ice pair blue, the rest pink.
+        return {"BUTTERFREE": "PINK", "PSYDUCK": "PINK", "GOLDUCK": "PINK", "ONIX": "BLUE", "SNORLAX": "BLUE"}[name]
     if source == "scenery":
         number = picture(h, slot)
         return next(SPECIES_COLOR[n[7:]] for n, v in SPRITES.items()

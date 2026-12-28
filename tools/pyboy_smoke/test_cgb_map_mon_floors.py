@@ -53,7 +53,7 @@ class DeepCave(cave.CaveDeepFloorTest):
         self.assert_onix_floor()
 
     def assert_onix_floor(self):
-        self.assertIn({10: "GRAY"}, self.seen)  # Onix, and no boss
+        self.assertIn({10: "BLUE"}, self.seen)  # Onix, and no boss
 
 
 class DeepForest(forest.ForestDeepFloorTest):
@@ -67,7 +67,7 @@ class DeepForest(forest.ForestDeepFloorTest):
         one = colors.check_map(self, h)
         self.assertEqual(list(one), [1], "floor 1 is the boss alone")
         self.scripted_warp(forest.FG_WARP, "down")
-        self.assertEqual(colors.check_map(self, h), {8: "PINK"})
+        self.assertEqual(colors.check_map(self, h), {8: "BLUE"})
         self.scripted_warp(forest.FG_WARP, "up")
         self.assertEqual(colors.check_map(self, h), one, "the boss lost its color on the way back")
 
@@ -83,7 +83,7 @@ class DeepFacility(facility.FacilityDeepFloorTest):
         one = colors.check_map(self, h)
         self.assertEqual(list(one), [1])
         self.trip("down")
-        self.assertEqual(colors.check_map(self, h), {13: "YELLOW"})  # Psyduck
+        self.assertEqual(colors.check_map(self, h), {13: "PINK"})  # Psyduck
         self.trip("up")
         self.assertEqual(colors.check_map(self, h), one)
 
@@ -115,7 +115,7 @@ class FacilityRoom(facility_room.FacilitySubroomTest):
         self.press_until("left", lambda: h.read8("wXCoord") == px - 1, "off the pad")
         self.press_until("right", lambda: h.read8("hCurMap") == colors.MAPS["PROCEDURAL_FACILITY_SUBROOM"],
                          "into the side room")
-        self.assertEqual(colors.check_map(self, h), {3: "YELLOW"})
+        self.assertEqual(colors.check_map(self, h), {3: "PINK"})
 
 
 class CaveRoom(cave_room.CaveSubroomTest):
@@ -180,7 +180,7 @@ class MapMonFloorsTest(unittest.TestCase):
             case.deep_facility_with_encounter("PROCEDURAL_FACILITY_SUBROOM")
             case.trip("down")
             before = colors.check_map(self, h)
-            self.assertEqual(before, {13: "YELLOW"})
+            self.assertEqual(before, {13: "PINK"})
             self.assertTrue(save_reload.settle(h))
             h.park_before_hijack()
             h.call_routine("SaveGameData")
@@ -279,11 +279,12 @@ class ColorTableTest(unittest.TestCase):
 
     def test_third_color_in_the_cave_side_room(self):
         room = {4: "SPRITE_LAPRAS", 5: "SPRITE_CLEFAIRY", 6: "SPRITE_GENERIC_SERPENT"}
-        # Onix gray, Lapras cyan: the mountain Clefairy finds no palette.
-        self.assertEqual(self.lookup("PROCEDURAL_CAVE_SUBROOM", room, "ONIX")[0],
-                         {6: self.pal("GRAY"), 4: self.pal("CYAN")})
-        # Snorlax is pink, so Clefairy shares it.
-        self.assertEqual(self.lookup("PROCEDURAL_CAVE_SUBROOM", room, "SNORLAX")[0],
+        # Ice Onix blue, Lapras cyan: the mountain Clefairy finds no palette.
+        for mon in ("ONIX", "SNORLAX"):
+            self.assertEqual(self.lookup("PROCEDURAL_CAVE_SUBROOM", room, mon)[0],
+                             {6: self.pal("BLUE"), 4: self.pal("CYAN")})
+        # A pink encounter: Clefairy shares it.
+        self.assertEqual(self.lookup("PROCEDURAL_CAVE_SUBROOM", room, "BUTTERFREE")[0],
                          {6: self.pal("PINK"), 4: self.pal("CYAN"), 5: self.pal("PINK")})
 
     def test_delibird_is_red_in_the_cave_side_room(self):
@@ -300,21 +301,21 @@ class ColorTableTest(unittest.TestCase):
 
     def test_matching_boss_and_optional_share(self):
         slots, ids = self.lookup("PROCEDURAL_FACILITY", {1: "SPRITE_MONSTER", 13: "SPRITE_PSYDUCK"},
-                                 "PSYDUCK", ("DROWZEE", 0))
-        self.assertEqual(slots, {1: self.pal("YELLOW"), 13: self.pal("YELLOW")})
+                                 "PSYDUCK", ("CLEFAIRY", 0))
+        self.assertEqual(slots, {1: self.pal("PINK"), 13: self.pal("PINK")})
         self.assertEqual(ids[1], 0)
 
     def test_sheet_shading_is_part_of_the_color(self):
-        # Drowzee's and Psyduck's sheets are both yellow but shaded differently, so
-        # they cannot share a palette; two light-shade yellows can.
+        # Two pink Pokemon on sheets shaded differently (Jigglypuff's and Psyduck's)
+        # cannot share a palette; two on light-shade sheets can.
         light, body = 1 << 7, 1 << 6
-        yellow = self.pal("YELLOW")
-        room = {1: "SPRITE_DROWZEE", 13: "SPRITE_PSYDUCK"}
-        self.assertEqual(self.lookup("PROCEDURAL_FACILITY", room, "PSYDUCK", ("DROWZEE", 0))[0],
-                         {1: yellow | light, 13: yellow})
-        room = {1: "SPRITE_DROWZEE", 13: "SPRITE_PIKACHU"}
-        slots, ids = self.lookup("PROCEDURAL_FACILITY", room, "PIKACHU", ("DROWZEE", 0))
-        self.assertEqual((slots, ids[1]), ({1: yellow | light, 13: yellow | light}, 0))
+        yellow, pink = self.pal("YELLOW"), self.pal("PINK")
+        room = {1: "SPRITE_JIGGLYPUFF", 13: "SPRITE_PSYDUCK"}
+        self.assertEqual(self.lookup("PROCEDURAL_FACILITY", room, "PSYDUCK", ("CLEFAIRY", 0))[0],
+                         {1: pink | light, 13: pink})
+        room = {1: "SPRITE_JIGGLYPUFF", 13: "SPRITE_PIKACHU"}
+        slots, ids = self.lookup("PROCEDURAL_FACILITY", room, "PSYDUCK", ("CLEFAIRY", 0))
+        self.assertEqual((slots, ids[1]), ({1: pink | light, 13: pink | light}, 0))
         self.assertEqual(self.lookup("PROCEDURAL_FOREST", {1: "SPRITE_MEOWTH"}, boss=("MEOWTH", 0))[0],
                          {1: yellow | body})
 

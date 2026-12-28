@@ -1,9 +1,5 @@
 _WillBeforeBattleText::
-	text "Welcome to the"
-	line "#MON LEAGUE,"
-	cont "<PLAYER>."
-
-	para "Allow me to"
+	text "Allow me to"
 	line "introduce myself."
 	cont "I am WILL."
 

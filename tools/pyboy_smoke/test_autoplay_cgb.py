@@ -12,6 +12,7 @@ import autoplay
 import autoplay_branch
 import autoplay_checks
 import autoplay_screen
+import harness
 import nightly
 import run_autoplay
 import save_reload
@@ -220,6 +221,10 @@ class CGBStackCopyWindowTest(unittest.TestCase):
         checks.h.pyboy.register_file.SP = 0xC510
         checks.after_step()
         self.assertEqual(checks.crash["kind"], "stack_out_of_range")
+
+    def test_stack_restore_after_a_tile_copy_is_not_a_crash(self) -> None:
+        # CopyVideoDataFinish pops the saved pointer from hSPTemp: SP is briefly in HRAM.
+        self.assertIn("CopyVideoDataFinish", harness.RedRogueHarness.SP_TRICK_ROUTINES)
 
     def test_valid_source_pointer_inside_copy_window_is_accepted(self) -> None:
         checks = self.make_checks()

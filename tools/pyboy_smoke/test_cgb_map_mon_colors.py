@@ -113,7 +113,7 @@ class FacilityMapMonColorTest(MapMonColorBase):
         self.assertNotEqual(self.picture(OPTIONAL_FACILITY), 0, "this seed has no optional encounter")
         self.assert_shown(4, "YELLOW")
         self.assert_shown(5, "RED")      # Charizard
-        self.assert_shown(6, "YELLOW")   # Psyduck
+        self.assert_shown(6, "PINK")     # the Psychic Psyduck, as in battle
         cache = self.cache()
         self.assertEqual((cache[BOSS], cache[OPTIONAL_FACILITY], cache[15]), (5, 6, 4))
         for slot in range(2, 10):
@@ -153,7 +153,7 @@ class FacilityMapMonColorTest(MapMonColorBase):
         self.assertEqual((h.read8("wRoguePokemon1"), h.read8("wRoguePokemonForm1")), (MONS["CHARIZARD"], 0))
         self.assert_shown(4, "YELLOW")
         self.assert_shown(5, "RED")
-        self.assert_shown(6, "YELLOW")
+        self.assert_shown(6, "PINK")
 
     def real_battle(self):
         h = self.h
@@ -187,6 +187,14 @@ class FacilityMapMonColorTest(MapMonColorBase):
 
 class PlainFacilityMapMonColorTest(FacilityMapMonColorTest):
     enhanced = False
+
+
+class PsychicGolduckColorTest(MapMonColorBase):
+    optional = "GOLDUCK"
+
+    def test_golduck_is_pink_not_its_species_cyan(self):
+        self.assertNotEqual(self.picture(OPTIONAL_FACILITY), 0, "this seed has no optional encounter")
+        self.assert_shown(6, "PINK")
 
 
 class RegionalBossColorTest(MapMonColorBase):

@@ -1101,3 +1101,6 @@ INCLUDE "custom_functions/thick_club_pic.asm"
 ; first-fit does not reshuffle other banks; farcall-only. After "rogue" so gym_leader_pool_rows and the
 ; gym pool constants from random_stage_selection.asm are already defined.
 INCLUDE "custom_functions/endless.asm"
+
+; Door Dice's gym roll. Declares its own floating section; farcall-only.
+INCLUDE "custom_functions/door_dice_gyms.asm"
