@@ -107,7 +107,7 @@ class YellowLegacyOverworldSpriteContracts(unittest.TestCase):
         for sprite in SPRITES:
             self.assertIn(f"db {sprite}, SPRITE_{sprite}", lookup)
         dorm = (ROOT / "custom_functions/room_decor.asm").read_text()
-        self.assertIn("db SPRITE_MEWTWO       ; 21 MEWTWO", dorm)
+        self.assertIn("db SPRITE_MEWTWO       ; 44 MEWTWO", dorm)
         self.assertIn("ld a, [wRoguePokemonForm1]", procedural)
         # Bosses and optional encounters share one resolver: dedicated first.
         self.assertRegex(

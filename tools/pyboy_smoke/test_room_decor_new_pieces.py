@@ -1,7 +1,6 @@
 """Room decor pieces added on the Dorm's extended tiles, MONSTER POSTER (TOP 9)
-and SPACESHIP (MIDDLE 5), plus the decoration dolls 12-47 (Kanto pals 12-21,
-then the Yellow Legacy batch 2 sprites 22-45, Porygon and Dragonite) and the scrolling pick list
-they need.
+and SPACESHIP (MIDDLE 5), plus the 47 decoration dolls and the scrolling
+pick list they need.
 
 Source checks keep the vendor's piece-id tables, the stamp tables and the
 Dorm's collision honest; the runtime checks stamp both pieces through the real
@@ -99,6 +98,42 @@ class RoomDecorSourceTest(unittest.TestCase):
         table = script.split("RoomDecorationTextTable:", 1)[1].split("\n\n", 1)[0]
         self.assertEqual(table.count("dw ."), NUM_DECORATIONS + 1)
 
+    def test_every_doll_table_is_in_the_same_order(self) -> None:
+        """Pokedex order, then the two objects. The owned bit belongs to the doll,
+        not to its place in the list: these pairs must never change."""
+        bits = {"BULBASAUR": 46, "CHARMANDER": 14, "SQUIRTLE": 15, "PIDGEY": 43, "PIDGEOT": 54,
+                "SPEAROW": 31, "FEAROW": 37, "PIKACHU": 21, "SANDSHREW": 56, "NIDORAN F": 42,
+                "NIDORAN M": 52, "NIDORINO": 29, "CLEFAIRY": 47, "JIGGLYPUFF": 48, "WIGGLYTUFF": 60,
+                "ODDISH": 53, "MEOWTH": 50, "PSYDUCK": 28, "POLIWRATH": 55, "MACHOP": 40,
+                "MACHOKE": 49, "SLOWPOKE": 44, "DODUO": 27, "SEEL": 57, "GENGAR": 18, "VOLTORB": 17,
+                "CUBONE": 32, "CHANSEY": 19, "KANGASKHAN": 38, "MR. MIME": 51, "LAPRAS": 39,
+                "EEVEE": 24, "VAPOREON": 45, "JOLTEON": 58, "FLAREON": 59, "PORYGON": 62,
+                "OMANYTE": 16, "KABUTO": 30, "SNORLAX": 20, "ARTICUNO": 33, "ZAPDOS": 34,
+                "MOLTRES": 35, "DRAGONITE": 63, "MEWTWO": 36, "MEW": 41, "POKEDEX": 22, "OLD AMBER": 23}
+        order = list(bits)
+        plain = lambda name: re.sub(r"[^A-Z]", "", name.upper())
+        pc, vendor = asm("room_pc.asm"), asm("room_vendor.asm")
+
+        def strings(label: str) -> list[str]:
+            body = pc.split(f"\n{label}:", 1)[1]
+            names = re.match(r"\s*dw ((?:[^\n]*\\\n)*[^\n]*)", body).group(1).replace("\\", "").split(",")
+            return [re.search(rf"\n\{name.strip()}:\s+db \"([^@]*)@", body).group(1) for name in names][1:]
+
+        self.assertEqual(strings("RoomDecorationNameTable"), order)
+        for name, text in zip(order, strings("RoomDecorationDescTable"), strict=True):
+            self.assertIn(plain(name), plain(text.replace("<NEXT>", " ")))
+        ids = [i for row in db_rows(vendor, "RoomVendorPalsIds")[1:] for i in row]
+        self.assertEqual(dict(zip(order, ids, strict=True)), bits)
+        costs = vendor.split("\nRoomVendorPalsPrices:", 1)[1].split("RoomVendorPalsIds", 1)[0]
+        self.assertEqual([plain(n).rstrip() for n in re.findall(r"bcd2 \d+ ; ([A-Z. ]+)", costs)],
+                         [plain(n) for n in order])
+        sprites = re.findall(r"db SPRITE_(\w+)", asm("room_decor.asm").split("DecorationSpriteTable:", 1)[1])
+        self.assertEqual([plain(s.removesuffix("_DECO")) for s in sprites[:len(order)]], [plain(n) for n in order])
+        script = (ROOT / "scripts" / "SilphCoDorm.asm").read_text(encoding="utf-8")
+        table = script.split("RoomDecorationTextTable:", 1)[1].split("\n\n", 1)[0]
+        texts = [plain(t.replace("YL", "")) for t in re.findall(r"dw \.(\w+)Text", table)][1:]
+        self.assertEqual(texts, [plain(n) for n in order])
+
     def test_new_pieces_have_their_stamp_rows(self) -> None:
         decor = asm("room_decor.asm")
         self.assertEqual(db_rows(decor, "RoomTopBlockTable")[TOP_DINO_POSTER], [32, 3, 15])
@@ -180,7 +215,7 @@ class RoomDecorRuntimeTest(unittest.TestCase):
     def test_mewtwo_doll_keeps_its_dedicated_picture(self) -> None:
         h = self.harness
         h.boot_debug1(self.maps["SILPH_CO_DORM"])
-        h.write_sram_bytes("sRoomDecorSlots", [21])
+        h.write_sram_bytes("sRoomDecorSlots", [44])
         self.park()
         h.call_routine("LoadMapData")
         sprites = parse_rgbds_constants(ROOT / "constants/sprite_constants.asm")
@@ -260,7 +295,7 @@ class RoomDecorRuntimeTest(unittest.TestCase):
 
         for _ in range(NUM_DECORATIONS):
             self.press("down")
-        self.assertEqual(state(), (36, 11), "down to DRAGONITE: offset 36, bottom row")
+        self.assertEqual(state(), (36, 11), "down to OLD AMBER: offset 36, bottom row")
         for _ in range(12):
             self.press("up")
         self.assertEqual(state(), (35, 0), "back up past the top row scrolls one entry")
@@ -271,7 +306,7 @@ class RoomDecorRuntimeTest(unittest.TestCase):
         ARTIFACTS.mkdir(exist_ok=True)
         h.pyboy.screen.image.save(ARTIFACTS / "room_decor_scrolled_picker.png")
         self.press("a", 30)
-        self.assertEqual(h.read_sram_bytes("sRoomDecorSlots", 1), [NUM_DECORATIONS], "DRAGONITE was not stored")
+        self.assertEqual(h.read_sram_bytes("sRoomDecorSlots", 1), [NUM_DECORATIONS], "OLD AMBER was not stored")
         self.assertEqual(h.read8("wMenuWatchMovingOutOfBounds"), 0, "left the out-of-bounds watch on")
 
     def open_vendor(self) -> None:

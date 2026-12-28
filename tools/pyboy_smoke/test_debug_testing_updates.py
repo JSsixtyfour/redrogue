@@ -331,8 +331,8 @@ class RoomPcOwnershipFilterTest(HarnessTestCase):
         h = self.harness
         assert h is not None
         h.boot_debug1(self.maps["SILPH_CO_DORM"])
-        # Debug 1 owns everything; keep only OMANYTE (decoration 3, piece 16)
-        # and WIGGLYTUFF (decoration 45, piece 60).
+        # Debug 1 owns everything; keep only OMANYTE (decoration 37, piece 16)
+        # and WIGGLYTUFF (decoration 15, piece 60).
         h.write_sram_bytes("sRoomOwned", [0, 0, 1 << (16 - 16), 0])
         h.write_sram_bytes("sRoomOwnedExt", [0, 0, 0, 1 << (60 - 56)])
         h.write_sram_bytes("sRoomDecorSlots", [0] * 8)
@@ -351,7 +351,7 @@ class RoomPcOwnershipFilterTest(HarnessTestCase):
         self.press("down")
         self.assertEqual(h.read8("hCurrentMenuItem"), 2)
         self.press("a", 30)
-        self.assertEqual(h.read_sram_bytes("sRoomDecorSlots", 1), [45], "the real id, WIGGLYTUFF, is stored")
+        self.assertEqual(h.read_sram_bytes("sRoomDecorSlots", 1), [37], "the real id, OMANYTE, is stored")
 
     def test_top_list_with_nothing_owned_offers_only_the_wall(self) -> None:
         h = self.harness

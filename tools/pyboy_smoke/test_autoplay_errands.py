@@ -215,8 +215,8 @@ class RoomTablesTest(unittest.TestCase):
         self.assertEqual(ids["RoomVendorDeskIds"], [8])
         self.assertEqual(ids["RoomVendorPlantIds"], [13, 61])
         self.assertEqual(len(ids["RoomVendorPalsIds"]), 47)
-        self.assertEqual(ids["RoomVendorPalsIds"][:2], [14, 15])
-        self.assertEqual(ids["RoomVendorPalsIds"][-1], 63)
+        self.assertEqual(ids["RoomVendorPalsIds"][:2], [46, 14])
+        self.assertEqual(ids["RoomVendorPalsIds"][-1], 23)
 
     def test_current_choice_decodes_sram(self):
         state = [0x5 | 0x30 | 0x80, 0x01 | 0x02, 0, 0, 0, 7, 0, 0, 9, 0]

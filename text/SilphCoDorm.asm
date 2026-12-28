@@ -9,10 +9,9 @@ _SilphCoDormCharmanderText::
 	done
 
 _SilphCoDormSquirtleText::
-	text "A SQUIRTLE plush"
-	line "with a imprint"
-	cont "nose for some"
-	cont "missing glasses."
+	text "A plush SQUIRTLE"
+	line "seemingly missing"
+	cont "its sunglasses."
 	done
 
 _SilphCoDormOmanyteText::

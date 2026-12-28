@@ -12,9 +12,10 @@
 ;
 ; Piece ids (0-63) match the owned bit layout exactly: 0-7 = TOP options
 ; 1-8, 8 = LONG DESK, 9-12 = MIDDLE options 1-4, 13 = POTTED PLANT,
-; 14-24 = decorations 1-11, 25 = TOP 9 (MONSTER POSTER), 26 = MIDDLE 5
-; (SPACESHIP), 27-60 = decorations 12-45 (32+ live in sRoomOwnedExt).
-; 61 = STATUE (BOTTOM 2), 62-63 = decorations 46-47. All 64 bits are used.
+; 14-24 = dolls, 25 = TOP 9 (MONSTER POSTER), 26 = MIDDLE 5
+; (SPACESHIP), 27-60 = dolls (32+ live in sRoomOwnedExt).
+; 61 = STATUE (BOTTOM 2), 62-63 = dolls. All 64 bits are used.
+; Which doll has which bit: RoomVendorPalsIds.
 ; Later pieces take the next free bit rather than renumbering, so owned
 ; bits in existing saves keep their meaning; each category's
 ; *Ids table maps its rows to bits. The four defaults (WALL/DESK/NOTHING/
@@ -468,59 +469,58 @@ RoomVendorPlantIds:
 ; Tiered by how rare the Pokemon is: 10 common basics, 15 uncommon, 20 evolved
 ; and fossils, 25 prized, 30 rare, 40 legendary birds, 50 Mewtwo and Mew.
 RoomVendorPalsPrices:
+	bcd2 15 ; BULBASAUR
 	bcd2 15 ; CHARMANDER
 	bcd2 15 ; SQUIRTLE
-	bcd2 20 ; OMANYTE
-	bcd2 10 ; VOLTORB
-	bcd2 20 ; GENGAR
-	bcd2 25 ; CHANSEY
-	bcd2 30 ; SNORLAX
-	bcd2 25 ; PIKACHU
-	bcd2 10 ; POKEDEX
-	bcd2 25 ; OLD AMBER
-	bcd2 15 ; EEVEE
-	bcd2 10 ; DODUO
-	bcd2 10 ; PSYDUCK
-	bcd2 20 ; NIDORINO
-	bcd2 20 ; KABUTO
+	bcd2 10 ; PIDGEY
+	bcd2 20 ; PIDGEOT
 	bcd2 10 ; SPEAROW
+	bcd2 20 ; FEAROW
+	bcd2 25 ; PIKACHU
+	bcd2 10 ; SANDSHREW
+	bcd2 10 ; NIDORAN F
+	bcd2 10 ; NIDORAN M
+	bcd2 20 ; NIDORINO
+	bcd2 15 ; CLEFAIRY
+	bcd2 15 ; JIGGLYPUFF
+	bcd2 20 ; WIGGLYTUFF
+	bcd2 10 ; ODDISH
+	bcd2 10 ; MEOWTH
+	bcd2 10 ; PSYDUCK
+	bcd2 20 ; POLIWRATH
+	bcd2 10 ; MACHOP
+	bcd2 20 ; MACHOKE
+	bcd2 15 ; SLOWPOKE
+	bcd2 10 ; DODUO
+	bcd2 15 ; SEEL2
+	bcd2 20 ; GENGAR
+	bcd2 10 ; VOLTORB
 	bcd2 15 ; CUBONE
+	bcd2 25 ; CHANSEY
+	bcd2 25 ; KANGASKHAN
+	bcd2 15 ; MR. MIME
+	bcd2 30 ; LAPRAS
+	bcd2 15 ; EEVEE
+	bcd2 25 ; VAPOREON
+	bcd2 25 ; JOLTEON
+	bcd2 25 ; FLAREON
+	bcd2 25 ; PORYGON
+	bcd2 20 ; OMANYTE
+	bcd2 20 ; KABUTO
+	bcd2 30 ; SNORLAX
 	bcd2 40 ; ARTICUNO
 	bcd2 40 ; ZAPDOS
 	bcd2 40 ; MOLTRES
-	bcd2 50 ; MEWTWO
-	bcd2 20 ; FEAROW
-	bcd2 25 ; KANGASKHAN
-	bcd2 30 ; LAPRAS
-	bcd2 10 ; MACHOP
-	bcd2 50 ; MEW
-	bcd2 10 ; NIDORAN F
-	bcd2 10 ; PIDGEY
-	bcd2 15 ; SLOWPOKE
-	bcd2 25 ; VAPOREON
-	bcd2 15 ; BULBASAUR
-	bcd2 15 ; CLEFAIRY
-	bcd2 15 ; JIGGLYPUFF
-	bcd2 20 ; MACHOKE
-	bcd2 10 ; MEOWTH
-	bcd2 15 ; MR. MIME
-	bcd2 10 ; NIDORAN M
-	bcd2 10 ; ODDISH
-	bcd2 20 ; PIDGEOT
-	bcd2 20 ; POLIWRATH
-	bcd2 10 ; SANDSHREW
-	bcd2 15 ; SEEL2
-	bcd2 25 ; JOLTEON
-	bcd2 25 ; FLAREON
-	bcd2 20 ; WIGGLYTUFF
-	bcd2 25 ; PORYGON
 	bcd2 30 ; DRAGONITE
+	bcd2 50 ; MEWTWO
+	bcd2 50 ; MEW
+	bcd2 10 ; POKEDEX
+	bcd2 25 ; OLD AMBER
 RoomVendorPalsIds:
 	db 47
-	db 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
-	db 27, 28, 29, 30, 31, 32, 33, 34, 35, 36
-	db 37, 38, 39, 40, 41, 42, 43, 44
-	db 45, 46, 47, 48, 49, 50, 51, 52, 53, 54
-	db 55, 56, 57, 58, 59, 60
-	db 62, 63
+	db 46, 14, 15, 43, 54, 31, 37, 21, 56, 42
+	db 52, 29, 47, 48, 60, 53, 50, 28, 55, 40
+	db 49, 44, 27, 57, 18, 17, 32, 19, 38, 51
+	db 39, 24, 45, 58, 59, 62, 16, 30, 20, 33
+	db 34, 35, 63, 36, 41, 22, 23
 	ASSERT @ - RoomVendorPalsIds == 1 + 47 ; the count byte must match the list (RoomPickVisibleCount)

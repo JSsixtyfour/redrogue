@@ -281,7 +281,7 @@ class CreditStoreLiveTest(unittest.TestCase):
                 press("a")
                 if category == 4:
                     press("down")
-                    press("down")  # OMANYTE
+                    press("down")  # SQUIRTLE
                 press("a")
                 self.check_choice(h, 0)
                 press("down")
@@ -292,16 +292,16 @@ class CreditStoreLiveTest(unittest.TestCase):
                 press("b")
                 self.assertEqual(h.read_bytes("wTileMap", 1, (2 + 2 * category) * 20 + 1), [0xED])
 
-        # Reopen PALS, return from NO to YES and buy OMANYTE (piece 16).
+        # Reopen PALS, return from NO to YES and buy SQUIRTLE (piece 15).
         for key in ("a", "down", "down", "a", "down", "up"):
             press(key)
         self.check_choice(h, 0)
         self.assertEqual(h.read_bytes("wTileMap", 11, 16 * 20 + 1),
-                         [CHAR_TO_BYTE[c] for c in "20 CREDITS?"])
+                         [CHAR_TO_BYTE[c] for c in "15 CREDITS?"])
         press("a")
         h.tick(120)
-        self.assertEqual(h.read_bytes("wPlayerCoins", 2), [0, 0x79])
-        self.assertEqual(h.read_sram_bytes("sRoomOwned", 4), [0, 0, 1, 0])
+        self.assertEqual(h.read_bytes("wPlayerCoins", 2), [0, 0x84])
+        self.assertEqual(h.read_sram_bytes("sRoomOwned", 4), [0, 0x80, 0, 0])
 
     def live(self, case, *, cgb=False, output=None, assert_contract=True,
              harness=None, initialize=True, funds_override=None, check_cursor=False):

@@ -51,16 +51,24 @@ def name_bytes(letter: int, tag: int) -> list[int]:
 
 def main_menu_state(cgb: bool) -> tuple[RedRogueHarness, bytes]:
     """A harness parked at a Bridge room PC's main menu, the state before BILL's PC is entered."""
-    h = RedRogueHarness(ROOT, ARTIFACTS, cgb_mode=cgb)
-    autoplay.boot(h, 1)
-    agent = autoplay.AutoplayAgent(h, seed=1, errands=frozenset({"pc"}))
-    seen = {"menu": False}
-    h.register_hook("PCMainMenu", lambda _c: seen.update(menu=True))
-    for _ in range(60000):
-        agent.step()
-        if seen["menu"] and agent.last_wait_caller.startswith("HandleMenuInput") \
-                and agent.last_menu_caller.startswith("PCMainMenu"):
-            break
+    # A build that shifts the random numbers can send a seed's game somewhere with no PC in reach
+    # (seed 1 lost its first run and hit the limit in its second, 2026-12-27): try the next one.
+    for seed in range(1, 5):
+        h = RedRogueHarness(ROOT, ARTIFACTS, cgb_mode=cgb)
+        autoplay.boot(h, 1)
+        agent = autoplay.AutoplayAgent(h, seed=seed, errands=frozenset({"pc"}))
+        seen = {"menu": False}
+        h.register_hook("PCMainMenu", lambda _c, seen=seen: seen.update(menu=True))
+        for _ in range(60000):
+            agent.step()
+            if seen["menu"] and agent.last_wait_caller.startswith("HandleMenuInput") \
+                    and agent.last_menu_caller.startswith("PCMainMenu"):
+                break
+        else:
+            h.close()
+            print(f"seed {seed}: no PC reached, trying the next seed", flush=True)
+            continue
+        break
     else:
         raise RuntimeError("the PC main menu was never reached")
     state = io.BytesIO()

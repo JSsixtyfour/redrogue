@@ -547,13 +547,14 @@ RoomBottomDescTable:
 .Statue:      db "A stone statue on<NEXT>a display base.@"
 
 RoomDecorationDescTable:
-	dw .None, .Charmander, .Squirtle, .Omanyte, .Voltorb, .Gengar, .Chansey, \
-	   .Snorlax, .Pikachu, .Pokedex, .OldAmber, .Eevee, .Doduo, .Psyduck, \
-	   .Nidorino, .Kabuto, .Spearow, .Cubone, .Articuno, .Zapdos, .Moltres, .Mewtwo, \
-	   .Fearow, .Kangaskhan, .Lapras, .Machop, .Mew, .NidoranF, .Pidgey2, .Slowpoke, \
-	   .Vaporeon, .Bulbasaur, .Clefairy2, .Jigglypuff, .Machoke, .Meowth, .MrMime, \
-	   .NidoranM, .Oddish, .Pidgeot, .Poliwrath, .Sandshrew, .Seel2, .Jolteon, \
-	   .Flareon, .Wigglytuff, .Porygon, .Dragonite
+	dw .None, .Bulbasaur, .Charmander, .Squirtle, .Pidgey2, .Pidgeot, \
+	   .Spearow, .Fearow, .Pikachu, .Sandshrew, .NidoranF, .NidoranM, \
+	   .Nidorino, .Clefairy2, .Jigglypuff, .Wigglytuff, .Oddish, .Meowth, \
+	   .Psyduck, .Poliwrath, .Machop, .Machoke, .Slowpoke, .Doduo, \
+	   .Seel2, .Gengar, .Voltorb, .Cubone, .Chansey, .Kangaskhan, \
+	   .MrMime, .Lapras, .Eevee, .Vaporeon, .Jolteon, .Flareon, \
+	   .Porygon, .Omanyte, .Kabuto, .Snorlax, .Articuno, .Zapdos, \
+	   .Moltres, .Dragonite, .Mewtwo, .Mew, .Pokedex, .OldAmber
 .None:       db "Clear this spot.@"
 .Charmander: db "A plush CHARMANDER<NEXT>with a sewn flame.@"
 .Squirtle:   db "A SQUIRTLE plush<NEXT>with a soft shell.@"
@@ -924,13 +925,14 @@ RoomPickDecorationForSlot:
 
 ; The vendor's PALS list shows these same names from entry 1 on (room_vendor.asm).
 RoomDecorationNameTable:
-	dw .None, .Charmander, .Squirtle, .Omanyte, .Voltorb, .Gengar, .Chansey, \
-	   .Snorlax, .Pikachu, .Pokedex, .OldAmber, .Eevee, .Doduo, .Psyduck, \
-	   .Nidorino, .Kabuto, .Spearow, .Cubone, .Articuno, .Zapdos, .Moltres, .Mewtwo, \
-	   .Fearow, .Kangaskhan, .Lapras, .Machop, .Mew, .NidoranF, .Pidgey2, .Slowpoke, \
-	   .Vaporeon, .Bulbasaur, .Clefairy2, .Jigglypuff, .Machoke, .Meowth, .MrMime, \
-	   .NidoranM, .Oddish, .Pidgeot, .Poliwrath, .Sandshrew, .Seel2, .Jolteon, \
-	   .Flareon, .Wigglytuff, .Porygon, .Dragonite
+	dw .None, .Bulbasaur, .Charmander, .Squirtle, .Pidgey2, .Pidgeot, \
+	   .Spearow, .Fearow, .Pikachu, .Sandshrew, .NidoranF, .NidoranM, \
+	   .Nidorino, .Clefairy2, .Jigglypuff, .Wigglytuff, .Oddish, .Meowth, \
+	   .Psyduck, .Poliwrath, .Machop, .Machoke, .Slowpoke, .Doduo, \
+	   .Seel2, .Gengar, .Voltorb, .Cubone, .Chansey, .Kangaskhan, \
+	   .MrMime, .Lapras, .Eevee, .Vaporeon, .Jolteon, .Flareon, \
+	   .Porygon, .Omanyte, .Kabuto, .Snorlax, .Articuno, .Zapdos, \
+	   .Moltres, .Dragonite, .Mewtwo, .Mew, .Pokedex, .OldAmber
 .None:       db "NONE@"
 .Charmander: db "CHARMANDER@"
 .Squirtle:   db "SQUIRTLE@"
