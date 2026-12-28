@@ -148,7 +148,10 @@
 ; evolutions follow Celebi in National Dex order (241-254). The base
 ; wPokedexOwned/Seen bits are indexed by Pokedex number, so migration
 ; dexOrderChanged moves them. No field moved.
-DEF SAVE_SCHEMA_ID EQU 30
+; Schema 31 (2026-12-28): the Dorm's dolls run in Pokedex order, so the decoration
+; ids in sRoomDecorSlots were renumbered. Migration decorationsReordered moves each
+; placed doll to its new id. Owned bits kept their places and no field moved.
+DEF SAVE_SCHEMA_ID EQU 31
 
 DEF SAVE_HEADER_SIZE EQU 8
 ; Transient invalid magic while a writer owns the save. Completed headers and

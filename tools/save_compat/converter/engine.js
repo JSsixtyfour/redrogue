@@ -903,6 +903,22 @@
       return STEPS.lossRecoveryAdded(bytes, from, to);
     },
 
+    // Schema 30 -> 31 (2026-12-28, dolls in Pokedex order): the decoration ids in sRoomDecorSlots
+    // were renumbered. moved[old id - 1] = new id. 0 is an empty spot; anything past 47 never named
+    // a doll, so it becomes empty too. The owned bits did not move, and no checksum covers these
+    // bytes. The loss record names its schema, so it is cleared.
+    decorationsReordered: function (bytes, from, to) {
+      var moved = [2, 3, 37, 26, 25, 28, 39, 8, 46, 47, 32, 23, 18, 12, 38, 6,
+                   27, 40, 41, 42, 44, 7, 29, 31, 20, 45, 10, 4, 22, 33, 1, 13,
+                   14, 21, 17, 30, 11, 16, 5, 19, 9, 24, 34, 35, 15, 36, 43];
+      var f = sramField(from, "sRoomDecorSlots"), t = sramField(to, "sRoomDecorSlots");
+      if (!f || !t || f.size !== 8 || t.size !== 8 || f.bank !== t.bank || f.address !== t.address)
+        return "room decoration layout not recognised";
+      var at = offsetOf(t.bank, t.address);
+      for (var i = 0; i < 8; i++) bytes[at + i] = moved[bytes[at + i] - 1] || 0;
+      return STEPS.lossRecoveryAdded(bytes, from, to);
+    },
+
     lossRecoveryAdded: function (bytes, from, to) {
       var names = ["sLossRecovery1", "sLossRecovery2", "sLossRecovery3", "sLossRecoveryCRC", "sLossRecoveryValid"];
       for (var i = 0; i < names.length; i++) {

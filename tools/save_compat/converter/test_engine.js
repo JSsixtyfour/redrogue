@@ -843,6 +843,43 @@ test("schema 5 to 6: a fallen count within the new capacity is kept", () => {
   assert.equal(out.bytes[wramOffset(to, "wFallenCount")], 3);
 });
 
+test("schema 30 to 31: every placed doll keeps its spot under its new number", () => {
+  const loss = ["sLossRecovery1", "sLossRecovery2", "sLossRecovery3", "sLossRecoveryCRC", "sLossRecoveryValid"];
+  // by name: schema 30's list in order, against the tree's own table
+  const before = [
+    "CHARMANDER", "SQUIRTLE", "OMANYTE_DECO", "VOLTORB_DECO", "GENGAR", "CHANSEY", "SNORLAX_DECO",
+    "PIKACHU", "POKEDEX", "OLD_AMBER", "EEVEE", "DODUO", "PSYDUCK", "NIDORINO", "KABUTO", "SPEAROW",
+    "CUBONE", "ARTICUNO", "ZAPDOS", "MOLTRES", "MEWTWO", "FEAROW", "KANGASKHAN", "LAPRAS", "MACHOP",
+    "MEW", "NIDORAN_F", "PIDGEY", "SLOWPOKE", "VAPOREON", "BULBASAUR", "CLEFAIRY", "JIGGLYPUFF",
+    "MACHOKE", "MEOWTH", "MR_MIME", "NIDORAN_M", "ODDISH", "PIDGEOT", "POLIWRATH", "SANDSHREW", "SEEL2",
+    "JOLTEON", "FLAREON", "WIGGLYTUFF", "PORYGON", "DRAGONITE"];
+  const src = fs.readFileSync(path.join(__dirname, "..", "..", "..", "custom_functions", "room_decor.asm"), "utf8");
+  const table = src.slice(src.indexOf("DecorationSpriteTable:"), src.indexOf("DEF NUM_ROOM_DECORATIONS"));
+  const after = [...table.matchAll(/^\s*db SPRITE_(\w+)/gm)].map((m) => m[1]);
+  assert.equal(before.length, 47);
+  const { from, to } = checkMigration(30, 31, [], [...loss, "sRoomDecorSlots"]);
+  const pkg = packageTargeting("31");
+  const field = (label) => { const f = to.sram.find((s) => s.label === label); return [offsetOf(f.bank, f.address), f.size]; };
+  const [slots] = field("sRoomDecorSlots"), cleared = loss.map(field);
+  for (let base = 0; base < 256; base += 8) {
+    const save = syntheticSave("30");
+    for (let i = 0; i < 8; i++) save[slots + i] = base + i;
+    const out = api.convert(save, pkg, { mode: "continue" });
+    assert.equal(out.ok, true, out.reason);
+    for (let i = 0; i < 8; i++) {
+      const id = base + i, got = out.bytes[slots + i];
+      if (id >= 1 && id <= 47) assert.equal(after[got - 1], before[id - 1], `doll ${id}`);
+      else assert.equal(got, 0, `value ${id} is no doll`);
+    }
+    for (let i = 0; i < save.length; i++) {
+      if ((i >= slots && i < slots + 8) || (i >= 0x2040 && i < 0x2048)) continue;
+      if (cleared.some(([o, n]) => i >= o && i < o + n)) { assert.equal(out.bytes[i], 0, `loss record byte ${i}`); continue; }
+      if (out.bytes[i] !== save[i]) assert.equal(out.bytes[i], save[i], `unrelated byte ${i}`);
+    }
+    assert.equal(api.checksumStatus(out.bytes, to).main, true);
+  }
+});
+
 test("schema 29 to 30: Pokedex flags follow their species to the new numbers", () => {
   const loss = ["sLossRecovery1", "sLossRecovery2", "sLossRecovery3", "sLossRecoveryCRC", "sLossRecoveryValid"];
   const { from, to } = checkMigration(29, 30, [], loss); // everything but the Pokedex, which it leaves blank

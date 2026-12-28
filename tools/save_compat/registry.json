@@ -211,6 +211,12 @@
    "to": "30",
    "steps": ["dexOrderChanged"],
    "verified": "2026-12-24 (Claude): Continue, verified with real saves. Pokedex order. Gen 2 species in National Dex order with 193-194 reserved for Espeon and Umbreon, later evolutions at 241-254 in National Dex order; the base owned/seen bits move with their species, the loss record is cleared, no field moves. Synthetic test 'schema 29 to 30'. Real-save gate passed: six saves (lobby, route, cave, forest, cemetery, facility) made on the schema-29 build of 9e9ee676 convert and pass saves.py continue on the schema-30 build, a seventh with a mixed Pokedex keeps all 504 owned/seen flags by species name after Continue, and the unconverted lobby save is refused. Evidence builds/gate29_9e9ee676/. BGB/hardware acceptance pending."
+  },
+  {
+   "from": "30",
+   "to": "31",
+   "steps": ["decorationsReordered"],
+   "verified": "2026-12-28 (Claude): Continue, verified with real saves. Dorm dolls in Pokedex order. The decoration ids in sRoomDecorSlots are renumbered so each placed doll keeps its spot; owned bits and every field stay; the loss record is cleared. Synthetic test 'schema 30 to 31'. Real-save gate passed: six saves (lobby, route, cave, forest, cemetery, facility) made on the schema-30 build of f633c1a1, holding all 47 dolls between them, convert and pass saves.py continue on the schema-31 build; the Dorm shows the same pictures, spots and texts in both builds; the unconverted lobby save is refused. A save made on deed51ea itself (schema 30 with the new order) cannot be told apart and would have its dolls swapped. Evidence builds/gate30_f633c1a1/. BGB/hardware acceptance pending."
   }
  ]
 }
