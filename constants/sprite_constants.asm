@@ -195,6 +195,8 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_DELIBIRD                 ; $B9 (2026-12-24) no such species: cold cave subroom scenery only
 	const SPRITE_SQUIRTLE                 ; $BA (2026-12-26) also Wartortle and Blastoise
 	const SPRITE_WOBBUFFET                ; $BB (2026-12-27) no such species: plain cave subroom scenery only
+	const SPRITE_KRABBY                   ; $BC (2026-12-27)
+	const SPRITE_KINGLER                  ; $BD (2026-12-27)
 DEF NUM_SPRITES EQU const_value - 1
 
 ; CGB OBJ palette of the follower's own battle color (custom_functions/

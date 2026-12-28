@@ -49,6 +49,11 @@ PrepareOAMNoFlip::
 	cp SPRITE_SHUCKLE ; 2026-12-17
 	jr z, .noFlip
 	cp SPRITE_DUGTRIO ; 2026-12-20
+	jr z, .noFlip
+	; The crabs face sideways when walking up or down.
+	cp SPRITE_KRABBY
+	jr z, .noFlip
+	cp SPRITE_KINGLER
 	ret nz
 .noFlip
 	res B_OAM_XFLIP, c

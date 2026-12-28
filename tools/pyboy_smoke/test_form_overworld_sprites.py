@@ -191,7 +191,9 @@ class FormOverworldSpritesTest(unittest.TestCase):
                                 ('POLIWRATH', 'SPRITE_POLIWRATH'),  # 2026-12-26
                                 ('MACHOKE', 'SPRITE_MACHOKE'),  # 2026-12-26, shared by Machamp
                                 ('MACHAMP', 'SPRITE_MACHOKE'),
-                                ('PIDGEOT', 'SPRITE_PIDGEOT')]:  # 2026-12-26
+                                ('PIDGEOT', 'SPRITE_PIDGEOT'),  # 2026-12-26
+                                ('KRABBY', 'SPRITE_KRABBY'),  # 2026-12-27
+                                ('KINGLER', 'SPRITE_KINGLER')]:
             for bits in (0, FORM_1, FORM_1 | 0b00001000, 0b00000010, 0b00001000):
                 with self.subTest(species=species, follower_bits=bits):
                     out = self.follower_picture(species, bits)
@@ -216,7 +218,7 @@ class FormOverworldSpritesTest(unittest.TestCase):
             ('POLIWRATH', 0, 'SPRITE_POLIWRATH'), # own sheet 2026-12-26 (was MONSTER)
             ('SEADRA', 0, 'SPRITE_SEEL'),
             ('TENTACRUEL', 0, 'SPRITE_SEEL'),
-            ('KRABBY', 0, 'SPRITE_MONSTER'),
+            ('KRABBY', 0, 'SPRITE_KRABBY'),       # own sheet 2026-12-27 (was MONSTER)
             ('FARFETCHD', 0, 'SPRITE_BIRD'),
             ('FARFETCHD', 1, 'SPRITE_BIRD'),      # Galarian Farfetch'd follows its base
             ('SLOWBRO', 0, 'SPRITE_MONSTER'),

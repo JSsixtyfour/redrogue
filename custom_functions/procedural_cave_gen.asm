@@ -957,6 +957,8 @@ PCGetDedicatedPokemonSprite::
 	db MACHOKE, SPRITE_MACHOKE     ; 2026-12-26, shared by Machamp (Machop has its own)
 	db MACHAMP, SPRITE_MACHOKE
 	db PIDGEOT, SPRITE_PIDGEOT     ; 2026-12-26 (was the generic bird)
+	db KRABBY, SPRITE_KRABBY       ; 2026-12-27 (was the generic monster)
+	db KINGLER, SPRITE_KINGLER     ; 2026-12-27 (was the generic monster)
 	; Chansey and Blissey reach SPRITE_CHANSEY through their own category.
 	; 2026-12-16: every native Ghost type without its own sheet (Gengar, Haunter
 	; and Gastly have one).

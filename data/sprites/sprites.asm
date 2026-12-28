@@ -211,8 +211,10 @@ SpriteSheetPointerTable:
 	overworld_sprite DelibirdSprite,             12 ; SPRITE_DELIBIRD
 	overworld_sprite SquirtleSprite,             12 ; SPRITE_SQUIRTLE
 	overworld_sprite WobbuffetSprite,            12 ; SPRITE_WOBBUFFET
+	overworld_sprite KrabbySprite,               12 ; SPRITE_KRABBY
+	overworld_sprite KinglerSprite,              12 ; SPRITE_KINGLER
 	assert_table_length NUM_SPRITES
 
-; Room for 27 more rows (4 B each), held so the floating sections after this one
+; Room for 25 more rows (4 B each), held so the floating sections after this one
 ; keep their banks. Take 4 off for each row added above (2026-12-27).
-	ds 108
+	ds 100
