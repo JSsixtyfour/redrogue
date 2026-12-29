@@ -493,7 +493,7 @@ ToggleableObjectStates:
 	toggle_object_state SILPHCOB1F_ROCKET, OFF
 
 	toggleable_objects_for AI_LAIR
-	toggle_object_state AILAIR_OPPONENT, OFF
+	toggle_object_state AILAIR_OPPONENT, ON
 
 	toggleable_objects_for PALMS_ROOM
 	toggle_object_state PALMSROOM_PROF_PALM, OFF

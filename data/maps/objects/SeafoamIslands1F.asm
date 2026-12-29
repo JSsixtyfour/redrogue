@@ -27,8 +27,8 @@ SeafoamIslands1F_Object:
 	; three trainers and the boss sit in slots 2-5 so the boss stays in slot 5
 	; (MiniBossStageSlots) and slots 6-10 keep the reward cluster. It stands
 	; below the map, so CheckSpriteAvailability never draws it.
-	object_event  0, 63, SPRITE_COOLTRAINER_M, STAY, DOWN, TEXT_SEAFOAMISLANDS1F_PADDING
-	object_event  5, 10, SPRITE_COOLTRAINER_M, STAY, RIGHT, TEXT_SEAFOAMISLANDS1F_SWIMMER, OPP_SWIMMER, 1
+	object_event  0, 63, SPRITE_SWIMMER_PLAYER, STAY, DOWN, TEXT_SEAFOAMISLANDS1F_PADDING
+	object_event  5, 10, SPRITE_SWIMMER_PLAYER, STAY, RIGHT, TEXT_SEAFOAMISLANDS1F_SWIMMER, OPP_SWIMMER, 1
 	object_event 10,  9, SPRITE_HIKER, STAY, LEFT, TEXT_SEAFOAMISLANDS1F_CUE_BALL, OPP_CUE_BALL, 1
 	object_event 16,  2, SPRITE_HIKER, STAY, DOWN, TEXT_SEAFOAMISLANDS1F_HIKER, OPP_HIKER, 1
 	object_event 22,  6, SPRITE_SUPER_NERD, STAY, LEFT, TEXT_SEAFOAMISLANDS1F_POKEMANIAC, OPP_POKEMANIAC, 1

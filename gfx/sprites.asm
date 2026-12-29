@@ -1,7 +1,7 @@
 ; Every overworld sprite the player can be assigned by PlayerAppearanceTable
-; (data/player/appearance.asm) lives here, together with RedBikeSprite and
-; SeelSprite. Reason: LoadPlayerSpriteGraphicsCommon (home/overworld.asm) copies
-; the walking, bike AND surf sheets with a single hardcoded `BANK(RedSprite)`.
+; (data/player/appearance.asm) lives here, together with
+; RedBikeSprite. Reason: LoadPlayerSpriteGraphicsCommon (home/overworld.asm) copies
+; the walking and bike sheets with a single hardcoded `BANK(RedSprite)`.
 ; Keeping all of them in one section makes that constant correct for every
 ; player appearance, so only the *pointer* has to vary at runtime and the HOME
 ; routine needs no bank plumbing.
@@ -13,7 +13,7 @@ SECTION "Player Sprites", ROMX
 RedSprite::              INCBIN "gfx/sprites/red.2bpp"
 RedRunSprite::           INCBIN "gfx/sprites/red_run.2bpp" ; ported from Pokemon Yume
 RedBikeSprite::          INCBIN "gfx/sprites/red_bike.2bpp"
-SeelSprite::             INCBIN "gfx/sprites/seel.2bpp"
+SwimmerPlayerSprite::    INCBIN "gfx/sprites/swimmerplayer.2bpp" ; a Swimmer on land: the player and Seafoam 1F (2026-12-29)
 GreenSprite::            INCBIN "gfx/sprites/green.2bpp" ; ported from pret-based Pokemon Yume
 GreenRunSprite::         INCBIN "gfx/sprites/green_run.2bpp" ; ported from Pokemon Yume
 	ASSERT BANK(RedRunSprite) == BANK(RedSprite)
@@ -457,6 +457,9 @@ KrabbySprite:: ; full walking sheet (2026-12-27), every form. Was the generic mo
 KinglerSprite:: ; full walking sheet (2026-12-27), every form. Was the generic monster
 	INCBIN "gfx/sprites/kingler.2bpp"
 	ASSERT @ - KinglerSprite == 24 tiles
+SeelSprite:: ; left "Player Sprites" 2026-12-29: surfing no longer loads it
+	INCBIN "gfx/sprites/seel.2bpp"
+	ASSERT @ - SeelSprite == 24 tiles
 
 ; Character overworld sheets from Pokemon Crystal (2026-12-17). Pinned to $43 in
 ; layout.link. Reached only through SpriteSheetPointerTable, which carries BANK().

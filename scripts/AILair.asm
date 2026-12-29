@@ -156,7 +156,7 @@ AILairMirrorSpriteIDs:
 	db SPRITE_SAILOR          ; sailor
 	db SPRITE_SCIENTIST       ; scientist
 	db SPRITE_SUPER_NERD      ; superNerd
-	db SPRITE_COOLTRAINER_M   ; swimmer (SwimmerSprite depicts swimming, not walking)
+	db SPRITE_SWIMMER_PLAYER  ; swimmer (SwimmerSprite depicts swimming, not walking)
 	db SPRITE_ROCKER          ; tamer
 	db SPRITE_YOUNGSTER       ; youngster
 	; Female entries start here.
@@ -173,6 +173,10 @@ AILairMirrorSpriteIDs:
 ; Called from ProcBossPatchStageSprite between LoadMapHeader and InitMapSprites.
 ; AILAIR_OPPONENT is object 1, so its slot is wSprite01.
 AILairPatchMirrorSprite::
+	; Show the opponent. Saves started before 2026-12-29 hold it as hidden, and
+	; nothing else ever showed it: the machine faced an empty stool.
+	ld hl, wToggleableObjectFlags + TOGGLE_AI_LAIR_OPPONENT / 8
+	res TOGGLE_AI_LAIR_OPPONENT % 8, [hl]
 	; the look the player has right now (YOUNGSTER under the JOEY run
 	; challenge); a corrupt byte already reads as RED
 	farcall GetEffectivePlayerAppearanceFar ; e = appearance

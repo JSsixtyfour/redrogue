@@ -197,6 +197,7 @@ DEF FIRST_EXTRA_WALKING_SPRITE EQU const_value
 	const SPRITE_WOBBUFFET                ; $BB (2026-12-27) no such species: plain cave subroom scenery only
 	const SPRITE_KRABBY                   ; $BC (2026-12-27)
 	const SPRITE_KINGLER                  ; $BD (2026-12-27)
+	const SPRITE_SWIMMER_PLAYER           ; $BE (2026-12-29) a Swimmer on land (the player, Seafoam 1F); swimming NPCs use SPRITE_SWIMMER
 DEF NUM_SPRITES EQU const_value - 1
 
 ; CGB OBJ palette of the follower's own battle color (custom_functions/

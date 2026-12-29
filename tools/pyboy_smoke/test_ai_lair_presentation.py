@@ -81,6 +81,17 @@ class AILairPatchRoutineTest(HarnessTestCase):
         h.call_routine("AILairPatchMirrorSprite")
         return h.read8("wSprite01StateData1PictureID")
 
+    def test_entry_shows_an_opponent_an_older_save_holds_as_hidden(self) -> None:
+        h = self.harness
+        assert h is not None
+        toggle = 0xF1  # TOGGLE_AI_LAIR_OPPONENT (constants/toggle_constants.asm)
+        before = h.read8("wToggleableObjectFlags", offset=toggle // 8)
+        self.assertFalse(before & (1 << toggle % 8), "a new game must start with it shown")
+        h.write8("wToggleableObjectFlags", 0xFF, offset=toggle // 8)
+        self._patch_for(0)
+        after = h.read8("wToggleableObjectFlags", offset=toggle // 8)
+        self.assertEqual(after, 0xFF & ~(1 << toggle % 8), "only the opponent's bit clears")
+
     def test_red_appearance_mirrors_red_sprite(self) -> None:
         self.assertEqual(self._patch_for(0), SPRITE_RED)
 
