@@ -366,7 +366,7 @@ FujiCubonePicFront:: INCBIN "gfx/pokemon/front/fujicubone.lz"
 FujiCubonePicBack::  INCBIN "gfx/pokemon/back/cuboneb.lz"
 
 ; Nurse Joy and Officer Jenny (Phase 7f), the two stage-event good NPCs.
-; Portraits ported from the dormant reference/yellow_legacy/joy_jenny package
+; Portraits ported from Yellow Legacy (cRz-Shadows/Pokemon_Yellow_Legacy)
 ; (joy.png credited to ZuperZACH, jenny.png to Karlos - see
 ; "credits for contributors.txt"), converted here for the first time.
 ;

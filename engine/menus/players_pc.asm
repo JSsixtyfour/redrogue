@@ -629,7 +629,10 @@ LobbyKeySwapTalk::
 	and a
 	ret z
 	call SaveScreenTilesToBuffer2
-	jp PlayerPC
+	call PlayerPC
+	; ExitPlayerPC clears the flag, so set it after: otherwise DisplayTextID waits
+	; for a button on an empty box.
+	jp DisableWaitingAfterTextDisplay
 
 _LobbyKeySwapAnnouncementText::
 	text "KEY ITEM SWAP"

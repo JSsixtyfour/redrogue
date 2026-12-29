@@ -129,3 +129,44 @@ class KeySwapCheckpointTest(HarnessTestCase):
         h.pyboy.register_file.E=0
         seen=h.call_routine('LobbyKeySwapAnnounce',capture=lambda _:list(calls))
         self.assertEqual(seen,[])
+
+    def test_logging_off_closes_the_box_without_another_press(self):
+        """Backing out of the attendant's PC once sat on an empty text box until a
+        button was pressed: ExitPlayerPC clears hNoWaitAfterText."""
+        import autoplay
+        h=self.harness
+        h.boot_to_lobby(battle_count=29)
+        for _ in range(6):
+            h.tap('b',4);h.tick(20)
+        h.write8('wObtainedBadges',7)
+        h.write8('wBattleCount',29)
+        h.write8('wWarpedFromWhichMap',MAPS['REWARD_ROOM'])
+        h.tick(60)
+        agent=autoplay.AutoplayAgent(h,seed=7)
+        npc=next(n for n,s in enumerate(h.sprite_positions(15),1) if tuple(s)==(8,14))
+        face=None
+        for _ in range(80):
+            goal=agent.talk_goal(agent.read_grid(),{npc:agent.sprites()[npc]},'special')
+            if agent.position() in goal.spots:
+                face=goal.spots[agent.position()][0]
+                break
+            path=autoplay.world.find_path(agent.read_grid(),agent.position(),set(goal.spots),agent.obstacles())
+            self.assertTrue(path,'no route to the attendant')
+            agent.walk(path[0])
+        self.assertIsNotNone(face,'did not reach the attendant')
+        h.tap(face,3);h.tick(20)
+        menu=h.hook_flag('PlayerPCMenu')
+        left=h.hook_flag('ExitPlayerPC')
+        for _ in range(20):
+            h.tap('a',4);h.tick(30)
+            if menu['count']:
+                break
+        self.assertTrue(menu['count'],'the attendant did not open the PC menu')
+        h.tick(120)
+        self.assertEqual(left['count'],0)
+        h.tap('b',4)
+        h.wait_until(lambda: left['count']>0,'logging off',300)
+        h.tick(240)                     # hands off
+        self.assertEqual(h.read8('hWY'),0x90,'an empty text box is waiting for a button')
+        # The flag must not outlive this talk, or the next NPC's text would not wait.
+        self.assertEqual(h.read8('hNoWaitAfterText'),0)

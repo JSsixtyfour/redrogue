@@ -589,7 +589,7 @@ Sneaky, venomous, urban-pest flavour rather than a type theme (Gen 1 has no Dark
 
 ### NurseJoy (Nurse Joy)
 
-"Healing and cute", seeded from the donor species in `reference/yellow_legacy/joy_jenny/options.asm`, taken as a pool rather than pasted as the donor's flat level-65 team. Sylveon is VAPOREON form 2 and the one deliberate non-base entry: it is Time Warp content, so it carries `(warp)`, which is the only thing that stops a Kanto-only run fielding one (a pinned form index is passed through ungated). Eevee cannot guarantee it, because Eevee picks its evolution at random. Consequence: a round-1 Time Warp run can field a level-5 Sylveon, accepted as the price of having it. Band 1 has no ace; bands 2-4 roll Chansey or Snorlax (seeded 2026-10-07, edit freely).
+"Healing and cute", seeded from the Yellow Legacy donor species, taken as a pool rather than pasted as the donor's flat level-65 team. Sylveon is VAPOREON form 2 and the one deliberate non-base entry: it is Time Warp content, so it carries `(warp)`, which is the only thing that stops a Kanto-only run fielding one (a pinned form index is passed through ungated). Eevee cannot guarantee it, because Eevee picks its evolution at random. Consequence: a round-1 Time Warp run can field a level-5 Sylveon, accepted as the price of having it. Band 1 has no ace; bands 2-4 roll Chansey or Snorlax (seeded 2026-10-07, edit freely).
 
 **Band 1: rounds 1-2**
 - Fodder: Jigglypuff, Magnemite, Clefairy, Pikachu, Porygon, Squirtle, Ponyta, Marill (johto), Swinub (johto), Sunkern (johto), Togepi (johto), Chikorita (johto), Sylveon (warp)
