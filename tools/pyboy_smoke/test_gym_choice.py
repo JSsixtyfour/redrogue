@@ -1,8 +1,8 @@
 """The gym-next lobby's gym choice (player feedback #1, Phase 3, 2026-10-09).
 
 A gym-next lobby offers two unbeaten gyms, latched in wGymChoice: door 1 is
-revealed, door 2 hidden until the Psychic is paid; with one unbeaten gym left
-the single door is hidden. The badge awarded follows the gym actually entered.
+revealed, door 2 hidden until the Psychic is paid; a single door is always
+revealed. The badge awarded follows the gym actually entered.
 """
 import unittest
 
@@ -176,6 +176,18 @@ class GymChoiceLobbyTest(HarnessTestCase):
         self.assertEqual(self.sign(2), ("??? GYM", "???/???"))
         h.write8("wGymChoice", LATCHED | REVEALED | (5 << SHIFT) | 0)
         self.assertEqual(self.sign(2), ("SAFFRON GYM", "SABRINA/PSYCHIC"))
+
+    def test_a_single_door_is_always_named(self) -> None:
+        """Gyms 4, 7 and 8 offer one door; its sign names the leader unpaid."""
+        h = self.harness
+        h.boot_to_lobby(battle_count=15)
+        for slot in range(8):
+            h.write8("wRunGymLineup", 0, offset=slot)
+        for badges in (0b00000111, 0b11011110, 0b11011111):
+            with self.subTest(badges=bin(badges).count("1")):
+                h.write8("wObtainedBadges", badges)
+                h.write8("wGymChoice", LATCHED | (5 << SHIFT) | 5)
+                self.assertEqual(self.sign(1), ("SAFFRON GYM", "SABRINA/PSYCHIC"))
 
     def test_the_longest_sign_fits(self) -> None:
         """Two 18-column lines: Blackthorn and Lt. Surge are the longest."""

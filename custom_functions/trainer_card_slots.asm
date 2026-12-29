@@ -254,8 +254,8 @@ RogueCardFirstEmptySlot:
 ; INPUT:  e = card slot (0-7), known to be unearned
 ; OUTPUT: carry + a = the leader whose face this slot shows; carry clear = "?"
 ; The first empty slot shows door 1's gym, the next one door 2's, each only
-; while revealed (door 1 of a pair always is; door 2, or a single last door,
-; once the Psychic is paid). Preserves e.
+; while revealed (door 1 and a single door always are; door 2 once the Psychic
+; is paid). Preserves e.
 ; ============================================================
 RogueCardRevealedLeaderForSlot:
 	push de
@@ -290,8 +290,10 @@ RogueCardRevealedLeaderForSlot:
 ; OUTPUT: carry set if that door is a gym door this visit (gym next, a choice
 ;         latched, and for door 2 a second gym exists); then a = its badge
 ;         slot and b = 1 if revealed, 0 if hidden.
-; Door 1 of a pair is always revealed; door 2, or the single door when one
-; gym is left, is revealed by the Psychic (BIT_GYM_CHOICE_REVEALED).
+; Door 1 of a pair is always revealed; door 2 is revealed by the Psychic
+; (BIT_GYM_CHOICE_REVEALED) or by entering its gym. A single door (gym 8, or the
+; second gym of a back-to-back pair) is always revealed, whatever the bit says:
+; it is the only way on, so the sign and the trainer card name its leader.
 ;
 ; Inside door 2's gym the two doors trade places: standing in it means the
 ; player took door 2, so that leader is the one being faced (no secret any more)
@@ -340,7 +342,6 @@ RogueGymDoorSlot:
 	jr .yes
 .door2
 	ld a, d
-.revealBit
 	ld b, 0
 	bit BIT_GYM_CHOICE_REVEALED, c
 	jr z, .yes
@@ -349,7 +350,7 @@ RogueGymDoorSlot:
 .single
 	dec e
 	jr nz, .no                 ; one gym left: there is no door 2
-	jr .revealBit
+	ld b, 1                    ; the only way on: always revealed
 .yes
 	pop de
 	scf

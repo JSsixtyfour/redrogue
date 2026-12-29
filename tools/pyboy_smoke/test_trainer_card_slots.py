@@ -650,16 +650,18 @@ class TrainerCardBlockChoiceSmokeTest(HarnessTestCase):
         self.assertEqual(self._drawn_name_cells(), {4: [second, second + 1, second + 2]})
         self.assertEqual(self.door1_slot, 3)
 
-    def test_the_single_last_door_stays_hidden_until_revealed(self) -> None:
-        """One unbeaten gym left (Koga, slot 4): a mystery until the Psychic."""
+    def test_a_single_door_is_always_shown(self) -> None:
+        """One door only: gyms 4 and 7 after a pair badge, and gym 8. Shown and
+        named with or without the Psychic's reveal bit."""
         h = self.harness
         assert h is not None
         h.boot_fight2(seed=1)
-        unknown = self.constants["CARD_BLOCK_UNKNOWN"]
-        badges = 0xFF & ~(1 << 4)
-        self.assertEqual(self._blocks(badges=badges, choice=(4, 4, False))[7], unknown)
-        self.assertIsNone(self.name_block)
-        self.assertEqual(self._blocks(badges=badges, choice=(4, 4, True))[7], self.block("KOGA"))
+        for badges, card_slot in ((0b00000111, 3), (0b11001111, 6), (0b11101111, 7)):
+            for revealed in (False, True):
+                with self.subTest(card_slot=card_slot, revealed=revealed):
+                    blocks = self._blocks(badges=badges, choice=(4, 4, revealed))
+                    self.assertEqual(blocks[card_slot], self.block("KOGA"))
+                    self.assertEqual(self.name_blocks, [self.block("KOGA")])
 
     def test_nothing_names_a_leader_when_nothing_is_revealed(self) -> None:
         """No reveal means no name blit at all, so no name can linger in VRAM."""

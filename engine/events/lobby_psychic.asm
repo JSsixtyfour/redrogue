@@ -2,7 +2,7 @@
 ;
 ; The lobby Psychic sells GYM FORESIGHT. A gym-next lobby offers two gyms
 ; (wGymChoice, player feedback #1, 2026-10-09): door 1's is revealed, door 2's is
-; hidden, and with one unbeaten gym left the single door is hidden. For a price
+; hidden, and a single door (gyms 4, 7 and 8) is always revealed. For a price
 ; the Psychic reveals the hidden one; the door sign and the trainer card then
 ; name it too. Talking again repeats the reveal for free.
 ;

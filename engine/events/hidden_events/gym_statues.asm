@@ -120,9 +120,9 @@ RogueIsPairBadgeCount::
 
 ; Tail of RogueAwardCurrentGymBadge, the badge already set. Off a pair the
 ; choice is cleared (the next gym-next lobby rolls two). On a pair the gym
-; not taken becomes the next lobby's single door: revealed if it was door 1
-; (always shown) or the Psychic was paid, else hidden for the Psychic to
-; reveal. Then the leader's exits are pointed at the Reward Room.
+; not taken becomes the next lobby's single door, which is always revealed there
+; (RogueGymDoorSlot), whether or not the bit kept here says the Psychic was paid.
+; Then the leader's exits are pointed at the Reward Room.
 RoguePairAfterBadge:
 	call RogueIsPairBadgeCount
 	jr nz, .clear
