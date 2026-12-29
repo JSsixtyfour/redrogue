@@ -51,7 +51,7 @@ _RecoilChallengeText::
 	cont "move."
     
 	para "<USER> was hit"
-	cont "by recoil!"
+	line "by recoil!"
 	prompt
 
 ; <USER> expands to the player's mon nick, up to 10 characters, so it needs a

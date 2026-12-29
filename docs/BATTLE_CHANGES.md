@@ -609,7 +609,7 @@ x0.75 · your 2 to 5 hit moves always hit 4 or 5 times · +10% prize money · ra
 | Slowed | Speed halved |
 | Double PP | Your moves cost 2 PP |
 | Same-move penalty | Lose 1/8 max HP for repeating a move, including each later turn of Thrash, Petal Dance or a trapping move |
-| Recoil (all / physical / special) | Lose 1/4 of the damage you deal, on every turn you deal it |
+| Recoil (all / physical / special) | Lose 1/4 of the damage you deal, on every turn you deal it. The message shows who took recoil and why in the same box. |
 | Turn limit | After 6 + round turns, lose 1/16 max HP every turn |
 | No healing | No medicine outside battle |
 | Higher levels / rarer foes | Enemy levels about +10% / one rarity class higher |
@@ -677,10 +677,11 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-28 | - | When Defense is already 1 and Screech fails, it no longer costs the target an extra Defense boost to recover. |
-| 2026-12-28 | - | **Tier 2 and 3 trainers stop favoring boosts that do nothing:** Swords Dance, Sharpen and Meditate without a usable physical attack, and Amnesia and Growth without a usable special attack when they do not expect one from your Pokémon either. A Porygon whose only attack was Psybeam could use Sharpen, and a Snorlax with only Normal attacks could use Amnesia against a Pokémon that uses Rock Slide. |
-| 2026-12-28 | - | Trainers who roll Sharpen, Meditate or Swords Dance without a move that uses Attack now get another attack when one is available. Hand-picked movesets are unchanged. |
-| 2026-12-28 | - | Falkner and Whitney no longer bring regular Farfetch'd in gyms 5 through 8. |
+| 2026-12-29 | - | **The recoil challenge message stays together.** The name of the Pokémon taking damage used to scroll away before you could read "by recoil!" Damage is unchanged. |
+| 2026-12-28 | [`48f56c08`](https://github.com/JSsixtyfour/redrogue/commit/48f56c08) | When Defense is already 1 and Screech fails, it no longer costs the target an extra Defense boost to recover. |
+| 2026-12-28 | [`48f56c08`](https://github.com/JSsixtyfour/redrogue/commit/48f56c08) | **Tier 2 and 3 trainers stop favoring boosts that do nothing:** Swords Dance, Sharpen and Meditate without a usable physical attack, and Amnesia and Growth without a usable special attack when they do not expect one from your Pokémon either. A Porygon whose only attack was Psybeam could use Sharpen, and a Snorlax with only Normal attacks could use Amnesia against a Pokémon that uses Rock Slide. |
+| 2026-12-28 | [`48f56c08`](https://github.com/JSsixtyfour/redrogue/commit/48f56c08) | Trainers who roll Sharpen, Meditate or Swords Dance without a move that uses Attack now get another attack when one is available. Hand-picked movesets are unchanged. |
+| 2026-12-28 | [`e8158e6a`](https://github.com/JSsixtyfour/redrogue/commit/e8158e6a) | Falkner and Whitney no longer bring regular Farfetch'd in gyms 5 through 8. |
 | 2026-12-27 | [`ff24f051`](https://github.com/JSsixtyfour/redrogue/commit/ff24f051) | **Tier 2 and 3 trainers use Counter more sensibly.** They used to pick it against attacks it cannot answer, such as Rock Slide and Earthquake. Now they avoid it unless you may have a Normal, Fighting or typeless attack, or their other moves are close to useless. A slower Pokémon that can survive also uses it against your Thrash, Razor Wind or Skull Bash when it has nothing stronger. In test battles where that came up, trainers did better by about 3% of a team's HP. |
 | 2026-12-27 | [`017bdbd1`](https://github.com/JSsixtyfour/redrogue/commit/017bdbd1) | **A special wandering Pokémon no longer takes over other fights on its floor.** Until you beat it, a wild area's boss, and in the Facility the fake item balls, fought as that special Pokémon. The boss still joined you as itself. It could happen in the Facility and on the second floor of the Cave and Forest. |
 | 2026-12-27 | [`017bdbd1`](https://github.com/JSsixtyfour/redrogue/commit/017bdbd1) | **Tier 2 and 3 trainers check whether a replacement can survive before switching out a sleeping Pokémon.** When they expect a knockout, they also prefer hitting back right away over raising Attack, using Focus Energy or spending a turn charging in the open. |

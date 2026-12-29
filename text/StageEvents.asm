@@ -87,7 +87,7 @@ _StageEventTookMonBurglarText::
 	line "@"
 	text_ram wNameBuffer
 	text ""
-	line "and fled!@"
+	cont "and fled!@"
 	text_end
 
 _StageEventTookItemJessieJamesText::

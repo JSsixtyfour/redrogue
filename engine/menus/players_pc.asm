@@ -676,7 +676,7 @@ LobbyWitchWinAnnounce:
 	cont "reward."
 
 	para "Here it is..."
-	cont "@"
+	line "@"
 	text_ram wStringBuffer
 	text "!"
 	done

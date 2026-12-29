@@ -402,11 +402,15 @@ class TrainerCardBlockChoiceSmokeTest(HarnessTestCase):
         self.constants = parse_rgbds_constants(TRAINER_CONSTANTS)
         self.maps = parse_map_constants(REPO_ROOT / "constants" / "map_constants.asm")
 
-    def _blocks(self, badges: int, choice=None, gym_next: bool = True, lineup=None) -> list[int]:
+    def _blocks(
+        self, badges: int, choice=None, gym_next: bool = True, lineup=None, entered=None
+    ) -> list[int]:
         """Drive the real blit and return the block chosen for slots 0-7.
 
         choice = (door 1 slot, door 2 slot, revealed) is written to wGymChoice
         (latched); None leaves it unlatched. gym_next sets BIT_ROGUE_GYM_NEXT.
+        entered = the gym map the player stands in (hCurMap), by name. None leaves
+        the boot's own map, which is not a gym, as in the lobby.
         """
         h = self.harness
         assert h is not None
@@ -421,6 +425,8 @@ class TrainerCardBlockChoiceSmokeTest(HarnessTestCase):
         else:
             door1, door2, revealed = choice
             h.write8("wGymChoice", 0x80 | (0x40 if revealed else 0) | (door2 << 3) | door1)
+        if entered is not None:
+            h.write8("hCurMap", self.maps[entered])
         for index in range(NUM_BADGES):
             h.write8("wRunGymLineup", 0, offset=index)
         for index, value in (lineup or {}).items():
@@ -530,6 +536,61 @@ class TrainerCardBlockChoiceSmokeTest(HarnessTestCase):
             [self.block("ERIKA")] + [unknown] * (NUM_BADGES - 1),
         )
         self.assertEqual(self.name_block, self.block("ERIKA"))
+
+    def test_door_2s_gym_takes_the_next_slot_once_entered(self) -> None:
+        """Misty (slot 1) behind door 1, Erika (slot 3) hidden behind door 2, and
+        the player walked through door 2: the card shows and names Erika, the
+        leader being faced, rather than door 1's Misty."""
+        h = self.harness
+        assert h is not None
+        h.boot_fight2(seed=1)
+        unknown = self.constants["CARD_BLOCK_UNKNOWN"]
+        self.assertEqual(
+            self._blocks(badges=0, choice=(1, 3, False), entered="CELADON_GYM"),
+            [self.block("ERIKA")] + [unknown] * (NUM_BADGES - 1),
+        )
+        self.assertEqual(self.name_blocks, [self.block("ERIKA")])
+        self.assertEqual(self._drawn_name_cells(), {})
+        self.assertEqual(self.door1_slot, 0)
+
+    def test_entered_door_2_uses_the_rolled_gym_after_a_win(self) -> None:
+        h = self.harness
+        assert h is not None
+        h.boot_fight2(seed=1)
+        blocks = self._blocks(
+            badges=1, choice=(1, 3, False), lineup={3: self.classes["MORTY"]},
+            entered="ECRUTEAK_GYM",
+        )
+        self.assertEqual(blocks[:3], [
+            self.block("BROCK"), self.block("MORTY"), self.constants["CARD_BLOCK_UNKNOWN"]
+        ])
+        self.assertEqual(self.name_blocks, [self.block("MORTY")])
+        self.assertEqual(self._drawn_name_cells(), {})
+        self.assertEqual(self.door1_slot, 1)
+
+    def test_door_1s_gym_moves_behind_an_entered_door_2(self) -> None:
+        """Door 2 revealed and entered: the faced gym (Erika) leads, and door 1's
+        gym (Misty) follows in the next slot, as the other door of the pair."""
+        h = self.harness
+        assert h is not None
+        h.boot_fight2(seed=1)
+        unknown = self.constants["CARD_BLOCK_UNKNOWN"]
+        self.assertEqual(
+            self._blocks(badges=0, choice=(1, 3, True), entered="CELADON_GYM"),
+            [self.block("ERIKA"), self.block("MISTY")] + [unknown] * (NUM_BADGES - 2),
+        )
+        self.assertEqual(self.name_blocks, [self.block("ERIKA"), self.block("MISTY")])
+
+    def test_door_1s_gym_keeps_the_next_slot_when_entered(self) -> None:
+        h = self.harness
+        assert h is not None
+        h.boot_fight2(seed=1)
+        unknown = self.constants["CARD_BLOCK_UNKNOWN"]
+        self.assertEqual(
+            self._blocks(badges=0, choice=(1, 3, False), entered="CERULEAN_GYM"),
+            [self.block("MISTY")] + [unknown] * (NUM_BADGES - 1),
+        )
+        self.assertEqual(self.name_blocks, [self.block("MISTY")])
 
     def test_a_paid_reveal_shows_door_2s_gym_in_the_following_slot(self) -> None:
         h = self.harness

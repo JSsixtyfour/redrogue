@@ -58,6 +58,18 @@ StatusScreenDrawView:
 	push de
 	lb de, STATUS_SCREEN_STATS_BOX, STATS_BOX_NORMAL
 	farcall PrintStatsBox
+	; Every view redraws the HP field (row 4, columns 12-18) from blank.
+	; PrintNumber skips the tiles of leading zeroes instead of blanking them,
+	; so printing the fraction over the stat exp bar or the HP DV would leave
+	; those tiles showing through a 1- or 2-digit HP or max HP.
+	hlcoord 12, 4
+	lb bc, 1, 7
+	call ClearScreenArea
+	pop de
+	push de
+	ld a, e
+	and a
+	jr nz, .alternate
 	; Restore the actual HP fraction when returning from either alternate view.
 	hlcoord 12, 4
 	ld de, wLoadedMonHP
@@ -68,11 +80,8 @@ StatusScreenDrawView:
 	ld de, wLoadedMonMaxHP
 	lb bc, 2, 3
 	call PrintNumber
-	pop de
-	push de
-	ld a, e
-	and a
-	jr z, .rendered
+	jr .rendered
+.alternate
 	push af
 	call StatusViewClearNumbers
 	pop af
@@ -159,10 +168,8 @@ StatusViewPrintDV:
 	add hl, de
 	ret
 
+; The HP field on row 4 is cleared by StatusScreenDrawView for every view.
 StatusViewClearNumbers:
-	hlcoord 12, 4
-	lb bc, 1, 7
-	call ClearScreenArea
 	hlcoord 3, 10
 	ld b, 4
 .row

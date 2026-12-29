@@ -292,6 +292,14 @@ RogueCardRevealedLeaderForSlot:
 ;         slot and b = 1 if revealed, 0 if hidden.
 ; Door 1 of a pair is always revealed; door 2, or the single door when one
 ; gym is left, is revealed by the Psychic (BIT_GYM_CHOICE_REVEALED).
+;
+; Inside door 2's gym the two doors trade places: standing in it means the
+; player took door 2, so that leader is the one being faced (no secret any more)
+; and the one the next win records. Without the swap the card kept previewing
+; door 1's leader in the slot that door 2's leader was about to fill. The test
+; is hCurMap against door 2's gym map, the same one RogueGymChoiceMapLoad uses to
+; point the badge at the gym entered, so the lobby (Psychic, door signs) and
+; door 1's gym never swap.
 ; Preserves de and hl.
 ; ============================================================
 RogueGymDoorSlot:
@@ -313,6 +321,19 @@ RogueGymDoorSlot:
 	and GYM_CHOICE_DOOR1_MASK  ; a = door 1's slot
 	cp d
 	jr z, .single
+	push bc
+	ld b, a                    ; b = door 1's slot
+	ld a, d
+	call RogueSlotMap          ; a = door 2's gym map; preserves bc/de/hl
+	ld c, a
+	ldh a, [hCurMap]
+	cp c
+	ld a, b
+	jr nz, .doorsInOrder
+	ld a, d                    ; the entered gym plays door 1
+	ld d, b                    ; and door 1's gym plays door 2
+.doorsInOrder
+	pop bc
 	dec e
 	jr nz, .door2
 	ld b, 1                    ; door 1 of a pair: always revealed

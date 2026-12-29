@@ -105,8 +105,8 @@ _MTomeStatMaxedText::
 
 _MTomeDVMaxedText::
 	text_ram wNameBuffer
-	text "'s DVs are"
-	line "perfect now!"
+	text "'s DVs"
+	line "are perfect now!"
 	prompt
 
 _ThrewBaitText::
