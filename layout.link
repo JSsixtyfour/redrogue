@@ -102,6 +102,7 @@ ROMX $F
 	"Battle Core"
 ROMX $10
 	"bank10"
+	"Scroll Trainer Pic" ; far entry, pinned to leave room for Frontier Brain in $02
 ROMX $11
 	"Maps 5"
 	"Maps 6"

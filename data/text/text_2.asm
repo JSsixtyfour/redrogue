@@ -105,7 +105,7 @@ _OneMoreGoSlotMachineText::
 
 _LinedUpText::
 	text " lined up!"
-	line "Scored @"
+	line "Won @"
 	text_ram wStringBuffer
 	text " credits!"
 	done

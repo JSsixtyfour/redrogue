@@ -74,14 +74,14 @@ DEF NUM_RED_TIMING_SONGS EQU const_value
 	const MUSIC_SUICUNE_BATTLE ; imported: suicunebattle.asm
 	const MUSIC_LOOK_ROCKET ; imported: lookrocket.asm (Crystal); a Rocket grunt spotting you in Johto mode
 	const MUSIC_MEWTWO_BATTLE ; imported: mewtwo.mid ("Battle with Mewtwo"), 2026-12-04 update
-	const MUSIC_HO_OH_BATTLE ; imported: hooh.mid ("Battle! Ho-Oh"), 2026-12-04 update
+	const MUSIC_HO_OH_BATTLE ; imported: hooh.mid ("Battle! Ho-Oh"), 2026-12-28 update
 	const MUSIC_POKE_CUP_BATTLE ; imported: poke_cup.mid, 2026-12-15 update ("Poke Cup Battles 4-6", Stadium; Kanto Rocket theme)
 	const MUSIC_PETIT_CUP_BATTLE ; imported: petit cup 1-3.mid, 2026-11-26 update ("Petit Cup Battles 1-3", Stadium; trainer band 3)
-	const MUSIC_PIKA_CUP_BATTLE ; imported: pika_cup.mid, 2026-11-29 update ("Pika Cup Battles 1-3", Stadium; trainer band 2)
+	const MUSIC_PIKA_CUP_BATTLE ; imported: pika_cup.mid, 2026-12-28 update ("Pika Cup Battles 1-3", Stadium; trainer band 2)
 	const MUSIC_PRIME_CUP_BATTLE ; imported: prime_cup.mid, 2026-12-16 update ("Prime Cup Battles 1-3", Stadium; trainer band 5: Victory Road + first 3 Elite Four)
-	const MUSIC_MAGIKARP ; "Pokemon Stadium Kids Club Medley", imported: magikarp.mid, 2026-12-22 update (Money Match Gambler and Cup Lass battles)
+	const MUSIC_MAGIKARP ; "Pokemon Stadium Kids Club Medley", imported: magikarp.mid, 2026-12-28 update (Money Match Gambler and Cup Lass battles)
 	const MUSIC_POKE_CUP13_BATTLE ; imported: poke cup 1-3.mid, 2026-12-16 update ("Poke Cup Battles 1-3", Stadium; trainer band 4)
-	const MUSIC_DPPT_FRONTIER_BRAIN ; imported: dppt frontier brain.mid, 2026-12-27 update (the Rival, Karate Master, Red and Green mini-bosses)
+	const MUSIC_DPPT_FRONTIER_BRAIN ; imported: dppt frontier brain.mid, 2026-12-28 update (the Rival, Karate Master, Red and Green mini-bosses)
 DEF NUM_MUSIC_SONGS EQU const_value
 
 	const_def

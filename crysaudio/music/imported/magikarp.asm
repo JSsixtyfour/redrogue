@@ -145,12 +145,15 @@ Music_Magikarp_Ch1::
 	note B_, 1
 	note A#, 1
 	note A_, 4
-	note_type 16, 12, 0
-	rest 15
+	rest 12
+	volume_envelope 5, 0
 	octave 4
-	note D_, 3
+	note E_, 8
+	volume_envelope 9, 0
+	note D_, 4
+	volume_envelope 7, 0
 	octave 3
-	note B_, 3
+	note B_, 4
 	sound_loop 0, .mainloop
 
 Music_Magikarp_Ch2::

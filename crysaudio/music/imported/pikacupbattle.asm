@@ -12,15 +12,43 @@ Music_PikaCupBattle_Ch1::
 	tempo 96
 	vibrato 0, 0, 0
 	duty_cycle 2
-	note_type 1, 10, 0
+	note_type 8, 10, 0
 	octave 3
-	note B_, 16
-	note A#, 16
-	note A_, 16
-	sound_call Music_PikaCupBattle_Sub3
-	note E_, 16
-	note D#, 16
-	note D_, 16
+	note B_, 2
+	note A#, 2
+	note A_, 2
+	note A#, 2
+	note A_, 2
+	note G#, 2
+	note A_, 2
+	note G#, 2
+	note G_, 2
+	note G#, 2
+	note G_, 2
+	note F#, 2
+	note G_, 2
+	note F#, 2
+	note F_, 2
+	note F#, 2
+	note F_, 2
+	note E_, 2
+	note F_, 2
+	note E_, 2
+	note D#, 2
+	note E_, 2
+	note D#, 2
+	note D_, 2
+	rest 6
+	volume_envelope 8, 0
+	octave 4
+	note G_, 3
+	rest 9
+	note G_, 3
+	rest 9
+	note G_, 3
+	rest 9
+	note G_, 3
+	rest 3
 .mainloop:
 	note_type 2, 10, 0
 	octave 3
@@ -397,41 +425,58 @@ Music_PikaCupBattle_Ch1::
 Music_PikaCupBattle_Ch2::
 	vibrato 0, 0, 0
 	duty_cycle 1
-	note_type 1, 10, 0
+	note_type 2, 10, 0
 	octave 4
-	note G_, 16
+	note G_, 8
+	note F_, 8
+	note E_, 8
+	note G_, 8
+	note E_, 8
+	note D#, 8
+	note G_, 8
+	note D#, 8
+	note D_, 8
+	note G_, 8
+	note D_, 8
+	note C#, 8
+	note G_, 8
+	note C#, 8
+	note C_, 8
+	note G_, 8
+	note C_, 8
+	octave 3
+	note B_, 8
+	octave 4
+	note G_, 8
+	octave 3
+	note B_, 8
+	note A#, 8
+	octave 4
+	note G_, 8
+	octave 3
+	note A#, 8
+	note A_, 8
+	volume_envelope 9, 0
+	note D_, 16
+	note D_, 8
+	rest 16
+	note D_, 8
+	note D_, 16
+	note D_, 8
+	rest 16
+	note C_, 8
+	note D_, 16
+	note D_, 8
+	rest 16
+	note D_, 8
 	note F_, 16
-	note E_, 16
+	note D_, 8
 	note G_, 16
-	note E_, 16
-	note D#, 16
-	note G_, 16
-	note D#, 16
-	note D_, 16
-	note G_, 16
-	note D_, 16
-	note C#, 16
-	note G_, 16
-	note C#, 16
-	note C_, 16
-	note G_, 16
-	note C_, 16
-	octave 3
-	note B_, 16
-	octave 4
-	note G_, 16
-	octave 3
-	note B_, 16
-	note A#, 16
-	octave 4
-	note G_, 16
-	octave 3
-	note A#, 16
-	note A_, 16
+	note C_, 8
 .mainloop:
 	duty_cycle 1
 	note_type 16, 10, 0
-	sound_call Music_PikaCupBattle_Sub4
+	sound_call Music_PikaCupBattle_Sub3
 	note E_, 7
 	rest 6
 	volume_envelope 6, 0
@@ -439,7 +484,7 @@ Music_PikaCupBattle_Ch2::
 	note D_, 3
 	note C_, 3
 	volume_envelope 10, 0
-	sound_call Music_PikaCupBattle_Sub4
+	sound_call Music_PikaCupBattle_Sub3
 	note A_, 7
 	rest 1
 	octave 3
@@ -597,7 +642,7 @@ Music_PikaCupBattle_Ch2::
 	note G#, 15
 	rest 8
 	octave 3
-	sound_call Music_PikaCupBattle_Sub5
+	sound_call Music_PikaCupBattle_Sub4
 	note G#, 1
 	note G_, 1
 	volume_envelope 9, 0
@@ -607,7 +652,7 @@ Music_PikaCupBattle_Ch2::
 	octave 3
 	note G_, 3
 	rest 2
-	sound_call Music_PikaCupBattle_Sub5
+	sound_call Music_PikaCupBattle_Sub4
 	note D#, 1
 	note G_, 1
 	volume_envelope 8, 0
@@ -662,17 +707,52 @@ Music_PikaCupBattle_Ch2::
 
 Music_PikaCupBattle_Ch3::
 	vibrato 0, 0, 0
-	note_type 1, 2, 14
+	note_type 2, 2, 6
 	octave 3
-	sound_call Music_PikaCupBattle_Sub3
-	note D_, 16
+	note A#, 8
+	note A_, 8
+	note G#, 8
+	note A_, 8
+	note G#, 8
+	note G_, 8
+	note G#, 8
+	note G_, 8
+	note F#, 8
+	note G_, 8
+	note F#, 8
+	note F_, 8
+	note F#, 8
+	note F_, 8
+	note E_, 8
+	note F_, 8
+	note E_, 8
+	note D#, 8
+	note D_, 8
+	note C_, 8
+	note D_, 8
+	note E_, 8
+	note F_, 8
+	note F#, 8
+	note G_, 16
+	note G_, 8
+	note G_, 16
+	note G_, 8
+	note G_, 16
+	note G_, 8
+	note G_, 16
+	note F_, 8
+	note G_, 16
+	note G_, 8
+	note G_, 16
+	note G_, 8
+	note A#, 16
+	note G_, 8
+	octave 4
 	note C_, 16
-	note D_, 16
-	note E_, 16
-	note F_, 16
-	note F#, 16
+	octave 3
+	note F_, 8
 .mainloop:
-	note_type 4, 2, 14
+	note_type 4, 2, 6
 	octave 3
 	sound_call Music_PikaCupBattle_Sub2
 	note F_, 8
@@ -688,7 +768,7 @@ Music_PikaCupBattle_Ch3::
 	note F_, 4
 	note A#, 8
 	note A#, 4
-	sound_call Music_PikaCupBattle_Sub6
+	sound_call Music_PikaCupBattle_Sub5
 	octave 4
 	note C_, 8
 	note C_, 4
@@ -701,7 +781,7 @@ Music_PikaCupBattle_Ch3::
 	note C_, 8
 	note C_, 4
 	octave 3
-	sound_call Music_PikaCupBattle_Sub6
+	sound_call Music_PikaCupBattle_Sub5
 	note A#, 8
 	note A#, 4
 	note D#, 8
@@ -886,8 +966,8 @@ Music_PikaCupBattle_Ch3::
 	note B_, 4
 	note F_, 8
 	note F_, 4
-	sound_call Music_PikaCupBattle_Sub7
-	sound_call Music_PikaCupBattle_Sub7
+	sound_call Music_PikaCupBattle_Sub6
+	sound_call Music_PikaCupBattle_Sub6
 	sound_call Music_PikaCupBattle_Sub1
 	octave 3
 	sound_call Music_PikaCupBattle_Sub1
@@ -1076,27 +1156,6 @@ Music_PikaCupBattle_Sub2:
 	sound_ret
 
 Music_PikaCupBattle_Sub3:
-	note A#, 16
-	note A_, 16
-	note G#, 16
-	note A_, 16
-	note G#, 16
-	note G_, 16
-	note G#, 16
-	note G_, 16
-	note F#, 16
-	note G_, 16
-	note F#, 16
-	note F_, 16
-	note F#, 16
-	note F_, 16
-	note E_, 16
-	note F_, 16
-	note E_, 16
-	note D#, 16
-	sound_ret
-
-Music_PikaCupBattle_Sub4:
 	octave 4
 	note D_, 2
 	octave 3
@@ -1113,7 +1172,7 @@ Music_PikaCupBattle_Sub4:
 	note D_, 3
 	sound_ret
 
-Music_PikaCupBattle_Sub5:
+Music_PikaCupBattle_Sub4:
 	note D#, 1
 	note F_, 3
 	note G_, 3
@@ -1127,7 +1186,7 @@ Music_PikaCupBattle_Sub5:
 	note G_, 4
 	sound_ret
 
-Music_PikaCupBattle_Sub6:
+Music_PikaCupBattle_Sub5:
 	note B_, 8
 	note B_, 4
 	note D_, 8
@@ -1138,7 +1197,7 @@ Music_PikaCupBattle_Sub6:
 	note B_, 4
 	sound_ret
 
-Music_PikaCupBattle_Sub7:
+Music_PikaCupBattle_Sub6:
 	octave 2
 	note B_, 12
 	octave 3
