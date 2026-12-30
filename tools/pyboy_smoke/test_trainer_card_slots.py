@@ -660,9 +660,8 @@ class TrainerCardBlockChoiceSmokeTest(HarnessTestCase):
         self.assertEqual(self._drawn_name_cells(), {4: [second, second + 1, second + 2]})
         self.assertEqual(self.door1_slot, 3)
 
-    def test_a_single_door_is_always_shown(self) -> None:
-        """One door only: gyms 4 and 7 after a pair badge, and gym 8. Shown and
-        named with or without the Psychic's reveal bit."""
+    def test_only_the_final_single_door_starts_hidden(self) -> None:
+        """Only gym 8 needs foresight to show its portrait and name."""
         h = self.harness
         assert h is not None
         h.boot_fight2(seed=1)
@@ -670,6 +669,10 @@ class TrainerCardBlockChoiceSmokeTest(HarnessTestCase):
             for revealed in (False, True):
                 with self.subTest(card_slot=card_slot, revealed=revealed):
                     blocks = self._blocks(badges=badges, choice=(4, 4, revealed))
+                    if card_slot == 7 and not revealed:
+                        self.assertEqual(blocks[card_slot], self.constants["CARD_BLOCK_UNKNOWN"])
+                        self.assertEqual(self.name_blocks, [])
+                        continue
                     self.assertEqual(blocks[card_slot], self.block("KOGA"))
                     self.assertEqual(self.name_blocks, [self.block("KOGA")])
 

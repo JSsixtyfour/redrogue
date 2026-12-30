@@ -163,7 +163,7 @@ LobbyDoor1SignText:
 	ret
 .noMiniBoss
 ; Gym next: door 1 is the first of the two latched gyms (or the only one).
-; Always revealed, so the sign names it (LobbyGymSign).
+; LobbyGymSign hides gym 8 until the Psychic reveals it.
 	ld a, [wRogueFlagsBitfield]
 	bit 0, a
 	jr nz, .gymSign
