@@ -115,10 +115,17 @@ class BatchTwoRuntimeTest(unittest.TestCase):
             h.pyboy.register_file.A = 0
 
         h.pyboy.hook_register(bank, check, other_map, None)
+        # A full load (wFontLoaded clear) copies with FarCopyData2, which only
+        # works with the LCD off, as it is during a map load. With the LCD on,
+        # the copies outlast VBlank and every VRAM write in mode 3 is dropped,
+        # so the sheets read back depended on where in the frame each byte fell.
+        lcdc = h.pyboy.memory[0xFF40]
+        h.pyboy.memory[0xFF40] = lcdc & 0x7F
         try:
             h.call_routine("InitMapSprites")
         finally:
             h.pyboy.hook_deregister(bank, check)
+            h.pyboy.memory[0xFF40] = lcdc
 
     def test_each_shape_loads_both_halves_from_its_own_sheet(self) -> None:
         h = self.harness

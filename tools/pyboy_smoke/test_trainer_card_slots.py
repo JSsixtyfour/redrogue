@@ -451,7 +451,17 @@ class TrainerCardBlockChoiceSmokeTest(HarnessTestCase):
             "RogueCardBlockForSlot.unknown", lambda: chosen.append(unknown)
         )
         h.park_before_hijack()
-        h.call_routine("RogueBlitCardBadges")
+        # DrawTrainerInfo runs the blit between DisableLCD and EnableLCD, and the
+        # blit's own contract requires it. With the LCD on, the copy outlasts
+        # VBlank and every VRAM write that falls in mode 3 is dropped, so what
+        # the strips read back depended on where in the frame each byte landed:
+        # door 2's strip came back as a mix of Sabrina's tiles and stale ones.
+        lcdc = h.pyboy.memory[0xFF40]
+        h.pyboy.memory[0xFF40] = lcdc & 0x7F
+        try:
+            h.call_routine("RogueBlitCardBadges")
+        finally:
+            h.pyboy.memory[0xFF40] = lcdc
         # A ninth hit is door 1's name strip resolve, a tenth door 2's; each must
         # agree with the face it names.
         names = chosen[NUM_BADGES:]

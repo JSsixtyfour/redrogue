@@ -42,6 +42,12 @@ AILair_Script:
 	ldh [hJoyHeld], a
 	ld a, AILAIR_STATE_AFTER_BATTLE
 	ld [wSilphCo1FCurScript], a
+	; BattleTransition keeps only two OAM blocks, the player's and the one of
+	; the sprite in hSpriteIndex. Nothing on this map writes it, so it held a
+	; stale index and the opponent vanished from its stool as the transition
+	; began.
+	ld a, AILAIR_OPPONENT
+	ldh [hSpriteIndex], a
 	ret
 .afterBattle
 	ldh a, [hIsInBattle]

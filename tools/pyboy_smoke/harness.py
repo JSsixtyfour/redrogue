@@ -446,8 +446,22 @@ class RedRogueHarness:
     def address(self, label: str) -> int:
         return self.symbols.address(label)
 
+    # Every label in the banked WRAM window uses bank 1 ($D000-$DFFF on CGB; the
+    # .sym has no labels in banks 2-7). The ROM switches SVBK to other banks for
+    # short copies, such as MakeOverworldBGMapAttributes' bank 2 loops, and a
+    # frame can end inside one. A flat read then returned that bank's byte:
+    # wOptionalEncounterSpecies read 4 instead of Snorlax's $84 in the CGB cold
+    # move tests. So these helpers address bank 1 directly on CGB.
+    WRAMX_START, WRAMX_END = 0xD000, 0xE000
+
+    def _wram_bank1(self, address: int) -> bool:
+        return self.hardware_mode == "CGB" and self.WRAMX_START <= address < self.WRAMX_END
+
     def read8(self, label: str, offset: int = 0) -> int:
-        return self.pyboy.memory[self.address(label) + offset]
+        address = self.address(label) + offset
+        if self._wram_bank1(address):
+            return self.pyboy.memory[1, address]
+        return self.pyboy.memory[address]
 
     # One-decision AI answers that AIClearDecisionCaches empties at the start of
     # every real decision. call_routine empties them too unless the test wrote
@@ -457,7 +471,11 @@ class RedRogueHarness:
     def write8(self, label: str, value: int, offset: int = 0) -> None:
         if label in self.AI_DECISION_LATCHES and offset == 0:
             self._primed_ai_latches.add(label)
-        self.pyboy.memory[self.address(label) + offset] = value & 0xFF
+        address = self.address(label) + offset
+        if self._wram_bank1(address):
+            self.pyboy.memory[1, address] = value & 0xFF
+            return
+        self.pyboy.memory[address] = value & 0xFF
 
     SEEN_MASK_BYTES = 3  # PARTY_LENGTH * NUM_MOVES / 8
 
@@ -556,7 +574,12 @@ class RedRogueHarness:
 
     def read_bytes(self, label: str, length: int, offset: int = 0) -> list[int]:
         start = self.address(label) + offset
-        return list(self.pyboy.memory[start : start + length])
+        if self.hardware_mode != "CGB" or start + length <= self.WRAMX_START or start >= self.WRAMX_END:
+            return list(self.pyboy.memory[start : start + length])
+        return [
+            self.pyboy.memory[1, address] if self._wram_bank1(address) else self.pyboy.memory[address]
+            for address in range(start, start + length)
+        ]
 
     def read_sram_bytes(self, label: str, length: int, bank: int = 1) -> list[int]:
         start = self.address(label)

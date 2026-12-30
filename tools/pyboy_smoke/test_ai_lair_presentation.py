@@ -1,6 +1,7 @@
 """Checkpoint 9 runtime contracts for the AI Lair presentation."""
 
-from test_smoke import HarnessTestCase
+from source_constants import parse_map_constants, parse_object_events, parse_rgbds_constants
+from test_smoke import HarnessTestCase, REPO_ROOT
 
 
 APPEARANCE_COUNT = 32  # data/player/appearance.asm; build-enforced by assert_table_length
@@ -108,6 +109,68 @@ class AILairPatchRoutineTest(HarnessTestCase):
 
     def test_out_of_range_appearance_falls_back_to_red(self) -> None:
         self.assertEqual(self._patch_for(APPEARANCE_COUNT + 5), SPRITE_RED)
+
+
+class AILairBattleTransitionTest(HarnessTestCase):
+    """The opponent stays at its stool when the battle transition starts.
+
+    BattleTransition clears every OAM block except the player's and the one of
+    the sprite in hSpriteIndex, so the opening script has to point hSpriteIndex
+    at the opponent. With a stale index the opponent vanished from the stool the
+    moment the transition began, while the player stayed on screen.
+    """
+
+    def test_opponent_keeps_its_oam_block_through_the_transition(self) -> None:
+        h = self.harness
+        assert h is not None
+        maps = parse_map_constants(REPO_ROOT / "constants" / "map_constants.asm")
+        ram = parse_rgbds_constants(REPO_ROOT / "constants" / "ram_constants.asm")
+        objects = parse_object_events(REPO_ROOT / "data" / "maps" / "objects" / "AILair.asm")
+        opponent = 1 + [o[-1] for o in objects].index("TEXT_AILAIR_OPPONENT")
+
+        h.boot_debug1(maps["SILPH_CO_DORM"])
+        # The Hall of Fame's own way into the Lair (scripts/HallOfFame.asm).
+        h.write8("hWarpDestinationMap", maps["AI_LAIR"])
+        h.write8("wDestinationWarpID", 0)
+        h.write8("wLastMap", maps["HALL_OF_FAME"])
+        flags = h.read8("wStatusFlags3") | (1 << ram["BIT_WARP_FROM_CUR_SCRIPT"])
+        h.write8("wStatusFlags3", flags)
+        h.wait_until(lambda: h.read8("hCurMap") == maps["AI_LAIR"], "the AI Lair", 3000)
+
+        entry: dict[str, object] = {}
+
+        def capture(_context) -> None:
+            if entry:
+                return
+            images = [
+                h.read8("wSpritePlayerStateData1ImageIndex", offset=16 * slot)
+                for slot in range(opponent)
+            ]
+            # The opponent's block, counted the way BattleTransition counts it:
+            # one block per visible sprite in the slots before it.
+            block = sum(1 for image in images if image != 0xFF)
+            entry["index"] = h.read8("hSpriteIndex")
+            entry["block"] = block
+            entry["oam"] = h.read_bytes("wShadowOAM", 16, offset=16 * block)
+
+        h.register_hook("BattleTransition", capture)
+        for step in range(600):
+            if entry:
+                break
+            h.tick(4)
+            if step % 10 == 9:
+                h.tap("a", 4)  # the opening line
+        self.assertTrue(entry, "the opening never started the battle")
+        self.assertEqual(entry["index"], opponent, "hSpriteIndex must name the opponent")
+        self.assertGreater(entry["block"], 0, "the opponent must have its own block after the player")
+        self.assertTrue(all(0 < y < 160 for y in entry["oam"][::4]), "opponent hidden at entry")
+        h.tick(10)
+        block = entry["block"]
+        self.assertEqual(
+            h.read_bytes("wShadowOAM", 16, offset=16 * block),
+            entry["oam"],
+            "the opponent's sprite was cleared by the transition",
+        )
 
 
 class AILairArchiveQueryTest(HarnessTestCase):

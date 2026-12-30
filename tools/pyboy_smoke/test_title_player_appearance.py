@@ -278,8 +278,15 @@ class TitlePlayerAppearanceTest(unittest.TestCase):
             h.tick(240)
             self.assertEqual(boot.oam(), before)
             self.assertTrue(boot.lcdc() & 0x04)
-        h.tap("start", 2)
-        h.wait_until(lambda: boot.menu["count"] > 0, "main menu", 900)
+        # Held until the menu opens, as a player holds it: the title reads the
+        # buttons only inside CheckForUserInterruption, and a mon rotation can
+        # keep it out of there for several frames, so a 2-frame tap was missed
+        # whenever it fell in one of those stretches.
+        h.pyboy.button_press("start")
+        try:
+            h.wait_until(lambda: boot.menu["count"] > 0, "main menu", 900)
+        finally:
+            h.pyboy.button_release("start")
         self.assertFalse(boot.lcdc() & 0x04, "8x8 objects again after the title")
 
     def test_title_does_not_change_sram(self) -> None:

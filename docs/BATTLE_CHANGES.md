@@ -45,6 +45,8 @@ except in the Eevee family, Kleavor and some regional forms.
 **Mareep** uses yellow shading on its front and back battle sprites.
 **Voltorb and Electrode** use red shading on their front and back battle sprites.
 
+In the AI Lair, your opponent stays visible on the stool as the battle begins.
+
 ---
 
 ## Damage and type chart
@@ -677,7 +679,8 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-29 | - | **The recoil challenge message stays together.** The name of the Pokémon taking damage used to scroll away before you could read "by recoil!" Damage is unchanged. |
+| 2026-12-29 | - | Fixed the AI Lair opponent disappearing from the stool as the battle began. |
+| 2026-12-29 | [`bff41612d`](https://github.com/JSsixtyfour/redrogue/commit/bff41612d) | **The recoil challenge message stays together.** The name of the Pokémon taking damage used to scroll away before you could read "by recoil!" Damage is unchanged. |
 | 2026-12-28 | [`48f56c08`](https://github.com/JSsixtyfour/redrogue/commit/48f56c08) | When Defense is already 1 and Screech fails, it no longer costs the target an extra Defense boost to recover. |
 | 2026-12-28 | [`48f56c08`](https://github.com/JSsixtyfour/redrogue/commit/48f56c08) | **Tier 2 and 3 trainers stop favoring boosts that do nothing:** Swords Dance, Sharpen and Meditate without a usable physical attack, and Amnesia and Growth without a usable special attack when they do not expect one from your Pokémon either. A Porygon whose only attack was Psybeam could use Sharpen, and a Snorlax with only Normal attacks could use Amnesia against a Pokémon that uses Rock Slide. |
 | 2026-12-28 | [`48f56c08`](https://github.com/JSsixtyfour/redrogue/commit/48f56c08) | Trainers who roll Sharpen, Meditate or Swords Dance without a move that uses Attack now get another attack when one is available. Hand-picked movesets are unchanged. |

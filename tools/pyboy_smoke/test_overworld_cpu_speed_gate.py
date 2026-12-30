@@ -11,10 +11,14 @@ class DMGOverworldCPUSpeedTest(OverworldCPUSpeedGate, unittest.TestCase):
 
     def test_no_dispatch_on_dmg(self):
         h, calls = self.run_lobby()
+        # KEY1 does not exist on DMG: its address reads $FF, bit 7 included, so
+        # it cannot show the speed. ToggleCPUSpeed holds the ROM's only STOP, the
+        # one instruction that changes speed, so it must never run here.
+        toggles = h.hook_flag("ToggleCPUSpeed")
         for on in (False, True):
             self.set_option(h, on)
             self.assertEqual(self.window(h, calls), 0, f"60 FPS={on}: SetCPUSpeed dispatched on DMG")
-            self.assertFalse(self.double_speed(h))
+            self.assertEqual(toggles["count"], 0, f"60 FPS={on}: a speed switch ran on DMG")
 
 
 if __name__ == "__main__":
