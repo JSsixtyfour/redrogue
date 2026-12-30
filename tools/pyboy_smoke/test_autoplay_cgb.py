@@ -19,6 +19,22 @@ import save_reload
 from test_smoke import ARTIFACTS, REPO_ROOT
 
 
+class RomReadTest(unittest.TestCase):
+    def test_home_is_read_from_the_cartridge_not_the_mapped_boot_rom(self) -> None:
+        """The agent scans EnterMap's code when it is built, before the CGB boot
+        ROM is unmapped from $0200-$08FF."""
+        class Memory:
+            def __getitem__(self, key) -> object:
+                return key if isinstance(key, tuple) else "boot ROM"
+
+        agent = object.__new__(autoplay.AutoplayAgent)
+        agent.h = SimpleNamespace(pyboy=SimpleNamespace(memory=Memory()))
+        agent.mem = agent.h.pyboy.memory
+        self.assertEqual(agent._rom(0, 0x03E0), (0, 0x03E0))
+        self.assertEqual(agent._rom(5, 0x03E0), (0, 0x03E0))
+        self.assertEqual(agent._rom(5, 0x4123), (5, 0x4123))
+
+
 class PaletteHelpersTest(unittest.TestCase):
     def test_reads_known_rgb15_row_without_changing_bgpi(self) -> None:
         class Memory:

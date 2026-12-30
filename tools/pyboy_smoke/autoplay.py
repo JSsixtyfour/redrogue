@@ -1048,7 +1048,9 @@ class AutoplayAgent:
     # ------------------------------------------------------------------ reads
 
     def _rom(self, bank: int, address: int) -> int:
-        return self.mem[bank, address] if address >= 0x4000 else self.mem[address]
+        # Bank 0 by number: a flat read during the first frames can return the boot
+        # ROM, which CGB mode maps over $0200-$08FF as well.
+        return self.mem[bank if address >= 0x4000 else 0, address]
 
     def _terminated(self, bank: int, address: int) -> list[int]:
         """Bytes up to a $FF terminator."""
