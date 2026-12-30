@@ -1249,6 +1249,14 @@ MakeAndTransferOverworldBGMapAttributes_OpenText::
 	jp TransferGBCEnhancedBGMapAttributes.vBGMap_selected
 
 MakeAndTransferOverworldBGMapAttributes_CloseText::
+	; A CGB save can retain the overworld flag on DMG or SGB.
+	; .jump_in skips the attribute builder's hardware and option checks.
+	ldh a, [hGBC]
+	and a
+	ret z
+	ld a, [wOptions2]
+	bit BIT_ENHANCED_COLORS, a
+	ret z
 ;only on the overworld bgmap
 	ld a, [wRogueFlagsBitfield2]
 	bit 3, a

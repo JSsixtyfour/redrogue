@@ -54,3 +54,26 @@ class StartMenuSGBPaletteTest(unittest.TestCase):
     def test_dmg_close_skips_refresh(self):
         self.check_close()
 
+
+    def test_text_close_ignores_stale_cgb_flag(self):
+        for sgb in (False, True):
+            with self.subTest(sgb=sgb):
+                check_text_close(self, cgb=False, sgb=sgb, enhanced=True)
+
+
+def check_text_close(test, *, cgb, sgb, enhanced):
+    """A CGB save can carry the overworld palette flag onto a DMG."""
+    h = RedRogueHarness(ROOT, ROOT/'tools/pyboy_smoke/artifacts', cgb_mode=cgb)
+    try:
+        h.boot_to_lobby()
+        h.write8('wOnSGB', int(sgb))
+        h.write8('wOptions2', (h.read8('wOptions2') & ~0x40) | (int(enhanced) << 6))
+        h.write8('wRogueFlagsBitfield2', h.read8('wRogueFlagsBitfield2') | 8)
+        party = h.read_bytes('wPartyCount', 8)
+        builder = h.hook_flag('MakeOverworldBGMapAttributes.jump_in')
+        h.call_routine('MakeAndTransferOverworldBGMapAttributes_CloseText')
+        test.assertEqual(h.read_bytes('wPartyCount', 8), party)
+        test.assertEqual(builder['count'], int(cgb and enhanced))
+        test.assertFalse(h.hook_errors)
+    finally:
+        h.close()
