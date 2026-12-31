@@ -10,6 +10,12 @@ from purchase_scenario import snapshot
 import test_credit_store as credit_store
 
 
+def purchase_artifacts(name, cgb):
+    """This module's own folder: live()'s default one belongs to the credit store
+    tests, which smoke runs in another process at the same time."""
+    return Path(__file__).parent / 'artifacts' / f"credit_service_chain_{name}_{'cgb' if cgb else 'dmg'}"
+
+
 def state(h):
     return {**snapshot(h), 'coins': h.read_bytes('wPlayerCoins', 2),
             'progress': h.read_bytes('wGameProgressFlags', h.address('wGameProgressFlagsEnd') - h.address('wGameProgressFlags')),
@@ -52,7 +58,8 @@ def run_chain(test, *, cgb, output=None):
 
 class CreditServiceChainTest(unittest.TestCase):
     def test_room_purchase_reset_inside_vendor_saves_debit_and_progress(self, cgb=False):
-        h = credit_store.CreditStoreLiveTest.live(self, 'exact', cgb=cgb)
+        h = credit_store.CreditStoreLiveTest.live(self, 'exact', cgb=cgb,
+                                                     output=purchase_artifacts('room_reset', cgb))
         self.assertTrue(save_reload.settle(h))
         agent = h.credit_test_agent
         target = (6, 3)
@@ -97,7 +104,8 @@ class CreditServiceChainTest(unittest.TestCase):
     def test_upgrades_and_pc_purchase_cold_continue_without_manual_save(self):
         for case in ('full_active', 'upgrade_exact', 'upgrade_final', 'upgrade_pc'):
             with self.subTest(case=case):
-                h = credit_store.CreditStoreLiveTest.live(self, case, cgb=False)
+                h = credit_store.CreditStoreLiveTest.live(self, case, cgb=False,
+                                                             output=purchase_artifacts(case, False))
                 purchased = state(h)
                 with patch.object(autoplay, 'ROM', autoplay.DEBUG_ROM):
                     boot = save_reload.Reboot(save_reload.sram_image(h))
