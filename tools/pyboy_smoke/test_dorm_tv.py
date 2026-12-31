@@ -196,6 +196,71 @@ class DormTVRuntimeTest(unittest.TestCase):
         self.tv.stand_facing_up(3, 6)
         self.watch("table")
 
+    def check_from(self, furniture: int, route: list[str], cell: tuple[int, int], facing: int) -> None:
+        """Walk the route, press A at the TV from there, expect no picture."""
+        h, tv = self.h, self.tv
+        tv.enter(furniture)
+        for _ in range(10):
+            if h.read8("wYCoord") <= 6:
+                break
+            tv.step("up")
+        for _ in range(10):
+            if h.read8("wXCoord") >= 4:
+                break
+            tv.step("right")
+        for direction in route:
+            tv.step(direction)
+        self.assertEqual((h.read8("wXCoord"), h.read8("wYCoord")), cell, "walk was blocked")
+        self.assertEqual(h.read8("wSpritePlayerStateData1FacingDirection"), facing)
+        asked = h.hook_flag("DormTVHiddenEvent")
+        shows = h.hook_flag("DormTVShow")
+        h.tap("a", 4)
+        h.tick(60)
+        self.assertEqual(asked["count"], 1, "the player is not next to a TV cell")
+        self.assertEqual(shows["count"], 0, "the TV opened from the side or back")
+
+    def test_table_console_from_the_side(self) -> None:
+        self.check_from(MIDDLE_TV_GAME << 4, ["up", "left"], (4, 5), 8)
+
+    def test_table_tv_from_the_side(self) -> None:
+        self.check_from(MIDDLE_TV_GAME << 4, ["up", "up", "left"], (4, 4), 8)
+
+    def test_table_tv_from_behind(self) -> None:
+        self.check_from(MIDDLE_TV_GAME << 4, ["up", "up", "up", "left", "down"], (3, 3), 0)
+
+    def test_wall_console_from_the_side(self) -> None:
+        self.check_from(TOP_TV_GAME, ["up"] * 4 + ["right"], (4, 2), 12)
+
+    def check_held(self, *buttons: str) -> None:
+        """Buttons held from before the TV opens must not freeze or close it."""
+        h, tv = self.h, self.tv
+        tv.enter(TOP_TV)
+        tv.stand_facing_up(5, 2)
+        shows = h.hook_flag("DormTVShow")
+        swaps = h.hook_flag("DormTVSwapFrame")
+        exits = h.hook_flag("DormTVShow.exit")
+        for button in buttons:
+            h.pyboy.button_press(button)
+            h.tick(2)
+        h.tick(PICTURE_FRAMES)
+        self.assertEqual(shows["count"], 1, "the TV did not open")
+        self.assertGreaterEqual(swaps["count"], 2, "a held button froze the animation")
+        self.assertEqual(exits["count"], 0, "a held button closed the TV")
+        for button in buttons:
+            h.pyboy.button_release(button)
+        h.tick(10)
+        self.assertEqual(exits["count"], 0, "letting go closed the TV")
+        h.tap("a", 4)
+        h.tick(60)
+        self.assertEqual(exits["count"], 1, "a new press did not close the TV")
+        self.assertEqual(shows["count"], 1, "the closing press opened the TV again")
+
+    def test_a_held_while_opening(self) -> None:
+        self.check_held("a")
+
+    def test_b_held_while_opening(self) -> None:
+        self.check_held("b", "a")
+
     def test_doll_on_a_tv_cell_still_talks(self) -> None:
         """The couch puts the TOP doll on the wall TV's cell, (5,1)."""
         h, tv = self.h, self.tv
