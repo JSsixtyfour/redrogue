@@ -43,7 +43,8 @@ report.md with a replay command for each finding, pinned to the commit. The
 previous night's report.json is the baseline: a smoke test that newly fails,
 an anomaly or failure kind not seen before, a champion rate or coverage drop
 are listed as regressions. Coverage loss requires the same routine to have
-been reached on each of three prior nights.
+been reached on each of three prior nights, in enough runs that a night without
+it is not chance (COVERAGE_MIN_RUNS); rarer ones are only noted in the report.
 
 Regular nights have a two-hour budget, so menu_fuzz and the guards run. Sunday has three hours for the full
 standalone guard registry. Exits 1 for new regressions and 2 for runner failures. The Windows task uses
@@ -80,6 +81,10 @@ FAILURES = ("stalled", "frame_limit", "error", "crashed", "hung")
 # 78% -> 61% (28/36 -> 22/36) was z 1.5, and a 72-seed A/B showed no change at all.
 CHAMPION_DROP_Z = 2.0
 COVERAGE_NIGHTS = 3
+# Runs, over those nights and every suite, a routine needs before missing it is a
+# regression. 21 is 7 a night, so chance alone misses it under 0.1% of nights (e^-7).
+# Replayed over 2026-11-30 to 12-31: one-night flukes had 5 to 9, larger losses 38 or more.
+COVERAGE_MIN_RUNS = 21
 DAILY_BUDGET = 7200  # 3600 ran out before menu_fuzz (2026-11-25): the suites up to battle_fuzz took 3192 s
 WEEKLY_BUDGET = 10800
 LEGACY_SUITES = ("build", "smoke", "audit", "lobby", "newgame", "cgb", "builds", "sram")
@@ -629,7 +634,8 @@ def pooled_coverage_delta(night: Path, previous: Path) -> tuple[int, int]:
 
 
 def coverage_regression(night: Path, history: list[Path]) -> tuple[dict, list[str]]:
-    """Intersect proven losses against three distinct prior calendar nights."""
+    """Intersect proven losses against three distinct prior calendar nights. Those the prior
+    nights reached in too few runs to tell from chance are returned as rare_missed, not flagged."""
     from contextlib import redirect_stdout
     from io import StringIO
     if len(history) != COVERAGE_NIGHTS:
@@ -651,17 +657,31 @@ def coverage_regression(night: Path, history: list[Path]) -> tuple[dict, list[st
     # Another suite reaching it tonight, or no hook on it tonight, is not a loss.
     blind = set(maps[0].get("untracked") or ())
     names = maps[0].get("routine_names") or {}
+    ran = set()
     for path in night.glob("*coverage_summary*.json"):
         try:
             counts = json.loads(path.read_text(encoding="utf-8")).get("routine_run_counts") or {}
         except (OSError, ValueError):
             continue
+        ran.add(path.name)
         lost -= {identity for identity, count in counts.items() if count}
     lost = sorted(identity for identity in lost
                   if names.get(identity, identity.rsplit("::", 1)[-1]) not in blind)
+    # Only suites that ran tonight had a chance to reach it.
+    prior_runs = dict.fromkeys(lost, 0)
+    for folder in history:
+        for name in ran:
+            try:
+                counts = json.loads((folder / name).read_text(encoding="utf-8")).get("routine_run_counts") or {}
+            except (OSError, ValueError):
+                continue
+            for identity in lost:
+                prior_runs[identity] += counts.get(identity, 0)
+    rare = {identity: runs for identity, runs in prior_runs.items() if runs < COVERAGE_MIN_RUNS}
+    lost = [identity for identity in lost if identity not in rare]
     gained, lost_count = pooled_coverage_delta(night, history[0])
     return {"gained": gained, "lost": lost_count, "pooled": True,
-            "persistent_lost": lost}, ([f"coverage: {len(lost)} routines reached on all three prior nights were missed by every suite"]
+            "persistent_lost": lost, "rare_missed": rare}, ([f"coverage: {len(lost)} routines reached on all three prior nights were missed by every suite"]
                                       if lost else [])
 
 
@@ -738,6 +758,10 @@ def write_markdown(report: dict[str, object], night: Path) -> None:
         missed = delta["persistent_lost"]
         if missed:
             lines += ["", f"Missed after three prior nights: {', '.join(missed)}"]
+        rare = delta.get("rare_missed")
+        if rare:
+            lines += ["", "Rarely reached and missed tonight, likely chance (runs over the three prior nights): "
+                      + ", ".join(f"{identity} {runs}" for identity, runs in rare.items())]
     lines += ["", "## Regressions since last night", ""]
     lines += [f"- {r}" for r in report["regressions"]] or ["None (or no previous night)."]
     lines += ["", "## Findings", "",
