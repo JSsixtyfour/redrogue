@@ -52,15 +52,22 @@ DiglettsCave_Script:
 	RogueAutoWalkScripts DiglettsCave, PAD_LEFT, CheckFightingMapTrainers, EVENT_AUTOWALKED_INTO_DIGLETTS_CAVE, TEXT_DIGLETTSCAVE_NO_TURNING_BACK, SCRIPT_DIGLETTSCAVE_PLAYER_IS_MOVING, wDiglettsCaveCurScript
 
 ; Entry is the WARP_NO_RETURN ladder at (37,31); (5,5) is the lobby exit.
-; Stepping back onto the ladder from above/below re-fires the entrance check
-; and pushes left, so only the row-31 approach tiles need listing here.
+; The passage in front of the ladder is four rows tall (30-33), so the two
+; columns before it are listed on every row. Listing only row 31 let the
+; player walk around the trigger.
 DiglettsCaveEntranceCoords:
 	dbmapcoord 37, 31
 	db -1
 
 DiglettsCaveNoCoords:
+	dbmapcoord 36, 30
+	dbmapcoord 35, 30
 	dbmapcoord 36, 31
 	dbmapcoord 35, 31
+	dbmapcoord 36, 32
+	dbmapcoord 35, 32
+	dbmapcoord 36, 33
+	dbmapcoord 35, 33
 	db -1
 
 DiglettsCave_ScriptPointers:
