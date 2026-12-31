@@ -1377,10 +1377,7 @@ ItemUseMedicine:
 	pop bc
 	jp CalcStats ; recalculate stats
 
-; M.GENE: reroll a party mon's DVs to above-average values: every DV, HP
-; included, at least DV BOOSTER's top-tier floor (FloorDVsMGene,
-; custom_functions/dv_floor.asm). The struct base rides on the stack across
-; the farcall, the same push-hl/pop-hl idiom as .useVitamin above.
+; M.GENE keeps the better of each old and rolled DV, including derived HP.
 .useMGene
 	push hl
 	ld a, [hl]
@@ -1399,21 +1396,11 @@ ItemUseMedicine:
 	pop de
 	pop hl ; hl = struct base
 	push hl
-	call Random
-	ld d, a ; d = first roll (-> MON_DVS byte1: Spd/Spc)
-	call Random
-	ld e, a ; e = second roll (-> MON_DVS byte0: Atk/Def)
-	farcall FloorDVsMGene ; h = Spd/Spc, l = Atk/Def
-	ld b, h
-	ld c, l
-	pop hl ; hl = struct base
-	push hl
-	ld de, MON_DVS
-	add hl, de
-	ld [hl], c ; MON_DVS byte0 = Atk/Def
-	inc hl
-	ld [hl], b ; MON_DVS byte1 = Spd/Spc
-	pop hl ; hl = struct base
+	ld d, h
+	ld e, l
+	farcall UpgradeMGene
+	jp z, .vitaminNoEffect ; pops the saved party pointer, keeps the item
+	pop hl
 	push hl
 	call .recalculateStats
 	pop de

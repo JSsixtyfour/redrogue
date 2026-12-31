@@ -43,15 +43,6 @@ FloorDVsByBooster::
 	pop hl
 	jr FloorDVPairHL
 
-; IN/OUT: as FloorDVsByBooster, with M.GENE's fixed floor (DV BOOSTER's top
-; tier) instead of the item's.
-FloorDVsMGene::
-	ld h, d
-	ld l, e
-	ld a, [DVBoosterFloorTable + 2]
-	ld e, a
-	; fall through
-
 ; IN:  h = Spd/Spc, l = Atk/Def, e = floor (1-15).
 ; OUT: h, l with all four stored DVs and the HP DV at least e.
 ; Clobbers a, bc, d.
@@ -62,24 +53,8 @@ FloorDVPairHL:
 	ld a, l
 	call .floorNibbles
 	ld l, a
-; HP DV the bytes give now.
-	xor a
-	bit 4, l ; Atk
-	jr z, .noAtk
-	or 8
-.noAtk
-	bit 0, l ; Def
-	jr z, .noDef
-	or 4
-.noDef
-	bit 4, h ; Spd
-	jr z, .noSpd
-	or 2
-.noSpd
-	bit 0, h ; Spc
-	jr z, .noSpc
-	or 1
-.noSpc
+.floorHP
+	call .getHP
 	ld d, a  ; d = bits already set
 ; Smallest value at or above the floor that keeps every bit already set. 15
 ; keeps them all and is at least any floor, so the search always ends.
@@ -113,6 +88,27 @@ FloorDVPairHL:
 	set 0, h
 	ret
 
+.getHP
+; HP DV the bytes give now.
+	xor a
+	bit 4, l ; Atk
+	jr z, .noAtk
+	or 8
+.noAtk
+	bit 0, l ; Def
+	jr z, .noDef
+	or 4
+.noDef
+	bit 4, h ; Spd
+	jr z, .noSpd
+	or 2
+.noSpd
+	bit 0, h ; Spc
+	jr z, .noSpc
+	or 1
+.noSpc
+	ret
+
 ; IN: a = two packed DVs, e = floor. OUT: a with both raised to at least e.
 ; Clobbers d.
 .floorNibbles
@@ -141,8 +137,70 @@ DVBoosterFloorTable:
 	db 13
 	ASSERT @ - DVBoosterFloorTable == 4
 
-; M.GENE rerolls rather than upgrading the old pair. If max HP fell,
-; limit current HP without healing or reviving. DE = party struct base.
+; DE = party struct base. Return Z for a perfect mon before rolling.
+; Otherwise write the new DVs and return NZ, even if the roll tied.
+UpgradeMGene::
+	ld hl, MON_DVS
+	add hl, de
+	ld a, [hli]
+	and [hl]
+	cp $ff
+	ret z
+	push hl ; Spd/Spc address
+	ld a, [hld]
+	ld l, [hl]
+	ld h, a
+	call FloorDVPairHL.getHP
+	push af ; original HP DV, before any parity changes
+	ld a, [DVBoosterFloorTable + 2]
+	ld e, a
+	ld b, h
+	call .rollByte
+	ld h, a
+	ld b, l
+	call .rollByte
+	ld l, a
+	pop af
+	cp e
+	jr c, .applyHP
+	ld e, a
+.applyHP
+	call FloorDVPairHL.floorHP
+	pop de
+	ld a, h
+	ld [de], a
+	dec de
+	ld a, l
+	ld [de], a
+	or a ; NZ: both nibbles are at least 13
+	ret
+
+; B = previous packed byte. Keep the better roll independently per nibble.
+.rollByte
+	call Random
+	ld c, a
+	and $f0
+	ld d, a
+	ld a, b
+	and $f0
+	cp d
+	jr c, .low
+	ld d, a
+.low
+	ld a, c
+	and $0f
+	ld c, a
+	ld a, b
+	and $0f
+	cp c
+	jr nc, .merge
+	ld a, c
+.merge
+	or d
+	jp FloorDVPairHL.floorNibbles
+
+; Guard against pre-existing excess HP without healing or reviving.
+; DE = party struct base.
 CapMGeneHP::
 	ld hl, MON_MAXHP
 	add hl, de

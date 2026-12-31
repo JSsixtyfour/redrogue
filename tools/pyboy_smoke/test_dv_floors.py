@@ -3,8 +3,7 @@
 The HP DV is not stored: it is the low bit of Atk (8), Def (4), Spd (2) and Spc
 (1). Flooring the four stored nibbles alone left HP anywhere from 0 to 15 (about
 62% of tier 1 and 94% of tier 2 Pokemon came out below the tier's floor). The
-floor now sets the fewest low bits that bring HP up to it, so no stored DV goes
-down and none goes up by more than 1.
+HP adjustment sets low bits without lowering any stored DV.
 """
 from itertools import product
 
@@ -12,6 +11,7 @@ from routine_session import isolated_routine_calls
 from test_key_item_effects import tier_bytes
 from test_key_item_equipment import bits
 from test_smoke import HarnessTestCase
+from test_bag_item_use import ITEMS
 
 BOOSTER_FLOORS = (6, 10, 13)
 MGENE_FLOOR = 13
@@ -25,13 +25,13 @@ def all_dvs(atkdef, spdspc):
     return [atkdef >> 4, atkdef & 15, spdspc >> 4, spdspc & 15, hp_dv(atkdef, spdspc)]
 
 
-def player_dv_floor(atkdef, spdspc, floor):
+def player_dv_floor(atkdef, spdspc, floor, old_hp=0):
     """Expected (Atk/Def, Spd/Spc) bytes after a player DV floor of `floor`."""
     def nibbles(byte):
         return max(byte >> 4, floor) << 4 | max(byte & 15, floor)
     atkdef, spdspc = nibbles(atkdef), nibbles(spdspc)
     have = hp_dv(atkdef, spdspc)
-    target = next(v for v in range(have, 16) if v >= floor and v & have == have)
+    target = next(v for v in range(have, 16) if v >= max(floor, old_hp) and v & have == have)
     add = target ^ have
     atkdef |= (0x10 if add & 8 else 0) | (0x01 if add & 4 else 0)
     spdspc |= (0x10 if add & 2 else 0) | (0x01 if add & 1 else 0)
@@ -82,13 +82,77 @@ class DVFloorTest(HarnessTestCase):
                             expected = player_dv_floor(atkdef, spdspc, floor) if active else (atkdef, spdspc)
                             self.assertEqual((result & 255, result >> 8), expected)
                             self.assertEqual(h.read8('wCurPartySpecies'), species)
-            for atkdef, spdspc in pairs:
-                with self.subTest(item='M_GENE', pair=(atkdef, spdspc)):
-                    h.pyboy.register_file.D = spdspc
-                    h.pyboy.register_file.E = atkdef
-                    h.call_routine('FloorDVsMGene')
-                    result = h.last_call_registers['HL']
-                    self.assertEqual((result & 255, result >> 8), player_dv_floor(atkdef, spdspc, MGENE_FLOOR))
+
+    def test_mgene_all_distinct_floor_cases(self):
+        # Below 13 only old parity matters. Rolls through 13 are equivalent.
+        for old in product((0, 1, 13, 14, 15), repeat=4):
+            hp = hp_dv(old[0] * 16 + old[1], old[2] * 16 + old[3])
+            for roll in product((13, 14, 15), repeat=4):
+                a, d, s, c = map(max, old, roll)
+                out = player_dv_floor(a * 16 + d, s * 16 + c, MGENE_FLOOR, hp)
+                self.assertTrue(all(x >= y for x, y in zip(all_dvs(*out), (a, d, s, c, max(13, hp)))))
+
+    def test_mgene_preserves_old_dvs_and_can_improve_good_rolls(self):
+        h = self.harness
+        h.boot_fight2(seed=17)
+        base = h.address('wPartyMon1')
+        improved = False
+        with isolated_routine_calls(h):
+            for seed in range(32):
+                h.seed_rng([0, 1, 2, seed])
+                h.call_routine('Random')
+                second = h.last_call_registers['A']
+                h.call_routine('Random')
+                first = h.last_call_registers['A']
+                for old in ((0, 0), (0x11, 0x10), (0x11, 0x11), (0xfd, 0xef),
+                            (0xdf, 0xfe), (0xdd, 0xdd), (0xff, 0xff)):
+                    h.seed_rng([0, 1, 2, seed])
+                    before = h.read_bytes('wRandomTable', 10)
+                    for i, byte in enumerate(old):
+                        h.write8('wPartyMon1DVs', byte, i)
+                    h.pyboy.register_file.D = base >> 8
+                    h.pyboy.register_file.E = base & 255
+                    h.call_routine('UpgradeMGene')
+                    result = tuple(h.read_bytes('wPartyMon1DVs', 2))
+                    perfect = old == (255, 255)
+                    self.assertEqual(bool(h.last_call_registers['F'] & 0x80), perfect)
+                    if perfect:
+                        self.assertEqual(before, h.read_bytes('wRandomTable', 10))
+                    a, d, s, c = map(max, all_dvs(*old)[:4], all_dvs(first, second)[:4])
+                    self.assertEqual(result, player_dv_floor(a * 16 + d, s * 16 + c, 13, hp_dv(*old)))
+                    improved |= old == (0xdd, 0xdd) and result != old
+        self.assertTrue(improved)
+
+    def test_mgene_item_consumption(self):
+        h = self.harness
+        h.boot_fight2(seed=17)
+        # Enter the real item branch with the party chooser's registers.
+        # Skip only the blocking presentation routines.
+        def select(_):
+            h.pyboy.register_file.HL = h.address('wPartyMon1')
+            h.pyboy.register_file.D = 0
+
+        with isolated_routine_calls(h):
+            saved = {}
+            h.register_hook('ItemUseMedicine.useMGene', select)
+            try:
+                for label in ('PrintText', 'PlaySound', 'GBPalWhiteOut'):
+                    addr = h.address(label)
+                    saved[addr] = h.pyboy.memory[0, addr]
+                    h.pyboy.memory[0, addr] = 0xc9
+                for byte, remaining in ((255, 2), (0, 1)):
+                    h.write8('wCurItem', ITEMS['M_GENE'])
+                    h.write8('wStatItemCounts', 2, 16)
+                    h.write8('wPartyMon1DVs', byte)
+                    h.write8('wPartyMon1DVs', byte, 1)
+                    h.call_routine('ItemUseMedicine.checkItemType', limit=60000)
+                    self.assertEqual(h.read8('wStatItemCounts', 16), remaining)
+                    self.assertGreaterEqual(min(all_dvs(*h.read_bytes('wPartyMon1DVs', 2))), max(13, byte & 15))
+                self.assertEqual(h.hook_errors, [])
+            finally:
+                h.unregister_hook('ItemUseMedicine.useMGene', select)
+                for addr, value in saved.items():
+                    h.pyboy.memory[0, addr] = value
 
     def test_mgene_only_caps_excess_hp(self):
         h = self.harness
