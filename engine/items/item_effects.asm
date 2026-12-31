@@ -1377,11 +1377,10 @@ ItemUseMedicine:
 	pop bc
 	jp CalcStats ; recalculate stats
 
-; M.GENE: reroll a party mon's DVs to above-average values. Reuses
-; ApplyDVFloor/DVFloorTable (engine/pokemon/add_mon.asm) rather than
-; reimplementing the floor logic - see the note on those labels for why de is
-; dangerous as scratch around a live struct pointer, avoided here by using
-; the same push-hl/pop-hl idiom as .useVitamin above instead.
+; M.GENE: reroll a party mon's DVs to above-average values: every DV, HP
+; included, at least DV BOOSTER's top-tier floor (FloorDVsMGene,
+; custom_functions/dv_floor.asm). The struct base rides on the stack across
+; the farcall, the same push-hl/pop-hl idiom as .useVitamin above.
 .useMGene
 	push hl
 	ld a, [hl]
@@ -1401,17 +1400,12 @@ ItemUseMedicine:
 	pop hl ; hl = struct base
 	push hl
 	call Random
-	ld b, a ; b = first roll (-> MON_DVS byte1: Spd/Spc)
+	ld d, a ; d = first roll (-> MON_DVS byte1: Spd/Spc)
 	call Random
-	ld c, a ; c = second roll (-> MON_DVS byte0: Atk/Def)
-	ld hl, DVFloorTable + 2 ; highest DV_BOOSTER tier (13) = "above average"
-	ld e, [hl]
-	ld a, b
-	call ApplyDVFloor
-	ld b, a
-	ld a, c
-	call ApplyDVFloor
-	ld c, a
+	ld e, a ; e = second roll (-> MON_DVS byte0: Atk/Def)
+	farcall FloorDVsMGene ; h = Spd/Spc, l = Atk/Def
+	ld b, h
+	ld c, l
 	pop hl ; hl = struct base
 	push hl
 	ld de, MON_DVS
@@ -1420,7 +1414,10 @@ ItemUseMedicine:
 	inc hl
 	ld [hl], b ; MON_DVS byte1 = Spd/Spc
 	pop hl ; hl = struct base
+	push hl
 	call .recalculateStats
+	pop de
+	rfarcall CapMGeneHP
 	ld a, SFX_HEAL_AILMENT
 	call PlaySound
 	ld hl, MGeneUsedText

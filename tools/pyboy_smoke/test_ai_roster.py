@@ -26,6 +26,7 @@ from pathlib import Path
 import unittest
 
 from harness import RedRogueHarness
+from test_dv_floors import hp_dv
 from source_constants import (
     parse_rgbds_constants,
     parse_trainer_constants,
@@ -369,6 +370,7 @@ class TierScaledDVsAndStatExpTest(RosterHarnessTestCase):
         for byte in (atk_def, spd_spc):
             self.assertGreaterEqual(byte >> 4, 10, "high nibble below T1 floor")
             self.assertGreaterEqual(byte & 0xF, 10, "low nibble below T1 floor")
+        self.assertGreaterEqual(hp_dv(atk_def, spd_spc), 10, "HP DV below T1 floor")
         assert self.harness is not None
         self.assertEqual(self.stat_exp_word(1), 50 << 6)
 
@@ -377,6 +379,7 @@ class TierScaledDVsAndStatExpTest(RosterHarnessTestCase):
         for byte in (atk_def, spd_spc):
             self.assertGreaterEqual(byte >> 4, 12, "high nibble below T2 floor")
             self.assertGreaterEqual(byte & 0xF, 12, "low nibble below T2 floor")
+        self.assertGreaterEqual(hp_dv(atk_def, spd_spc), 12, "HP DV below T2 floor")
         assert self.harness is not None
         self.assertEqual(self.stat_exp_word(1), 50 << 7)
 
@@ -385,6 +388,7 @@ class TierScaledDVsAndStatExpTest(RosterHarnessTestCase):
         for byte in (atk_def, spd_spc):
             self.assertGreaterEqual(byte >> 4, 14, "high nibble below T3 floor")
             self.assertGreaterEqual(byte & 0xF, 14, "low nibble below T3 floor")
+        self.assertGreaterEqual(hp_dv(atk_def, spd_spc), 14, "HP DV below T3 floor")
         assert self.harness is not None
         self.assertEqual(self.stat_exp_word(1), 50 << 8)
 
@@ -413,6 +417,7 @@ class TierScaledDVsAndStatExpTest(RosterHarnessTestCase):
                         for byte in dvs:
                             self.assertGreaterEqual(byte >> 4, floor)
                             self.assertGreaterEqual(byte & 0xF, floor)
+                        self.assertGreaterEqual(hp_dv(*dvs), floor)
                     hi, lo = harness.read_bytes("wEnemyMon1AttackExp", 2)
                     self.assertEqual((hi << 8) | lo, stat_exp)
                 finally:

@@ -11,10 +11,11 @@ SECTION "Turn Rewind", ROMX, BANK[$10]
 ; TURN REWIND (reduced scope - see KEY_ITEM_EFFECTS_PLAN_PC.md §5). Restores
 ; only the player's active mon's HP/PP/status/stat-mods/battle-status from
 ; the START of the most recent turn - not a full battle-state snapshot.
-; Refuses if no snapshot exists yet (turn 1) or if the player switched mons
-; since the snapshot was taken (sTurnRewindBuf byte 0 doubles as both the
-; saved wPlayerMonNumber AND, via a $ff sentinel, the "no snapshot yet" flag
-; - a real party slot index is always 0-5, so $ff can never collide).
+; Refuses if no snapshot exists yet (turn 1), if this turn's snapshot was
+; already restored once, or if the player switched mons since the snapshot was
+; taken (sTurnRewindBuf byte 0 doubles as both the saved wPlayerMonNumber AND,
+; via a $ff sentinel, the "no snapshot" flag - a real party slot index is
+; always 0-5, so $ff can never collide).
 ;
 ; Snapshot happens once per turn, at move-commit time (MainInBattleLoop's
 ; .selectEnemyMove seam, engine/battle/core.asm) - at that instant the state
@@ -127,7 +128,8 @@ TurnRewindSnapshot::
 ; TurnRewindRestore — called by BattleKeyItemGate when TURN REWIND is picked
 ; from the battle ITEM list. The list only shows active key items, so the item
 ; is known to be active; this only checks whether a usable snapshot exists.
-; OUTPUT: Z set = refused (no snapshot, different party slot, or transformation),
+; OUTPUT: Z set = refused (no snapshot, snapshot already used, different party
+;         slot, or transformation),
 ;         Z clear (NZ) = restored. Flags survive the farcall back to the
 ;         caller (Bankswitch preserves flags).
 ; CLOBBERS: af, bc, de, hl
@@ -142,7 +144,7 @@ TurnRewindRestore::
 	; jp, not jr: .refuse sits past the whole restore body, ~150 bytes away.
 	ld a, [sTurnRewindBuf + 0]
 	cp $ff
-	jp z, .refuse                  ; no snapshot taken yet this battle
+	jp z, .refuse                  ; no snapshot yet this battle, or already used
 	ld b, a
 	ld a, [wPlayerMonNumber]
 	cp b
@@ -195,6 +197,15 @@ TurnRewindRestore::
 	ld [wPlayerSubstituteHP], a
 	ld a, [sTurnRewindBuf + 32]
 	ld [wPlayerNumAttacksLeft], a
+
+; Spend the snapshot. A rewind does not take the turn, so the ITEM list comes
+; back and a second rewind would copy the same values again and cost another
+; charge for nothing. With the sentinel back in byte 0, a second one is refused
+; with "Can't rewind right now!" and keeps its charge, like a rewind after a
+; switch. The next move commit takes a fresh snapshot. Written here, before the
+; callfar below, while SRAM bank 1 is still selected.
+	ld a, $ff
+	ld [sTurnRewindBuf + 0], a
 
 ; sync restored HP/status to the party slot too, exactly like TryKODefiance's
 ; revival does (engine/battle/core.asm, ~line 1358) - Gen 1 keeps wPartyMonN

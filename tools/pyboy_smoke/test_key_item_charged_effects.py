@@ -250,8 +250,9 @@ class ChargedKeyItemEffectTest(HarnessTestCase):
                         h.write8(name,7 if name=='wPlayerMonStatMods' else i+1,i)
                 h.write8('wPlayerBattleStatus3',0)
                 saved=image()
-                h.call_routine('TurnRewindSnapshot')
                 for remaining in range(tier+1,-1,-1):
+                    # Each turn's move commit takes a fresh snapshot; live state is `saved` here.
+                    h.call_routine('TurnRewindSnapshot')
                     for name,size in spans.items():
                         for i in range(size): h.write8(name,0,i)
                     h.write8('wEnemyMonHP',0); h.write8('wEnemyMonHP',17,1)
@@ -260,15 +261,32 @@ class ChargedKeyItemEffectTest(HarnessTestCase):
                     self.assertEqual(h.read_bytes('wEnemyMonHP',2),[0,17])
                     self.assertEqual(h.read_bytes('wPartyMon1PP',4),saved['wBattleMonPP'])
                     self.assertEqual(h.read8('wTurnRewindUsages'),remaining)
+                    # A rewind does not take the turn, so the ITEM list comes back. A second
+                    # rewind before the next move commit has nothing new to restore: refused,
+                    # and the charge is kept.
+                    if remaining:
+                        h.write8('wBattleMonHP',0); h.write8('wBattleMonHP',3,1)
+                        before=image(); use()
+                        self.assertEqual(image(),before)
+                        self.assertEqual(h.read8('wTurnRewindUsages'),remaining)
+                        h.write8('wBattleMonHP',saved['wBattleMonHP'][0])
+                        h.write8('wBattleMonHP',saved['wBattleMonHP'][1],1)
+                h.call_routine('TurnRewindSnapshot')
                 h.write8('wBattleMonHP',0); h.write8('wBattleMonHP',5,1)
                 before=image(); use()
                 self.assertEqual(image(),before)
-                h.write8('wTurnRewindUsages',1); h.write8('wPlayerMonNumber',1)
+                # A fresh snapshot, then a switch: refused by the party slot check alone.
+                h.write8('wTurnRewindUsages',1)
+                h.call_routine('TurnRewindSnapshot')
+                h.write8('wBattleMonHP',0); h.write8('wBattleMonHP',6,1)
+                h.write8('wPlayerMonNumber',1)
                 before=image(); use()
                 self.assertEqual(image(),before)
                 self.assertEqual(h.read8('wTurnRewindUsages'),1)
                 # The active slot is the same, but Super Transform changed its HP pool.
                 h.write8('wPlayerMonNumber',0)
+                h.call_routine('TurnRewindSnapshot')
+                h.write8('wBattleMonHP',0); h.write8('wBattleMonHP',7,1)
                 h.write8('wPlayerBattleStatus3',1 << 3)  # TRANSFORMED
                 h.write8('wBattleMonMaxHP',0)
                 h.write8('wBattleMonMaxHP',20,1)

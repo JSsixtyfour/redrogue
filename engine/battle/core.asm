@@ -7298,22 +7298,34 @@ LoadEnemyMonData:
 	ld b, [hl]
 	jr .storeDVs
 .wildDVs
+	ldh a, [hIsInBattle]
+	and a
+	jr z, .boxGiftDVs
+	call BattleRandom
+	ld b, a
+	call BattleRandom
+	jr .storeDVs
+.boxGiftDVs
 ; Reward offer sent to the box (party full): use the slot's stored DVs, with
 ; the DV Booster floor applied here because this path never had one, so the box
 ; mon matches its INFO screen. de/hl are reloaded at .storeDVs.
 	ld a, [wSpawnDVSlot]
 	and a
-	jr z, .randomWildDVs
+	jr z, .randomGiftDVs
 	ld e, a
 	farcall GetRogueOfferDVsFloored ; h = Spd/Spc, l = Atk/Def
+	jr .flooredDVs
+.randomGiftDVs
+; Out of battle this is a gift sent straight to the box (_GivePokemon, party
+; full). It gets the same DV Booster floor as a gift that joins the party.
+	call Random
+	ld d, a
+	call Random
+	ld e, a
+	farcall FloorDVsByBooster ; h = Spd/Spc, l = Atk/Def
+.flooredDVs
 	ld b, h
 	ld a, l
-	jr .storeDVs
-.randomWildDVs
-; random DVs for wild mon
-	call BattleRandom
-	ld b, a
-	call BattleRandom
 .storeDVs
 	ld hl, wEnemyMonDVs
 	ld [hli], a

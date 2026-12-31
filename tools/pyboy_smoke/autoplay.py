@@ -2532,7 +2532,40 @@ def boot(harness: RedRogueHarness, seed: int, battle_count: int = 1,
     harness.register_hook("SelectAndPatchLobbyExit", seed_once)
     harness.boot_to_lobby(battle_count=battle_count)
     harness.unregister_hook("SelectAndPatchLobbyExit", seed_once)
-    apply_options(harness, difficulty, ironman, profile, challenges, unlocks)
+    apply_options(harness, difficulty, ironman, None, challenges, None)
+    if profile is not None or unlocks:
+        # The kit and the unlocks are SRAM writes. boot_to_lobby returns while the
+        # lobby is still preloading the procedural wild area behind a door, with
+        # SRAM bank 0 open (PCPreloadCave ran frames 1030-1044 for seed 315,
+        # battle 34, the write came at 1032). write_sram_bytes leaves SRAM closed
+        # on bank 1, so the rest of the preload's staging was lost and the cave was
+        # built with its exit warp, boss and trainer at (0,0). Write them once the
+        # lobby polls the joypad, after the preload.
+        wait_for_overworld(harness)
+        apply_options(harness, None, False, profile, 0, unlocks)
+
+
+# Frames boot waits for the lobby's first overworld frame before its SRAM writes.
+LOBBY_IDLE_FRAMES = 3000
+
+
+def wait_for_overworld(harness: RedRogueHarness) -> None:
+    """Tick until JoypadOverworld runs (at most LOBBY_IDLE_FRAMES frames)."""
+    ready = False
+
+    def mark_ready(_context):
+        nonlocal ready
+        ready = True
+
+    harness.register_hook("JoypadOverworld", mark_ready)
+    try:
+        for _ in range(LOBBY_IDLE_FRAMES):
+            harness.tick(1)
+            if ready:
+                return
+        raise TimeoutError(f"Debug 2 lobby did not poll input within {LOBBY_IDLE_FRAMES} frames")
+    finally:
+        harness.unregister_hook("JoypadOverworld", mark_ready)
 
 
 def boot_new_game(harness: RedRogueHarness, seed: int, difficulty: str | None = None,

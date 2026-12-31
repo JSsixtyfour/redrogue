@@ -56,30 +56,17 @@ RentalPrepareOfferIdentity::
 	ld [wRentalOfferSpecies], a
 	ld a, e
 	ld [wRentalOfferForm], a
+	; DVs as AddPartyMon would make them, DV Booster floor (HP included) taken
+	; now, so changing a key item later cannot change the offer.
 	call Random
+	ld e, a                        ; -> wRentalOfferDVs + 0 (Atk/Def)
+	call Random
+	ld d, a                        ; -> wRentalOfferDVs + 1 (Spd/Spc)
+	rfarcall FloorDVsByBooster     ; h = Spd/Spc, l = Atk/Def
+	ld a, l
 	ld [wRentalOfferDVs], a
-	call Random
+	ld a, h
 	ld [wRentalOfferDVs + 1], a
-	ld a, DV_BOOSTER
-	ld [wCurItem], a
-	rfarcall GetKeyItemPowerInE
-	ld a, e
-	and a
-	jr z, .dvsReady
-	dec a
-	ld c, a
-	ld b, 0
-	ld hl, RentalDVFloorTable
-	add hl, bc
-	ld e, [hl]
-	ld hl, wRentalOfferDVs
-	ld a, [hl]
-	call RentalApplyDVFloor
-	ld [hli], a
-	ld a, [hl]
-	call RentalApplyDVFloor
-	ld [hl], a
-.dvsReady
 	pop af
 	ld [wFormContextForm], a
 	pop af
@@ -184,30 +171,6 @@ RentalPriceTable:
 	bcd3 (((SALESMAN_PRICE_GREATBALL_BCD >> 4) * 10 + (SALESMAN_PRICE_GREATBALL_BCD & $f)) * 1000) / 2
 	bcd3 (((SALESMAN_PRICE_ULTRABALL_BCD >> 4) * 10 + (SALESMAN_PRICE_ULTRABALL_BCD & $f)) * 1000) / 2
 
-; Same packed-nibble rule/floors as AddPartyMon and GetRogueOfferDVsFloored.
-; Capture the floor once so changing a key item later cannot change the offer.
-RentalApplyDVFloor:
-	push af
-	and $f
-	cp e
-	jr nc, .lowReady
-	ld a, e
-.lowReady
-	ld d, a
-	pop af
-	swap a
-	and $f
-	cp e
-	jr nc, .highReady
-	ld a, e
-.highReady
-	swap a
-	or d
-	ret
-RentalDVFloorTable:
-	db 6, 10, 13
-	db 13 ; power 4: a stale tier from an old save (see DVFloorTable)
-	ASSERT @ - RentalDVFloorTable == 4
 
 ; Complete a stable offer without creating a player mon or charging money.
 ; Enemy mon and the trainer/menu union are backed up on the 256-byte stack.

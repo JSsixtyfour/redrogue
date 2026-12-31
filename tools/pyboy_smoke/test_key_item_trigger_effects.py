@@ -8,6 +8,7 @@ from source_constants import parse_rgbds_constants, parse_trainer_constants
 from harness import RedRogueHarness
 from test_key_item_effects import all_tiers, tier_bytes
 from test_key_item_equipment import bits
+from test_dv_floors import player_dv_floor
 from test_smoke import HarnessTestCase, REPO_ROOT
 
 MOVES = parse_rgbds_constants(REPO_ROOT / 'constants/move_constants.asm')
@@ -125,8 +126,8 @@ class KeyItemTriggerEffectsTest(HarnessTestCase):
                         h.write8('wCurPartySpecies',species)
                         h.pyboy.register_file.E=1
                         h.call_routine('GetRogueOfferDVsFloored')
-                        minimum=floor if active else 0
-                        expected=[(max(1,minimum)<<4)|15,0xf0|max(2,minimum)]
+                        # Raw Atk 1, Def 15, Spd 15, Spc 2. The floor reaches HP too.
+                        expected=list(player_dv_floor(0x1f,0xf2,floor) if active else (0x1f,0xf2))
                         result=h.last_call_registers['HL']
                         self.assertEqual([result&255,result>>8],expected)
                         self.assertEqual(h.read8('wCurPartySpecies'),species)

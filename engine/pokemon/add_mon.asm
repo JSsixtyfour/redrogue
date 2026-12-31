@@ -156,55 +156,24 @@ _AddPartyMon::
 	call Random
 .gotDVs
 
-; DV BOOSTER: floor each of the four DV nibbles (Atk/Def packed into this
-; second roll's byte, Spd/Spc into the first) at a per-tier minimum, before
-; they're written to MON_DVS below. hl/de are live mon-struct pointers used
-; further down and must survive the farcall; the two rolls travel the same
-; way, stashed in bc (b=first roll, c=second roll) - see
-; KEY_ITEM_EFFECTS_PLAN_PC.md §3d for why ATK's nibble is floored too (a
-; gender-display landmine, not live in this project today).
-	ld c, a                        ; c = second roll (-> MON_DVS byte0: Atk/Def)
+; DV BOOSTER: raise every DV, HP included, to the tier's floor before they're
+; written to MON_DVS below (custom_functions/dv_floor.asm). b = first roll
+; (-> MON_DVS byte1: Spd/Spc), a = second roll (-> byte0: Atk/Def). hl (live
+; struct base) and de (live struct write cursor: HP, box level, status, types,
+; moves, OT ID, exp and level are still to be written through it) must survive
+; the farcall; clobbering de once sent every later `ld [de], a` into ROM at
+; $0d0d, giving party mons a species but level 0 / 0 HP / all stats 0.
+; The pair travels in de and returns in hl (the registers Bankswitch keeps).
+; The callee restores wCurPartySpecies itself (wCurItem is the same byte).
 	push hl
 	push de
-	push bc
-	ld a, DV_BOOSTER
-	ld [wCurItem], a               ; NOTE: wCurItem IS wCurPartySpecies (same byte,
-	                               ; ram/wram.asm) - restored below before it escapes
-	farcall GetKeyItemPowerInE     ; e = 0 (not active) or 1-3 (displayed tier)
-	ld a, e                        ; before pop de; a itself holds the caller's bank
-	pop bc
-	pop de
-	pop hl
-	push af                        ; hold the tier across the restore
-	ld a, [wCurSpecies]            ; set from wCurPartySpecies above, still valid
-	ld [wCurPartySpecies], a
-	pop af
-	and a
-	jr z, .noDVBoost
-	dec a
-; de is the LIVE mon-struct write cursor here (it still has to write HP, box
-; level, status, types, moves, OT ID, exp and level further down), and hl is
-; the live struct base used by .next4. Both d and e are needed as scratch for
-; the table index and the floor value, so save and restore the pair around the
-; whole block - clobbering de sent every later `ld [de], a` into ROM at $0d0d,
-; producing party mons with a species but level 0 / 0 HP / all stats 0.
-	push hl
-	push de
-	ld hl, DVFloorTable
+	ld d, b
 	ld e, a
-	ld d, 0
-	add hl, de
-	ld e, [hl]                     ; e = floor (6/10/13), held across both calls below
-	ld a, b                        ; a = first roll (-> MON_DVS byte1: Spd/Spc)
-	call ApplyDVFloor
-	ld b, a
-	ld a, c
-	call ApplyDVFloor
-	ld c, a
+	farcall FloorDVsByBooster      ; h = Spd/Spc, l = Atk/Def
+	ld b, h
+	ld a, l                        ; a = (possibly floored) Atk/Def
 	pop de                         ; restore live struct write cursor
 	pop hl                         ; restore live struct base
-.noDVBoost
-	ld a, c                        ; a = (possibly floored) second roll
 
 .next4
 	push bc
@@ -226,7 +195,7 @@ _AddPartyMon::
 ; `a` (the DV byte so far, needed by .writeDVs whichever branch is taken)
 ; travels through `c` rather than a push/pop-af round trip: `c` is dead here
 ; (nothing after .next4 reads its old value - the player path already
-; consumed it via .noDVBoost's `ld a,c` before .next4 even starts), and
+; consumed its DV Booster result before .next4 even starts), and
 ; `pop af` restores FLAGS along with the register, which would have
 ; clobbered the very Z flag `and $f` just set - `ld a,c` afterward is a
 ; plain register move and does not touch flags on this CPU, so the `jr z`
@@ -430,44 +399,6 @@ _AddPartyMon::
 	ld [wSpawnShiny], a
 	scf
 	ret
-
-; ============================================================
-; ApplyDVFloor — DV BOOSTER helper (see KEY_ITEM_EFFECTS_PLAN_PC.md §3d).
-; Global (not a local under _AddPartyMon) because Phase 11's M.GENE item
-; reuses it from engine/items/item_effects.asm - both files assemble into
-; bank 3 (see main.asm's "bank3" SECTION), so a plain call is enough.
-; INPUT:  a = byte holding two packed 4-bit DVs, e = floor value (0-15)
-; OUTPUT: a = same byte with both nibbles raised to at least e
-; CLOBBERS: d (b/c/e untouched, so this is safe to call twice in a row with
-; the same floor still sitting in e)
-; ============================================================
-ApplyDVFloor::
-	push af
-	and $0f
-	cp e
-	jr nc, .lowOk
-	ld a, e
-.lowOk
-	ld d, a                        ; d = floored low nibble
-	pop af
-	swap a
-	and $0f
-	cp e
-	jr nc, .highOk
-	ld a, e
-.highOk
-	swap a
-	or d
-	ret
-
-; Also promoted to global alongside ApplyDVFloor - see above. Index 2 (value
-; 13, the highest DV_BOOSTER tier) is M.GENE's fixed "above average" floor.
-DVFloorTable::
-	db 6, 10, 13
-	; GetKeyItemPower can return 4 from a stale 2-bit tier in an old save (live
-	; play caps at 3). Without this row that read the next code byte as a floor.
-	db 13
-	ASSERT @ - DVFloorTable == 4
 
 LoadMovePPs:
 	call GetPredefRegisters
