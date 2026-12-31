@@ -47,7 +47,8 @@ PrepareOakSpeech:
 	call CopyData
 	ld hl, DebugNewGameRivalName
 	ld de, wRivalName
-	ld bc, NAME_LENGTH
+	ASSERT NAME_LENGTH < $100
+	ld c, NAME_LENGTH ; the preceding CopyData returned with bc = 0
 	jp CopyData
 
 OakSpeech:
@@ -300,5 +301,7 @@ IntroDisplayPicCenteredOrUpperRight:
 	hlcoord 6, 4
 .next
 	xor a
+	ld [rRAMG], a ; portrait copy finished, tilemap uses only the VRAM tile IDs
+.sramClosed
 	ldh [hStartTileID], a
 	predef_jump CopyUncompressedPicToTilemap
