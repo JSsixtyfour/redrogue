@@ -501,6 +501,16 @@ RedFishingTiles:
 _HandleMidJump::
 	ld a, [wPlayerJumpingYScreenCoordsIndex]
 	ld c, a
+	; At 60 FPS a hop from a standstill can land on step $f with the half-step
+	; still set. That phase only toggles while walking, so the hop stayed there
+	; and a trainer who spotted the landing could not hold the player.
+	cp $f
+	jr nz, .advance
+	ld a, [wWalkCounter]
+	and a
+	jr z, .finishedJump
+.advance
+	ld a, c
 	inc a
 	call .apply60FPSLedgePhase
 	cp $10
@@ -521,7 +531,7 @@ _HandleMidJump::
 	ld a, PAD_BUTTONS | PAD_CTRL_PAD
 	ldh [hJoyIgnore], a
 	ld a, [wWalkCounter]
-	cp 0
+	and a
 	ret nz
 	call UpdateSprites
 	call Delay3
