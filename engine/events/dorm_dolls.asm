@@ -1,4 +1,4 @@
-; Dorm doll helpers that do not need to share a bank with "Room" / "Room PC"
+; Dorm doll and PC helpers that do not need to share a bank with "Room" / "Room PC"
 ; ($2D is nearly full).
 
 DEF NUM_DORM_DOLLS EQU 8
@@ -58,6 +58,18 @@ DormDeskDollHiddenEvent::
 .noDoll
 	ld a, $ff
 .done
+	ldh [hItemAlreadyFound], a
+	ret
+
+; The Dorm PC is a bg_event, which answers from every side. Like
+; OpenPokemonCenterPC, respond only to a player facing up: from the side this
+; returns with the event found, so nothing opens. From the front it reports the
+; cell empty (see home/hidden_events.asm) and the bg_event opens the PC.
+DormPCHiddenEvent::
+	ld a, [wSpritePlayerStateData1FacingDirection]
+	cp SPRITE_FACING_UP
+	ret nz
+	ld a, $ff
 	ldh [hItemAlreadyFound], a
 	ret
 

@@ -2071,7 +2071,7 @@ class AutoplayAgent:
         if current == self.dorm:
             for kind in ("roompc", "roomdecor"):
                 if self.directed_due(kind) and (kind == "roompc" or shopped):
-                    goal = self.directed_sign_goal(grid, self.dorm_pc_text, kind)
+                    goal = self.directed_sign_goal(grid, self.dorm_pc_text, kind, front_only=True)
                     if goal is not None and goal.spots:
                         goals.append(goal)
                     break
@@ -2090,9 +2090,11 @@ class AutoplayAgent:
                 goals.append(self.warp_goal(doors, "warp_errand"))
         return goals
 
-    def directed_sign_goal(self, grid: world.WalkGrid, text_id: int, label: str) -> Goal | None:
+    def directed_sign_goal(self, grid: world.WalkGrid, text_id: int, label: str,
+                           front_only: bool = False) -> Goal | None:
         """Face the bg event whose text is text_id from any walkable side that
-        is not a warp (the lobby's door signs stand between its two doors)."""
+        is not a warp (the lobby's door signs stand between its two doors).
+        front_only: from below, the only side the Dorm PC answers."""
         count = self.h.read8("wNumSigns")
         texts = self.h.read_bytes("wSignTextIDs", count) if count else []
         if text_id not in texts:
@@ -2100,6 +2102,8 @@ class AutoplayAgent:
         x, y = self.signs()[texts.index(text_id)]
         warps = {(warp_x, warp_y) for warp_y, warp_x, _, _ in self.h.warp_entries()}
         sides = {(x, y + 1): "up", (x, y - 1): "down", (x - 1, y): "right", (x + 1, y): "left"}
+        if front_only:
+            sides = {(x, y + 1): "up"}
         return Goal({step: (face, f"directed:{label}") for step, face in sides.items()
                      if step not in warps and step[0] >= 0 and step[1] >= 0 and grid.walkable(*step)})
 

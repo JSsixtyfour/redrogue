@@ -666,6 +666,7 @@ DEF ANY_FACING EQU $d0
 	; The last two are the front of the LONG DESK, whose dolls stand on its back
 	; step (engine/events/dorm_dolls.asm). The argument is the doll's object slot.
 	hidden_events_for SILPH_CO_DORM
+	hidden_event  0,  1, DormPCHiddenEvent, SPRITE_FACING_UP ; only gates the PC's bg_event
 	hidden_event  5,  1, DormTVHiddenEvent, DORM_TV_ON_WALL
 	hidden_event  5,  2, DormTVHiddenEvent, DORM_TV_WALL_GAME
 	hidden_event  3,  4, DormTVHiddenEvent, DORM_TV_ON_TABLE
