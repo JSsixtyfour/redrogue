@@ -1255,6 +1255,7 @@ ClearHyperBeam:
 ; A mon that has just been frozen loses the move it was locked into: a charge, Thrash,
 ; Rage or a recharge. The battle loop gives a locked mon no menu, and a frozen one never
 ; thaws by itself, so the player could not switch, use an item or give up.
+; A mon frozen in mid Fly or Dig (No Guard can hit it there) is also drawn again.
 ; Clears them on the target of whoever's turn it is. Clobbers af, hl.
 ClearLockedMove:
 	ld hl, wEnemyBattleStatus1
@@ -1264,6 +1265,8 @@ ClearLockedMove:
 	ld hl, wPlayerBattleStatus1
 .playerTurn
 	ld a, [hl]
+	bit INVULNERABLE, a
+	push af
 	and ~((1 << THRASHING_ABOUT) | (1 << CHARGING_UP) | (1 << INVULNERABLE))
 	ld [hli], a
 	ASSERT wPlayerBattleStatus1 + 1 == wPlayerBattleStatus2
@@ -1271,7 +1274,10 @@ ClearLockedMove:
 	ld a, [hl]
 	and ~((1 << NEEDS_TO_RECHARGE) | (1 << USING_RAGE))
 	ld [hl], a
-	ret
+	pop af
+	ret z
+	ld a, SHOWPIC_ANIM ; the target's picture
+	jp PlayBattleAnimation
 
 RageEffect:
 	ld hl, wPlayerBattleStatus2

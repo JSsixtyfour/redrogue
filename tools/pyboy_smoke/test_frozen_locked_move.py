@@ -19,16 +19,19 @@ ARTIFACTS = ROOT / "tools/pyboy_smoke/artifacts"
 FROZEN = 1 << 5
 THRASHING, CHARGING, INVULNERABLE = 1 << 1, 1 << 4, 1 << 6  # status 1
 PUMPED, RECHARGE, RAGE, SEEDED = 1 << 2, 1 << 5, 1 << 6, 1 << 7  # status 2
+NO_GUARD = 1 << 3  # BIT_SPECIAL_FORM in the catch rate byte, on a Machamp
+BLANK = 0x7F
 LOCKS = (("SKULL_BASH", 1, CHARGING), ("THRASH", 1, THRASHING), ("RAGE", 2, RAGE))
 
 
 class FrozenLockedMoveTest(unittest.TestCase):
-    def battle(self, player: list[str], enemy: list[str], *, player_locked: bool):
-        """The locked side is Jolteon, so it always moves first. `log` has one entry per turn."""
+    def battle(self, player: list[str], enemy: list[str], *, player_locked: bool, no_guard=False):
+        """The locked side is Jolteon, so it always moves first. `log` has one entry per turn.
+        no_guard: a No Guard Machamp instead, the only mon that can be frozen in mid Fly or Dig."""
         species = parse_rgbds_constants(ROOT / "constants/pokemon_constants.asm")
         moves = parse_rgbds_constants(ROOT / "constants/move_constants.asm")
         trainers = parse_trainer_constants(ROOT / "constants/trainer_constants.asm")
-        fast, slow = species["JOLTEON"], species["SNORLAX"]
+        fast, slow = species["MACHAMP" if no_guard else "JOLTEON"], species["SNORLAX"]
         h = RedRogueHarness(ROOT, ARTIFACTS)
         self.addCleanup(h.close)
         h.inject_fight2_spec(
@@ -38,7 +41,16 @@ class FrozenLockedMoveTest(unittest.TestCase):
         side, foe = ("Player", "Battle") if player_locked else ("Enemy", "Enemy")
         log: list[dict] = []
 
+        def picture() -> int:
+            """Tiles of the locked side's picture that are on screen."""
+            row, column = (5, 1) if player_locked else (0, 12)
+            return sum(h.read8("wTileMap", offset=(row + y) * 20 + column + x) != BLANK
+                       for y in range(7) for x in range(7))
+
         def turn() -> None:
+            if no_guard and not log:
+                label = f"w{foe}MonCatchRate"
+                h.write8(label, h.read8(label) | NO_GUARD)
             for mon in ("wBattleMon", "wEnemyMon"):  # nobody faints
                 for i in (0, 1):
                     h.write8(mon + "HP", h.read8(mon + "MaxHP", offset=i), offset=i)
@@ -54,6 +66,7 @@ class FrozenLockedMoveTest(unittest.TestCase):
         def menu() -> None:
             if log:
                 log[-1]["menu"] += 1
+                log[-1]["picture"] = picture()
 
         def acted() -> None:
             if log:
@@ -99,6 +112,17 @@ class FrozenLockedMoveTest(unittest.TestCase):
                 h, log, _ = self.battle(["ICE_BEAM"], [move], player_locked=False)
                 self.play_until(h, log, 2)
                 self.check_cleared(log, byte, bit)
+
+    def test_mon_frozen_in_mid_fly_or_dig_is_drawn_again(self) -> None:
+        for move in ("FLY", "DIG"):
+            for player_locked in (True, False):
+                with self.subTest(move=move, player_locked=player_locked):
+                    sides = ([move], ["ICE_BEAM"]) if player_locked else (["ICE_BEAM"], [move])
+                    h, log, _ = self.battle(*sides, player_locked=player_locked, no_guard=True)
+                    self.play_until(h, log, 3)
+                    after = self.check_cleared(log, 1, INVULNERABLE)
+                    self.assertEqual(after["picture"], log[0]["picture"], "its picture is still hidden")
+                    self.assertGreater(after["picture"], 0)
 
     def test_thawed_mon_acts_from_the_menu_not_from_the_old_charge(self) -> None:
         h, log, moves = self.battle(["SKULL_BASH", "STRENGTH"], ["ICE_BEAM", "FLAMETHROWER"], player_locked=True)
