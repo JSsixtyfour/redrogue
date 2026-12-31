@@ -300,7 +300,7 @@ FreezeBurnParalyzeEffect:
 	ld hl, BurnedText
 	jp PrintText
 .freeze1
-	call ClearHyperBeam ; resets hyper beam (recharge) condition from target
+	call ClearLockedMove
 	ld a, 1 << FRZ
 	ld [wEnemyMonStatus], a
 	ld a, ENEMY_HUD_SHAKE_ANIM
@@ -351,10 +351,10 @@ FreezeBurnParalyzeEffect:
 .freeze2
 ; hyper beam bits aren't reset for opponent's side
 	; Shin Red import Phase 4 (4.5): .freeze1 above clears the target's
-	; recharge bit via ClearHyperBeam; this side never did, so a player
+	; recharge bit; this side never did, so a player
 	; frozen while recharging got stuck unable to act - not just missing a
 	; move, but a real infinite loop.
-	call ClearHyperBeam
+	call ClearLockedMove
 	ld a, 1 << FRZ
 	ld [wBattleMonStatus], a
 	ld hl, FrozenText
@@ -1250,6 +1250,27 @@ ClearHyperBeam:
 .playerTurn
 	res NEEDS_TO_RECHARGE, [hl] ; mon no longer needs to recharge
 	pop hl
+	ret
+
+; A mon that has just been frozen loses the move it was locked into: a charge, Thrash,
+; Rage or a recharge. The battle loop gives a locked mon no menu, and a frozen one never
+; thaws by itself, so the player could not switch, use an item or give up.
+; Clears them on the target of whoever's turn it is. Clobbers af, hl.
+ClearLockedMove:
+	ld hl, wEnemyBattleStatus1
+	ldh a, [hWhoseTurn]
+	and a
+	jr z, .playerTurn
+	ld hl, wPlayerBattleStatus1
+.playerTurn
+	ld a, [hl]
+	and ~((1 << THRASHING_ABOUT) | (1 << CHARGING_UP) | (1 << INVULNERABLE))
+	ld [hli], a
+	ASSERT wPlayerBattleStatus1 + 1 == wPlayerBattleStatus2
+	ASSERT wEnemyBattleStatus1 + 1 == wEnemyBattleStatus2
+	ld a, [hl]
+	and ~((1 << NEEDS_TO_RECHARGE) | (1 << USING_RAGE))
+	ld [hl], a
 	ret
 
 RageEffect:

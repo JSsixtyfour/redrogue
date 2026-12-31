@@ -137,7 +137,7 @@ to sleep* is still asleep.
 | Sleep move on a recharging target | Never missed and overwrote other statuses | Normal accuracy and status checks | FIX |
 | Frozen Pokémon | Skipped move selection | Picks a move, so if a Fire move thaws it first, it acts that turn | FIX |
 | Your Fire move thawing a frozen wild Pokémon | Could change unrelated memory | Only thaws the wild Pokémon | FIX |
-| Freezing a recharging Pokémon | Could leave your Pokémon stuck | Recharge is cleared on both sides | FIX |
+| Freezing a Pokémon that is charging a move, recharging, or using Thrash, Petal Dance or Rage | It stayed locked in, so you got no battle menu while yours was frozen | The move ends, on both sides. You can switch or use an item, and if it thaws you pick a new move | FIX |
 | Full paralysis or confusion during Fly/Dig | Left the Pokémon invulnerable | Invulnerability ends | FIX |
 | Rest | Kept burn/paralysis stat drops and the Toxic counter | Clears both | FIX |
 | A trainer's burned or paralyzed Pokémon sent back in | Full Attack or Speed again | Keeps its drop (half Attack, quarter Speed), as yours does | FIX |
@@ -679,7 +679,8 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-29 | - | Fixed the AI Lair opponent disappearing from the stool as the battle began. |
+| 2026-12-30 | - | **A frozen Pokémon is no longer stuck in the move it was using.** If yours was frozen while charging a move such as Skull Bash or Sky Attack, or while using Thrash, Petal Dance or Rage, you got no battle menu until it thawed or fainted. Freezing now ends the move, for either side. After a thaw you pick a new move, and the old charge is lost. |
+| 2026-12-29 | [`248fbff9b`](https://github.com/JSsixtyfour/redrogue/commit/248fbff9b) | Fixed the AI Lair opponent disappearing from the stool as the battle began. |
 | 2026-12-29 | [`bff41612d`](https://github.com/JSsixtyfour/redrogue/commit/bff41612d) | **The recoil challenge message stays together.** The name of the Pokémon taking damage used to scroll away before you could read "by recoil!" Damage is unchanged. |
 | 2026-12-28 | [`48f56c08`](https://github.com/JSsixtyfour/redrogue/commit/48f56c08) | When Defense is already 1 and Screech fails, it no longer costs the target an extra Defense boost to recover. |
 | 2026-12-28 | [`48f56c08`](https://github.com/JSsixtyfour/redrogue/commit/48f56c08) | **Tier 2 and 3 trainers stop favoring boosts that do nothing:** Swords Dance, Sharpen and Meditate without a usable physical attack, and Amnesia and Growth without a usable special attack when they do not expect one from your Pokémon either. A Porygon whose only attack was Psybeam could use Sharpen, and a Snorlax with only Normal attacks could use Amnesia against a Pokémon that uses Rock Slide. |
