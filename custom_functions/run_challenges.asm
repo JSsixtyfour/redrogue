@@ -16,6 +16,9 @@
 ; (macros/code.asm) beside the matching witch test, so the effect code is
 ; shared with the witch's zone challenge of the same kind.
 ;
+; The money mart buy-price modifiers (PRICIER ITEMS and the witch's CHEAP ITEMS
+; prize, MartAdjustUnitPrice) sit at the end to keep space free in bank $38.
+;
 ; Pinned beside Run Records in $12. The entry points are farcalled, except the
 ; ones Run Records reaches with a plain call from the same bank.
 
@@ -1088,3 +1091,102 @@ RunChallengesRecordsShow::
 .All:      db "ALL AT ONCE@"
 .Joey:     db "JOEY@"
 .Blind:    db "BLIND@"
+
+; ============================================================
+; MartAdjustUnitPrice - GetListEntryPrice just left an item's unit price in
+; hItemPrice. In a money mart's buy list and its selection (PRICEDITEMLISTMENU)
+; that unit price gets the buy-price modifiers below, so the list, the quantity
+; box, the quoted total, the money check and the payment all read the same
+; number. Selling goes through ITEMLISTMENU and keeps the plain price; the Credit
+; Exchange (CREDITLISTMENU) and move lists never come here.
+; Reached by rfarjp from GetListEntryPrice (HOME). Returns de = hItemPrice, the
+; list engine's contract. hMoney, the modifiers' BCD work area, is kept.
+; CLOBBERS: a, bc, hl
+; ============================================================
+MartAdjustUnitPrice::
+	ldh a, [hMoney]
+	push af
+	ldh a, [hMoney + 1]
+	push af
+	ldh a, [hMoney + 2]
+	push af
+	ldh a, [hItemPrice]
+	ldh [hMoney], a
+	ldh a, [hItemPrice + 1]
+	ldh [hMoney + 1], a
+	ldh a, [hItemPrice + 2]
+	ldh [hMoney + 2], a
+	call RogueWitchDiscountBuyPrice
+	ldh a, [hMoney]
+	ldh [hItemPrice], a
+	ldh a, [hMoney + 1]
+	ldh [hItemPrice + 1], a
+	ldh a, [hMoney + 2]
+	ldh [hItemPrice + 2], a
+	pop af
+	ldh [hMoney + 2], a
+	pop af
+	ldh [hMoney + 1], a
+	pop af
+	ldh [hMoney], a
+	ld de, hItemPrice
+	ret
+
+; ============================================================
+; RogueWitchDiscountBuyPrice
+; The buy-price modifiers, applied to the BCD price in hMoney: RUN_CH_PRICIER_ITEMS
+; (Dorm PC) adds a quarter, then witch prize j (PRIZE_CHEAP_ITEMS) takes 10% off
+; the raised price. MartAdjustUnitPrice runs it on each unit price in a money
+; mart's buy list, so a total is always quantity times the price shown.
+; PERMANENT (earned once, applies for the rest of the run) - tests
+; wWitchPrizesEarned directly, not wWitchPrize/BIT_WITCH_ACCEPTED.
+; Scope: every money mart buy list (the two lobby clerks and the procedural
+; forest house mart). The Credit Exchange (own currency/cost logic) and the
+; dorm vendor are untouched.
+; CLOBBERS: a, bc, de, hl
+; ============================================================
+RogueWitchDiscountBuyPrice::
+	; RUN_CH_PRICIER_ITEMS (Dorm PC): a quarter on top, before the prize's
+	; discount, which then takes its 10% off the raised total.
+	run_challenge RUN_CH_PRICIER_ITEMS
+	jr z, .noMarkup
+	ld a, $04               ; BCD four
+	call HMoneyDividedBy
+	predef AddBCDPredef     ; hMoney += hMoney / 4
+.noMarkup
+	ld a, [wWitchPrizesEarned + 1]  ; prize 10 is bit 1 of the HIGH byte
+	and 1 << (PRIZE_CHEAP_ITEMS - 9)
+	ret z
+	; The divisor is BCD ten: $10, not decimal 10/$0A.
+	ld a, $10
+	call HMoneyDividedBy
+	predef SubBCDPredef     ; hMoney -= hMoney / 10
+	ret
+
+; a = a BCD divisor. Leaves hMoney / a in hDivideBCDQuotient with hMoney
+; itself intact, and de/hl/c set up for Add/SubBCDPredef to apply it to
+; hMoney. DivideBCD consumes hMoney, leaving the remainder, so the total is
+; kept on the stack across it; the quotient aliases hDivideBCDDivisor
+; (engine/math/bcd.asm). Clobbers everything.
+HMoneyDividedBy:
+	ldh [hDivideBCDDivisor + 2], a
+	xor a
+	ldh [hDivideBCDDivisor], a
+	ldh [hDivideBCDDivisor + 1], a
+	ldh a, [hMoney]
+	push af
+	ldh a, [hMoney + 1]
+	push af
+	ldh a, [hMoney + 2]
+	push af
+	predef DivideBCDPredef3
+	pop af
+	ldh [hMoney + 2], a
+	pop af
+	ldh [hMoney + 1], a
+	pop af
+	ldh [hMoney], a
+	ld de, hMoney + 2
+	ld hl, hDivideBCDQuotient + 2
+	ld c, 3
+	ret

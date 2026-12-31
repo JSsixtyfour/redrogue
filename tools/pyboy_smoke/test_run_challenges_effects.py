@@ -80,6 +80,47 @@ class RunChallengeEffectsTest(HarnessTestCase):
                             want -= want // 10
                         self.assertEqual(bcd_value(h.read_bytes("hMoney", 3)), want)
 
+    def test_mart_buy_list_price_carries_pricier_items_and_the_discount(self) -> None:
+        # The buy list, the quantity box, the quote and the payment all read the unit price
+        # GetListEntryPrice leaves in hItemPrice, so the modifiers belong there. A sale lists
+        # through ITEMLISTMENU and keeps the plain price; hMoney (the BCD work area) survives.
+        h = self.harness
+        lists = parse_rgbds_constants(REPO_ROOT / "constants" / "list_constants.asm")
+        items = parse_rgbds_constants(REPO_ROOT / "constants" / "item_constants.asm")
+        _, prices = h.symbols.get("ItemPrices")
+        h.write8("wItemPrices", prices & 0xFF)
+        h.write8("wItemPrices", prices >> 8, offset=1)
+        cases = (("REVIVE", items["REVIVE"], 1500), ("SUPER_POTION", items["SUPER_POTION"], 450),
+                 ("TM01", 0xC9, 4000))  # machine prices use a separate tier table
+        discount = 1 << (RAM["PRIZE_CHEAP_ITEMS"] - 9)
+        for earned in (False, True):
+            h.write8("wWitchPrizesEarned", discount if earned else 0, offset=1)
+            for on in (False, True):
+                self.choose(*([RAM["RUN_CH_PRICIER_ITEMS"]] if on else []))
+                for list_id in (lists["PRICEDITEMLISTMENU"], lists["ITEMLISTMENU"]):
+                    for name, item, unit in cases:
+                        with self.subTest(earned=earned, on=on, list_id=list_id, item=name):
+                            h.write8("wListMenuID", list_id)
+                            h.write8("wCurItem", item)
+                            for i, b in enumerate(bcd_bytes(123456)):
+                                h.write8("hMoney", b, offset=i)
+                            h.call_routine("GetListEntryPrice")
+                            want = unit
+                            buying = list_id == lists["PRICEDITEMLISTMENU"]
+                            if buying:
+                                want = want + want // 4 if on else want
+                                want = want - want // 10 if earned else want
+                            self.assertEqual(bcd_value(h.read_bytes("hItemPrice", 3)), want)
+                            self.assertEqual(bcd_value(h.read_bytes("hMoney", 3)), 123456)
+                            # Sales switch to the same quantity box after selection.
+                            h.write8("wListMenuID", lists["PRICEDITEMLISTMENU"])
+                            h.write8("hHalveItemPrices", int(not buying))
+                            qty = 1 if name == "TM01" else 3
+                            h.write8("wItemQuantity", qty)
+                            h.call_routine("CalculateItemQuantityPrice")
+                            total = want * qty if buying else unit * qty // 2
+                            self.assertEqual(bcd_value(h.read_bytes("hMoney", 3)), total)
+
     def test_turn_limit_counts_down_from_six_plus_round_beside_a_witch_party_limit(self) -> None:
         h = self.harness
         h.write8("wRogueFlagsBitfield", h.read8("wRogueFlagsBitfield") | (1 << RAM["BIT_WITCH_ACCEPTED"]))

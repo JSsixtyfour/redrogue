@@ -216,21 +216,22 @@ DisplayPokemartDialogue_::
 	jr c, .returnToMainPokemartMenu ; if the player closed the menu
 	ldh a, [hCurrentMenuItem]   ; the quantity and yes/no menus reuse
 	ld [wMartBuyCursor], a      ; hCurrentMenuItem, so keep the row here
-	ld a, 99
+	; Machines are ownership bits. Never bill for multiple copies.
+	ld a, [wCurItem]
+	cp HM01
+	sbc a ; $ff for stackable items, zero for machines
+	and 98
+	inc a ; 99 or 1
 	ld [wMaxItemQuantity], a
 	xor a
 	ldh [hHalveItemPrices], a ; don't halve item prices when buying
 	call DisplayChooseQuantityMenu
 	inc a
 	jr z, .buyMenuLoop ; if the player closed the choose quantity menu with the B button
-	; Witch prize j (PRIZE_CHEAP_ITEMS): hMoney holds the final computed total
-	; here (DisplayChooseQuantityMenu has already summed quantity * unit price),
-	; and the quoted price text below, .isThereEnoughMoney, and
-	; SubtractAmountPaidFromMoney all read hMoney from this point on - so one
-	; discount here covers display, affordability, and payment, and composes
-	; on top of whatever produced this total. a is dead here (reloaded from
-	; wCurItem next), so the farcall's clobbers are free.
-	farcall RogueWitchDiscountBuyPrice
+	; hMoney = quantity * the unit price the list showed. That unit price already
+	; carries PRICIER ITEMS and the witch's CHEAP ITEMS prize (MartAdjustUnitPrice,
+	; reached from GetListEntryPrice), so the quantity box, the quoted total, the
+	; money check and the payment all match the list.
 	ld a, [wCurItem]
 	ld [wNamedObjectIndex], a
 	call GetItemName
