@@ -3306,6 +3306,11 @@ SwapMovesInMenu:
 	add b
 	ld [hl], a
 .swapMovesInPartyMon
+; a Transformed mon's battle moves are the target's: leave its own list alone.
+; Vanilla reordered both, which could leave its first slot empty.
+	ld a, [wPlayerBattleStatus3]
+	bit TRANSFORMED, a
+	jr nz, .deselect
 	ld hl, wPartyMon1Moves
 	ld a, [wPlayerMonNumber]
 	ld bc, PARTYMON_STRUCT_LENGTH
@@ -3317,6 +3322,7 @@ SwapMovesInMenu:
 	add hl, bc
 	call .swapBytes ; swap move PP
 	farcall AISwapRevealedMoveSlots ; the AI's revealed-move bits follow the moves
+.deselect
 	xor a
 	ld [wMenuItemToSwap], a ; deselect the item
 	jp MoveSelectionMenu

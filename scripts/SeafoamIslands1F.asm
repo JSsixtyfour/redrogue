@@ -60,7 +60,7 @@ SeafoamIslands1FNoCoords:
 	dbmapcoord 4, 16
 	dbmapcoord 5, 16
 	dbmapcoord 4, 15
-	dbmapcoord 5, 16
+	dbmapcoord 5, 15
 	db -1
 
 SeafoamIslands1F_ScriptPointers:

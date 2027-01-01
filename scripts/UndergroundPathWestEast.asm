@@ -46,8 +46,17 @@ UndergroundPathWestEastEntranceCoords:
 	dbmapcoord 2, 5
 	db -1
 
+; The path is walkable from row 1 to row 5 here, so every row is covered.
 UndergroundPathWestEastNoCoords:
+	dbmapcoord 3, 1
+	dbmapcoord 3, 2
+	dbmapcoord 3, 3
+	dbmapcoord 3, 4
 	dbmapcoord 3, 5
+	dbmapcoord 4, 1
+	dbmapcoord 4, 2
+	dbmapcoord 4, 3
+	dbmapcoord 4, 4
 	dbmapcoord 4, 5
 	db -1
 

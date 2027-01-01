@@ -182,6 +182,7 @@ Hyper Beam still skips its recharge when it breaks a Substitute.
 | **Recover, Softboiled, Rest** | Failed when missing exactly 255 or 511 HP | Work | FIX |
 | **Transform** | Two Transform users could loop forever | Fails if either Pokémon is already transformed. Clears the user's Disable | RULE |
 | Transform against Fly or Dig | Worked on a target in the air or underground | Fails, like other moves. Super Transform too | FIX |
+| Reordering moves with SELECT while transformed | Reordered your real moves too, and could leave a Pokémon with no usable move | Only reorders the copied moves | FIX |
 | Levelling up while transformed | Replaced the copied moves and stats with your own | Keeps them. You gain the level and the HP | FIX |
 | Transform, special forms | | The user keeps its own variant flags | RULE |
 | **Metronome** | Any move | Cannot pick Whirlwind, Teleport or Super Transform | RULE |
@@ -646,7 +647,6 @@ x0.75 · your 2 to 5 hit moves always hit 4 or 5 times · +10% prize money · ra
 - **A multi-hit move rolls damage and crit once,** and every hit deals the same.
 - **With EXP Share off, a trainer's switch resets who gets EXP:** only Pokémon that were out since the
   current enemy came in.
-- **Do not reorder moves with SELECT while transformed:** it reorders your real moves too.
 - **Poison still hurts outside battle,** 1 HP every four steps.
 
 ## Known issues
@@ -679,7 +679,6 @@ x0.75 · your 2 to 5 hit moves always hit 4 or 5 times · +10% prize money · ra
 - Full Jump Kick crash damage
 - The reworked crit formula, and separate damage rolls for each hit of a multi-hit move
 - Psywave rerolls
-- Locked move order while transformed
 - Absorb and Mega Drain missing a Substitute (here they damage it without healing)
 
 ---
@@ -691,7 +690,8 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2027-01-01 | - | **Fixed a drop in trainer prize money in Endless.** When the level used for the payout reached 257 after bonuses, the game paid for just one level. For example, on Easy with a tier 3 Amulet Coin, beating Brock with a level 165 Pokémon in his last slot now pays 61,275 instead of 6,235. |
+| 2027-01-01 | - | **Reordering moves with SELECT while transformed no longer touches your Pokémon's real moves.** A Pokémon with fewer than four moves, such as a Ditto that only knows Transform, could swap a real move into an empty slot. From the next time it was sent out it could not pick any move, for good. The copied moves can still be reordered. |
+| 2027-01-01 | ff85e31a2 | **Fixed a drop in trainer prize money in Endless.** When the level used for the payout reached 257 after bonuses, the game paid for just one level. For example, on Easy with a tier 3 Amulet Coin, beating Brock with a level 165 Pokémon in his last slot now pays 61,275 instead of 6,235. |
 | 2026-12-31 | 18972e474 | **M.Gene can no longer lower any DV, including HP.** All five reach at least 13. If all five are already 15, you keep the item. Otherwise the reroll uses it even if the DVs stay the same. |
 | 2026-12-31 | 8bfd91c42 | **A second Turn Rewind in the same turn is refused and costs nothing.** Using Turn Rewind does not use up your turn, so you can pick it again from the item list. A second use before your next move used to spend another charge and change nothing, because it restored the same start of turn again. It now says "Can't rewind right now!" and keeps the charge, the same as a rewind after a switch. The next turn can be rewound as usual |
 | 2026-12-31 | 8bfd91c42 | **Trainers on AI tiers 1 to 3 now have the HP DV their tier promises.** Their Attack, Defense, Speed and Special DVs were raised to the tier's minimum, but HP was left wherever it fell, and it fell lower the higher the tier: on average 3 at tier 1, 2 at tier 2 and under 1 at tier 3, below tier 0's fixed 8. HP is now at least 10, 12 or 14, the same minimum as the other four, so these trainers' Pokémon have more HP (at level 50, about 8, 10 and 13 more). To reach it, one or more of the other four DVs can be 1 higher. Tier 0 trainers and wild Pokémon are unchanged. |

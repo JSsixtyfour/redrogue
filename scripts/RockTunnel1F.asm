@@ -52,15 +52,32 @@ RockTunnel1F_Script:
 	RogueAutoWalkScripts RockTunnel1F, PAD_UP, CheckFightingMapTrainers, EVENT_AUTOWALKED_INTO_ROCK_TUNNEL_1F, TEXT_ROCKTUNNEL1F_NO_TURNING_BACK, SCRIPT_ROCKTUNNEL1F_PLAYER_IS_MOVING, wRockTunnel1FCurScript
 
 ; Entry is the WARP_NO_RETURN ladder at (15,33); (37,17) is the lobby exit.
-; Stepping back onto the ladder from the side re-fires the entrance check
-; and pushes up, so only the column-15 approach tiles need listing here.
+; The tunnel mouth is walkable from column 10 to column 19, so every column is covered.
 RockTunnel1FEntranceCoords:
 	dbmapcoord 15, 33
 	db -1
 
 RockTunnel1FNoCoords:
+	dbmapcoord 10, 32
+	dbmapcoord 11, 32
+	dbmapcoord 12, 32
+	dbmapcoord 13, 32
+	dbmapcoord 14, 32
 	dbmapcoord 15, 32
+	dbmapcoord 16, 32
+	dbmapcoord 17, 32
+	dbmapcoord 18, 32
+	dbmapcoord 19, 32
+	dbmapcoord 10, 31
+	dbmapcoord 11, 31
+	dbmapcoord 12, 31
+	dbmapcoord 13, 31
+	dbmapcoord 14, 31
 	dbmapcoord 15, 31
+	dbmapcoord 16, 31
+	dbmapcoord 17, 31
+	dbmapcoord 18, 31
+	dbmapcoord 19, 31
 	db -1
 
 RockTunnel1F_ScriptPointers:

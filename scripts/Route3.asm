@@ -56,15 +56,20 @@ Route3_Script:
 	RogueAutoWalkScripts Route3, PAD_RIGHT, CheckFightingMapTrainers, EVENT_AUTOWALKED_INTO_ROUTE_3, TEXT_ROUTE3_NO_TURNING_BACK, SCRIPT_ROUTE3_PLAYER_IS_MOVING, wRoute3CurScript
 
 Route3EntranceCoords:
-	dbmapcoord 0, 9
-	dbmapcoord 0, 10
+	dbmapcoord 4, 9
+	dbmapcoord 4, 10
 	db -1
 
+; The path is walkable from row 8 to row 11 here, so every row is covered.
 Route3NoCoords:
-	dbmapcoord 1, 9
-	dbmapcoord 1, 10
-	dbmapcoord 2, 9
-	dbmapcoord 2, 10
+	dbmapcoord 5, 8
+	dbmapcoord 5, 9
+	dbmapcoord 5, 10
+	dbmapcoord 5, 11
+	dbmapcoord 6, 8
+	dbmapcoord 6, 9
+	dbmapcoord 6, 10
+	dbmapcoord 6, 11
 	db -1
 
 Route3_ScriptPointers:

@@ -62,11 +62,20 @@ Route15EntranceCoords:
 	dbmapcoord 54, 11
 	db -1
 
+; The path is walkable from row 8 to row 13 here, so every row is covered.
 Route15NoCoords:
+	dbmapcoord 53, 8
+	dbmapcoord 53, 9
 	dbmapcoord 53, 10
 	dbmapcoord 53, 11
+	dbmapcoord 53, 12
+	dbmapcoord 53, 13
+	dbmapcoord 52, 8
+	dbmapcoord 52, 9
 	dbmapcoord 52, 10
 	dbmapcoord 52, 11
+	dbmapcoord 52, 12
+	dbmapcoord 52, 13
 	db -1
 
 Route15_ScriptPointers:

@@ -60,11 +60,16 @@ Route5EntranceCoords:
 	dbmapcoord 3, 2
 	db -1
 
+; The path is walkable from column 1 to column 4 here, so every column is covered.
 Route5NoCoords:
+	dbmapcoord 1, 3
 	dbmapcoord 2, 3
 	dbmapcoord 3, 3
+	dbmapcoord 4, 3
+	dbmapcoord 1, 4
 	dbmapcoord 2, 4
 	dbmapcoord 3, 4
+	dbmapcoord 4, 4
 	db -1
 
 Route5_ScriptPointers:
