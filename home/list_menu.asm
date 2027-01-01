@@ -398,17 +398,23 @@ ExitListMenu::
 	scf
 	ret
 
-; Item lists retain the vanilla lookup. Only priced move lists are tutor menus;
-; unpriced relearner/deleter lists must not interpret move IDs as item IDs.
+; Only the buy list adjusts the unit price. Sales select through ITEMLISTMENU
+; before switching to the priced quantity box, which reuses hItemPrice. Only priced
+; move lists are tutor menus; unpriced relearner/deleter lists must not interpret
+; move IDs as item IDs.
 GetListEntryPrice::
 	ld a, [wListMenuID]
 	cp CREDITLISTMENU
 	jr nz, .ordinary
 	rfarjp GetCreditListPrice
 .ordinary
-	ld a, [wListMenuID]
-	cp MOVESLISTMENU
+	cp MOVESLISTMENU              ; a is still wListMenuID
+	jr z, .moves
+	cp PRICEDITEMLISTMENU
 	jp nz, GetItemPrice
+	call GetItemPrice
+	rfarjp MartAdjustUnitPrice    ; keeps de = hItemPrice
+.moves
 	ld a, [wPrintItemPrices]
 	dec a ; 1 = money; tutor prices never use Credit Exchange formatting
 	ret nz

@@ -93,70 +93,18 @@ RogueOfferDVsOpen:
 
 ; ============================================================================
 ; GetRogueOfferDVsFloored
-; Same contract as GetRogueOfferDVs, but each nibble is raised to the DV
-; Booster's floor - i.e. exactly the DVs the player would receive. Used by the
-; INFO screen and by the box path (LoadEnemyMonData), which has no floor of
-; its own. _AddPartyMon takes the RAW pair instead, because its existing DV
-; Booster block floors whatever it rolled.
-; Preserves wCurPartySpecies (wCurItem is the same byte, project_wcuritem_species_alias).
+; Same contract as GetRogueOfferDVs, but every DV, HP included, is raised to
+; the DV Booster's floor - i.e. exactly the DVs the player would receive. Used
+; by the INFO screen and by the box path (LoadEnemyMonData). _AddPartyMon takes
+; the RAW pair instead, because its own DV Booster step floors whatever it
+; rolled. The floor itself is FloorDVsByBooster (custom_functions/dv_floor.asm).
+; Clobbers a, bc, de (e no longer holds the shiny roll on return).
 ; ============================================================================
 GetRogueOfferDVsFloored::
 	call GetRogueOfferDVs
-	push hl
-	ld a, [wCurPartySpecies]
-	push af
-	ld a, DV_BOOSTER
-	ld [wCurItem], a
-	farcall GetKeyItemPowerInE ; e = 0 (not active) or 1-3 (tier)
-	pop af
-	ld [wCurPartySpecies], a
-	pop hl
-	ld a, e
-	and a
-	ret z
-	dec a
-	ld c, a
-	ld b, 0
-	push hl
-	ld hl, OfferDVFloorTable
-	add hl, bc
-	ld e, [hl]                ; e = floor
-	pop hl
-	ld a, h
-	call OfferApplyDVFloor
-	ld h, a
-	ld a, l
-	call OfferApplyDVFloor
-	ld l, a
-	ret
-
-; Copies of ApplyDVFloor / DVFloorTable (engine/pokemon/add_mon.asm, bank 3).
-; Those take their input in a, which cannot cross a farcall, so this bank keeps
-; its own. KEEP THE TABLE IN SYNC with DVFloorTable.
-; IN: a = two packed DV nibbles, e = floor. OUT: a. Clobbers d.
-OfferApplyDVFloor:
-	push af
-	and $0f
-	cp e
-	jr nc, .lowOk
-	ld a, e
-.lowOk
-	ld d, a
-	pop af
-	swap a
-	and $0f
-	cp e
-	jr nc, .highOk
-	ld a, e
-.highOk
-	swap a
-	or d
-	ret
-
-OfferDVFloorTable:
-	db 6, 10, 13
-	db 13 ; power 4: a stale tier from an old save (see DVFloorTable)
-	ASSERT @ - OfferDVFloorTable == 4
+	ld d, h
+	ld e, l
+	farjp FloorDVsByBooster ; h = Spd/Spc, l = Atk/Def
 
 ; ============================================================================
 ; RogueOffersReset - a new set of offers: clears the three species, the three

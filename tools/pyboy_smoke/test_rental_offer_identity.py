@@ -8,6 +8,7 @@ from rental_prices import rental_price_bcd
 from source_constants import parse_rgbds_constants
 from test_move_tutor_prices import return_from_call
 from test_save_header import ColdBoot, dump_sram
+from test_dv_floors import player_dv_floor
 
 ROOT = Path(__file__).resolve().parents[2]
 ARTIFACTS = Path(__file__).parent / "artifacts"
@@ -67,7 +68,9 @@ class RentalOfferIdentityTest(unittest.TestCase):
                     h.call_routine("RentalPrepareOfferIdentity")
                     self.assertEqual(self.selection_class, expected)
                     self.assertEqual(h.read8("wRentalOfferClass"), expected)
-                    self.assertEqual(h.read_bytes("wRentalOfferDVs", 2), [floor * 17] * 2)
+                    # Zero rolls: every DV, HP included, lands on the floor.
+                    dvs = list(player_dv_floor(0, 0, floor)) if floor else [0, 0]
+                    self.assertEqual(h.read_bytes("wRentalOfferDVs", 2), dvs)
                     self.assertEqual(h.read8("wRentalOfferFlags"), 1)
                     self.assertEqual(h.read_bytes("wRentalOfferMoves", 4), [0] * 4)
                     self.assertEqual(h.read8("wRentalState"), 0)

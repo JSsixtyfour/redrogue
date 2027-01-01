@@ -370,8 +370,11 @@ class AIShouldSwitchTest(unittest.TestCase):
             if no_guard:  # the form whose moves never miss; stats and moves stay Snorlax's
                 h.write8("wBattleMonSpecies", self.species["MACHAMP"])
                 h.write8("wBattleMonCatchRate", 1 << 3)  # BIT_SPECIAL_FORM
+        # Level 55: with the HP DV at the tier floor, a level 50 Body Slam's half
+        # was under a quarter of Electrode's HP. Level moves both hits alike, so
+        # the Swift-to-Body Slam ratio the shares rest on is unchanged.
         return self.call_should_switch(
-            self.mon("SNORLAX", ["BODY_SLAM", "SWIFT"]),
+            dict(self.mon("SNORLAX", ["BODY_SLAM", "SWIFT"]), level=55),
             [self.mon("ELECTRODE", ["DIG"]), self.mon("GEODUDE")],
             ai_tier=2, reveal=reveal, post_boot=post_boot)
 
@@ -1527,9 +1530,11 @@ class AIShouldSwitchTest(unittest.TestCase):
         self.assertEqual(slot, 2)
 
     def test_fallback_still_stays_when_the_next_reserve_would_lose_half(self) -> None:
-        # Tauros survives the entry hit, and is faster, but it would lose 78 of
-        # 145: B5 sacrifices the active mon rather than spend most of Tauros.
-        switched, slot, info = self.fallback_case("TAUROS")
+        # Rapidash survives the entry hit, and is faster, but it would lose 96 of
+        # 147: B5 sacrifices the active mon rather than spend most of Rapidash.
+        # (Tauros was this board until tier DVs reached HP: it now keeps 81 of
+        # 157, so the AI rightly switches to it.)
+        switched, slot, info = self.fallback_case("RAPIDASH")
         self.assertEqual(info["checks"]["count"], 2)
         self.assertGreaterEqual(2 * info[3]["hit"], info[3]["max"], info)
         self.assertFalse(switched)

@@ -41,7 +41,7 @@ SECTION "Trainer AI Roster", ROMX, BANK[$2A]
 ;         copies out of h/l. T0 or unresolved wAITier: the plain fixed
 ;         ATKDEFDV_TRAINER/SPDSPCDV_TRAINER pair (no Random call - so a T0
 ;         battle's RNG stream is byte-identical to before this phase).
-;         T1-T3: two Random rolls, each nibble floored per tier.
+;         T1-T3: two Random rolls, every DV (HP included) floored per tier.
 ; CLOBBERS: a, bc, de.
 ; CORRECTION: this originally returned via de, on the assumption that "de
 ; survives a farcall" (true of the macro/Bankswitch themselves). That missed
@@ -69,49 +69,21 @@ AIRollEnemyDVs::
 	ld c, a
 	ld b, 0
 	add hl, bc
-	ld c, [hl] ; c = floor for this tier (0-15), held across both rolls below
+	ld e, [hl] ; e = floor for this tier (0-15)
 	call Random
 	ld h, a ; h = first roll (raw) -> becomes floored Spd/Spc
 	call Random
 	ld l, a ; l = second roll (raw) -> becomes floored Atk/Def
-	ld a, h
-	call .applyFloor
-	ld h, a ; h = floored Spd/Spc (final)
-	ld a, l
-	call .applyFloor
-	ld l, a ; l = floored Atk/Def (final)
-	ret
+; Every DV, HP included, at least the tier's floor: the same rule as the
+; player's DV BOOSTER (custom_functions/dv_floor.asm). Flooring only the four
+; stored nibbles made the HP DV (their low bits) fall as the tier rose: an even
+; floor turns every low roll even, so tier 3 averaged an HP DV under 1.
+	jp FloorDVPairHL ; same bank, plain jump: hl/e in, hl out
 .fixed
 	ld h, SPDSPCDV_TRAINER
 	ld l, ATKDEFDV_TRAINER
 	ret
-; ApplyDVFloor's nibble-floor logic, reimplemented inline rather than called:
-; ApplyDVFloor (engine/pokemon/add_mon.asm, bank $03) takes/returns its byte
-; in `a`, which cannot survive a farcall in either direction (Bankswitch's
-; first instruction clobbers `a` inbound, and only bc/a are destroyed on
-; return - so `a` is never usable as a farcall argument or result). It is
-; therefore not reachable from a different bank at all, by a farcall or a
-; plain call - see project_cross_bank_call_bug_recurrence.
-; INPUT: a = packed DV byte, c = floor (0-15). OUTPUT: a = floored byte.
-; CLOBBERS: b.
-.applyFloor
-	push af
-	and $0f
-	cp c
-	jr nc, .lowOk
-	ld a, c
-.lowOk
-	ld b, a
-	pop af
-	swap a
-	and $0f
-	cp c
-	jr nc, .highOk
-	ld a, c
-.highOk
-	swap a
-	or b
-	ret
+	ASSERT BANK(FloorDVPairHL) == BANK(AIRollEnemyDVs)
 
 AIEnemyDVFloorTable:
 	db 10, 12, 14 ; T1, T2, T3 (T0 uses the fixed ATKDEFDV_TRAINER pair, no roll)

@@ -1048,7 +1048,9 @@ class AutoplayAgent:
     # ------------------------------------------------------------------ reads
 
     def _rom(self, bank: int, address: int) -> int:
-        return self.mem[bank, address] if address >= 0x4000 else self.mem[address]
+        # Bank 0 by number: a flat read during the first frames can return the boot
+        # ROM, which CGB mode maps over $0200-$08FF as well.
+        return self.mem[bank if address >= 0x4000 else 0, address]
 
     def _terminated(self, bank: int, address: int) -> list[int]:
         """Bytes up to a $FF terminator."""
@@ -2069,7 +2071,7 @@ class AutoplayAgent:
         if current == self.dorm:
             for kind in ("roompc", "roomdecor"):
                 if self.directed_due(kind) and (kind == "roompc" or shopped):
-                    goal = self.directed_sign_goal(grid, self.dorm_pc_text, kind)
+                    goal = self.directed_sign_goal(grid, self.dorm_pc_text, kind, front_only=True)
                     if goal is not None and goal.spots:
                         goals.append(goal)
                     break
@@ -2088,9 +2090,11 @@ class AutoplayAgent:
                 goals.append(self.warp_goal(doors, "warp_errand"))
         return goals
 
-    def directed_sign_goal(self, grid: world.WalkGrid, text_id: int, label: str) -> Goal | None:
+    def directed_sign_goal(self, grid: world.WalkGrid, text_id: int, label: str,
+                           front_only: bool = False) -> Goal | None:
         """Face the bg event whose text is text_id from any walkable side that
-        is not a warp (the lobby's door signs stand between its two doors)."""
+        is not a warp (the lobby's door signs stand between its two doors).
+        front_only: from below, the only side the Dorm PC answers."""
         count = self.h.read8("wNumSigns")
         texts = self.h.read_bytes("wSignTextIDs", count) if count else []
         if text_id not in texts:
@@ -2098,6 +2102,8 @@ class AutoplayAgent:
         x, y = self.signs()[texts.index(text_id)]
         warps = {(warp_x, warp_y) for warp_y, warp_x, _, _ in self.h.warp_entries()}
         sides = {(x, y + 1): "up", (x, y - 1): "down", (x - 1, y): "right", (x + 1, y): "left"}
+        if front_only:
+            sides = {(x, y + 1): "up"}
         return Goal({step: (face, f"directed:{label}") for step, face in sides.items()
                      if step not in warps and step[0] >= 0 and step[1] >= 0 and grid.walkable(*step)})
 
@@ -2526,7 +2532,40 @@ def boot(harness: RedRogueHarness, seed: int, battle_count: int = 1,
     harness.register_hook("SelectAndPatchLobbyExit", seed_once)
     harness.boot_to_lobby(battle_count=battle_count)
     harness.unregister_hook("SelectAndPatchLobbyExit", seed_once)
-    apply_options(harness, difficulty, ironman, profile, challenges, unlocks)
+    apply_options(harness, difficulty, ironman, None, challenges, None)
+    if profile is not None or unlocks:
+        # The kit and the unlocks are SRAM writes. boot_to_lobby returns while the
+        # lobby is still preloading the procedural wild area behind a door, with
+        # SRAM bank 0 open (PCPreloadCave ran frames 1030-1044 for seed 315,
+        # battle 34, the write came at 1032). write_sram_bytes leaves SRAM closed
+        # on bank 1, so the rest of the preload's staging was lost and the cave was
+        # built with its exit warp, boss and trainer at (0,0). Write them once the
+        # lobby polls the joypad, after the preload.
+        wait_for_overworld(harness)
+        apply_options(harness, None, False, profile, 0, unlocks)
+
+
+# Frames boot waits for the lobby's first overworld frame before its SRAM writes.
+LOBBY_IDLE_FRAMES = 3000
+
+
+def wait_for_overworld(harness: RedRogueHarness) -> None:
+    """Tick until JoypadOverworld runs (at most LOBBY_IDLE_FRAMES frames)."""
+    ready = False
+
+    def mark_ready(_context):
+        nonlocal ready
+        ready = True
+
+    harness.register_hook("JoypadOverworld", mark_ready)
+    try:
+        for _ in range(LOBBY_IDLE_FRAMES):
+            harness.tick(1)
+            if ready:
+                return
+        raise TimeoutError(f"Debug 2 lobby did not poll input within {LOBBY_IDLE_FRAMES} frames")
+    finally:
+        harness.unregister_hook("JoypadOverworld", mark_ready)
 
 
 def boot_new_game(harness: RedRogueHarness, seed: int, difficulty: str | None = None,

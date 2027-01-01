@@ -72,7 +72,8 @@ class ReportingTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             folders = [Path(root) / str(index) for index in range(4)]
             for index, folder in enumerate(folders):
-                counts = {"src::Persistent": int(index > 0), "src::Intermittent": int(index in (1, 2))}
+                counts = {"src::Persistent": 7 * (index > 0), "src::Intermittent": 7 * (index in (1, 2)),
+                          "src::Rare": (0, 7, 7, 6)[index]}  # 20 runs, one under the limit
                 folder.mkdir()
                 (folder / "newgame_coverage_summary.json").write_text(json.dumps({
                     "routine_identity": "source-name-v1", "routine_run_counts": counts,
@@ -80,6 +81,7 @@ class ReportingTest(unittest.TestCase):
                 }))
             delta, messages = nightly.coverage_regression(folders[0], folders[1:])
             self.assertEqual(delta["persistent_lost"], ["src::Persistent"])
+            self.assertEqual(delta["rare_missed"], {"src::Rare": 20})
             self.assertEqual(len(messages), 1)
             self.assertEqual(nightly.coverage_regression(folders[0], folders[1:3]), ({}, []))
 

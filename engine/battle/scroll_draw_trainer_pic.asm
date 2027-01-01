@@ -6,6 +6,9 @@ _ScrollTrainerPicAfterBattle:
 	ld b, SET_PAL_BATTLE
 	call RunPaletteCommand
 	callfar _LoadTrainerPic
+	; The portrait is in VRAM. Close the sprite buffers before returning to the map.
+	xor a
+	ld [rRAMG], a
 	hlcoord 19, 0
 	ld c, $0
 .scrollLoop

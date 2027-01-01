@@ -3,7 +3,7 @@
 ; (custom_functions/room_decor.asm).
 ;
 ; CUTTABLE if ROM space is needed: decoration only, nothing else depends on it,
-; and it touches no save data. Frees 3,718 B here, 28 B in "Hidden Events Core"
+; and it touches no save data. Frees 3,716 B here, 28 B in "Hidden Events Core"
 ; and 4 B of HOME. The TV furniture stays and simply does nothing when checked.
 ; Remove:
 ; - this file, gfx/fullscreen/dorm_tv.png, and the "Dorm TV" section in main.asm
@@ -21,6 +21,8 @@
 ; no TV on that cell it reports the cell empty (hItemAlreadyFound, see
 ; home/hidden_events.asm), because other furniture puts decoration sprites on
 ; some of the same cells: the couch at (5,1) and the spaceship at (3,4)/(3,5).
+; It does the same unless the player faces up, since the screen can only be seen
+; from the front.
 ;
 ; Everything lives in one section: DormTVText is a text predef (raw dw in
 ; data/text_predef_pointers.asm), which DisplayTextID resolves in the caller's
@@ -46,6 +48,10 @@ DEF DORM_TV_VCHARS2_TILES EQU $80 ; tile IDs $00-$7F address vChars2
 
 DormTVHiddenEvent::
 ; wHiddenEventFunctionArgument = DORM_TV_* (which cell was checked)
+	ld a, [wSpritePlayerStateData1FacingDirection]
+	cp SPRITE_FACING_UP
+	jr nz, .noTV                ; beside or behind the TV
+
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
 	ld a, BMODE_ADVANCED
@@ -160,13 +166,10 @@ ENDC
 	call DormTVLoadGreyPalette
 	call GBPalNormal
 
-	; The A press that opened the TV may still be held.
-.waitRelease
-	call DelayFrame
+	; Drop any press made while the picture loaded. A button still held from
+	; opening the TV is not a new press, so it neither closes the picture nor
+	; holds up the animation.
 	call Joypad
-	ldh a, [hJoyHeld]
-	and PAD_A | PAD_B
-	jr nz, .waitRelease
 
 .nextFrame
 	ld d, DORM_TV_TICKS_PER_FRAME

@@ -137,7 +137,8 @@ to sleep* is still asleep.
 | Sleep move on a recharging target | Never missed and overwrote other statuses | Normal accuracy and status checks | FIX |
 | Frozen Pokémon | Skipped move selection | Picks a move, so if a Fire move thaws it first, it acts that turn | FIX |
 | Your Fire move thawing a frozen wild Pokémon | Could change unrelated memory | Only thaws the wild Pokémon | FIX |
-| Freezing a recharging Pokémon | Could leave your Pokémon stuck | Recharge is cleared on both sides | FIX |
+| Freezing a Pokémon that is charging a move, recharging, or using Thrash, Petal Dance or Rage | It stayed locked in, so you got no battle menu while yours was frozen | The move ends, on both sides. You can switch or use an item, and if it thaws you pick a new move | FIX |
+| Freezing a Pokémon during Fly/Dig (only possible through No Guard) | Could not happen | It reappears and the move ends | FIX |
 | Full paralysis or confusion during Fly/Dig | Left the Pokémon invulnerable | Invulnerability ends | FIX |
 | Rest | Kept burn/paralysis stat drops and the Toxic counter | Clears both | FIX |
 | A trainer's burned or paralyzed Pokémon sent back in | Full Attack or Speed again | Keeps its drop (half Attack, quarter Speed), as yours does | FIX |
@@ -321,12 +322,18 @@ Trainers pay extra prize money on every setting: +77%, +53%, +31%, +13% and +4% 
 whole run that adds up to about 30%, 20% and 10% more money than Hard on Very Easy, Easy and Normal, and the
 same as Hard on Very Hard (its higher-level enemies already pay more).
 
-| Tier | Plays like | DVs (Atk/Def/Spd/Spc) | Stat experience, every stat |
+The game adds the Amulet Coin bonus (10%, 15% or 20%) to the difficulty bonus before rounding.
+It multiplies the last Pokémon's level by that combined percentage, rounds down to whole levels
+and adds those levels to the payout calculation. In Endless, the bonus counts in full even when
+the total exceeds 255. For Red as a mini-boss, the game uses the usual mini-boss level for that
+round in place of Pikachu's higher level.
+
+| Tier | Plays like | DVs | Stat experience, every stat |
 |---|---|---|---|
-| 0 Novice | Avoids useless moves and immunities | Fixed 9/8/8/8, as vanilla trainers | 0 |
-| 1 Competent | Knows matchups. A setup or status move is as likely as an ordinary attack | Random, each 10 to 15 | Level x 64 |
-| 2 Skilled | Estimates damage, plans knockouts, switches out when it expects to be knocked out or cannot fight back | Random, each 12 to 15 | Level x 128 |
-| 3 Expert | Also leaves bad type matchups, weighs your threats, multi-turn plans, calculated risks | Random, each 14 to 15 | Level x 256 |
+| 0 Novice | Avoids useless moves and immunities | Fixed: Attack 9, Defense, Speed and Special 8, HP 8, as vanilla trainers | 0 |
+| 1 Competent | Knows matchups. A setup or status move is as likely as an ordinary attack | Random, each 10 to 15, HP included | Level x 64 |
+| 2 Skilled | Estimates damage, plans knockouts, switches out when it expects to be knocked out or cannot fight back | Random, each 12 to 15, HP included | Level x 128 |
+| 3 Expert | Also leaves bad type matchups, weighs your threats, multi-turn plans, calculated risks | Random, each 14 to 15, HP included | Level x 256 |
 
 **Choosing a move.** Trainers score each move and use the best one. They pick at random only between moves with
 exactly the same score. From tier 1 they prefer super effective attacks, and avoid a resisted attack if they have
@@ -541,12 +548,17 @@ this fight and leaves them on.
 | Item | Effect |
 |---|---|
 | KO Defiance | When your **last** Pokémon faints, it returns at 60% of max HP (rounded down, minimum 1 HP). Anything hurting it ends: status, Toxic's growing damage, Leech Seed, confusion, Disable and lowered stats. Raised stats and other helpful effects stay. Limited charges. Not in the first rival fight. Revived from sleep, it does not act that turn |
-| Turn Rewind | Restores only *your* active Pokémon's HP, PP, status and stages from the start of last turn. The enemy keeps its state. A rewind across a switch or transformation is refused without spending a charge |
+| Turn Rewind | Restores only *your* active Pokémon's HP, PP, status and stages from the start of last turn. The enemy keeps its state. One rewind per turn: a second one before your next move, or a rewind across a switch or transformation, is refused without spending a charge |
 | Element Boy | +10 / 15 / 20% damage for one chosen type |
 | Stat Booster | 2x to 4x stat experience by tier |
-| DV Booster | Pokémon you receive have every DV at least 6 / 10 / 13 by tier |
-| M.Gene (a gift, used up) | Rerolls one Pokémon's DVs, each at least 13 |
+| DV Booster | Pokémon you receive have every DV at least 6 / 10 / 13 by tier, HP included. This covers gifts sent straight to the box and rentals |
+| M.Gene (a gift, used up) | Rerolls one Pokémon's DVs. All five stay at least as high as before and reach at least 13. A Pokémon with all five at 15 keeps the item |
 | Leftovers, PP Tonic | HP / PP recovery after a battle you win |
+
+The HP DV is not rolled on its own. It comes from the other four: an odd Attack DV adds 8, Defense 4, Speed 2 and
+Special 1. After applying the minimum to the four rolled DVs, DV Booster and M.Gene can raise each by 1 to reach the HP minimum.
+M.Gene keeps the higher of each old and rolled Attack, Defense, Speed and Special DV. It also preserves the old HP
+DV if it was above 13. A roll can leave all five unchanged. Only a Pokémon with perfect DVs gets the item back.
 
 ## Run effects
 
@@ -679,7 +691,14 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-29 | - | Fixed the AI Lair opponent disappearing from the stool as the battle began. |
+| 2027-01-01 | - | **Fixed a drop in trainer prize money in Endless.** When the level used for the payout reached 257 after bonuses, the game paid for just one level. For example, on Easy with a tier 3 Amulet Coin, beating Brock with a level 165 Pokémon in his last slot now pays 61,275 instead of 6,235. |
+| 2026-12-31 | 18972e474 | **M.Gene can no longer lower any DV, including HP.** All five reach at least 13. If all five are already 15, you keep the item. Otherwise the reroll uses it even if the DVs stay the same. |
+| 2026-12-31 | 8bfd91c42 | **A second Turn Rewind in the same turn is refused and costs nothing.** Using Turn Rewind does not use up your turn, so you can pick it again from the item list. A second use before your next move used to spend another charge and change nothing, because it restored the same start of turn again. It now says "Can't rewind right now!" and keeps the charge, the same as a rewind after a switch. The next turn can be rewound as usual |
+| 2026-12-31 | 8bfd91c42 | **Trainers on AI tiers 1 to 3 now have the HP DV their tier promises.** Their Attack, Defense, Speed and Special DVs were raised to the tier's minimum, but HP was left wherever it fell, and it fell lower the higher the tier: on average 3 at tier 1, 2 at tier 2 and under 1 at tier 3, below tier 0's fixed 8. HP is now at least 10, 12 or 14, the same minimum as the other four, so these trainers' Pokémon have more HP (at level 50, about 8, 10 and 13 more). To reach it, one or more of the other four DVs can be 1 higher. Tier 0 trainers and wild Pokémon are unchanged. |
+| 2026-12-31 | 8bfd91c42 | **DV Booster and M.Gene now raise the HP DV too.** They raised Attack, Defense, Speed and Special but left HP wherever it fell, so HP was under the promised minimum for about 62% of Pokémon at DV Booster's first tier, 94% at the second, 12% at the third and 12% from M.Gene. HP now reaches the same minimum, with one or more of the other four DVs 1 higher where needed. M.Gene also keeps current HP from exceeding the new maximum after a reroll. Rental Pokémon get the DV Booster floor too. A gift sent straight to the box because your party was full got no DV Booster at all, unless it was a reward you picked; it now does. |
+| 2026-12-30 | 081bc7440 | **A Pokémon frozen during Fly or Dig no longer stays invisible.** Only No Guard (the special Machop line) can hit a Pokémon that is in the air or underground. If that hit froze it, its picture stayed hidden until it was switched out or next acted. Now it reappears when it is frozen. |
+| 2026-12-30 | [`7caf10273`](https://github.com/JSsixtyfour/redrogue/commit/7caf10273) | **A frozen Pokémon is no longer stuck in the move it was using.** If yours was frozen while charging a move such as Skull Bash or Sky Attack, or while using Thrash, Petal Dance or Rage, you got no battle menu until it thawed or fainted. Freezing now ends the move, for either side. After a thaw you pick a new move, and the old charge is lost. |
+| 2026-12-29 | [`248fbff9b`](https://github.com/JSsixtyfour/redrogue/commit/248fbff9b) | Fixed the AI Lair opponent disappearing from the stool as the battle began. |
 | 2026-12-29 | [`bff41612d`](https://github.com/JSsixtyfour/redrogue/commit/bff41612d) | **The recoil challenge message stays together.** The name of the Pokémon taking damage used to scroll away before you could read "by recoil!" Damage is unchanged. |
 | 2026-12-28 | [`48f56c08`](https://github.com/JSsixtyfour/redrogue/commit/48f56c08) | When Defense is already 1 and Screech fails, it no longer costs the target an extra Defense boost to recover. |
 | 2026-12-28 | [`48f56c08`](https://github.com/JSsixtyfour/redrogue/commit/48f56c08) | **Tier 2 and 3 trainers stop favoring boosts that do nothing:** Swords Dance, Sharpen and Meditate without a usable physical attack, and Amnesia and Growth without a usable special attack when they do not expect one from your Pokémon either. A Porygon whose only attack was Psybeam could use Sharpen, and a Snorlax with only Normal attacks could use Amnesia against a Pokémon that uses Rock Slide. |

@@ -2141,6 +2141,34 @@ def _money(run: Run, amount: int) -> None:
         run.h.write8("wPlayerMoney", int(digits[2 * i:2 * i + 2], 16), offset=i)
 
 
+def _watch_mart_checks(run: Run, rows: list[dict[str, int]], zone=None) -> None:
+    # The modifier runs for every displayed row and again on selection. Only
+    # checkout identifies an attempted purchase and its final quantity.
+    h = run.h
+    unit = None
+
+    def lookup(_context) -> None:
+        nonlocal unit
+        unit = bcd(h.read_bytes("hMoney", 3))
+
+    def checkout(_context) -> None:
+        nonlocal unit
+        if unit is None:
+            raise AssertionError("mart checkout without a unit price")
+        discounted = unit - unit // 10 if run.branch == "accept" else unit
+        row = {"quote": unit, "expected": discounted * h.read8("wItemQuantity"),
+               "checked": bcd(h.read_bytes("hMoney", 3)), "wallet": run.money}
+        if zone is not None:
+            for earlier in rows:
+                earlier.setdefault("wallet_after", run.money)
+            row["zone"] = zone["n"]
+        rows.append(row)
+        unit = None
+
+    h.register_hook("RogueWitchDiscountBuyPrice", lookup)
+    h.register_hook("DisplayPokemartDialogue_.isThereEnoughMoney", checkout)
+
+
 def p10x(run: Run, *, clerk_slot: int, boundary: bool) -> None:
     """Prize 10 at either lobby clerk; with `boundary`, the wallet holds exactly the
     discounted total, so only the prize can pay for it."""
@@ -2152,12 +2180,7 @@ def p10x(run: Run, *, clerk_slot: int, boundary: bool) -> None:
     rows: list[dict[str, int]] = []
     plan: dict[str, int] = {"n": 0}
 
-    def pre(_context) -> None:
-        rows.append({"quote": bcd(h.read_bytes("hMoney", 3))})
-
-    def post(_context) -> None:
-        if rows and "checked" not in rows[-1]:
-            rows[-1]["checked"] = bcd(h.read_bytes("hMoney", 3))
+    _watch_mart_checks(run, rows)
 
     def shopping_list(stock: list[int]):
         plan["n"] += 1
@@ -2175,16 +2198,14 @@ def p10x(run: Run, *, clerk_slot: int, boundary: bool) -> None:
             if not priced:
                 return None
             index, price = priced[0]
-            total = price * 2
-            plan["wallet"] = total - total // 10
+            plan["wallet"] = (price - price // 10) * 2
         else:
             plan["wallet"] = 90000
         _money(run, plan["wallet"])
         run.log_intervention("setup", wallet=plan["wallet"])
-        return (index, 2, stock[index])
+        # The second clerk can lead with a single-copy machine.
+        return (index, 2 if boundary else 1, stock[index])
 
-    h.register_hook("RogueWitchDiscountBuyPrice", pre)
-    h.register_hook("DisplayPokemartDialogue_.isThereEnoughMoney", post)
     agent.choose_purchase = shopping_list
     agent.shop, agent.shopped_this_visit = True, False
     saved = autoplay.LOBBY_CLERK_SLOT
@@ -2200,9 +2221,7 @@ def p10x(run: Run, *, clerk_slot: int, boundary: bool) -> None:
     agent.plan = None
     run.must_reach("a purchase was attempted", "wallet" in plan and bool(rows))
     run.notes.append(f"plan {plan}, rows {rows}, wallet now {run.money}")
-    owned = run.branch == "accept"
-    quote = rows[0]["quote"]
-    expected_total = quote - quote // 10 if owned else quote
+    expected_total = rows[0]["expected"]
     run.check("the total checked and quoted", expected_total, rows[0]["checked"])
     affordable = plan["wallet"] >= expected_total
     run.check("the wallet after the attempt", plan["wallet"] - expected_total if affordable else plan["wallet"], run.money)
@@ -2249,15 +2268,8 @@ def p10f(run: Run) -> None:
     _money(run, 90000)
     rows: list[dict[str, int]] = []
 
-    def pre(_context) -> None:
-        rows.append({"quote": bcd(h.read_bytes("hMoney", 3))})
+    _watch_mart_checks(run, rows)
 
-    def post(_context) -> None:
-        if rows and "checked" not in rows[-1]:
-            rows[-1]["checked"] = bcd(h.read_bytes("hMoney", 3))
-
-    h.register_hook("RogueWitchDiscountBuyPrice", pre)
-    h.register_hook("DisplayPokemartDialogue_.isThereEnoughMoney", post)
     h.move_tile("right")          # blocked by the clerk: only turns
     h.tick(10)
     for _ in range(40):
@@ -2268,8 +2280,7 @@ def p10f(run: Run) -> None:
     h.tick(120)
     run.notes.append(f"forest clerk rows {rows}, wallet now {run.money}")
     run.must_reach("a purchase was attempted at the forest clerk", bool(rows) and "checked" in rows[0])
-    quote = rows[0]["quote"]
-    expected_total = quote - quote // 10 if run.branch == "accept" else quote
+    expected_total = rows[0]["expected"]
     run.check("the total checked and quoted", expected_total, rows[0]["checked"])
     run.check("the wallet after the purchase", 90000 - expected_total, run.money)
 
@@ -2450,24 +2461,13 @@ def p10(run: Run) -> None:
     rows: list[dict[str, int]] = []
     zone = {"n": 1}
 
-    def pre(_context) -> None:
-        rows.append({"zone": zone["n"], "quote": bcd(h.read_bytes("hMoney", 3)), "wallet": run.money})
-
-    def post(_context) -> None:
-        if rows and "charge_quote" not in rows[-1]:
-            rows[-1]["charge_quote"] = bcd(h.read_bytes("hMoney", 3))
-            rows[-1]["wallet_at_check"] = run.money
-        # The wallet now is the previous purchase's after-payment wallet.
-        for earlier in rows[:-1]:
-            earlier.setdefault("wallet_after", run.money)
+    _watch_mart_checks(run, rows, zone)
 
     def poll(_context) -> None:
         for row in rows:
-            if "charge_quote" in row:
+            if "checked" in row:
                 row.setdefault("wallet_after", run.money)
 
-    h.register_hook("RogueWitchDiscountBuyPrice", pre)
-    h.register_hook("DisplayPokemartDialogue_.isThereEnoughMoney", post)
     h.register_hook("JoypadOverworld", poll)
     before = talk_and_verify(run)
     run.play_zone()
@@ -2487,13 +2487,12 @@ def p10(run: Run) -> None:
     run.agent.shopped_this_visit = False
     run.play_zone()
     run.notes.append(f"rows {rows[:6]}")
-    owned = run.branch == "accept"
     bought = [r for r in rows if r["zone"] == 2 and "wallet_after" in r]
     run.must_reach("a purchase in the lobby after settlement", bool(bought))
     for row in bought:
-        expected = row["quote"] - row["quote"] // 10 if owned else row["quote"]
-        run.check(f"quote {row['quote']}: total shown, checked and charged", expected, row["charge_quote"])
-        run.check("wallet charged exactly the checked total", row["charge_quote"], row["wallet"] - row["wallet_after"])
+        expected = row["expected"]
+        run.check(f"quote {row['quote']}: total shown, checked and charged", expected, row["checked"])
+        run.check("wallet charged exactly the checked total", row["checked"], row["wallet"] - row["wallet_after"])
     run.control_check("after the prize's zone")
 
 

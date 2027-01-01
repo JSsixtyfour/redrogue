@@ -196,6 +196,10 @@ class ChampionRoom(HarnessTestCase):
                 h.write8("wEnemyPartyCount", 1)
                 h.write8("wEnemyMonHP", 0)
                 h.write8("wEnemyMonHP", 1, 1)
+                # Speed 1 so Swift lands first: a Champion's Pokemon that outran the
+                # player's could knock it out and leave the battle waiting on a switch.
+                h.write8("wEnemyMonSpeed", 0)
+                h.write8("wEnemyMonSpeed", 1, 1)
             for i in (0, 1):
                 h.write8("wEnemyMonType", 0, i)  # NORMAL: a Ghost would be immune to Swift
             h.write8("wBattleMonMoves", MOVES["SWIFT"])

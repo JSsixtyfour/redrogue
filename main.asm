@@ -1090,6 +1090,11 @@ INCLUDE "custom_functions/lobby_heal_warning.asm"
 SECTION "Loss Recovery", ROMX, BANK[$2A]
 INCLUDE "custom_functions/loss_recovery.asm"
 
+; DV BOOSTER and M.GENE floors, HP DV included. farcall only (de in, hl out),
+; pinned to $2A beside the trainer AI roster for room.
+SECTION "DV Floors", ROMX, BANK[$2A]
+INCLUDE "custom_functions/dv_floor.asm"
+
 ; The Thick Club CUBONE's front pic. Declares its own section, pinned to $43.
 INCLUDE "custom_functions/thick_club_pic.asm"
 

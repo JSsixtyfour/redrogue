@@ -28,6 +28,7 @@ import sys
 import unittest
 
 from source_constants import parse_rgbds_constants, parse_trainer_class_indexes
+from test_dv_floors import hp_dv
 from test_smoke import HarnessTestCase, REPO_ROOT
 
 sys.path.insert(0, str(REPO_ROOT / "tools"))
@@ -332,6 +333,7 @@ class CupLassPartyTest(HarnessTestCase):
                 floor = DV_FLOOR[lass_tier - 1]
                 for mon in party:
                     nibbles = [b >> 4 for b in mon["dvs"]] + [b & 15 for b in mon["dvs"]]
+                    nibbles.append(hp_dv(*mon["dvs"]))  # HP: the four low bits
                     self.assertGreaterEqual(min(nibbles), floor,
                                             "{} DVs {} under the T{} floor".format(
                                                 mon["species"], mon["dvs"], lass_tier - 1))
