@@ -19,28 +19,11 @@ ComputeTrainerPrize::
 	inc de
 	ld [de], a
 	call TrainerPrizeLevel
-	ld b, a
+	and a
+	ret z                          ; no level, no prize
 
-; AMULET COIN: inflate the BCD-add loop count below by the key item's tier
-; percentage. Money is base x level (b iterations of the same BCD add), so
-; extra iterations are extra money with no BCD arithmetic of our own - see
-; KEY_ITEM_EFFECTS_PLAN_PC.md.
-;
-; Register care needed here: Multiply's wrapper (home/math.asm) does NOT
-; preserve de (only Divide's does), and de is live below as the accumulator
-; write cursor .LastLoop's AddBCDPredef uses - so de is pushed across the
-; whole block. c is loaded with a redundant copy of the level: Divide needs
-; b set to 2 (its byte-count input), and its wrapper preserves bc as a PAIR
-; at call time, so b comes back as 2, not the level, without a copy saved
-; somewhere else first. farcall also clobbers b, hence the copy is taken
-; before it, not after.
-;
-; The LEVELS setting's prize bonus (DIFF_PRIZE_BONUS_PCT_*, player feedback #6)
-; rides the same loop: its percent is ADDED to the Amulet Coin's, so both are
-; percents of base x level. Worst case 100 * (111 + 20) = 13,100 fits the 16-bit
-; product, and level + 131% of 100 = 231 still fits b.
-	push de
-	ld c, b                        ; c = level, safe across the b=2 clobber below
+; Save the level across the item lookup. Multiply and Divide preserve c.
+	ld c, a
 	push bc
 	ld a, AMULET_COIN
 	ld [wCurItem], a
@@ -50,9 +33,7 @@ ComputeTrainerPrize::
 	ld d, 0                        ; d = Amulet Coin percent
 	and a
 	jr z, .gotAmuletPct
-	dec a
-	ld hl, .AmuletCoinPctTable
-	ld e, a
+	ld hl, .AmuletCoinPctTable - 1 ; e is the displayed tier (1-3)
 	add hl, de                     ; d is 0 here
 	ld d, [hl]                     ; 10/15/20
 .gotAmuletPct
@@ -68,41 +49,40 @@ ComputeTrainerPrize::
 	ld hl, .PrizeBonusPctTable
 	add hl, de
 	add [hl]                       ; a = Amulet Coin % + difficulty %
-	jr z, .noAmuletCoin
+	ld b, 0                        ; bc = unmodified level
+	jr z, .addBase
 	ldh [hMultiplier], a
 	xor a
 	ldh [hMultiplicand], a
 	ldh [hMultiplicand + 1], a
-	ld a, b
+	ld a, c
 	ldh [hMultiplicand + 2], a
-	call Multiply                  ; level * pct always fits in 16 bits
-	                                ; (max 100*131=13100), so hProduct+2/+3 hold it
-	ldh a, [hProduct + 2]
-	ldh [hDividend], a
-	ldh a, [hProduct + 3]
-	ldh [hDividend + 1], a
+	call Multiply
+	assert hProduct == hDividend   ; divide the full product in place
 	ld a, 100
 	ldh [hDivisor], a
-	ld b, 2
+	ld b, 4
 	call Divide
-	ldh a, [hQuotient + 3]         ; a = extra loop iterations
-	add c                          ; c = original level, saved above
-	ld b, a                        ; b = level + extra, still fits a byte (max 231)
-.noAmuletCoin
-	pop de
 
-.LastLoop
-; update wAmountMoneyWon addresses (money to win) based on enemy's level
-	ld hl, wTrainerBaseMoney + 2
-	ld c, 3 ; wAmountMoneyWon is a 3-byte number
+; bc = level + floor(level * combined percent / 100). At level 255
+; with Very Easy and a tier 3 Amulet Coin this takes 502 additions.
+	ldh a, [hQuotient + 3]
+	add c
+	ld c, a
+	ldh a, [hQuotient + 2]
+	adc 0
+	ld b, a
+.addBase
 	push bc
+	ld de, wAmountMoneyWon + 2
+	ld hl, wTrainerBaseMoney + 2
+	ld c, 3
 	predef AddBCDPredef
 	pop bc
-	inc de
-	inc de
-    inc de ; increment de one more time to prevent the previous memory address (wEscapedFromBattle) from being affected
-	dec b
-	jr nz, .LastLoop ; repeat wCurEnemyLevel (+ AMULET COIN bonus) times
+	dec bc
+	ld a, b
+	or c
+	jr nz, .addBase
 	ret
 
 .AmuletCoinPctTable:
@@ -122,7 +102,6 @@ ComputeTrainerPrize::
 ; Red's mini-boss is the exception. His Pikachu stands above the round's curve,
 ; and all five mini-bosses pay the same, so he pays for the level an ordinary
 ; mini-boss ace has here, through the same modifiers. wCurEnemyLevel is kept.
-; Keeps de, the caller's money cursor (a farcall and the modifiers both do).
 ; Clobbers bc/hl.
 TrainerPrizeLevel:
 	ld a, [wTrainerClass]

@@ -322,6 +322,12 @@ Trainers pay extra prize money on every setting: +77%, +53%, +31%, +13% and +4% 
 whole run that adds up to about 30%, 20% and 10% more money than Hard on Very Easy, Easy and Normal, and the
 same as Hard on Very Hard (its higher-level enemies already pay more).
 
+The game adds the Amulet Coin bonus (10%, 15% or 20%) to the difficulty bonus before rounding.
+It multiplies the last Pokémon's level by that combined percentage, rounds down to whole levels
+and adds those levels to the payout calculation. In Endless, the bonus counts in full even when
+the total exceeds 255. For Red as a mini-boss, the game uses the usual mini-boss level for that
+round in place of Pikachu's higher level.
+
 | Tier | Plays like | DVs | Stat experience, every stat |
 |---|---|---|---|
 | 0 Novice | Avoids useless moves and immunities | Fixed: Attack 9, Defense, Speed and Special 8, HP 8, as vanilla trainers | 0 |
@@ -685,7 +691,8 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-12-31 | - | **M.Gene can no longer lower any DV, including HP.** All five reach at least 13. If all five are already 15, you keep the item. Otherwise the reroll uses it even if the DVs stay the same. |
+| 2027-01-01 | - | **Fixed a drop in trainer prize money in Endless.** When the level used for the payout reached 257 after bonuses, the game paid for just one level. For example, on Easy with a tier 3 Amulet Coin, beating Brock with a level 165 Pokémon in his last slot now pays 61,275 instead of 6,235. |
+| 2026-12-31 | 18972e474 | **M.Gene can no longer lower any DV, including HP.** All five reach at least 13. If all five are already 15, you keep the item. Otherwise the reroll uses it even if the DVs stay the same. |
 | 2026-12-31 | 8bfd91c42 | **A second Turn Rewind in the same turn is refused and costs nothing.** Using Turn Rewind does not use up your turn, so you can pick it again from the item list. A second use before your next move used to spend another charge and change nothing, because it restored the same start of turn again. It now says "Can't rewind right now!" and keeps the charge, the same as a rewind after a switch. The next turn can be rewound as usual |
 | 2026-12-31 | 8bfd91c42 | **Trainers on AI tiers 1 to 3 now have the HP DV their tier promises.** Their Attack, Defense, Speed and Special DVs were raised to the tier's minimum, but HP was left wherever it fell, and it fell lower the higher the tier: on average 3 at tier 1, 2 at tier 2 and under 1 at tier 3, below tier 0's fixed 8. HP is now at least 10, 12 or 14, the same minimum as the other four, so these trainers' Pokémon have more HP (at level 50, about 8, 10 and 13 more). To reach it, one or more of the other four DVs can be 1 higher. Tier 0 trainers and wild Pokémon are unchanged. |
 | 2026-12-31 | 8bfd91c42 | **DV Booster and M.Gene now raise the HP DV too.** They raised Attack, Defense, Speed and Special but left HP wherever it fell, so HP was under the promised minimum for about 62% of Pokémon at DV Booster's first tier, 94% at the second, 12% at the third and 12% from M.Gene. HP now reaches the same minimum, with one or more of the other four DVs 1 higher where needed. M.Gene also keeps current HP from exceeding the new maximum after a reroll. Rental Pokémon get the DV Booster floor too. A gift sent straight to the box because your party was full got no DV Booster at all, unless it was a reward you picked; it now does. |
