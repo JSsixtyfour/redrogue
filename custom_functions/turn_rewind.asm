@@ -12,8 +12,9 @@ SECTION "Turn Rewind", ROMX, BANK[$10]
 ; only the player's active mon's HP/PP/status/stat-mods/battle-status from
 ; the START of the most recent turn - not a full battle-state snapshot.
 ; Refuses if no snapshot exists yet (turn 1), if this turn's snapshot was
-; already restored once, or if the player switched mons since the snapshot was
-; taken (sTurnRewindBuf byte 0 doubles as both the saved wPlayerMonNumber AND,
+; already restored once, if the mon leveled up since (the snapshot would give a
+; move it just learned 0 PP, and the old level's stats), or if the player
+; switched mons since the snapshot was taken (sTurnRewindBuf byte 0 doubles as both the saved wPlayerMonNumber AND,
 ; via a $ff sentinel, the "no snapshot" flag - a real party slot index is
 ; always 0-5, so $ff can never collide).
 ;
@@ -24,7 +25,7 @@ SECTION "Turn Rewind", ROMX, BANK[$10]
 ; dealt/stat boosts applied last turn stay applied), which is a real,
 ; intentional asymmetry - see the plan doc.
 ;
-; Field layout in sTurnRewindBuf (34 bytes, byte 33 spare):
+; Field layout in sTurnRewindBuf (34 bytes):
 ;   0      wPlayerMonNumber (sentinel: $ff = no snapshot)
 ;   1-2    wBattleMonHP
 ;   3      wBattleMonStatus
@@ -34,6 +35,7 @@ SECTION "Turn Rewind", ROMX, BANK[$10]
 ;   24-32  9 scattered single-byte fields (see the field list below) - each
 ;          copied individually rather than assumed contiguous, since only
 ;          the three runs above are macro-guaranteed to be adjacent
+;   33     wBattleMonLevel, only compared, never restored
 
 ; The battle menu's ITEM list offers TURN REWIND whenever it is active; picking
 ; it runs TurnRewindRestore from BattleKeyItemGate
@@ -119,9 +121,77 @@ TurnRewindSnapshot::
 	ld [sTurnRewindBuf + 31], a
 	ld a, [wPlayerNumAttacksLeft]
 	ld [sTurnRewindBuf + 32], a
+	ld a, [wBattleMonLevel]
+	ld [sTurnRewindBuf + 33], a
 
 	xor a
 	ld [rRAMG], a
+	ret
+
+; ============================================================
+; MoveSlotsSwapped: SwapMovesInMenu just swapped two of the active mon's move
+; slots, wMenuItemToSwap and hCurrentMenuItem (both 1-based, still set). Swap
+; the same slots in this mon's snapshot, or a rewind would give each move the
+; other's PP and PP Ups, and the Disable. Then the AI's revealed-move bits
+; follow, unless the swapped moves were copies made by Transform.
+; CLOBBERS: af, bc, de, hl
+; ============================================================
+MoveSlotsSwapped::
+	ld a, RAMG_SRAM_ENABLE
+	ld [rRAMG], a
+	ASSERT BANK("Save Data") == 1
+	ld a, 1
+	ld [rRAMB], a
+	ld a, [wPlayerMonNumber]
+	ld hl, sTurnRewindBuf + 0
+	cp [hl]
+	jr nz, .snapshotDone           ; none, or another mon's
+	ld a, [wMenuItemToSwap]
+	ld b, a
+	call .ppSlot
+	ld d, h
+	ld e, l
+	ldh a, [hCurrentMenuItem]
+	ld c, a
+	call .ppSlot
+	ld a, [de]
+	push af
+	ld a, [hl]
+	ld [de], a
+	pop af
+	ld [hl], a
+	; the disabled move: slot in the high nibble, turns left in the low one
+	ld hl, sTurnRewindBuf + 27
+	ld a, [hl]
+	swap a
+	and $f
+	cp b
+	ld d, c
+	jr z, .moveDisable
+	cp c
+	ld d, b
+	jr nz, .snapshotDone
+.moveDisable
+	ld a, [hl]
+	and $f
+	swap d
+	or d
+	ld [hl], a
+.snapshotDone
+	xor a
+	ld [rRAMG], a
+	ld a, [wPlayerBattleStatus3]
+	bit TRANSFORMED, a
+	ret nz
+	farcall AISwapRevealedMoveSlots
+	ret
+; hl = the snapshot's PP byte for 1-based slot a
+.ppSlot
+	add LOW(sTurnRewindBuf + 4 - 1)
+	ld l, a
+	adc HIGH(sTurnRewindBuf + 4 - 1)
+	sub l
+	ld h, a
 	ret
 
 ; ============================================================
@@ -129,7 +199,7 @@ TurnRewindSnapshot::
 ; from the battle ITEM list. The list only shows active key items, so the item
 ; is known to be active; this only checks whether a usable snapshot exists.
 ; OUTPUT: Z set = refused (no snapshot, snapshot already used, different party
-;         slot, or transformation),
+;         slot, leveled up since, or transformation),
 ;         Z clear (NZ) = restored. Flags survive the farcall back to the
 ;         caller (Bankswitch preserves flags).
 ; CLOBBERS: af, bc, de, hl
@@ -149,6 +219,12 @@ TurnRewindRestore::
 	ld a, [wPlayerMonNumber]
 	cp b
 	jp nz, .refuse                 ; switched mons since the snapshot was taken
+	; A level up since may have taught moves the snapshot has no PP for, and
+	; raised the stats it would lower again (FOLLOWUPS #154).
+	ld a, [wBattleMonLevel]
+	ld hl, sTurnRewindBuf + 33
+	cp [hl]
+	jp nz, .refuse
 	; The snapshot cannot restore species, moves, types, or max HP.
 	ld hl, wPlayerBattleStatus3
 	ld a, [sTurnRewindBuf + 26]

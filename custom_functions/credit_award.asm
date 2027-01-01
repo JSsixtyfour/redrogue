@@ -62,12 +62,10 @@ RogueAwardCreditsCommon:
 	inc a
 .gotAmount
 	push af                       ; keep a second copy for the run tally
-	ld b, a
+	ldh [hCoins + 1], a           ; amounts are 1-7 (5 + two group bonuses), so already valid BCD
 	xor a
 	ldh [hUnusedCoinsByte], a
 	ldh [hCoins], a
-	ld a, b                       ; amounts are 1-7 (5 + two group bonuses), so already valid BCD
-	ldh [hCoins + 1], a
 	ld de, wPlayerCoins + 1
 	ld hl, hCoins + 1
 	ld c, $2
@@ -76,6 +74,7 @@ RogueAwardCreditsCommon:
 	pop af
 	ld hl, wCreditsEarnedThisRun
 	add [hl]
+	ret c                         ; an Endless run can earn more than a byte holds: keep the last total
 	ld [hl], a
 	ret
 

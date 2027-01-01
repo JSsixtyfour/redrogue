@@ -227,7 +227,7 @@ sProcFacilitySignVariant:: db      ; 0=items text, 1=boss text; rolled once at P
 sProcFacilityPalette:: db          ; 0=PowerPlant (PAL_ROUTE/green), 1=Mansion
                                    ; (PAL_CINNABAR/red); rolled at assigned-stage preload,
                                    ; read by SetPal_Overworld's FACILITY case (step 9)
-  sProcFacilityEntryBattleCount:: db ; wBattleCount snapshot taken on first Facility
+  sProcFacilityEntryBattleCount:: db ; GetRunProgress snapshot taken on first Facility
                                      ; warp-in; owns all four fake-ball species/levels
 ; Generation-time scratch — NEVER use wOverworldMap's border padding (same hazard
 ; as forest). Reused across non-concurrent generation phases. The room records

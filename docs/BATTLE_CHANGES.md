@@ -180,7 +180,7 @@ Hyper Beam still skips its recharge when it breaks a Substitute.
 | A trainer switches out of *your* trapping move | It carried on against the next Pokémon, and its PP could wrap from 0 to 63 | It ends, and you lose that turn | FIX |
 | Same moves vs a recharging target | Cleared its recharge even on a miss | Only when they hit | FIX |
 | **Recover, Softboiled, Rest** | Failed when missing exactly 255 or 511 HP | Work | FIX |
-| **Transform** | Two Transform users could loop forever | Fails if either Pokémon is already transformed. Clears the user's Disable | RULE |
+| **Transform** | Two Transform users could loop forever | Fails if either Pokémon is already transformed. Clears the user's Disable. Super Transform too | RULE |
 | Transform against Fly or Dig | Worked on a target in the air or underground | Fails, like other moves. Super Transform too | FIX |
 | Reordering moves with SELECT while transformed | Reordered your real moves too, and could leave a Pokémon with no usable move | Only reorders the copied moves | FIX |
 | Levelling up while transformed | Replaced the copied moves and stats with your own | Keeps them. You gain the level and the HP | FIX |
@@ -549,7 +549,7 @@ this fight and leaves them on.
 | Item | Effect |
 |---|---|
 | KO Defiance | When your **last** Pokémon faints, it returns at 60% of max HP (rounded down, minimum 1 HP). Anything hurting it ends: status, Toxic's growing damage, Leech Seed, confusion, Disable and lowered stats. Raised stats and other helpful effects stay. Limited charges. Not in the first rival fight. Revived from sleep, it does not act that turn |
-| Turn Rewind | Restores only *your* active Pokémon's HP, PP, status and stages from the start of last turn. The enemy keeps its state. One rewind per turn: a second one before your next move, or a rewind across a switch or transformation, is refused without spending a charge |
+| Turn Rewind | Restores only *your* active Pokémon's HP, PP, status and stages from the start of last turn. The enemy keeps its state. One rewind per turn: a second one before your next move, or a rewind across a switch, a transformation or a level-up, is refused without spending a charge. Moves you reordered since keep their own PP |
 | Element Boy | +10 / 15 / 20% damage for one chosen type |
 | Stat Booster | 2x to 4x stat experience by tier |
 | DV Booster | Pokémon you receive have every DV at least 6 / 10 / 13 by tier, HP included. This covers gifts sent straight to the box and rentals |
@@ -690,7 +690,11 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2027-01-01 | - | **Reordering moves with SELECT while transformed no longer touches your Pokémon's real moves.** A Pokémon with fewer than four moves, such as a Ditto that only knows Transform, could swap a real move into an empty slot. From the next time it was sent out it could not pick any move, for good. The copied moves can still be reordered. |
+| 2027-01-01 | - | **Turn Rewind is refused, at no charge, if your Pokémon has leveled up since the last turn.** Rewinding after such a knockout left newly learned moves with 0 PP and lowered your battle stats to the old level's. |
+| 2027-01-01 | - | **Turn Rewind gives every move its own PP back after a reorder.** If you used a move, swapped two moves with SELECT and then rewound, the two moves traded PP and PP Ups, for good, and a Disable could move to the wrong move. |
+| 2027-01-01 | - | **Super Transform clears the user's Disable,** as Transform already did. The Disable used to stay on its slot and block the move copied into it. |
+| 2027-01-01 | - | **The Facility's fake item balls fight at the right level in Endless.** Above level 127 they lost 128 levels: in one fifth-circuit Facility, a level 142 Voltorb fought at level 14. They also counted only the current circuit, so from the second circuit on they were weaker than the wild Pokémon around them and could be Voltorb again instead of Electrode. They now match the area's wild Pokémon. |
+| 2027-01-01 | b7eaed668 | **Reordering moves with SELECT while transformed no longer touches your Pokémon's real moves.** A Pokémon with fewer than four moves, such as a Ditto that only knows Transform, could swap a real move into an empty slot. From the next time it was sent out it could not pick any move, for good. The copied moves can still be reordered. |
 | 2027-01-01 | ff85e31a2 | **Fixed a drop in trainer prize money in Endless.** When the level used for the payout reached 257 after bonuses, the game paid for just one level. For example, on Easy with a tier 3 Amulet Coin, beating Brock with a level 165 Pokémon in his last slot now pays 61,275 instead of 6,235. |
 | 2026-12-31 | 18972e474 | **M.Gene can no longer lower any DV, including HP.** All five reach at least 13. If all five are already 15, you keep the item. Otherwise the reroll uses it even if the DVs stay the same. |
 | 2026-12-31 | 8bfd91c42 | **A second Turn Rewind in the same turn is refused and costs nothing.** Using Turn Rewind does not use up your turn, so you can pick it again from the item list. A second use before your next move used to spend another charge and change nothing, because it restored the same start of turn again. It now says "Can't rewind right now!" and keeps the charge, the same as a rewind after a switch. The next turn can be rewound as usual |

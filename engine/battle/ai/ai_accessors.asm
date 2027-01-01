@@ -297,8 +297,8 @@ AIMoveDamagingType:
 ; MOVES that were shown, not the slots they happened to sit in (Codex
 ; follow-up R2, 2026-09-29: a reveal used to jump to the never-used move that
 ; took its slot). Slots are 1-based in wMenuItemToSwap and hCurrentMenuItem,
-; both still set at the hook. Farcall target from bank $0F; no register
-; contract. Clobbers af, bc, de, hl.
+; both still set at the hook. Farcall target from MoveSlotsSwapped
+; (turn_rewind.asm), which skips it while transformed; no register contract. Clobbers af, bc, de, hl.
 AISwapRevealedMoveSlots::
 	ld a, [wPlayerMonNumber]
 	ld c, a

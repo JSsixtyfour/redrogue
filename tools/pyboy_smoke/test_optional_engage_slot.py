@@ -47,6 +47,9 @@ class OptionalEngageSlotTest(HarnessTestCase):
         h.write8("wMapSpriteExtraData", SPECIES[placed], offset=2 * (slot - 1))
         h.write8("wMapSpriteExtraData", OW_POKEMON | PLACED_LEVEL, offset=2 * (slot - 1) + 1)
         h.write8("hActiveSpriteIndex", slot)
+        # a fake ball's level comes from the byte its floor rolled, sProcFacilityGenScratch + 80
+        scratch = h.read_sram_bytes("sProcFacilityGenScratch", 80)
+        h.write_sram_bytes("sProcFacilityGenScratch", scratch + [PLACED_LEVEL])
         got: list[int] = []
         h.call_routine("EngageMapTrainer", limit=400000, capture=lambda x: got.extend(
             x.read8(label) for label in ("wEngagedTrainerClass", "wEngagedTrainerSet", "wOptionalEncounterBattle")))

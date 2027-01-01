@@ -6361,8 +6361,6 @@ PFacPreload::
     ld [sProcFacilityBaked], a       ; 0 = needs fresh generation
     ld [sProcFacilityItemGot], a     ; clear ball-collected bits
     rfarcall CupLassRollFacility     ; the Super Nerd's object may be hers (SRAM stays open)
-    ld a, [wBattleCount]
-    ld [sProcFacilityEntryBattleCount], a
 
     ; Select and persist the exit edge: 0=N, 1=W, 2=E.
     ld c, 3
@@ -6377,6 +6375,7 @@ PFacPreload::
     ; authoritative across the preload regardless of the selected species/form.
     pop af
     ld [wBattleCount], a
+    call GetRunProgress              ; the fake balls scale with the whole run, like the wild mons
     ld [sProcFacilityEntryBattleCount], a
 
     ; Roll palette variant: 0 = PowerPlant (green), 1 = Mansion (red). Cosmetic
@@ -6473,7 +6472,7 @@ PFacFinalize::
     and a
     jp nz, .fastBlit
 
-    ld a, [wBattleCount]
+    call GetRunProgress
     ld [sProcFacilityEntryBattleCount], a
 
     ; === First visit: generate directly into wOverworldMap ===

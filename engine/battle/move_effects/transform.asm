@@ -110,22 +110,7 @@ TransformEffect_:
 	ld [wTransformedEnemyMonOriginalDVs + 1], a
 	dec de
 .next
-; Shin Red import Phase 4 (4.18-T4): clear the transforming side's own
-; Disable state now that the transform is committed - otherwise a stale
-; disabled *slot index* carries onto a different, borrowed move and locks
-; out an unrelated move for the rest of the battle
-	ldh a, [hWhoseTurn]
-	and a
-	jr nz, .clearEnemyDisable
-	xor a
-	ld [wPlayerDisabledMove], a
-	ld [wPlayerDisabledMoveNumber], a
-	jr .disableCleared
-.clearEnemyDisable
-	xor a
-	ld [wEnemyDisabledMove], a
-	ld [wEnemyDisabledMoveNumber], a
-.disableCleared
+	call ClearTransformerDisable
 ; DVs
 	ld a, [hli]
 	ld [de], a
@@ -212,6 +197,24 @@ TransformEffect_:
 TransformedText:
 	text_far _TransformedText
 	text_end
+
+; Shin Red import Phase 4 (4.18-T4): clear the transforming side's own
+; Disable state now that the transform is committed - otherwise a stale
+; disabled *slot index* carries onto a different, borrowed move and locks
+; out an unrelated move for the rest of the battle. Both Transform and Super
+; Transform. Clobbers af; keeps hl and de, the copy's pointers.
+ClearTransformerDisable:
+	ldh a, [hWhoseTurn]
+	and a
+	ld a, 0 ; not xor: keeps the flags
+	jr nz, .enemy
+	ld [wPlayerDisabledMove], a
+	ld [wPlayerDisabledMoveNumber], a
+	ret
+.enemy
+	ld [wEnemyDisabledMove], a
+	ld [wEnemyDisabledMoveNumber], a
+	ret
 
 ; SuperTransformEffect_ is a parallel copy of TransformEffect_ above, not a
 ; refactor of it - this is deliberate. It's a few dozen duplicated lines, but
@@ -338,6 +341,7 @@ SuperTransformEffect_:
 	ld [wTransformedEnemyMonOriginalDVs + 1], a
 	dec de
 .next
+	call ClearTransformerDisable
 ; DVs
 	ld a, [hli]
 	ld [de], a

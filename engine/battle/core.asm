@@ -3321,8 +3321,8 @@ SwapMovesInMenu:
 	ld bc, MON_PP - MON_MOVES
 	add hl, bc
 	call .swapBytes ; swap move PP
-	farcall AISwapRevealedMoveSlots ; the AI's revealed-move bits follow the moves
 .deselect
+	farcall MoveSlotsSwapped ; Turn Rewind's snapshot and the AI's revealed-move bits follow
 	xor a
 	ld [wMenuItemToSwap], a ; deselect the item
 	jp MoveSelectionMenu

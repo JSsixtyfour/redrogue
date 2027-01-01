@@ -197,7 +197,7 @@ class BlackoutFixture:
         # The whole line in charmap tile ids, between unbroken borders, on an
         # on-screen window.
         line = bytes(0x7f if c == ' ' else 0xf6 + int(c) if c.isdigit()
-                     else 0x80 + ord(c) - ord('A') for c in ' EARNED 23 CREDITS')
+                     else 0x80 + ord(c) - ord('A') for c in 'EARNED 23 CREDITS ')  # room for three digits
         self.assertEqual(popup_screen, [(0, b'\x7c' + line + b'\x7c')],
                          popup_screen)
         for bit in lab_toggles:

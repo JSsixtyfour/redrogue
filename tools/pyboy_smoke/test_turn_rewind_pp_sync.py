@@ -47,6 +47,7 @@ class TurnRewindPPSyncTest(unittest.TestCase):
         buffer[4:8] = snapshot_pp
         buffer[8:16] = h.read_bytes("wBattleMonAttack", 8)
         buffer[26] = (1 << self.battle["TRANSFORMED"]) if transformed else 0  # wPlayerBattleStatus3
+        buffer[33] = h.read8("wBattleMonLevel")  # a rewind across a level up is refused
         h.write_sram_bytes("sTurnRewindBuf", buffer)
         # Live and snapshot agree: a rewind across a transformation is refused.
         h.write8("wPlayerBattleStatus3", buffer[26])

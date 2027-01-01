@@ -18,24 +18,24 @@ RogueCreditPopupCheck::
 	hlcoord 0, 1
 	lb bc, 20, 4
 	predef SaveScreenTileAreaToBuffer3
-	; full width: "EARNED nn CREDITS" is 17 tiles, one more than a 16-wide box
+	; full width: "EARNED nnn CREDITS" fills all 18 inner tiles
 	hlcoord 0, 1
 	ld b, 2
 	ld c, 18
 	call TextBoxBorder
-	hlcoord 2, 2
+	hlcoord 1, 2
 	ld de, .EarnedText
 	call PlaceString
-	hlcoord 9, 2
+	hlcoord 8, 2
 	ld de, wCreditsEarnedThisRun
-	lb bc, LEFT_ALIGN | 1, 2
+	lb bc, LEFT_ALIGN | 1, 3
 	call PrintNumber ; leaves hl after the last digit
 	ld de, .CreditsText
 	call PlaceString
-	hlcoord 2, 3
+	hlcoord 1, 3
 	ld de, .TotalText
 	call PlaceString
-	hlcoord 9, 3
+	hlcoord 8, 3
 	ld de, wPlayerCoins
 	ld c, 2 | LEADING_ZEROES | LEFT_ALIGN
 	call PrintBCDNumber

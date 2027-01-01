@@ -458,6 +458,28 @@ OptionalEncounterEngage::
 	scf
 	ret
 .no
+; The Facility's fake balls. Bit 7 of a placed level is the OW_POKEMON flag, so above
+; 127 (Endless) the caller's masked level is 128 short: take the one the floor rolled.
+; Claimed here, so they never inherit the staged boss's form either.
+	ldh a, [hCurMap]
+	cp PROCEDURAL_FACILITY
+	jr nz, .notFake
+	ldh a, [hActiveSpriteIndex]
+	sub 6 ; the first of their four sprites
+	cp 4
+	jr nc, .notFake
+	ld a, RAMG_SRAM_ENABLE
+	ld [rRAMG], a
+	ld a, BANK(sProcFacilityGenScratch)
+	ld [rRAMB], a
+	ld a, [sProcFacilityGenScratch + 80]
+	ld [wEngagedTrainerSet], a
+	xor a
+	ld [rRAMG], a
+	ld [wSpawnForm], a
+	scf
+	ret
+.notFake
 	and a
 	ret
 
