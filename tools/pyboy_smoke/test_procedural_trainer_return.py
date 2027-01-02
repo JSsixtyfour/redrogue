@@ -22,6 +22,11 @@ class ProceduralTrainerReturnTest(HarnessTestCase):
         # call_routine resumes to the frame boundary; suspend ordinary sprite
         # and OAM updates so those cannot change the exact fixture afterward.
         self.harness.write8('hUpdateSpritesEnabled', 2)
+        # The lobby rolls its own stage event, and a roll of Cynthia makes the
+        # pair's slots talk-only, so pin an ordinary event: which type the lobby
+        # rolls moves with the build.
+        events = parse_rgbds_constants(REPO_ROOT / 'constants/ram_constants.asm')
+        self.harness.write8('wStageEvent', events['STAGE_EVENT_JENNY'])
         self.maps = parse_map_constants(REPO_ROOT / 'constants/map_constants.asm')
         self.sprites = parse_rgbds_constants(REPO_ROOT / 'constants/sprite_constants.asm')
         self.state = io.BytesIO()
