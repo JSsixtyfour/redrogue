@@ -17,6 +17,9 @@ BOOSTER_FLOORS = (6, 10, 13)
 MGENE_FLOOR = 13
 
 
+ENEMY_HP_DV_FLOOR = 8  # engine/battle/ai/ai_roster.asm, AI tiers 1-3
+
+
 def hp_dv(atkdef, spdspc):
     return ((atkdef >> 4) & 1) << 3 | (atkdef & 1) << 2 | ((spdspc >> 4) & 1) << 1 | (spdspc & 1)
 

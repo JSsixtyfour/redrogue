@@ -332,9 +332,9 @@ round in place of Pikachu's higher level.
 | Tier | Plays like | DVs | Stat experience, every stat |
 |---|---|---|---|
 | 0 Novice | Avoids useless moves and immunities | Fixed: Attack 9, Defense, Speed and Special 8, HP 8, as vanilla trainers | 0 |
-| 1 Competent | Knows matchups. A setup or status move is as likely as an ordinary attack | Random, each 10 to 15, HP included | Level x 64 |
-| 2 Skilled | Estimates damage, plans knockouts, switches out when it expects to be knocked out or cannot fight back | Random, each 12 to 15, HP included | Level x 128 |
-| 3 Expert | Also leaves bad type matchups, weighs your threats, multi-turn plans, calculated risks | Random, each 14 to 15, HP included | Level x 256 |
+| 1 Competent | Knows matchups. A setup or status move is as likely as an ordinary attack | Random, each 10 to 15. HP 8 to 15 | Level x 64 |
+| 2 Skilled | Estimates damage, plans knockouts, switches out when it expects to be knocked out or cannot fight back | Random, each 12 to 15. HP 8 to 15 | Level x 128 |
+| 3 Expert | Also leaves bad type matchups, weighs your threats, multi-turn plans, calculated risks | Random, each 14 to 15. HP 8 to 15 | Level x 256 |
 
 **Choosing a move.** Trainers score each move and use the best one. They pick at random only between moves with
 exactly the same score. From tier 1 they prefer super effective attacks, and avoid a resisted attack if they have
@@ -690,10 +690,11 @@ the commit until there is one.
 
 | Date | Commit | Change |
 |---|---|---|
-| 2027-01-01 | - | **Turn Rewind is refused, at no charge, if your Pokémon has leveled up since the last turn.** Rewinding after such a knockout left newly learned moves with 0 PP and lowered your battle stats to the old level's. |
-| 2027-01-01 | - | **Turn Rewind gives every move its own PP back after a reorder.** If you used a move, swapped two moves with SELECT and then rewound, the two moves traded PP and PP Ups, for good, and a Disable could move to the wrong move. |
-| 2027-01-01 | - | **Super Transform clears the user's Disable,** as Transform already did. The Disable used to stay on its slot and block the move copied into it. |
-| 2027-01-01 | - | **The Facility's fake item balls fight at the right level in Endless.** Above level 127 they lost 128 levels: in one fifth-circuit Facility, a level 142 Voltorb fought at level 14. They also counted only the current circuit, so from the second circuit on they were weaker than the wild Pokémon around them and could be Voltorb again instead of Electrode. They now match the area's wild Pokémon. |
+| 2027-01-02 | - | **Trainers on AI tiers 1 to 3 now have an HP DV of at least 8,** down from 10, 12 and 14. Tier 0 trainers always have an HP DV of 8. The higher minimum, added on 2026-12-31, made late runs harder than intended: on Hard, our test bot became Champion in 42% of 192 runs with it, 52% with a minimum of 8 and 55% with no minimum. The HP DV now averages about 9, 9 and 8 at tiers 1, 2 and 3, so a tier 3 Pokémon has about 6 less HP at level 50. The other four DVs keep their minimums of 10, 12 and 14, but fewer of them get the extra point that reaching the higher HP minimum needed. Tier 0 trainers, wild Pokémon, DV Booster and M.Gene are unchanged. |
+| 2027-01-01 | 5e7c9b9e7 | **Turn Rewind is refused, at no charge, if your Pokémon has leveled up since the last turn.** Rewinding after such a knockout left newly learned moves with 0 PP and lowered your battle stats to the old level's. |
+| 2027-01-01 | 5e7c9b9e7 | **Turn Rewind gives every move its own PP back after a reorder.** If you used a move, swapped two moves with SELECT and then rewound, the two moves traded PP and PP Ups, for good, and a Disable could move to the wrong move. |
+| 2027-01-01 | 5e7c9b9e7 | **Super Transform clears the user's Disable,** as Transform already did. The Disable used to stay on its slot and block the move copied into it. |
+| 2027-01-01 | 5e7c9b9e7 | **The Facility's fake item balls fight at the right level in Endless.** Above level 127 they lost 128 levels: in one fifth-circuit Facility, a level 142 Voltorb fought at level 14. They also counted only the current circuit, so from the second circuit on they were weaker than the wild Pokémon around them and could be Voltorb again instead of Electrode. They now match the area's wild Pokémon. |
 | 2027-01-01 | b7eaed668 | **Reordering moves with SELECT while transformed no longer touches your Pokémon's real moves.** A Pokémon with fewer than four moves, such as a Ditto that only knows Transform, could swap a real move into an empty slot. From the next time it was sent out it could not pick any move, for good. The copied moves can still be reordered. |
 | 2027-01-01 | ff85e31a2 | **Fixed a drop in trainer prize money in Endless.** When the level used for the payout reached 257 after bonuses, the game paid for just one level. For example, on Easy with a tier 3 Amulet Coin, beating Brock with a level 165 Pokémon in his last slot now pays 61,275 instead of 6,235. |
 | 2026-12-31 | 18972e474 | **M.Gene can no longer lower any DV, including HP.** All five reach at least 13. If all five are already 15, you keep the item. Otherwise the reroll uses it even if the DVs stay the same. |

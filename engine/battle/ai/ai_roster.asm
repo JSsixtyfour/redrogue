@@ -41,7 +41,8 @@ SECTION "Trainer AI Roster", ROMX, BANK[$2A]
 ;         copies out of h/l. T0 or unresolved wAITier: the plain fixed
 ;         ATKDEFDV_TRAINER/SPDSPCDV_TRAINER pair (no Random call - so a T0
 ;         battle's RNG stream is byte-identical to before this phase).
-;         T1-T3: two Random rolls, every DV (HP included) floored per tier.
+;         T1-T3: two Random rolls, the four stored DVs floored per tier
+;         and the HP DV at ENEMY_HP_DV_FLOOR.
 ; CLOBBERS: a, bc, de.
 ; CORRECTION: this originally returned via de, on the assumption that "de
 ; survives a farcall" (true of the macro/Bankswitch themselves). That missed
@@ -74,16 +75,26 @@ AIRollEnemyDVs::
 	ld h, a ; h = first roll (raw) -> becomes floored Spd/Spc
 	call Random
 	ld l, a ; l = second roll (raw) -> becomes floored Atk/Def
-; Every DV, HP included, at least the tier's floor: the same rule as the
-; player's DV BOOSTER (custom_functions/dv_floor.asm). Flooring only the four
-; stored nibbles made the HP DV (their low bits) fall as the tier rose: an even
-; floor turns every low roll even, so tier 3 averaged an HP DV under 1.
-	jp FloorDVPairHL ; same bank, plain jump: hl/e in, hl out
+; The four stored DVs get the tier's floor. The HP DV, built from their low bits,
+; gets its own. With none it fell as the tier rose: an even floor turns every low
+; roll even, so tier 3 averaged under 1. At the tier's floor (10/12/14) the late
+; game was too hard: 42% bot Champions on HARD, against 52% at 8 (192 runs each).
+	ld a, h
+	call FloorDVPairHL.floorNibbles
+	ld h, a
+	ld a, l
+	call FloorDVPairHL.floorNibbles
+	ld l, a
+	ld e, ENEMY_HP_DV_FLOOR
+	jp FloorDVPairHL.floorHP ; same bank, plain jump: hl/e in, hl out
 .fixed
 	ld h, SPDSPCDV_TRAINER
 	ld l, ATKDEFDV_TRAINER
 	ret
 	ASSERT BANK(FloorDVPairHL) == BANK(AIRollEnemyDVs)
+
+; The HP DV of tier 0's fixed pair, so no tier can have less than the weakest one.
+DEF ENEMY_HP_DV_FLOOR EQU 8
 
 AIEnemyDVFloorTable:
 	db 10, 12, 14 ; T1, T2, T3 (T0 uses the fixed ATKDEFDV_TRAINER pair, no roll)

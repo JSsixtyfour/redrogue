@@ -45,7 +45,8 @@ FloorDVsByBooster::
 
 ; IN:  h = Spd/Spc, l = Atk/Def, e = floor (1-15).
 ; OUT: h, l with all four stored DVs and the HP DV at least e.
-; Clobbers a, bc, d.
+; Clobbers a, bc, d. AIRollEnemyDVs (same bank) uses .floorNibbles and .floorHP
+; directly: enemy trainers have a separate HP floor.
 FloorDVPairHL:
 	ld a, h
 	call .floorNibbles

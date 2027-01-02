@@ -370,7 +370,7 @@ class AIShouldSwitchTest(unittest.TestCase):
             if no_guard:  # the form whose moves never miss; stats and moves stay Snorlax's
                 h.write8("wBattleMonSpecies", self.species["MACHAMP"])
                 h.write8("wBattleMonCatchRate", 1 << 3)  # BIT_SPECIAL_FORM
-        # Level 55: with the HP DV at the tier floor, a level 50 Body Slam's half
+        # Level 55: with the HP DV floored, a level 50 Body Slam's half
         # was under a quarter of Electrode's HP. Level moves both hits alike, so
         # the Swift-to-Body Slam ratio the shares rest on is unchanged.
         return self.call_should_switch(
