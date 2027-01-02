@@ -16,6 +16,40 @@ LEAD_SHEET = "SPRITE_EXEGGUTOR"
 ARTIFACTS = Path(__file__).resolve().parent / "artifacts"
 
 
+def check_follower_reversal(case, h, limit):
+    """Measure the actual collision passes and accepted steps on a live turn."""
+    h.tick(60)
+    h.pyboy.button_press("up")
+    try:
+        h.wait_until(lambda: h.read8("wWalkCounter") != 0, "first lobby step", 60)
+    finally:
+        h.pyboy.button_release("up")
+    h.tick(50)
+    y, x = h.read8("wYCoord"), h.read8("wXCoord")
+    case.assertEqual(
+        (h.read8("wSprite15StateData2MapY"), h.read8("wSprite15StateData2MapX")),
+        (y + 5, x + 4),
+    )
+    count = h.read8("wNumSprites")
+    h.write8("wFollowerBlockCounter", 6)  # stale progress from an earlier turn
+    passes, steps = [], []
+    h.hook_flag("FollowerBlocksStep", lambda: passes.append(h.read8("wFollowerBlockCounter")))
+    h.hook_flag("FollowerQueuePlayerStep", lambda: steps.append(
+        (h.read8("wFollowerBlockCounter"), h.read8("wNumSprites"))
+    ))
+    h.pyboy.button_press("down")
+    try:
+        h.wait_until(lambda: bool(steps), "reversal through follower", 60)
+    finally:
+        h.pyboy.button_release("down")
+    h.tick(50)
+    case.assertEqual(passes, list(range(limit)))
+    case.assertEqual(steps, [(limit, count)])
+    case.assertEqual((h.read8("wYCoord"), h.read8("wXCoord")), (y + 1, x))
+    case.assertEqual(h.read8("wWalkCounter"), 0)
+    case.assertEqual(h.read8("wMiscFlags") & 4, 0)
+
+
 class YellowFollowerRuntimeTest(unittest.TestCase):
     def setUp(self) -> None:
         self.harness = RedRogueHarness(ROOT, ARTIFACTS)
@@ -1004,6 +1038,75 @@ class YellowFollowerRuntimeTest(unittest.TestCase):
                     h.unregister_hook("DisplayTextID", capture)
                 # True: the press landed on the pending-turn pass under test.
                 self.assertEqual(seen, [(True, down, up)])
+
+    def test_follower_block_bypasses_preserve_counter_and_sprite_count(self):
+        h = self.harness
+        h.boot_to_lobby()
+        count = h.read8("wNumSprites")
+        # Place slot 15 exactly one tile below the stationary player.
+        for name, override in (
+            ("visible control", {}),
+            ("scripted", {"wStatusFlags5": 0x80}),
+            ("ledge", {"wMovementFlags": 0x40}),
+            ("B held", {"hJoyHeld": 2}),
+            ("hidden", {"wSprite15StateData1ImageIndex": 0xFF}),
+            ("empty", {"wSprite15StateData1PictureID": 0}),
+            ("beside player", {"wSprite15StateData1XPixels": 0x50}),
+        ):
+            with self.subTest(name=name):
+                fixture = {
+                    "wStatusFlags5": 0, "wMovementFlags": 0, "hJoyHeld": 0,
+                    "wFollowerBlockCounter": 3, "wSpritePlayerStateData1FacingDirection": 0,
+                    "wSprite15StateData1PictureID": 1, "wSprite15StateData1ImageIndex": 0,
+                    "wSprite15StateData1MovementStatus": 1,
+                    "wSprite15StateData1YPixels": 0x4C, "wSprite15StateData1XPixels": 0x40,
+                }
+                for label, value in (fixture | override).items():
+                    h.write8(label, value)
+                result = h.call_routine("FollowerBlocksStep", capture=lambda rom: (
+                    bool(rom.pyboy.register_file.F & 0x10),
+                    rom.read8("wFollowerBlockCounter"), rom.read8("wNumSprites"),
+                    rom.read8("wSprite15StateData1MovementStatus"),
+                ))
+                blocked = not override
+                self.assertEqual(result, (blocked, 3 + blocked, count, 1))
+
+    def test_follower_reversal_talk_and_menu_recovery(self):
+        h = self.harness
+        h.boot_to_lobby()
+        h.tick(60)
+        h.move_tile("up")
+        h.tick(50)
+        y = h.read8("wYCoord")
+        state = io.BytesIO()
+        h.save_state(state)
+        seen = []
+        h.hook_flag("DisplayTextID", lambda: seen.append(h.read8("hTextID")))
+        for key in ("a", "start"):
+            with self.subTest(key=key):
+                h.load_state(state)
+                seen.clear()
+                h.pyboy.button_press("down")
+                try:
+                    h.wait_until(lambda: h.read8("wFollowerBlockCounter") == 2,
+                                 "second blocked pass", 20)
+                    h.tap(key, 2)
+                finally:
+                    h.pyboy.button_release("down")
+                h.tick(40)
+                self.assertEqual(h.read8("wYCoord"), y)
+                if key == "start" and not seen:
+                    # Normal menus are gated while BIT_TURNING is set.
+                    self.assertEqual(h.read8("wMiscFlags") & 4, 0)
+                    h.tap("start", 3)
+                    h.tick(40)
+                self.assertEqual(seen, [0x1E if key == "a" else 0])  # follower / Start
+
+    def test_follower_reversal_single_speed(self):
+        h = self.harness
+        h.boot_to_lobby()
+        h.write8("wOptions2", h.read8("wOptions2") & 0x7F)
+        check_follower_reversal(self, h, 8)
 
     def test_held_turn_toward_follower_blocks_briefly_like_yellow(self) -> None:
         """Yellow's wPikachuCollisionCounter: the tap that turns the player toward

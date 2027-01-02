@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 from harness import RedRogueHarness
-from test_follower_yellow_runtime import YellowFollowerRoute1CGBContract
+from test_follower_yellow_runtime import YellowFollowerRoute1CGBContract, check_follower_reversal
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -12,6 +12,14 @@ ARTIFACTS = Path(__file__).resolve().parent / "artifacts"
 
 
 class CGBSpeedSmokeTest(unittest.TestCase):
+    def test_follower_reversal_double_speed(self):
+        h = RedRogueHarness(REPO_ROOT, ARTIFACTS, cgb_mode=True)
+        self.addCleanup(h.close)
+        h.boot_to_lobby()
+        self.assertEqual(h.read8("wOptions2") & 0x80, 0x80)
+        self.assertEqual(h.pyboy.memory[0xFF4D] & 0x80, 0x80)
+        check_follower_reversal(self, h, 16)
+
     def test_default_options_enable_double_speed_and_patch_oam_wait(self) -> None:
         harness = RedRogueHarness(REPO_ROOT, ARTIFACTS, cgb_mode=True)
         try:
