@@ -257,6 +257,7 @@ class BootSmokeTest(HarnessTestCase):
         self.assertEqual(h.read8("hCurMap"), h.LOBBY_MAP)
         self.assertEqual([h.read8("wXCoord"), h.read8("wYCoord")], [7, 11])
         h.move_tile("up")
+        h.tick(20)  # the follower is on that tile and blocks the turn briefly
         self.assertEqual([h.read8("wXCoord"), h.read8("wYCoord")], [7, 10])
 
     def test_enter_stage_door1_records_lobby_as_return_map(self) -> None:

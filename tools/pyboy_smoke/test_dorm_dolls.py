@@ -38,9 +38,13 @@ class DormDollsTest(unittest.TestCase):
         h.tick(60)
 
     def step(self, direction: str) -> None:
-        # A short press walks exactly one tile in this small room.
+        # Held until the step starts: turning toward the follower blocks for up to
+        # 16 frames first. A blocked direction only turns.
         self.h.pyboy.button_press(direction)
-        self.h.tick(3)
+        for _ in range(24):
+            self.h.tick(1)
+            if self.h.read8("wWalkCounter"):
+                break
         self.h.pyboy.button_release(direction)
         self.h.tick(30)
 

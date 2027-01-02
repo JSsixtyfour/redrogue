@@ -314,7 +314,7 @@ class PairRewardRoomTest(HarnessTestCase):
             h.pyboy.button_release("down")
             h.tick(6)
         self.assertEqual(h.read8("hCurMap"), REWARD_ROOM, "did not enter the Reward Room")
-        h.tick(30)
+        h.tick(60)
         self.assertEqual(h.read8("wBattleCount"), count + ROUTE_BATTLES, "route credit")
         self.assertTrue(h.read8("wRogueFlagsBitfield") & 1, "gym-next not set")
         self.assertEqual(h.read8("wLobbyDoor1StageMap"), LOBBY)

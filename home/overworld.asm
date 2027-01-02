@@ -268,6 +268,8 @@ OverworldLoopLessDelay::
 	jr nz, .holdIntermediateDirectionLoop
 	ld a, [wPlayerDirection]
 	ld [wPlayerMovingDirection], a
+	xor a
+	ld [wFollowerBlockCounter], a ; a new turn: the follower blocks briefly again
 	call NewBattle
 	jp c, .battleOccurred
 	jp OverworldLoop
@@ -319,6 +321,15 @@ OverworldLoopLessDelay::
 	jp OverworldLoop
 
 .noCollision
+	; Yellow's Pikachu collision counter: while the direction that turned the
+	; player is still held, a follower on the next tile blocks for a few passes,
+	; so the player can turn to face it. BIT_TURNING is clear on every other step.
+	ld hl, wMiscFlags
+	bit BIT_TURNING, [hl]
+	jr z, .stepAccepted
+	rfarcall FollowerBlocksStep
+	jr c, .stuckLand
+.stepAccepted
 	call Check60FPS
 	ld a, $08
 	jr z, .setWalkCounter

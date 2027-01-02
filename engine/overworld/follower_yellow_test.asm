@@ -811,6 +811,11 @@ FollowerFindInteraction::
 	ldh a, [hTextID]
 	cp NUM_SPRITESTATEDATA_STRUCTS - 1
 	ret nz
+	; Yellow InitializePikachuTextID: cancel a turn whose redraw is still pending.
+	; An A press one pass after a direction finds the follower with the old facing;
+	; the UpdateSprites below would then turn the player away during the text.
+	xor a
+	ld [wPlayerMovingDirection], a
 	; Use the standard predef-text path so DisplayTextID owns the normal bottom
 	; dialogue box, prompt, font lifecycle, and sprite reload.
 	call UpdateSprites
@@ -1410,3 +1415,47 @@ FollowerLoadStandingFrames::
 	ld c, 12
 	ld hl, vNPCSprites tile 12
 	jp CopyVideoData
+
+; Yellow CollisionCheckOnLand's wPikachuCollisionCounter. HOME calls this for a
+; step that is otherwise clear while BIT_TURNING is set: the player has turned and
+; not yet released the direction or moved.
+; OUTPUT: carry set = the follower is on the next tile and still blocks.
+DEF FOLLOWER_BLOCK_PASSES EQU 8 ; Yellow: 7 blocked passes, and the 8th walks
+FollowerBlocksStep::
+	ld a, [wStatusFlags5]
+	bit BIT_SCRIPTED_MOVEMENT_STATE, a
+	jr nz, .allow
+	ld a, [wMovementFlags]
+	bit BIT_LEDGE_OR_FISHING, a
+	jr nz, .allow
+	ldh a, [hJoyHeld]
+	and PAD_B
+	jr nz, .allow
+	; FollowerFindInteraction's scan. An authored sprite there already collided.
+	xor a
+	ldh [hTextID], a
+	ld a, [wNumSprites]
+	push af
+	ld a, NUM_SPRITESTATEDATA_STRUCTS - 1
+	ld [wNumSprites], a
+	call IsSpriteInFrontOfPlayer
+	pop af
+	ld [wNumSprites], a
+	ldh a, [hTextID]
+	cp NUM_SPRITESTATEDATA_STRUCTS - 1
+	jr nz, .allow
+	ld hl, wSprite15StateData1 + SPRITESTATEDATA1_MOVEMENTSTATUS
+	res BIT_FACE_PLAYER, [hl] ; the scan asked it to turn; this is not a talk
+	ld hl, wFollowerBlockCounter
+	inc [hl]
+	call Check60FPS ; a pass is half as long at 60 FPS
+	ld a, FOLLOWER_BLOCK_PASSES
+	jr z, .haveLimit
+	add a
+.haveLimit
+	cp [hl]
+	scf ; keeps Z
+	ret nz
+.allow
+	and a
+	ret

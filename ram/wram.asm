@@ -3646,7 +3646,8 @@ wMapMonColors:: ds NUM_MAP_MON_OBJ_PALS      ; OBJ 5-6 (custom_functions/map_mon
 	ds 1                  ; always 0: OBJ 7 has no own color (OwnObjPalette reads it)
 wFollowerColorLive:: db   ; nonzero while the plain (not Enhanced) overworld palette command is in force
 wMonColorScratch:: db     ; GetMonColor's working byte; SetFollowerColor's sheet argument
-	ds 4                  ; spare. Kept so nothing after this moves: 4 B shorter, wBattleItemList
+wFollowerBlockCounter:: db ; passes the follower has blocked since the last turn (FollowerBlocksStep)
+	ds 3                  ; spare. Kept so nothing after this moves: 3 B shorter, wBattleItemList
 	                      ; slides up to end at $c100, where the saved sprite data starts
 wFollowerColorEnd::
 ASSERT wFollowerColorEnd <= $d000, "the CGB palette builders read this with WRAM bank 2 selected"

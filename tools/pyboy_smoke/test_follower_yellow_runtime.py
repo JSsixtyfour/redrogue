@@ -624,13 +624,19 @@ class YellowFollowerRuntimeTest(unittest.TestCase):
         }[(dy, dx)]
         walking_images = []
         self.harness.pyboy.button_press(reverse)
-        for _ in range(20):
+        # Turning toward the follower blocks for a few passes (Yellow's collision
+        # counter), so hold until the step starts, then watch that one step.
+        self.harness.wait_until(
+            lambda: self.harness.read8("wWalkCounter") != 0,
+            "the reverse step through the follower",
+            40,
+        )
+        self.harness.pyboy.button_release(reverse)
+        for _ in range(24):
             self.harness.tick(1)
             image = self.harness.read8("wSprite15StateData1ImageIndex")
             if image != 0xFF:
                 walking_images.append(image)
-        self.harness.pyboy.button_release(reverse)
-        self.harness.tick(4)
         self.assertEqual(
             (
                 self.harness.read8("wYCoord"),
@@ -950,6 +956,99 @@ class YellowFollowerRuntimeTest(unittest.TestCase):
         )
         self.assertEqual(self.harness.read8("wSprite15StateData2ImageBaseOffset"), 2)
         self.assertEqual(self.harness.read8("wFontLoaded") & 1, 0)
+
+    def test_late_a_press_during_turn_keeps_follower_talk_face_to_face(self) -> None:
+        """A direction, then A on the next overworld pass: the turn is recorded
+        but not drawn yet. Yellow cancels it before Pikachu's text; without that
+        the follower talked while both sprites turned their backs."""
+        h = self.harness
+        maps = parse_map_constants(ROOT / "constants" / "map_constants.asm")
+        down, up = 0x00, 0x04
+        self.load_debug_follower_map(maps["SILPH_CO_DORM"])
+        for direction in ("up", "right", "up"):
+            h.move_tile(direction)
+            h.tick(30)
+        self.assertEqual(
+            (h.read8("wSprite15StateData2MapY") - 4, h.read8("wSprite15StateData2MapX") - 4),
+            (h.read8("wYCoord") + 1, h.read8("wXCoord")),
+            "the follower must stand below the player",
+        )
+        h.tap("down", 1)
+        h.tick(40)
+        self.assertEqual(h.read8("wSpritePlayerStateData1FacingDirection"), down)
+        state = io.BytesIO()
+        h.save_state(state)
+        for away in ("left", "right", "up"):
+            with self.subTest(away=away):
+                state.seek(0)
+                h.load_state(state)
+                seen = []
+
+                def capture(_context) -> None:
+                    seen.append((
+                        bool(h.read8("wMiscFlags") & (1 << 2)),  # BIT_TURNING
+                        h.read8("wSpritePlayerStateData1FacingDirection"),
+                        h.read8("wSprite15StateData1FacingDirection"),
+                    ))
+
+                h.register_hook("DisplayTextID", capture)
+                try:
+                    h.pyboy.button_press(away)
+                    h.tick(1)
+                    h.pyboy.button_press("a")
+                    h.tick(4)
+                    h.pyboy.button_release(away)
+                    h.pyboy.button_release("a")
+                    h.tick(40)
+                finally:
+                    h.unregister_hook("DisplayTextID", capture)
+                # True: the press landed on the pending-turn pass under test.
+                self.assertEqual(seen, [(True, down, up)])
+
+    def test_held_turn_toward_follower_blocks_briefly_like_yellow(self) -> None:
+        """Yellow's wPikachuCollisionCounter: the tap that turns the player toward
+        the follower must not also walk through it, but holding on, holding B, or
+        pressing again once turned still does."""
+        h = self.harness
+        maps = parse_map_constants(ROOT / "constants" / "map_constants.asm")
+        down = 0x00
+        self.load_debug_follower_map(maps["SILPH_CO_DORM"])
+        base = h.read8("wOptions2")
+        for sixty in (False, True):
+            h.write8("wOptions2", base | (1 << 7) if sixty else base & ~(1 << 7))  # BIT_60_FPS
+            h.tick(10)
+            if not sixty:
+                for direction in ("up", "right", "up"):
+                    h.move_tile(direction)
+                    h.tick(30)
+            state = io.BytesIO()
+            h.save_state(state)
+            start = (h.read8("wYCoord"), h.read8("wXCoord"))
+            self.assertEqual(h.read8("wSprite15StateData2MapY") - 4, start[0] + 1)
+
+            def hold(frames, *buttons):
+                for button in buttons:
+                    h.pyboy.button_press(button)
+                h.tick(frames)
+                for button in buttons:
+                    h.pyboy.button_release(button)
+                h.tick(40)
+                self.assertEqual(h.read8("wSpritePlayerStateData1FacingDirection"), down)
+                return h.read8("wYCoord") - start[0]
+
+            for frames in (2, 6, 12):
+                with self.subTest(sixty=sixty, held=frames):
+                    h.load_state(state)
+                    self.assertEqual(hold(frames, "down"), 0, "the tap walked through the follower")
+                    self.assertEqual(h.read8("wSprite15StateData1FacingDirection"), 0x04)
+                    self.assertEqual(hold(6, "down"), 1, "a second press must walk through")
+            with self.subTest(sixty=sixty, held="long"):
+                h.load_state(state)
+                self.assertGreaterEqual(hold(26, "down"), 1)
+            with self.subTest(sixty=sixty, held="B"):
+                h.load_state(state)
+                self.assertGreaterEqual(hold(8, "b", "down"), 1)
+            h.load_state(state)
 
     def test_lead_sheet_change_during_text_reload_preserves_visible_pose(self) -> None:
         maps = parse_map_constants(ROOT / "constants" / "map_constants.asm")
